@@ -36,6 +36,7 @@
     "../app/src/main/assets/js/addons.js",
     "../app/src/main/assets/js/sheets.js",
     "../app/src/main/assets/js/summary.js",
+    "../app/src/main/assets/js/plan.js",
     "../app/src/main/assets/js/screens.js",
     "../app/src/main/assets/js/rows.js",
     "../app/src/main/assets/js/settings.js",

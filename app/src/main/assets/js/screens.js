@@ -138,7 +138,7 @@ function drawThrough(root, id) {
 }
 function drawScreen() {
   const app = $("#app");
-  RBC = LPC = null;
+  RBC = LPC = REPC = null;
   if (V.screen !== drawnScreen || V.sel || (V.open && !entry(V.open))) V.open = ""; // an opened row: that screen, that entry
   if (!histLike()) {
     V.sel = null;
@@ -148,7 +148,7 @@ function drawScreen() {
     HF = histBlank();
     histUnwatch();
   }
-  const tabs = ["home", "assets", "liabs"].includes(V.screen) && S.accounts.length > 0; // archived ones too
+  const tabs = ["home", "plan", "assets", "liabs"].includes(V.screen) && S.accounts.length > 0; // archived ones too
   const land = phoneLand();
   document.body.classList.toggle("hasnav", tabs);
   document.body.classList.toggle("land", land);
@@ -173,6 +173,7 @@ function drawScreen() {
     histWatch();
   } else if (V.screen === "assets") app.innerHTML = assetsView();
   else if (V.screen === "liabs") app.innerHTML = liabsView();
+  else if (V.screen === "plan") app.innerHTML = planView();
   else if (V.screen === "settings") {
     app.innerHTML = settingsView();
     fitWeekSeg();
@@ -191,6 +192,7 @@ function drawScreen() {
     ? '<div class="in">' +
       [
         ["home", "home"],
+        ["plan", "event"],
         ["assets", "wallet"],
         ["liabs", "card"],
       ]
@@ -329,6 +331,7 @@ function homeView() {
       '">' +
       ic("add") +
       "</button></div>";
+  side += planLine(); // something due today or tomorrow: one line, to Plan
   /* one column: the balances (or the balance card) above the ring; two panes: beside it, with the period's entries */
   if (!wide) h += side;
   else {
