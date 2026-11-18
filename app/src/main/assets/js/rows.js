@@ -120,6 +120,9 @@ function txLine(t) {
   HLW = null;
   const opened = isOpen ? txOpenView(t) : "";
   HLW = hw;
+  /* written for a repeating item: a small mark, named for screen readers */
+  if (t.rep && rep(t.rep))
+    sub = '<span class="repmark">' + ic("event") + '<span class="vh">Repeating. </span></span>' + sub;
   /* an archived entry that search lists (Settings → History): its second line starts with the archive box and the word
      "Archived", so it is said, not only seen (docs/specs/history-archive.md, C) */
   if (marked) sub = '<span class="tarch">' + icArchive() + TH("archive.mark") + "</span> \u00b7 " + sub;

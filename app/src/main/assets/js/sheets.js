@@ -260,9 +260,10 @@ function pickPayee(name) {
   $("#f-payee-sug").hidden = true;
 }
 /* draft: the form as it was before Add category / Add account (txQuickAdd), filled back in over everything else.
+   pre (a new entry made for a repeating item's due payment): {amount, cur, account, date, note, payee, link: {rep, due}}.
    Spent has "+ Add a charge" and its card under the account chips (docs/specs/charges.md, "The buttons"), open from
    the start for a purchase that has one; Received has none. */
-function txSheet(id, type, catId, draft) {
+function txSheet(id, type, catId, draft, pre) {
   if (!id && !activeAccounts().length) {
     snack(T("account.addFirst"));
     accForm(null, () => txSheet(id, type, catId));
@@ -300,7 +301,9 @@ function txSheet(id, type, catId, draft) {
     id,
     type,
     cat: d ? d.cat : t ? t.cat : catId || null, // a new entry, spent or received, starts with its categories to pick from
-    account: d ? d.account : t ? t.account : def,
+    account: d ? d.account : t ? t.account : pre ? pre.account : def,
+    pre,
+    rep: null,
   };
   if (d && d.fixOpt) F.fixOpt = d.fixOpt;
   const k = F.cat ? cat(F.cat) : null,
@@ -308,7 +311,7 @@ function txSheet(id, type, catId, draft) {
     fee = inc ? null : addOnOf(t);
   let list = inc ? inCats() : outCats();
   if (k && !list.includes(k)) list = list.concat([k]);
-  const payee = (d ? d.payee : t ? t.payee : "") || "";
+  const payee = (d ? d.payee : t ? t.payee : pre ? pre.payee : "") || "";
   let h = "";
   h +=
     /* the picked category and who was paid, side by side (the box wraps below when the row is too narrow) */
@@ -330,12 +333,23 @@ function txSheet(id, type, catId, draft) {
     ">" +
     catBtns(list, F.cat) +
     "</div>";
-  h += amtField("f-amt", a ? a.currency : "", t ? amtPre(t.amount, a && a.currency) : "", { curId: "amt-cur" });
+  h += amtField(
+    "f-amt",
+    a ? a.currency : "",
+    t ? amtPre(t.amount, a && a.currency) : pre ? amtPre(pre.amount, a && a.currency) : "",
+    { curId: "amt-cur" }
+  );
   h +=
     '<div class="lbl">' +
     TH("common.account") +
     "</div>" +
-    accChips("f-acc", F.account, null, accChoices(F.account), "f-acc-new");
+    accChips(
+      "f-acc",
+      F.account,
+      null,
+      accChoices(F.account).filter(x => !pre || !pre.cur || x.currency === pre.cur),
+      "f-acc-new"
+    );
   /* the purchase's charge (the preview is in its card only: none while nothing is added) */
   if (!inc)
     h += addOnCard(
@@ -352,16 +366,17 @@ function txSheet(id, type, catId, draft) {
     '<div class="row notedate"><input id="f-note" placeholder="' +
     TH("entry.notePh") +
     '" maxlength="80" value="' +
-    esc(d ? d.note : t ? t.note : "") +
+    esc(d ? d.note : t ? t.note : pre ? pre.note : "") +
     '" aria-label="' +
     TH("common.note") +
     '"><div class="nd-date">' +
-    dateField("f-date", d ? (d.now ? entryDate() : d.date) : t ? t.date : entryDate(), {
+    dateField("f-date", d ? (d.now ? entryDate() : d.date) : t ? t.date : pre ? pre.date : entryDate(), {
       max: today(),
-      now: d ? d.now : !t,
+      now: d ? d.now : !t && !pre,
     }) +
     "</div></div>" +
     FIXOPT_BOX;
+  if (!id && !pre) h += repToggle();
   h += formEnd(
     "tx-save",
     ic("check") + TH(id ? "common.saveChanges" : "common.save"),
@@ -613,8 +628,9 @@ function formPreview() {
   else if (F && F.kind === "loanf") loanFormPreview();
   else if (F && F.kind === "tx") txPreview();
 }
-/* transfer between own accounts, with optional fee */
-function trSheet(id) {
+/* transfer between own accounts, with optional fee; pre fills a new one in (a repeating transfer that's due):
+   {account, to, amount, toAmount, date, note, link} */
+function trSheet(id, pre) {
   const act = activeAccounts();
   if (!id && act.length < 2) {
     snack(T("transfer.needTwo"));
@@ -623,9 +639,9 @@ function trSheet(id) {
   }
   const t = id ? entry(id) : null;
   const fee = addOnOf(t);
-  const f = t ? t.account : (act[0] || {}).id;
-  const to = t ? t.to : (act.find(a => a.id !== f) || {}).id;
-  F = { kind: "tr", id, from: f, to };
+  const f = t ? t.account : pre ? pre.account : (act[0] || {}).id;
+  const to = t ? t.to : pre ? pre.to : (act.find(a => a.id !== f) || {}).id;
+  F = { kind: "tr", id, from: f, to, pre, rep: null };
   const list = accChoices(f, to);
   let h =
     '<div class="lbl" style="margin-top:4px">' +
@@ -639,13 +655,23 @@ function trSheet(id) {
     ic("swapv") +
     "</button></div>";
   h += '<div class="lbl">' + TH("transfer.to") + "</div>" + accChips("tr-to", F.to, F.from, list);
-  h += amtField("f-amt", "", t ? amtPre(t.amount, (acc(t.account) || {}).currency) : "", {
-    curId: "tr-cur",
-    label: T("transfer.sent"),
-  });
+  h += amtField(
+    "f-amt",
+    "",
+    t
+      ? amtPre(t.amount, (acc(t.account) || {}).currency)
+      : pre
+        ? amtPre(pre.amount, (acc(pre.account) || {}).currency)
+        : "",
+    {
+      curId: "tr-cur",
+      label: T("transfer.sent"),
+    }
+  );
+  const got = t ? t.toAmount : pre ? pre.toAmount : null;
   h +=
     '<label class="field" id="recv-wrap" hidden><span id="recv-lbl"></span><input id="f-toamt" inputmode="decimal" autocomplete="off" placeholder="0" value="' +
-    esc(t && t.toAmount != null ? amtPre(t.toAmount, (acc(t.to) || {}).currency) : "") +
+    esc(got != null ? amtPre(got, (acc(F.to) || {}).currency) : "") +
     '"></label>';
   /* the preview under the amount (and what arrived), then "+ Transfer charge" and its card, which takes the preview */
   h += addOnLine();
@@ -657,13 +683,14 @@ function trSheet(id) {
     '<div class="row notedate"><input id="f-note" placeholder="' +
     TH("entry.notePh") +
     '" maxlength="80" value="' +
-    esc(t ? t.note : "") +
+    esc(t ? t.note : pre ? pre.note : "") +
     '" aria-label="' +
     TH("common.note") +
     '"><div class="nd-date">' +
-    dateField("f-date", t ? t.date : entryDate(), { max: today(), now: !t }) +
+    dateField("f-date", t ? t.date : pre ? pre.date : entryDate(), { max: today(), now: !t && !pre }) +
     "</div></div>" +
     FIXOPT_BOX;
+  if (!id && !pre) h += repToggle();
   h += formEnd(
     "tr-save",
     ic("check") + TH(id ? "common.saveChanges" : "transfer.ok"),
@@ -919,7 +946,16 @@ function accForm(id, then) {
     (keep ? HIDE_DOTS : "0") +
     '"></label></div>';
   h += '<p class="hint">' + TH(id ? "account.openingHint" : "account.cardHint") + "</p>";
-  h += formEnd("acc-save", TH(id ? "common.save" : "account.add"), id && !used && "acc-del", TH("account.delete"), 1);
+  /* an account a repeating item uses can't be deleted: the hint says why, in the button's place */
+  const planned = id && !used && S.repeats.some(r => r.account === id || r.to === id);
+  h += formEnd(
+    "acc-save",
+    TH(id ? "common.save" : "account.add"),
+    id && !used && !planned && "acc-del",
+    TH("account.delete"),
+    1
+  );
+  if (planned) h += '<p class="hint">' + TH("account.usedByPlan") + "</p>";
   openSheet(T(id ? "account.edit" : "account.new"), h);
 }
 function saveAccount() {
@@ -976,7 +1012,7 @@ function saveAccount() {
 /* only accounts without entries can be deleted (deleting would change other balances through transfers); the rest are archived */
 function deleteAccount() {
   const id = F.id;
-  if (S.txns.some(t => t.account === id || t.to === id)) return;
+  if (S.txns.some(t => t.account === id || t.to === id) || S.repeats.some(r => r.account === id || r.to === id)) return;
   askDialog(
     T("account.deleteQ"),
     T("account.deleteBody"),
@@ -1045,7 +1081,9 @@ function removeCat() {
     snack(T("category.keepOne"));
     return;
   }
-  if (CATS.some(d => d.id === c.id) || S.txns.some(t => t.cat === c.id)) c.hidden = true;
+  /* still in use (an entry or a repeating item): hidden, never deleted, so nothing loses its category */
+  if (CATS.some(d => d.id === c.id) || S.txns.some(t => t.cat === c.id) || S.repeats.some(r => r.cat === c.id))
+    c.hidden = true;
   else S.cats = S.cats.filter(x => x !== c);
   closeSheet();
   commit();
@@ -1111,7 +1149,13 @@ function saveTx() {
   if (payee) t.payee = payee;
   const id = F.id,
     nid = newId(),
-    mutate = txMutate(id, t, fee, nid, Date.now());
+    pre = F.pre || {},
+    series = repFromEntry(t), // the form's Repeat: this entry starts a repeating item
+    mutate = txMutate(id, t, fee, nid, Date.now(), {
+      also: pre.also,
+      series,
+      link: pre.link || (series ? { rep: series.id, due: t.date } : null),
+    });
   if (!inc && !tryChange(mutate)) {
     snack(T("charge.notNumber")); // never saved without the charge it was given
     return;
@@ -1137,8 +1181,9 @@ function saveTx() {
 }
 /* Spent's or Received's change: entry t (an edit of entry id gives what it took out of a balance fix back first, as its
    switch may take it out again; a new one gets nid and ts), then a purchase's charge fee (its account, day and
-   category; false when it is refused) */
-const txMutate = (id, t, fee, nid, ts) =>
+   category; false when it is refused). plan, for a new one (plan.js): what it pays of a repeating item (link: {rep,
+   due}), the repeating item it starts (series), and anything else to do with it (also). */
+const txMutate = (id, t, fee, nid, ts, plan = {}) =>
   id
     ? () => {
         const old = entry(id);
@@ -1148,7 +1193,9 @@ const txMutate = (id, t, fee, nid, ts) =>
         return t.type === "income" || setAddOn(old, "charge", fee);
       }
     : () => {
-        const n = Object.assign({ id: nid, ts }, t);
+        if (plan.also) plan.also();
+        if (plan.series) S.repeats.push(plan.series);
+        const n = Object.assign({ id: nid, ts }, t, plan.link || {});
         S.txns.push(n);
         return t.type === "income" || setAddOn(n, "charge", fee);
       };
@@ -1190,7 +1237,12 @@ function saveTr() {
     nid = newId(),
     x = { amount: amt, account: F.from, to: F.to, date: v.date, note: (v.note || "").trim() };
   if (diff) x.toAmount = got;
-  const mutate = trMutate(id, x, fee, nid, Date.now());
+  const series = repFromEntry({ type: "transfer", ...x, toAmount: diff ? got : null }),
+    link = (F.pre || {}).link,
+    mutate = trMutate(id, x, fee, nid, Date.now(), {
+      series: link ? null : series,
+      link: link || (series ? { rep: series.id, due: x.date } : null),
+    });
   if (!tryChange(mutate)) {
     snack(T("charge.notNumber")); // never saved without the charge it was given
     return;
@@ -1205,18 +1257,22 @@ function saveTr() {
 }
 /* a transfer's change: x ({amount, account, to, date, note, toAmount between two currencies}) as entry id (an edit
    gives what it took out of balance fixes back first, as its switches may take it out again) or as a new one (nid, ts),
-   then its transfer charge fee: from From, on its day, just after it; none when 0 (false when it is refused) */
-const trMutate = (id, x, fee, nid, ts) => () => {
-  let t = id ? entry(id) : null;
-  if (t) fixGiveBack(t);
-  else {
-    t = { id: nid, ts };
-    S.txns.push(t);
-  }
-  Object.assign(t, { type: "transfer" }, x);
-  if (x.toAmount == null) delete t.toAmount;
-  return setAddOn(t, "charge", fee);
-};
+   then its transfer charge fee: from From, on its day, just after it; none when 0 (false when it is refused). plan, for
+   a new one: as txMutate's. */
+const trMutate =
+  (id, x, fee, nid, ts, plan = {}) =>
+  () => {
+    let t = id ? entry(id) : null;
+    if (t) fixGiveBack(t);
+    else {
+      if (plan.series) S.repeats.push(plan.series);
+      t = Object.assign({ id: nid, ts }, plan.link || {});
+      S.txns.push(t);
+    }
+    Object.assign(t, { type: "transfer" }, x);
+    if (x.toAmount == null) delete t.toAmount;
+    return setAddOn(t, "charge", fee);
+  };
 /* Deleting asks first, once for a whole selection (ids: History's rows, so its count is theirs; an add-on goes with its
    entry): the title, one line warning what Delete changes (an account's balance, and the loan for a loan or lending
    entry), then Delete (go(false)), Archive instead (go(true): the entries leave History and nothing else changes,
