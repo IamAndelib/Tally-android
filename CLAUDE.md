@@ -12,6 +12,12 @@ starts); the design behind 1.5.3–1.8.0 is [docs/specs/plan-limits-cards.md](do
 
 ## Working rules
 
+- **Steal like an artist, keep it simple** (maintainer, 2026-11-29). Before designing a feature, look at how the
+  best apps do it and reuse that: their design, and their code when the license allows. Invent only for the gaps and
+  pain points nobody solves well. Tally is MIT. Code may be copied only from MIT, BSD, Apache-2.0 or ISC sources,
+  keeping their copyright line in the file header and naming them in CONTRIBUTING. From GPL/AGPL apps (Cashew,
+  My Expenses, Ivy Wallet, GnuCash, Firefly III…) take ideas only, rewritten in our own code. Name the source in the
+  spec or commit.
 - **Ask first, in plain words.** Before anything that shows up publicly or that the maintainer didn't ask for (links,
   names, extra lines in commits or PRs, new services, anything posted online), ask in simple everyday language, no
   jargon, and wait for a yes.

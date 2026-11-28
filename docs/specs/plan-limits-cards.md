@@ -252,15 +252,16 @@ an open question: the entry form says Spent · Received, which reads oddly for m
   - **"No, keep the fix"** (Cash goes down to $82.10).
   The nearest later fix is used.
 - A fix never changes sign. If the entry is bigger than the fix, the fix is removed and the rest changes the balance,
-  and the answer says so. A fix that reaches zero is removed, and one Undo covers everything.
+  and the answer says so. A fix that reaches zero stays as "fully explained" (§10.5), and one Undo covers everything.
 - A transfer touching two fixes asks once and names both.
 - A changed fix keeps one line in History: "Set at −$20.00. $12.40 for Farmers market (Fri, Jun 12) was taken out of
-  it on Jun 17". The data is derived, not a stored balance:
-  - the entry keeps a link to the fix (`txn.fromFix`);
-  - the fix keeps its original amount;
-  - what the fix still adds is its amount less the linked entries.
-  So editing, re-dating or deleting a linked entry puts its money back into the fix by itself, and the balance never
-  moves silently (§10.5).
+  it on Jun 17". The data stays readable by older versions:
+  - the fix's `amount` is lowered, so an older Tally shows the same balances;
+  - the fix keeps its original amount in `was`;
+  - the entry keeps a link to the fix (`fromFix`, the fix's id) and what it took (`fixAmt`). These are flat fields,
+    so Undo's copies stay exact.
+  Editing, re-dating or deleting a linked entry gives `fixAmt` back to the fix first, so the balance never moves
+  silently (§10.5).
 - It is presented as the way to catch up after missing days: "Missed a few days? Fix the balance today and add the
   receipts as you find them." Its own line goes in the README.
 
@@ -392,12 +393,14 @@ the lead's calls, made to fit the principles above; the maintainer can overturn 
      "Skip all missed") instead of writing anything. One-tap ✓ only ever writes one entry.
    - Missed dates count in Free to spend, because they are still owed. The row's "Skip all missed" and "Stop
      repeating" are one tap away, so a cancelled subscription doesn't drag the figure down for long.
-5. **A fix and its linked entries** (1.5.3). The fix's effect is derived, as in §6.2:
+5. **A fix and its linked entries** (1.5.3), stored as in §6.2:
    - deleting or editing a linked entry gives the money back to the fix, and the balance stays as the person set it;
    - moving the entry to another account or after the fix's date ends the link (the entry then changes the balance,
      and the snackbar says so, with Undo);
-   - a fix whose effect reaches zero is shown in History as "fully explained" (dim, like an archived entry), not
-     deleted, so nothing is lost.
+   - a fix that reaches zero stays, at 0 with its `was`, and History shows it as "fully explained" (dim, like an
+     archived entry), so nothing is lost;
+   - deleting a fix that has linked entries clears their links (the entries stay), and the delete warning says
+     so.
 6. **What Hide balances covers.** Every figure that tells what someone has or owes:
    - balances and totals on every screen, the account sheet, loan and lending amounts left, asset values, and Plan's
      figure and limits;
@@ -430,4 +433,24 @@ the lead's calls, made to fit the principles above; the maintainer can overturn 
 11. **The last working day** is the last day of the month that isn't a weekend. The weekend comes from the phone's
     region (`Intl.Locale(...).weekInfo` where the WebView has it, so Friday–Saturday in the Gulf), and otherwise
     Saturday–Sunday. Public holidays are ignored. The form says "the last working day (not counting holidays)".
+
+## 11. Where to borrow from (steal like an artist, within the license)
+
+Tally is MIT. Code comes only from permissive sources, with their copyright line kept. From GPL apps, ideas only.
+Before copying, check each source's license file in its repository at that moment.
+- **Actual Budget** (actualbudget/actual, MIT, JavaScript/TypeScript), the first place to look for Plan (1.6.0):
+  - schedules, the date rules for "every N", "the last day" and "approximately";
+  - posting a scheduled entry "on its date" or "today";
+  - skipping one date;
+  - matching a typed entry to a schedule.
+- **rrule.js** (jkbrzt/rrule; check that it is BSD) for repeat rules, if PR #55's own `repDate()` proves too small.
+  PR #55's approach (each date worked out from the first) is simpler and enough for the rules in §4.3. Keep it unless
+  a rule needs more (KISS).
+- **Ideas only (GPL):**
+  - Cashew: one overdue row; the next date appears only after the current one is paid;
+  - My Expenses: "Month starts on";
+  - Firefly III and GnuCash: "Since last run";
+  - Realbyte Money Manager (closed source): a card's "payable" and "outstanding".
+- **Credit-card rules:** follow the published rules the credit-card research cites (central banks, consumer
+  regulators). They are facts, not code.
 
