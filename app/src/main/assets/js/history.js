@@ -15,14 +15,14 @@
 const histBlank = () => ({ acc: "", kind: "", cat: "", who: "", from: "", to: "", q: "", pay: "", amt: "" });
 let HF = histBlank();
 /* the kinds of money movement, in the order they are offered; a fee (feeOf) takes its entry's kind (histKind) */
-const HIST_KINDS = [
+const HIST_KINDS = /** @type {[string, (t: any) => boolean][]} */ ([
   ["out", isSpend],
   ["in", t => t.type === "income"],
   ["xfer", t => t.type === "transfer"],
   ["lend", t => t.type === "loan" && (loan(t.loan) || {}).kind === "lend"],
   ["borrow", t => t.type === "loan"],
   ["fix", t => t.type === "adjust"],
-];
+]);
 /* Charges and Extras, offered after them: not kinds of movement but what an entry carries (docs/specs/charges.md), so an
    entry is in its own kind and in either or both of these. Charges: a charge paid with it (a purchase's, a transfer's
    or a loan payment's, a lending payment's older paid fee), a lend's transfer charge, a borrow's charges (listed while
@@ -30,13 +30,13 @@ const HIST_KINDS = [
    account filter a charge or tip is carried only into the view of the account it is paid from or into, as on Spent
    and Received (histCarries). Worked out from the entries and loanParts(), never stored; the id goes in HF.kind like
    any kind's. */
-const HIST_MORE = [
+const HIST_MORE = /** @type {[string, (t: any, f?: any, skip?: any) => boolean][]} */ ([
   [
     "charges",
     (t, f, skip) => histAddOn(t, ["expense", "loan"], f, skip) || histDraw(t, "borrow") || histCarry(t, "out"),
   ],
   ["extras", (t, f, skip) => histAddOn(t, ["income"], f, skip) || histDraw(t, "lend") || histCarry(t, "in")],
-];
+]);
 const histAddOn = (t, types, f, skip) => {
   const a = addOnOf(t);
   return !!a && types.includes(a.type) && (skip === "acc" || !f.acc || a.account === f.acc);
@@ -678,7 +678,7 @@ function rowsAround(ids) {
    takes it */
 function selEnd() {
   const a = document.activeElement,
-    r = a && a.closest && a.closest("#app .tx.en[data-v]");
+    r = /** @type {HTMLElement} */ (a && a.closest && a.closest("#app .tx.en[data-v]"));
   V.sel = null;
   render();
   landFocus([r && { row: r.dataset.v }, '[data-act="sel-start"]', ".hfbtn"]);
@@ -814,8 +814,8 @@ function histLess() {
     r = histMonths(HLIST, from2, from - from2, false, from2 > 0),
     box = document.createElement("div");
   box.innerHTML = r.html;
-  const first = top.nextElementSibling,
-    last = box.lastElementChild;
+  const first = /** @type {HTMLElement} */ (top.nextElementSibling),
+    last = /** @type {HTMLElement} */ (box.lastElementChild);
   if (first && last && first.dataset.m && last.dataset.m === first.dataset.m) {
     /* the same month: its days drawn back go first under its heading, and the new section's own heading goes */
     const mon = first.querySelector(".hmon");

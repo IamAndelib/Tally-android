@@ -168,7 +168,8 @@ once paid back), and an extra you receive on top of what you lent is income.
 
 ## Tests
 
-`cd tests && npm ci`, then `npm run lint` and `npm test` (`npm test -- 15` runs one suite). Here, use
+`cd tests && npm ci`, then `npm run lint` (ESLint, dead code, TypeScript's checker over the JS, Prettier) and `npm test`
+(`npm test -- 15` runs one suite). Here, use
 `CHROMIUM_PATH=/opt/pw-browsers/chromium-1194/chrome-linux/chrome`.
 Java: `./gradlew testDebugUnitTest` (JUnit, `app/src/test/`), for the shell's plain-Java date rules (`MonthlyDue`).
 When the interface changes visibly, `npm run media` remakes the store screenshots, feature graphic and social preview

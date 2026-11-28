@@ -235,7 +235,7 @@ function srCached(t) {
   }
   let c = SR_CACHE.get(t.id);
   if (!c) {
-    const texts = srTexts(t).map(srFold).filter(Boolean);
+    const texts = /** @type {string[] & {words?: any[]}} */ (srTexts(t).map(srFold).filter(Boolean));
     texts.words = texts.map(srInfo); // each text's words and where they start, for srHitFolded
     c = { texts, pay: t.payee ? srFold(t.payee) : "" };
     SR_CACHE.set(t.id, c);
@@ -249,7 +249,8 @@ const srFolded = t => srCached(t).texts;
 function srWarm() {
   const list = S.txns,
     seq = saveSeq,
-    idle = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 8 }), 40));
+    idle =
+      window.requestIdleCallback || (f => setTimeout(() => f(/** @type {any} */ ({ timeRemaining: () => 8 })), 40));
   let i = 0;
   const step = d => {
     if (!V.find || seq !== saveSeq || list !== S.txns) return;
@@ -306,7 +307,7 @@ function srPayHit(t, pay) {
 function srPayName(pay) {
   const i = pay.indexOf(":"),
     arch = findArch();
-  let best = null;
+  let best = /** @type {any} */ (null);
   const seen = t => arch || !t.archived;
   S.txns.forEach(t => {
     if (!srPayHit(t, pay)) return;
@@ -438,7 +439,7 @@ function findBack() {
   if (keep) {
     HF = keep.hf;
     V.screen = "history";
-    HSHOW = { sig: histSig(), n: keep.n }; // the rows drawn so far, so the place can be reached
+    HSHOW = { sig: histSig(), n: keep.n, from: 0 }; // the rows drawn so far, so the place can be reached
     if (keep.open && entry(keep.open)) V.open = keep.open;
   } else {
     V.screen = from; // drawScreen forgets History's filters
@@ -530,7 +531,7 @@ function findTypo() {
         })
       );
     });
-    let best = null;
+    let best = /** @type {any} */ (null);
     [...seen.values()]
       .sort((a, b) => b.n - a.n)
       .slice(0, 5)

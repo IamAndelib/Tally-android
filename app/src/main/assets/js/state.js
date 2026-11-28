@@ -36,7 +36,7 @@ function blank() {
     },
     accounts: [],
     types: [],
-    cats: CATS.filter(c => !c.retired).map(c => ({ ...catCopy(c), hidden: false })),
+    cats: /** @type {any[]} */ (CATS.filter(c => !c.retired).map(c => ({ ...catCopy(c), hidden: false }))),
     txns: [],
     loans: [],
     assets: [],

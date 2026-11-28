@@ -39,7 +39,7 @@ function render() {
   const a = V.screen === drawnScreen && !FIND_BACK ? rowAnchor($("#app")) : null, // not around search's list (findBack)
     f = V.find ? findKeep() : null, // search mode: the caret in the field comes back too
     on = document.activeElement,
-    fr = a && on && $("#app").contains(on) && on.closest("[data-v]");
+    fr = /** @type {HTMLElement} */ (a && on && $("#app").contains(on) && on.closest("[data-v]"));
   DRAWAT = a ? { ids: [a.v, fr && fr.dataset.v], pane: dayDrawn("#app") } : null; // the pane: before drawScreen clears it
   try {
     keepFocus($("#app"), drawScreen);
@@ -1269,7 +1269,7 @@ function fitWeekSeg() {
   const b = [...document.querySelectorAll('#app [data-act="week"]')],
     seg = b.length && b[0].parentElement; // each tab is as wide as its word: the three together may not fit
   if (seg && (seg.scrollWidth > seg.clientWidth + 1 || b.some(x => x.scrollWidth > x.clientWidth + 1)))
-    b.forEach(x => {
+    b.forEach((/** @type {HTMLElement} */ x) => {
       x.setAttribute("aria-label", x.textContent);
       x.textContent = capFirst(weekdayName(+x.dataset.v, "short"));
     });

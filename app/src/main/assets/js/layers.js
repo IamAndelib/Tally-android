@@ -437,14 +437,14 @@ let TP = null;
 function timePicker(title, cur, onPick) {
   const [h, m] = cur.split(":").map(Number),
     h24 = is24h();
-  const cols = [
+  const cols = /** @type {any[]} */ ([
     {
       id: "h",
       label: T("picker.hour"),
       vals: h24 ? [...Array(24).keys()] : [12, ...Array.from({ length: 11 }, (_, i) => i + 1)],
     },
     { id: "m", label: T("picker.minute"), vals: [...Array(60).keys()] },
-  ];
+  ]);
   if (!h24) cols.push({ id: "ap", label: T("picker.ampm"), vals: ["AM", "PM"] });
   cols.forEach(c => {
     c.loop = c.id !== "ap";
@@ -655,7 +655,7 @@ function setPressed(act, v) {
     .querySelectorAll('[data-act="' + act + '"]')
     .forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v));
 }
-let F = null;
+let F = /** @type {any} */ (null);
 /* currency picker */
 const MAJOR = [
   "USD",

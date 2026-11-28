@@ -179,6 +179,7 @@ const PERM_ROWS = [["notif"], ["battery"], ["exact"]];
    phone where it's still off although battery is already allowed */
 const permRows = h => PERM_ROWS.filter(([k]) => k !== "exact" || (h.battery !== false && h.exact === false));
 /* one permission: Allow (the shell opens Android's prompt, popup or switch screen), or a quiet "Allowed" */
+/** @param {string[]} row a row of PERM_ROWS: [kind, …] @param {boolean} ok */
 function permRow([k], ok) {
   return (
     '<div class="setrow"><span class="mid"><div>' +

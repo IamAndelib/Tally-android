@@ -220,7 +220,7 @@ function calcPosFromPoint(mirror, x, y) {
 }
 function calcOpen(id, btn) {
   if (CALC && CALC.id !== id) calcClose(CALC.id, calcToggleBtn(CALC.id)); // one calculator at a time: the other's sum is worked out
-  document.querySelectorAll(".calc:not([hidden])").forEach(p => (p.hidden = true));
+  document.querySelectorAll(".calc:not([hidden])").forEach((/** @type {HTMLElement} */ p) => (p.hidden = true));
   document
     .querySelectorAll('[data-act="calc-toggle"][aria-expanded="true"]')
     .forEach(b => b.setAttribute("aria-expanded", "false"));
