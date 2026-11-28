@@ -5,24 +5,29 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [1.5.2] — not released yet
+## [1.5.2] — 2026-11-29
 
 ### Fixed
 
 - A monthly reminder for a loan or lending with no payback day, missed because the phone was off or a battery saver
   held it, now comes as soon as the phone is back instead of a month later (once, however long it was off).
-- A loan or lending written down after its monthly reminder time no longer sends that reminder a minute later.
+- A loan or lending written down after its monthly reminder time no longer sends that reminder a minute later, and
+  one paid or re-dated on its reminder day isn't reminded that day.
+- A reminder already shown doesn't come again when the phone's clock goes back a day (a time zone to the west).
 - Changing an asset's value says "Saved" and offers Undo, as every other change does.
-- Deleting an entry deep in a long list (Home's entries for a year) keeps your place: the next entry takes its spot.
+- Deleting an entry deep in a long list (Home's entries for a year) keeps your place: the next entry takes its spot,
+  and Undo puts it back in its own.
 - In a big notebook, editing an entry far down History is as quick as near the top (it no longer redraws every entry
   above it), and search answers its first letter about twice as fast: it prepares while waiting for you to type.
 - One search is kept once in the recent searches, as you left it: a suggestion you tapped together with the words
-  typed beside it, which come back when you tap it again.
+  typed beside it, which come back when you tap it again. A search made after Clear all or ✕ is kept on its own,
+  and a suggestion whose chip you removed isn't kept with it.
 
 ### Changed
 
-- Loan and lending reminders say "due" with the same word the app uses, in both directions: French, Turkish and
-  Chinese no longer mix in a second word for paying back (and "Set a due date" names a due date there too).
+- Loan and lending reminders say "due" with the same word the app uses, in both directions: French, Russian,
+  Turkish and Chinese no longer mix in a second word for paying back, and "Set a due date" names a due date in
+  French, Turkish, Chinese, German, Spanish and Portuguese too.
 
 ## [1.5.1] — 2026-11-14
 

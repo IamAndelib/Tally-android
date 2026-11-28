@@ -2407,34 +2407,10 @@ const ok = (c, m) => {
         id => document.querySelector('#sheet .tx[data-v="' + id + '"]').getBoundingClientRect().top,
         deep.id
       );
-      const dbg0 = await page.evaluate(() => ({
-        st: $("#sheet .p").scrollTop,
-        h: $("#sheet .p").scrollHeight,
-        ch: $("#sheet .p").clientHeight,
-      }));
       await page.click('#sheet .txo [data-act="tx-del"]');
       await page.waitForTimeout(150);
       await page.click("#pop .cd-destroy");
-      const dbg1 = await page.evaluate(
-        d => ({
-          st: $("#sheet .p").scrollTop,
-          h: $("#sheet .p").scrollHeight,
-          top: (
-            document.querySelector('#sheet .tx[data-v="' + d.next + '"]') || { getBoundingClientRect: () => ({}) }
-          ).getBoundingClientRect().top,
-        }),
-        deep
-      );
       await page.waitForTimeout(400);
-      const dbg2 = await page.evaluate(
-        d => ({
-          st: $("#sheet .p").scrollTop,
-          h: $("#sheet .p").scrollHeight,
-          top: document.querySelector('#sheet .tx[data-v="' + d.next + '"]').getBoundingClientRect().top,
-        }),
-        deep
-      );
-      console.log("DBG", JSON.stringify({ deep, dbg0, dbg1, dbg2 }));
       const del = await page.evaluate(d => {
         const r = document.querySelector('#sheet .tx[data-v="' + d.next + '"]'),
           p = $("#sheet .p").getBoundingClientRect(),
@@ -2450,6 +2426,18 @@ const ok = (c, m) => {
         del.gone && del.focus && del.seen && del.moved < 120,
         "deleting a row deep in the Year sheet keeps the place, the next row in view with the focus " +
           JSON.stringify(del)
+      );
+      // and its Undo puts the row back in its own place (QA 1.5.2)
+      await page.click('#snack [data-act="undo"]');
+      await page.waitForTimeout(400);
+      const undone = await page.evaluate(d => {
+        const r = document.querySelector('#sheet .tx[data-v="' + d.id + '"]'),
+          b = r && r.getBoundingClientRect();
+        return { back: !!entry(d.id), moved: b ? Math.round(Math.abs(b.top - d.top)) : -1 };
+      }, deep);
+      ok(
+        undone.back && undone.moved >= 0 && undone.moved < 120,
+        "and Undo puts the row back where it sat " + JSON.stringify(undone)
       );
       await page.evaluate(() => closeSheet());
       // the tablet's Year pane

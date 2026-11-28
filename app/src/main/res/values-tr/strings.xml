@@ -25,8 +25,8 @@
     <!-- %1$s: kişi, %2$s: ödenecek tutar -->
     <string name="n_owes_you">%1$s sana %2$s borçlu</string>
     <string name="n_you_owe">%1$s: %2$s borcun var</string>
-    <!-- %1$s: bir tarih, örneğin "15 Haz Pzt" -->
     <string name="n_due_today">Vade bugün</string>
+    <!-- %1$s: bir tarih, örneğin "15 Haz Pzt" -->
     <string name="n_due_was">Vade geçti: %1$s</string>
     <!-- %1$s: hâlâ borçlu olunan toplam tutar -->
     <string name="n_in_all">toplam %1$s</string>

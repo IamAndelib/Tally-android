@@ -1759,12 +1759,65 @@ const ok = (c, m) => {
     r6 = await p6.evaluate(() => ({ text: $("#hbody .recw").textContent, payee: HF.pay }));
     await p6.click('#hbody [data-act="rec-use"]');
     await p6.waitForTimeout(150);
-    const r6b = await p6.evaluate(() => ({ q: HF.q, payee: HF.pay, n: recentLoad().length }));
+    const r6b = await p6.evaluate(() => ({
+      q: HF.q,
+      payee: HF.pay,
+      n: recentLoad().length,
+      drawn: document.querySelectorAll('#hbody [data-act="row-open"]').length,
+      want: S.txns.filter(t => histMatch(t, HF)).length,
+      sugQ: SUGS.every(x => x.q === HF.q),
+    }));
     ok(
       /Outdoor Store · rain/.test(r6.text) && !r6.payee && r6b.q === "rain" && !!r6b.payee && r6b.n === 1,
       "a recent suggestion with words: shown with them, applied with them, still one slot " + JSON.stringify([r6, r6b])
     );
+    ok(
+      r6b.drawn === r6b.want && r6b.want > 0 && r6b.sugQ,
+      "and the list follows the words put back (QA 1.5.2): " + JSON.stringify(r6b)
+    );
     await p6.click('#app [data-act="find-back"]');
+
+    // QA 1.5.2: a reset starts a new slot, so the search made before it stays kept
+    await p6.evaluate(() => recentSave([]));
+    await p6.evaluate(() => openFind());
+    await p6.waitForTimeout(150);
+    await type6(p6, "outdoor");
+    await p6.click('#hbody .sug:has-text("Outdoor Store")');
+    await p6.click('#app [data-act="hf-clear"]');
+    await type6(p6, "coffee");
+    await p6.click('#app [data-act="find-back"]');
+    r6 = await p6.evaluate(() => recentLoad());
+    ok(
+      r6.length === 2 && r6[0] === "coffee" && /Outdoor Store/.test(r6[1]),
+      "Clear all, then another search: both kept, one slot each " + JSON.stringify(r6)
+    );
+    await p6.evaluate(() => recentSave([]));
+    await p6.evaluate(() => openFind());
+    await p6.waitForTimeout(150);
+    await type6(p6, "coffee");
+    await p6.click('#hbody [data-act="row-open"]');
+    await p6.click('#app [data-act="find-clear"]');
+    await type6(p6, "rain");
+    await p6.click('#app [data-act="find-back"]');
+    r6 = await p6.evaluate(() => recentLoad());
+    ok(
+      r6.join() === "rain,coffee",
+      "the field's ✕, then other words: the search before stays kept " + JSON.stringify(r6)
+    );
+    // a suggestion's chip removed by hand: not kept with what is typed next
+    await p6.evaluate(() => recentSave([]));
+    await p6.evaluate(() => openFind());
+    await p6.waitForTimeout(150);
+    await type6(p6, "outdoor");
+    await p6.click('#hbody .sug:has-text("Outdoor Store")');
+    await p6.click('#app .hchip[data-act="hf-del"]');
+    await type6(p6, "coffee");
+    await p6.click('#app [data-act="find-back"]');
+    r6 = await p6.evaluate(() => recentLoad());
+    ok(
+      r6.join() === "coffee",
+      "a suggestion's chip removed: what is kept is the words typed after " + JSON.stringify(r6)
+    );
 
     // T4: marks on hostile and folded text (hl)
     r6 = await p6.evaluate(() => {

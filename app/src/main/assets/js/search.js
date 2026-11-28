@@ -480,9 +480,23 @@ function findDraw() {
     said = p.body && !p.idle ? T("history.count", { count: listRows(HLIST).length }) : "";
   if (live && said !== FIND_SAID) live.textContent = FIND_SAID = said;
 }
-function findClear() {
-  FIND.steps = []; // a reset: Back does not undo the suggestions tapped before it
+/* a reset (the field's ✕, Clear all): Back does not undo the suggestions tapped before it, and what is searched next
+   fills a slot of its own, so the search made before the reset stays kept */
+function findReset() {
+  FIND.steps = [];
   FIND.sugs = [];
+  FIND.slot = null;
+}
+/* a filter chip removed by hand: a suggestion whose filters are all gone is no longer part of the search, so it isn't
+   kept with what is typed next (FIND.sugs and FIND.steps go in step, one per suggestion tapped) */
+function findChipGone() {
+  FIND.steps.forEach((st, i) => {
+    const ks = Object.keys(st.hf);
+    if (ks.length && ks.every(k => HF[k] !== st.hf[k][1])) FIND.sugs[i] = "";
+  });
+}
+function findClear() {
+  findReset();
   HF.q = "";
   const inp = $("#find-q");
   if (inp) {
@@ -1016,7 +1030,7 @@ const recentBase = x => (recentSug(x) ? x.split(REC_SEP).slice(0, 5).join(REC_SE
 /* the search as it stands, in this search's one slot: its latest suggestion with the words beside it, else the words
    when they found something (found); nothing is kept for a fragment */
 function recentSession(found) {
-  const base = FIND.sugs[FIND.sugs.length - 1] || "",
+  const base = FIND.sugs.filter(Boolean).pop() || "",
     rest = recentWords(HF.q);
   let item = base ? (rest && base.length + rest.length < RECENT_LEN ? base + REC_SEP + rest : base) : found ? rest : "";
   if (!item || item === FIND.slot) return; // already kept as it stands (and never brought back once removed)
@@ -1032,7 +1046,9 @@ function recentSession(found) {
 function recentKeepSug(s) {
   const tk = sugTokens(s.q),
     item = REC_SEP + [s.g, s.label || "", s.title, s.idx.map(i => tk[i].raw).join(" ")].join(REC_SEP);
-  if (item.length < RECENT_LEN) FIND.sugs.push(item); // findPick keeps it (recentSession) once its words left the field
+  /* findPick keeps it (recentSession) once its words left the field; "" for one too long to keep, so FIND.sugs stays
+     in step with FIND.steps */
+  FIND.sugs.push(item.length < RECENT_LEN ? item : "");
 }
 /* the recent searches to show: words as they are, a kept suggestion only while it still exists (a payee, category,
    account or person that is gone, or a malformed value, is left out) */
@@ -1044,8 +1060,19 @@ const recentList = () =>
 /* is suggestion x the one a kept suggestion r stands for (same group, name and label) */
 const sameSug = (x, r) => x.g === r.g && srFold(x.title) === srFold(r.title) && (x.label || "") === (r.label || "");
 /* the suggestion a kept one stands for now (None when the notebook has changed): found again from its words */
+let REC_FIND = new Map(),
+  REC_SIG = "";
 function recentFind(r) {
-  return sugFind(sugTokens(r.words)).find(x => sameSug(x, r)) || null;
+  /* the recent list is drawn twice per opening (recentList, recentView) and each look-up is a whole sugFind: each kept
+     suggestion is found once, until the next save(), archive switch or day */
+  const sig = saveSeq + REC_SEP + findArch() + REC_SEP + today(),
+    key = [r.g, r.label, r.title, r.words].join(REC_SEP);
+  if (sig !== REC_SIG) {
+    REC_FIND = new Map();
+    REC_SIG = sig;
+  }
+  if (!REC_FIND.has(key)) REC_FIND.set(key, sugFind(sugTokens(r.words)).find(x => sameSug(x, r)) || null);
+  return REC_FIND.get(key);
 }
 /* what a kept suggestion says: its filter's own chip */
 function recentText(r) {
@@ -1108,6 +1135,7 @@ function recentUse(i) {
       if (r.rest) {
         findType((HF.q + " " + r.rest).trim());
         recentSession(true); // the slot it fills is this one, with its words
+        findDraw(); // the list follows the words put back
       }
       return;
     }

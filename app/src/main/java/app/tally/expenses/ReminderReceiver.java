@@ -197,7 +197,12 @@ public class ReminderReceiver extends BroadcastReceiver {
             String shown = p.getString("shown:" + id, ""), month = p.getString("month:" + id, "");
             long when;
             if (monthly && MonthlyDue.missed(t, shown, month)) {
-                when = now + 60_000; // its day passed while the phone was off: now, not at the set time or next month
+                // its day passed while the phone was off: now, not at the set time or next month; a catch-up already
+                // waiting keeps its time, so syncs meanwhile (entries a few seconds apart) don't keep pushing it back
+                long was = p.getLong("soon:" + id, 0);
+                when = was > now && was <= now + 60_000 ? was : now + 60_000;
+                marks.putLong("soon:" + id, when);
+                keep.add("soon:" + id);
             } else if (date.compareTo(t) > 0) {
                 c.set(Calendar.HOUR_OF_DAY, Math.max(0, Math.min(23, dh)));
                 c.set(Calendar.MINUTE, Math.max(0, Math.min(59, dm)));
@@ -221,7 +226,8 @@ public class ReminderReceiver extends BroadcastReceiver {
         SharedPreferences.Editor e = p.edit().putString("armed", nowArmed.toString());
         // the marks of loans no longer reminded about (cleared, deleted, due date set or removed) are dropped
         for (String k : p.getAll().keySet()) {
-            if ((k.startsWith("shown:") || k.startsWith("month:")) && !keep.contains(k)) e.remove(k);
+            if ((k.startsWith("shown:") || k.startsWith("month:") || k.startsWith("soon:")) && !keep.contains(k))
+                e.remove(k);
         }
         e.apply();
     }

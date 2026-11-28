@@ -21,8 +21,14 @@ final class MonthlyDue {
      */
     static String date(int day, String since, String t, String shown, String armed, boolean past) {
         if (missed(t, shown, armed)) return t;
-        if (armed.equals(t) && !shown.equals(t)) return t; // armed for today: still today, also when held back
-        return next(day, since, t, shown.equals(t) || past);
+        // armed for today and today is still its day (not paid or re-dated since): today, also when held back
+        if (armed.equals(t) && !shown.equals(t) && next(day, since, t, false).equals(t)) return t;
+        String s = next(day, since, t, shown.equals(t) || past);
+        // the clock went back a day or two (a time zone to the west, a corrected clock): a day that already showed
+        // doesn't show again; a "shown" further ahead (a clock that was set wrong) is ignored rather than waited for
+        if (!s.isEmpty() && s.compareTo(shown) <= 0 && shown.compareTo(plusDays(t, 2)) <= 0)
+            s = next(day, since, shown, true);
+        return s;
     }
 
     /**
@@ -55,6 +61,13 @@ final class MonthlyDue {
             return s;
         }
         return "";
+    }
+
+    private static String plusDays(String t, int n) {
+        Calendar c = parse(t);
+        if (c == null) return t;
+        c.add(Calendar.DAY_OF_MONTH, n);
+        return fmt().format(c.getTime());
     }
 
     private static SimpleDateFormat fmt() {

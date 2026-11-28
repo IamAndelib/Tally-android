@@ -119,4 +119,24 @@ public class MonthlyDueTest {
     public void armedAheadKeepsItsDay() {
         assertEquals("2026-12-22", MonthlyDue.date(22, "2026-10-22", "2026-11-25", "2026-11-22", "2026-12-22", false));
     }
+
+    @Test
+    public void paidOrReDatedOnTheDayMovesOn() {
+        // armed for Nov 22; that morning a payment clears the oldest draw, so the day becomes the 5th (since Oct 5)
+        assertEquals("2026-12-05", MonthlyDue.date(5, "2026-10-05", "2026-11-22", "", "2026-11-22", false));
+        // or the lent date is corrected to today: a month after it, not today
+        assertEquals("2026-12-22", MonthlyDue.date(22, "2026-11-22", "2026-11-22", "", "2026-11-22", false));
+    }
+
+    @Test
+    public void theClockGoingBackDoesntRepeatADayThatShowed() {
+        // shown on Nov 5, then a flight west puts the date back to Nov 4: not Nov 5 again
+        assertEquals("2026-12-05", MonthlyDue.date(5, "2026-09-05", "2026-11-04", "2026-11-05", "2026-12-05", false));
+    }
+
+    @Test
+    public void aShownDayFarAheadIsIgnored() {
+        // the clock was set a year ahead when it showed, then corrected: reminded as usual, not a year later
+        assertEquals("2026-11-05", MonthlyDue.date(5, "2026-09-05", "2026-11-01", "2027-10-05", "", false));
+    }
 }

@@ -1335,7 +1335,7 @@ function rowDelete(id) {
           V.open = "";
         },
         null,
-        listed => redraw(true, listed)
+        listed => redraw(true, listed, id) // Undo: the row back in its own place
       );
       redraw(false, false, (to.find(x => x && x.row && x.row !== id) || {}).row); // the next row in its place
       landFocus(to);

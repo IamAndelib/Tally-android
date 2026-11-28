@@ -623,13 +623,13 @@ document.addEventListener(
         else if (v === "kind") Object.assign(HF, { kind: "", cat: "", who: "", from: "", to: "" });
         else Object.assign(HF, { cat: "", who: "", from: "", to: "" });
         HF = histNorm(HF);
+        findChipGone();
         render();
         histFocus(".hchip", chipAt);
         break;
       }
       case "hf-clear":
-        FIND.steps = []; // a reset: Back does not undo the suggestions tapped before it
-        FIND.sugs = [];
+        findReset();
         histClear();
         render();
         histFocus(".hfbtn");

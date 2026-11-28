@@ -25,8 +25,8 @@
     <!-- %1$s : la personne, %2$s : le montant dû -->
     <string name="n_owes_you">%1$s vous doit %2$s</string>
     <string name="n_you_owe">Vous devez %2$s à %1$s</string>
-    <!-- %1$s : une date, comme « lun. 15 juin » -->
     <string name="n_due_today">Échéance aujourd’hui</string>
+    <!-- %1$s : une date, comme « lun. 15 juin » -->
     <string name="n_due_was">Échéance du %1$s dépassée</string>
     <!-- %1$s : tout ce qui reste dû -->
     <string name="n_in_all">%1$s au total</string>

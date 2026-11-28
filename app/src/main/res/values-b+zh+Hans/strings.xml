@@ -25,8 +25,8 @@
     <!-- %1$s：对方，%2$s：到期金额 -->
     <string name="n_owes_you">%1$s欠你%2$s</string>
     <string name="n_you_owe">你欠%1$s%2$s</string>
-    <!-- %1$s：日期，如“6月15日 周一” -->
     <string name="n_due_today">今天到期</string>
+    <!-- %1$s：日期，如“6月15日 周一” -->
     <string name="n_due_was">%1$s已到期</string>
     <!-- %1$s：仍欠的全部金额 -->
     <string name="n_in_all">共%1$s</string>
