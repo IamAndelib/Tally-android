@@ -15,6 +15,12 @@ on:
         description: "Public key (PEM, base64 on one line): also put the preview, encrypted to it, on the previews branch"
         required: false
         default: ""
+      # a release branch's preview, published for everyone to try (a GitHub pre-release) instead of a draft
+      beta:
+        description: "Publish this branch's preview as a public beta"
+        type: boolean
+        required: false
+        default: false
 
 # read-only by default; only the jobs that publish (the builds branch, a release) may write
 permissions:
@@ -170,9 +176,11 @@ jobs:
   # and the fastlane changelog in a PR, and merge it.
   # On any other branch carrying such a version (the release PR's), it makes a preview instead, for the maintainer to
   # install over the current release before merging: the same APK, signed with the release key, as a draft release
-  # (seen only by people with write access; a draft has no tag, so F-Droid never sees it). Its versionCode is one below
-  # the release's: Android installs it over the current release (the same versionCode is allowed, a lower one isn't),
-  # and the release then updates over it as it does for everyone.
+  # (seen only by people with write access; a draft has no tag, so F-Droid never sees it). Run by hand with `beta`, the
+  # preview is published as a public beta instead (a GitHub pre-release tagged beta-X.Y.Z, which F-Droid's ^v tag
+  # pattern never matches), for anyone who wants to try it early; a later push's draft leaves that beta in place. Its
+  # versionCode is one below the release's: Android installs it over the current release (the same versionCode is
+  # allowed, a lower one isn't), and the release then updates over it as it does for everyone.
   release:
     name: Signed release
     needs: check
@@ -272,15 +280,23 @@ jobs:
             echo "::error::The release APK is debuggable"
             exit 1
           fi
-      # only the newest preview is kept, and a release's previews go once it is out
+      # only the newest preview is kept: a draft replaces drafts, a beta replaces drafts and betas, and a release's
+      # previews and betas go once it is out (a published beta's tag with it)
       - name: Remove earlier previews
         if: steps.version.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          BETA: ${{ inputs.beta == true }}
         run: |
+          all=false
+          if [ "$MODE" = release ] || [ "$BETA" = true ]; then all=true; fi
           gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-            --jq '.[] | select(.draft and (.tag_name | startswith("preview-"))) | .id' |
-            while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
+            --jq '.[] | select(.tag_name | startswith("preview-") or startswith("beta-")) | "\(.id) \(.draft) \(.tag_name)"' |
+            while read -r id draft tag; do
+              [ "$draft" = true ] || [ "$all" = true ] || continue
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+              [ "$draft" = true ] || gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag" 2> /dev/null || true
+            done
           if [ "$MODE" = release ]; then
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/previews" 2> /dev/null || true
           fi
@@ -288,6 +304,7 @@ jobs:
         if: steps.version.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          BETA: ${{ inputs.beta == true }}
         run: |
           out="Tally-v$EXPECT_NAME.apk"
           cp app/build/outputs/apk/release/app-release.apk "$out"
@@ -295,7 +312,19 @@ jobs:
           # the notes are this version's section of CHANGELOG.md, plus how to install (and verify)
           awk -v v="[$VERSION]" '/^## /{p = index($0, v) > 0; next} p' CHANGELOG.md > notes.md
           if [ "$MODE" = preview ]; then
-            # tagged "preview-…", never "v…": even if the draft were published, F-Droid's tag pattern wouldn't match it
+            # tagged "preview-…" (a draft) or "beta-…" (published), never "v…": F-Droid's tag pattern matches neither
+            if [ "$BETA" = true ]; then
+              {
+                echo
+                echo "### Beta"
+                echo "Tally $VERSION before its release, for anyone who'd like to try it early. Back up first (Settings →"
+                echo "Backup), then install \`$out\` over Tally: it keeps your data, and $VERSION updates over it."
+                echo "Something wrong or confusing? Tell us: https://github.com/$GITHUB_REPOSITORY/issues"
+              } >> notes.md
+              gh release create "beta-$VERSION" "$out" "$out.sha256" --prerelease --target "$GITHUB_SHA" \
+                --title "Tally $VERSION beta" --notes-file notes.md
+              exit 0
+            fi
             {
               echo
               echo "### Preview"

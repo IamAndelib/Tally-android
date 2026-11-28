@@ -36,6 +36,9 @@ starts); the design behind 1.5.3–1.8.0 is [docs/specs/plan-limits-cards.md](do
 - **Never rewrite `main`'s history**: release tags and the F-Droid recipe pin exact commit hashes.
 - **Never commit a signing key, a backup file or anyone's personal data.** Keep the repository professional: no
   personal details, chat-style notes or duplicated documentation.
+- **Beta first, then release** (maintainer, 2026-11-29): every milestone is published as a public beta
+  (CONTRIBUTING → Releasing, step 3) for the maintainer and interested users. It is released only after the
+  maintainer's green light and a final QA round.
 - **Releases only after the maintainer has confirmed the test build on a phone.** After every push, wait for CI,
   then send the test APK: `git fetch origin builds && git show origin/builds:Tally-<branch>.apk > Tally-<branch>.apk`
   (it installs as "Tally Dev", next to the release, with separate data). A release PR's branch also gets a preview

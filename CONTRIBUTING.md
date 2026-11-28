@@ -212,17 +212,26 @@ Never commit a signing key. CI signs test builds with the key in the `DEBUG_KEYS
 
 ## Releasing
 
+Every milestone goes **beta first, then release** (maintainer, 2026-11-29). The milestones and their order are in
+docs/roadmap.md.
+
 1. In a pull request, bump `tallyVersion` and `tallyVersionCode` in `gradle.properties`, add the version's section to
    `CHANGELOG.md` and its short notes to `fastlane/metadata/android/<locale>/changelogs/<tallyVersionCode>.txt`
-   (English, and each translated listing). A small release (fixes and small touches) bumps the patch number
-   (1.4.0 → 1.4.1); only a feature update bumps the minor (→ 1.5.0), and a major change the major. If the interface
-   changed, remake the store images too (see *Stores*).
-2. Try it as users will get it. On the pull request's branch, CI makes a **preview**: a draft release
-   `preview-X.Y.Z` (only people with write access see drafts) whose APK, signed with the release key, installs over
-   the current release and keeps its data. The release itself updates over it later.
-3. Merge it into `main`. When `main` carries a version that has no release yet, CI builds and signs the release (key
-   from the `RELEASE_KEYSTORE_BASE64` and `RELEASE_KEYSTORE_PASSWORD` repository secrets), verifies the signature,
-   and publishes the GitHub Release `vX.Y.Z` — tag, APK, `.aab`, SHA-256 and the changelog section as notes.
+   (English, and each translated listing). A release with a new screen, new saved data or a new habit bumps the minor
+   (1.5.x → 1.6.0); fixes, polish and small additions bump the patch (1.6.0 → 1.6.1). If the interface changed, remake
+   the store images too (see *Stores*).
+2. **Preview.** On every push to the pull request's branch, CI makes a draft release `preview-X.Y.Z` (only people with
+   write access see drafts). Its APK, signed with the release key, installs over the current release and keeps its
+   data, for a first check on a phone.
+3. **Public beta.** When the milestone is complete and CI is green, run the workflow by hand on the branch with
+   `beta` ticked (`gh workflow run build-apk.yml --ref <branch> -f beta=true`). It publishes a GitHub pre-release
+   `beta-X.Y.Z` that anyone can install over their Tally; Obtainium users get it with "include pre-releases". F-Droid
+   ignores it (its tag pattern is `^v`). Fixes from beta feedback are pushed and published as a beta again.
+4. **Release.** Only after the maintainer's go-ahead on the beta: a final QA round (independent reviews of everything
+   the milestone changed, as for 1.5.2), its fixes, the changelog section dated. Then merge it into `main`. When `main`
+   carries a version that has no release yet, CI builds and signs the release (key from the `RELEASE_KEYSTORE_BASE64`
+   and `RELEASE_KEYSTORE_PASSWORD` repository secrets), verifies the signature, and publishes the GitHub Release
+   `vX.Y.Z`: tag, APK, `.aab`, SHA-256 and the changelog section as notes. The beta and its tag are removed.
 
 Pushing a tag `vX.Y.Z` that matches the version does the same.
 
