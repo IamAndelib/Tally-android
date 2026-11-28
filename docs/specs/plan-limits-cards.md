@@ -1,0 +1,433 @@
+# Plan, limits and cards: design (1.5.3 – 1.8)
+
+Written 2026-11-29 from three research reports, three design rounds and the open issues. The mock-ups are the
+maintainer's review page; every choice marked **(recommended)** is a proposal until the maintainer answers it there.
+The milestones that build this are in docs/roadmap.md. Where this spec and an older note disagree, this spec wins.
+
+## 1. Why
+
+Tally was built on one pain point: keeping track of money should be as easy as a pocket notebook. People chose it
+because it is "simple, offline and private" (#34) and because others "were too cumbersome" (#37). Its users' requests
+since 1.5.0 describe the workarounds they use today:
+- a "Reserved" account for a bill they already owe (#44);
+- notes outside the app for money they're owed (#63);
+- waiting for a card charge to clear before writing it down (#64);
+- a zero-balance card account they transfer to (#52);
+- redoing balance fixes as receipts turn up (#65);
+- forgetting rent and pocket money (#57).
+
+The next releases remove those workarounds by letting the notebook hold **what's coming**: bills and income that
+repeat, money owed or expected, a quiet spending limit, a month that starts on payday, and credit-card bills.
+
+The research found that no app combines these offline and by hand, and three gaps are open everywhere:
+- a "free to spend until payday" figure that people can check line by line (every app that has one relies on bank
+  links and guesses);
+- one list for everything due, in both directions, recorded only when the person says so (Cashew pays overdue items
+  by itself, and most apps split loans, bills and goals across screens);
+- credit-card bills with instalments, which no open-source app handles.
+
+A fourth is unique to Tally: taking a backdated entry out of a balance fix (§6).
+
+## 2. Goals, non-goals, anti-goals
+
+**Goals.**
+- A first-time user understands Plan and limits without help: one figure first, plain words, examples instead of
+  instructions.
+- Every figure can be checked: tap it, and see the sum.
+- One tap stays one tap. Nothing new appears in front of writing down an expense.
+- Each milestone ships on its own, small enough to test on a phone.
+
+**Non-goals.** Bank connections, automatic categories, statement import, interest maths, investment tracking, shared
+notebooks across phones (impossible without the internet; say so once in the README).
+
+**Anti-goals** (if any of these happen, the feature failed even if it works):
+- Tally writes or moves money by itself (auto-paid bills, guessed payday, guessed categories).
+- Limits feel like guilt: red on Home, alerts, "failed", streaks, scolding.
+- A lead figure nobody can check, or one that changes when nothing happened.
+- A pile of overdue copies, or a bill typed by hand still showing as due.
+- Jargon: recurring, budget, envelope, rollover, accrual, statement balance. Use: repeats, plan, limit, left, over,
+  due, bill, tick off.
+
+## 3. Principles applied (docs/design.md)
+
+| Principle | How it shows here |
+| --- | --- |
+| 1 One tap per expense | the entry form gains nothing by default; a limit line and a "This is the Rent due today" chip appear only when they apply |
+| 2 Calm | no badges, no alerts for limits, one reminder per day for everything due, "over" in words |
+| 5 Say each thing once | groups replace date words in Plan; a card's bill is counted in its balance, never again |
+| 6 Nothing by colour alone | sign + word + colour: "−$45.00", "$9.50 over", "Overdue" pill |
+| 8 The person decides | ✓ is the person's tap; suggestions open a filled form; Tally asks before changing a fix |
+| 9 Undo and nothing lost | every tick-off, skip, limit change and fix change goes through Undo; past limits are kept |
+| 11 Everyone | any currency (one figure per currency), payday on any day, largest text checked on 360 px |
+
+## 4. The Plan tab (1.6.0, issues #26, #44, #57, #63, #64)
+
+Builds on PR #55 (kur0gir1), carried in with its author's name.
+
+### 4.1 What the person sees
+A fourth tab, **Plan**, between Home and Assets. From top to bottom:
+1. **Free to spend until payday** (§4.5): one figure per currency, with "about $162 a day". Tapping it opens the
+   receipt.
+2. **Due**, grouped **Overdue · Today · This week · Before payday**. It holds exactly what Free to spend takes off
+   (§10.1). Each row shows:
+   - an emblem, a name and the account;
+   - the amount with its sign;
+   - a ✓ in its own column.
+   An item with several missed dates shows one row, "2 missed". Opening it lists each date, with Paid and Skip.
+3. **Spending limits** (1.7.0, §5).
+4. **Later**: things planned once that are further off, or have no date yet ("Someday").
+5. **Repeating**: everything that comes back, with how often and when next.
+6. At most one **suggestion** from History (1.6.1), with Add and No thanks.
+
+It is one scrolling list (recommended over tabs inside Plan: a beginner would never find a hidden tab). Empty Plan
+shows one sentence, one dashed example row ("Rent · Every month, on the 1st · −$1,200.00") and one button, **Plan
+something**.
+
+### 4.2 Ticking something off
+- **✓ = paid, in one tap (recommended).** Tally writes the entry exactly as planned, dated today. The bar says "Rent
+  paid today · −$1,200.00 · Undo". The person chose the plan and pressed ✓, and Undo covers a mistake.
+- An **"about"** amount (a bill that changes, such as electricity) always opens the filled form instead, because the
+  real figure is needed.
+- **Tapping the row** opens the choices:
+  - Paid today;
+  - Paid on its day;
+  - Change the amount or account first (the filled form);
+  - Skip this time;
+  - Change the plan.
+- The next date appears only once this one is ticked off or skipped.
+- A card bill's ✓ opens Pay the bill (§7), because it has an amount to choose.
+- Free to spend doesn't move when something is ticked off: the money left the account and the bill left the list.
+  That shows calmly that the figure is honest.
+
+The alternative, kept for comparison: ✓ opens the filled form and the person taps Save. This is PR #55's behaviour and
+costs one tap more every time.
+
+### 4.3 Planning something: one form
+The normal entry form with three additions, so people learn one form:
+- **When**: a day, or **No date yet**.
+- **Repeats ▾**: Never · Every week · Every 2 weeks · Twice a month · Every month · Every year · Other… Each choice
+  says what it means ("On the 14th").
+  - **Other…** gives every N days, weeks or months, and the day: a date, **the last day** or **the last working day**.
+  - It also sets when it stops: Never, on a date, or after N times. A repeat with N times shows its count ("3 of 10"),
+    which covers paying a shop in instalments without a credit card.
+- **Remind me**: on the day, at the reminder time already in Settings. On by default for money out.
+
+Under **More**:
+- "The amount changes each time" makes the amount an "about" amount, shown as ~$45.
+- A note, such as "Pending charge" for #64.
+
+Editing a plan adds Pause, Stop repeating and Delete. The kind switch reads "Money out · Money in · Transfer". This is
+an open question: the entry form says Spent · Received, which reads oddly for money that hasn't moved yet.
+
+### 4.4 The everyday entry form
+- **A day after today** can now be picked. The form says "Jul 20 hasn't come yet, so this goes to Plan", and the
+  button reads **Add to Plan** (recommended). There is no "count it now": to count something now, pick today.
+- **A hand-typed entry that matches something due** shows a chip: "This is the Rent due today · ticks it off in Plan".
+  It starts ticked only on an exact match (category, account and amount). This stops the problem other apps have,
+  where a bill typed by hand still shows as due.
+- PR #55's "Repeat" button leaves the entry form: making something repeat happens in Plan, or from an entry's own
+  sheet with "Make it repeat".
+
+### 4.5 Free to spend until payday
+- **The sum:**
+  - **In your accounts:** every account except savings (recommended), each listed, with a credit card's balance
+    counted as the negative figure it is;
+  - **minus due before payday:** every planned money-out and loan payment you owe, due up to and including the day
+    before payday, overdue ones included;
+  - **minus kept for your limits** (1.7.0): what's left in each limit.
+  - The result is **Free to spend**, and "about $X a day for N days".
+- **Not counted, and why** (shown in the receipt):
+  - savings accounts ("a savings account; choose which accounts count");
+  - a card bill ("its card's balance is already counted");
+  - money people owe you and planned money in ("counted once it arrives");
+  - the payday itself.
+- **Payday** is the next planned repeating money-in (the earliest, if there are several). With none, it is the end of
+  the month (the month as Settings starts it, §5.2), and the heading says "until the end of June".
+- **Short of money:** "Short until payday · $84.20 · what's due before Tue, Jun 30 is more than you have". Said in
+  words; never red alone.
+- **Currencies:** one figure per currency, never added together.
+- **Hidden balances** (§6) hide this figure and the receipt's amounts too.
+- **Accounts that count:** "Choose which accounts count" in the receipt is the only setting.
+
+### 4.6 Home
+- A quiet line under the balance chips, only when something is due today or tomorrow. It shows the item's emblem,
+  "Rent · due today" and "−$1,200.00", and opens Plan. This is recommended over PR #55's pink block.
+- When several are due: "3 due today · 1 overdue".
+- Home doesn't show Free to spend. It stays about today and the ring.
+
+### 4.7 Reminders (in 1.6.0, #57)
+- A planned item with Remind me fires at the reminder time on its day. Several on one day make **one** notification
+  with a short list.
+- The lock screen shows only "Something is due today".
+- There is no Mark as paid button on the notification: tapping it opens Plan on the item.
+- The reminder goes away as soon as the item is ticked off or skipped.
+- A reminder missed while the phone was off comes once, when it is back on (`MonthlyDue`'s rule, generalised and
+  tested in JUnit).
+- It uses the existing reminders switch and time, so there is no new permission or prompt.
+
+### 4.8 Suggestions from History (1.6.1)
+- Tally looks for a payee with the same amount, roughly the same day, in at least 3 of the last 4 months (or weeks,
+  for weekly items). It shows at most one suggestion, at the end of Plan: "Oak Street Rentals · −$1,200.00 · every
+  month, around the 9th · Add · No thanks".
+- **Add** opens the plan form filled in ("From your entries of May 10 and Jun 9"); nothing is saved until Save.
+- **No thanks** silences that payee for good.
+- With an empty Plan and some History, the empty state lists up to three suggestions instead of the example row.
+
+### 4.9 Data (format v9, in 1.6.0)
+- `S.repeats[]` from PR #55, extended:
+  - `{id, ts, type, account, to?, toAmount?, amount, about?, cat?, payee?, name, note, every, unit: d|w|m|y,
+    on?: "last"|"lastwork", twice?: [d1, d2], first ("" = no date), until?, times?, from?, skip[], off, remind}`;
+  - a one-off is a repeat with `times: 1`.
+- Entries written for one keep `txn.rep` and `txn.due` (PR #55). Due dates are always derived (`repInfo()`), never
+  stored.
+- Silenced suggestion payees go in `S.settings.noSuggest[]`. Accounts left out of Free to spend go in
+  `S.settings.freeSkip[]` (by default, every savings account).
+- Tests:
+  - restore a real 1.4.3 backup and a 1.5.x backup;
+  - `migrate()` sanitises every field;
+  - balances stay identical;
+  - PR #55's v7/v9 numbering clash is fixed as the roadmap says.
+
+## 5. Spending limits and the payday month (1.7.0, issues #58, #24, #56)
+
+### 5.1 Limits
+- **A limit on a category or on a whole account.** An account limit counts everything spent from that account, which
+  is #24's "account that resets to $1,000 a month". Each limit has an amount and a period: week, month or year.
+  - It follows Settings' first weekday and month start.
+  - It is in one currency; entries in other currencies don't count, and the form says so.
+- **What counts** is exactly the Summary's spending: `eachSpend()`, charges and write-offs included. Transfers, loans
+  and fixes never count.
+- **Setting one up:**
+  - **the first time, one screen:** "Set limits for my top categories", pre-filled from the last three months ("$503
+    a month → $500"). Every amount can be changed or unticked. Items already repeating in Plan (rent) start unticked.
+    The month start is asked on the same screen ("Does your month start on payday?"). Nothing is saved until "Save 5
+    limits";
+  - **one limit:** "Spend at most ___", with "You spent about $503 a month on Groceries, March to May" and chips for
+    $450, $500 and $550.
+- **A row in Plan:**
+  - name and "$165.60 left" (or "$9.50 over");
+  - a bar with a thin pace mark (where even spending would be today);
+  - one word: **On track · A bit fast · Over** (recommended);
+  - planned bills already due in that category show as a striped part of the bar and count toward the limit.
+  - The alternative, without pace: "$12.74 a day for 13 days".
+- **Opening a limit:** what's left, the pace in one sentence, "Show this month's entries" and Edit.
+- **Over is a fact:** "$9.50 over · starts again Jul 1". No alarms, no red on Home, no notifications.
+- **The entry form:** when the picked category or account has a limit, one quiet line under the amount: "$128.80 left
+  of $450.00 for Groceries this month". It counts the amount being typed and says "over" in words. It adds no step.
+- **Changing a limit** asks "June only · June and after". Past months keep their amount, so changes are dated and
+  never rewrite history (Cashew's top complaint).
+- **Not in 1.7.0:** carrying what's left into next month, and limit alerts. Both wait for people to ask.
+
+### 5.2 A month that starts on payday
+- Settings → Region: **Month starts on: The 1st · Payday (day 1–31) · The last day**. Days 29–31 fall on a shorter
+  month's last day.
+- Home's period label shows the dates ("Jun 15 – Jul 14"). The Month picker names each month after the calendar
+  month holding most of its days ("June: Jun 15 – Jul 14"). History's month headings, the Summary's Months and
+  limits all follow.
+- The rule lives once, in `period.js`, written so that weekly or fortnightly pay periods can come later. A Year stays
+  a calendar year.
+- It is offered where it matters: on the first-limit screen. A one-line hint appears the first time someone picks
+  Month.
+- Data (v10): `settings.monthStart` (1–31 or "last") and `S.limits[] = {id, ts, cat?|account?, cur, unit: w|m|y,
+  amounts: [{from, amount}]}`.
+
+## 6. Your balances, private and right (1.5.3)
+
+### 6.1 Hide balances (#54, promised)
+- Settings → Privacy: **Hide balances**. Every balance and total shows as "••••": Home's account chips and Total,
+  Assets' and Liabilities' totals and rows, and Plan's figure and limits once they exist.
+- Entry amounts in History stay visible, because #54 asks about balances.
+- An **eye** on the Total bar (and on Assets' net worth) shows them until Tally leaves the screen. They are hidden
+  again every time Tally opens.
+- The widget hides its balance but keeps "Spent today" and quick add (recommended); the alternative hides both.
+- TalkBack says "balance hidden". `syncWidget()` sends only the hidden text, so nothing private reaches the home
+  screen.
+- Also: a new account can be saved with an empty balance (read as 0) without a "Save anyway" question. Check first
+  whether that is the obstacle #54's author meant.
+
+### 6.2 A backdated entry and a balance fix (#65)
+- On Save, when the entry is on an account that has a balance fix dated after it, and the entry moves money the same
+  way as the fix (so it could explain it), Tally asks: **"Was this part of the balance fix?"**
+  - **"Yes, take it out of the fix"** (Cash stays $94.50; the fix becomes −$7.60);
+  - **"No, keep the fix"** (Cash goes down to $82.10).
+  The nearest later fix is used.
+- A fix never changes sign. If the entry is bigger than the fix, the fix is removed and the rest changes the balance,
+  and the answer says so. A fix that reaches zero is removed, and one Undo covers everything.
+- A transfer touching two fixes asks once and names both.
+- A changed fix keeps one line in History: "Set at −$20.00. $12.40 for Farmers market (Fri, Jun 12) was taken out of
+  it on Jun 17". The data is derived, not a stored balance:
+  - the entry keeps a link to the fix (`txn.fromFix`);
+  - the fix keeps its original amount;
+  - what the fix still adds is its amount less the linked entries.
+  So editing, re-dating or deleting a linked entry puts its money back into the fix by itself, and the balance never
+  moves silently (§10.5).
+- It is presented as the way to catch up after missing days: "Missed a few days? Fix the balance today and add the
+  receipts as you find them." Its own line goes in the README.
+
+### 6.3 Leftovers from 1.5.2's review
+- Keep the place after a delete in Home's Year list in two panes, and in History.
+- A delete deep in History draws a window.
+- The test clock pins Chromium's time zone.
+
+## 7. Credit-card bills (1.8.0, issue #52)
+
+### 7.1 How it works, in plain words
+A credit card lets you buy now and pay the bank later.
+- Once a month, on the **closing day**, the bank adds up what you bought and sends a **bill**, which you pay by the
+  **due day**.
+- Paying all of it costs nothing extra. Paying less leaves the rest owed, usually with interest.
+- The **limit** is the most you can owe at once.
+- In some countries (Brazil above all), a purchase can be split into **instalments**: one part on each of the next
+  bills, while the whole price is taken off the limit at once.
+
+In Tally the card stays a normal account. Its bills are never stored: they are worked out from the entries every time,
+as loans are (`loanInfo()`). Paying is a normal transfer the person saves.
+
+### 7.2 What the person sees
+- **Setting up:** an optional "Card bill" part in the account form, only for credit cards. It holds:
+  - the limit, the closing day and the due day (a day of the month, or N days after closing);
+  - a reminder, 2 days before the due day, until the bill is paid.
+  "Not sure? Use the 1st and pay by the 21st" fills the days in one tap, and "You can change them any time".
+- **The card's sheet** shows three plain figures, each once:
+  - what you owe, with a limit bar ("$802.21 available · Limit $2,000.00");
+  - **the bill to pay**: "Bill due Thu, Jun 25 · $412.40 left of $612.40 · Partly paid", with **Pay the bill**;
+  - **Next bills**: the one building up ("so far") and later bills that already hold instalments.
+  The bill and the next bills always add up to what you owe. This list is recommended over a sideways row of months,
+  which hides bills.
+- **Opening a bill** shows its purchases, the payments since it closed, an optional minimum (typed by the person, never
+  worked out) and Add a charge.
+- **Pay the bill** opens the transfer form filled in, with four explained choices:
+  - The rest of the bill;
+  - Everything you owe (what #52's author does today);
+  - The minimum (only when typed);
+  - Another amount (the form says what is still left).
+  The person presses Pay. Payments go to the oldest bill first, and anything over counts toward the next.
+- **Interest and fees from the bank:** Add a charge opens the Spent form set to the grey Charges part and the bill's
+  date. There are no interest formulas.
+- **Liabilities:** each card row shows its bill and state: Partly paid, Overdue, or "Bill paid · next closes Jul 1".
+- **Plan:** a card bill is a due row. Its ✓ opens Pay the bill. Free to spend doesn't subtract it, because the card's
+  balance is already counted.
+- **Overdue** is a pill with the word. A paid bill says so.
+
+### 7.3 Instalments and moving a purchase
+- **Splitting a purchase:** an "In instalments" button appears next to Add a charge only when the account is a card,
+  and opens "− 3 +" (recommended over a row of 2× to 12× chips).
+  - The full price counts as spending on the day of purchase, in its category, so the Summary and limits are
+    honest.
+  - The whole price comes off the limit at once, and one part goes on each coming bill.
+  - History shows "6 × $200.00", and opened, "Still to come $600.00 · 3 of 6 billed".
+- **Moving a purchase:** a purchase made on the closing day goes on that bill (an open question: US banks put it on
+  that bill, Brazilian banks on the next). An opened purchase offers "Move to the bill due Jul 25", for the second
+  #52 request ("adjust it manually"). It adds nothing for anyone else.
+
+### 7.4 Data (v11)
+- On a card account: `limit?`, `closeDay?`, `dueDay?` or `dueAfter?`, `remind?`.
+- On an entry: `parts?` (number of instalments) and `bill?` (a moved purchase's bill month).
+- Bills, what's left, Overdue and Paid are derived by `cardBills()`, never stored. Tests cover month ends, closing-day
+  purchases, overpayment, instalments, a moved purchase, and restoring older backups.
+
+## 8. Later (in the roadmap, after 1.8)
+- **Privacy (1.9.0):**
+  - password-protected backups (#42, docs/specs/42-protected-backups.md);
+  - several dated backups kept, the cheaper half, which could come earlier as a patch;
+  - app lock with the phone's own screen lock.
+- **Smaller additions, as patches:**
+  - assets by quantity (#60: gold by weight × a price you type in);
+  - an account filter in the Summary (#33);
+  - "I paid for the group" (one entry that writes the spending and the lendings together);
+  - weekly or fortnightly pay periods.
+- **Larger, each its own design round:**
+  - Arabic and right-to-left layout (#53);
+  - a one-time start from another app (#36: balances, and past entries from a CSV mapped by the person to their own
+    categories);
+  - native speakers checking the drafts.
+- **Never:** bank sync, a server (#49), an account.
+
+## 9. Open questions for the maintainer
+Each has a recommended answer that the plan assumes until answered (the review page lists them with pictures):
+1. ✓ in Plan: one tap with Undo (recommended) or open the filled form?
+2. Plan as one list (recommended) or three tabs?
+3. Free to spend: every account except savings by default (recommended)? Money in not counted until it arrives
+   (recommended)?
+4. A future date in the entry form: the button becomes Add to Plan (recommended), or a question on Save?
+5. The plan form's kind switch: "Money out · Money in · Transfer" (recommended), or Spent · Received?
+6. Home's due line: a quiet line with the emblem (recommended), PR #55's block, or the line plus Free to spend?
+7. Limits: pace mark with On track / A bit fast (recommended), or "$X a day"?
+8. Payday month: days 1–31 with the last day for short months (recommended), or 1–28?
+9. Hidden balances: the eye on the total (recommended) or in the app bar? Should the widget keep "Spent today"
+   (recommended)?
+10. Balance fix: ask every time (recommended) or offer "always"? Keep the one-line note in History (recommended)?
+11. Cards: bills named by due date (recommended)? Instalments counted as full spending on the purchase day
+    (recommended)? "1st / 21st" as the guess? A closing-day purchase on that bill (recommended)?
+12. Order: Plan (1.6), then budgeting (1.7), then cards (1.8) (recommended), or cards before budgeting? #52's
+    requests are strong in Brazil; limits help more people.
+
+## 10. Rules settled after the builder check (2026-11-29)
+
+A builder read this spec cold and listed the places where they would have to guess. These are the answers. They are
+the lead's calls, made to fit the principles above; the maintainer can overturn any of them.
+
+1. **Due and Free to spend hold the same things.**
+   - Due lists every money-out occurrence from the overdue ones up to the day before payday. An item due twice before
+     payday is one row showing both dates ("Fri, Jun 19 and Fri, Jun 26 · −$40.00"), and the receipt shows the same
+     line.
+   - Anything after payday is not in Due. A one-off appears under Later; a repeating item shows its next date under
+     Repeating.
+   - "The next date appears only once this one is ticked off" applies to **missed** dates only: overdue items never
+     pile up.
+2. **Loans in Plan.**
+   - A borrow with a due date is a Due row ("You pay back Maya · −$150.00"). Its ✓ opens the loan's own payment card,
+     because the amount and account vary. It has no Skip and no Change the plan; tapping the row opens the loan.
+   - A lending with a due date is a Due row too ("Sam pays you back · +$50.00"). Like all money in, it isn't counted
+     in Free to spend.
+   - Loans with no due date stay out of Plan and keep their monthly nudge.
+3. **Reminders.**
+   - Loan reminders stay exactly as they are in 1.6.0 (their own notification, Record payment, +1 day, +1 week),
+     because people use those buttons.
+   - Planned items get **one** notification a day listing what's due today and still overdue. It comes at the
+     reminder time and stops once nothing is due.
+   - Folding loans into that summary is a later question, after people have used it.
+4. **Many missed dates.**
+   - A row with more than one missed date shows "3 missed". Its ✓ opens the list of dates (Paid / Skip each, and
+     "Skip all missed") instead of writing anything. One-tap ✓ only ever writes one entry.
+   - Missed dates count in Free to spend, because they are still owed. The row's "Skip all missed" and "Stop
+     repeating" are one tap away, so a cancelled subscription doesn't drag the figure down for long.
+5. **A fix and its linked entries** (1.5.3). The fix's effect is derived, as in §6.2:
+   - deleting or editing a linked entry gives the money back to the fix, and the balance stays as the person set it;
+   - moving the entry to another account or after the fix's date ends the link (the entry then changes the balance,
+     and the snackbar says so, with Undo);
+   - a fix whose effect reaches zero is shown in History as "fully explained" (dim, like an archived entry), not
+     deleted, so nothing is lost.
+6. **What Hide balances covers.** Every figure that tells what someone has or owes:
+   - balances and totals on every screen, the account sheet, loan and lending amounts left, asset values, and Plan's
+     figure and limits;
+   - the overdraw warning (it says "below zero" without figures);
+   - the morning balance-check notification ("Do your balances still match? Tap to check", with no names or figures);
+   - the widget's balance.
+   Entry amounts in lists, the entry form and "Spent today" stay visible.
+7. **Naming a payday month** without two months sharing a name:
+   - a month starting on day 1–15 is named after the month it starts in;
+   - one starting on day 16–31 (or the last day) is named after the month it ends in.
+   For pay on the 25th, Jan 25 – Feb 24 is "February". The dates always show beside the name.
+8. **Limits in Free to spend.**
+   - "Kept for your limits" is what's left in each limit's current period, shared out by days up to payday when the
+     period runs past it. A yearly limit counts only its days up to payday, and a weekly one each week's share before
+     payday.
+   - A category limit and an account limit can overlap, so per currency Tally subtracts the larger of the two sums
+     (category limits, or account limits), never both. The receipt says "the larger of your category and account
+     limits".
+9. **Which payday.**
+   - Payday is the next due date of the person's **pay**: the largest repeating money-in in that currency, which the
+     receipt names. The receipt also offers "Choose your payday" (any repeating money-in, or the end of the month).
+   - While a pay is overdue (not ticked off), the figure runs to the date after it, and the receipt says "Your pay due
+     Jun 15 isn't ticked off yet".
+   - Each currency uses a pay in its own currency, or the end of the month.
+10. **A card that already has entries** (1.8.0).
+    - Setting the closing day stores `billsFrom` (that day).
+    - Everything owed before the first closing after `billsFrom` (the opening balance, fixes, older purchases) forms
+      that first bill, so no old bill can show as Overdue.
+    - `cardBills()` tests start from a card with years of history.
+11. **The last working day** is the last day of the month that isn't a weekend. The weekend comes from the phone's
+    region (`Intl.Locale(...).weekInfo` where the WebView has it, so Friday–Saturday in the Gulf), and otherwise
+    Saturday–Sunday. Public holidays are ignored. The form says "the last working day (not counting holidays)".
+
