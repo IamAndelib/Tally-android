@@ -149,6 +149,10 @@ the Android shell (`SavedCopy.java`); start-up loads whichever copy is newer (se
   pickers.
 - The calculator's minus key is the Unicode minus `−` (U+2212); any regex over keys or expressions must include it.
 - No inline scripts or `on…=` attributes: the page's Content-Security-Policy blocks them.
+- Types: `npm run lint` also runs TypeScript's checker over the page's JavaScript (`npm run types`, `tests/tsconfig.json`):
+  it only reports, nothing is compiled or shipped. What the scripts share that it can't see (the `Android` bridge,
+  `window`'s globals and hooks) is declared in `tests/types/tally.d.ts`: keep it in step with `MainActivity.java`. Where
+  the checker needs a hint, give it in JSDoc (`/** @type {HTMLElement} */ (el)`), never by changing what runs.
 - Formatting is Prettier's (`npm run format`); `npm run lint` must pass (it also refuses CSS selectors newer than
   WebView 87, such as `:is()`, which would drop the whole rule there). Its `tests/dead-code.js` refuses what nothing
   uses: a function or constant no running code reaches, a click action without an element or a handler, a bridge
@@ -192,6 +196,9 @@ and print `PASS` / `FAIL` lines; `npm test` runs them all against a throwaway lo
 suites starting with 15). They run on a fixed date, 2026-06-17, so results don't depend on the day
 (`TALLY_TODAY=YYYY-MM-DD npm test` runs them on another; some suites assume a day in the middle of a month). Screenshots
 go to `tests/e2e/output/`. Add or extend a suite for every fix and feature.
+
+The Android shell's date rules live in plain-Java classes (no Android types, such as `MonthlyDue.java`), tested with
+JUnit in `app/src/test/` (`./gradlew testDebugUnitTest`; CI runs it with every build).
 
 ## Pull requests
 

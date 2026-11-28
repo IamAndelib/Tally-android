@@ -1258,9 +1258,10 @@ const ok = (c, m) => {
     );
     await c9.close();
 
-    // 10,000 entries: a keystroke's redraw stays quick
+    // 10,000 entries: a keystroke's redraw stays quick, the first one too: search folds every entry's text while it
+    // waits for the first letter (srWarm), so the first keystroke only compares (1.5.2)
     const { c: c10, p: pb } = await open4();
-    const ms = await pb.evaluate(() => {
+    await pb.evaluate(() => {
       const words = ["corner", "cafe", "market", "coffee", "store", "fresh", "bakery", "kiosk", "bean", "hub"];
       for (let i = 0; i < 10000; i++)
         S.txns.push({
@@ -1275,6 +1276,11 @@ const ok = (c, m) => {
           note: "n" + i,
         });
       save();
+      if (V.find) findBack();
+      openFind(); // search opened on the notebook as it is now, as a person would
+    });
+    await pb.waitForTimeout(500); // the moment before the first letter
+    const ms = await pb.evaluate(() => {
       const res = [];
       for (const q of ["c", "co", "cor", "corn", "corne", "corner"]) {
         HF.q = q;
@@ -1287,6 +1293,11 @@ const ok = (c, m) => {
     const worst = Math.max(...ms);
     console.log("redraw ms per keystroke: " + ms.map(x => x.toFixed(1)).join(", "));
     ok(worst <= 240, "10,000 entries: a keystroke's redraw " + worst.toFixed(1) + " ms (aim 80, guard 240)");
+    const rest = ms.slice(1).sort((a, b) => a - b)[2]; // the median of the later keystrokes, on this machine
+    ok(
+      ms[0] <= rest * 1.5 + 15,
+      "the first keystroke is no slower than the next ones: " + ms[0].toFixed(1) + " ms against " + rest.toFixed(1)
+    );
     await c10.close();
   }
   // ---- part 5: recent searches, kept by the shell on this phone only
@@ -1503,7 +1514,7 @@ const ok = (c, m) => {
     );
 
     // never in saved data, localStorage, the shell's copy, a backup or CSV
-    await p5.evaluate(() => recentKeep("zebrastripe"));
+    await p5.evaluate(() => ((HF.q = "zebrastripe"), recentSession(true)));
     r = await p5.evaluate(() => {
       const s = JSON.stringify(S),
         ls = Object.keys(localStorage)
@@ -1541,14 +1552,14 @@ const ok = (c, m) => {
     }
     // a very long search is cut to 100 characters, not refused
     ({ c: c5, p: p5 } = await open5());
-    await p5.evaluate(() => recentKeep("x".repeat(150)));
+    await p5.evaluate(() => ((HF.q = "x".repeat(150)), recentSession(true)));
     r = await rec(p5);
     ok(r.length === 1 && r[0].length === 100, "a long search is cut to 100: " + r.map(x => x.length));
     await c5.close();
 
     // without the shell's methods (browser tests, older shells): kept in memory only
     ({ c: c5, p: p5 } = await open5(false));
-    await p5.evaluate(() => recentKeep("memory"));
+    await p5.evaluate(() => ((HF.q = "memory"), recentSession(true)));
     await p5.evaluate(() => (findBack(), openFind()));
     ok((await rows(p5)).join() === "memory", "no Android.recentGet: kept in memory: " + (await rows(p5)));
     r = await p5.evaluate(() =>
@@ -1739,8 +1750,73 @@ const ok = (c, m) => {
     await p6.click('#app [data-act="find-back"]');
     r6 = await p6.evaluate(() => recentLoad());
     ok(
-      r6.length === 2 && r6[0] === "rain" && /Outdoor Store/.test(r6[1]),
-      "Back keeps the words left and the suggestion: " + JSON.stringify(r6)
+      r6.length === 1 && /^\u0001pay\u0001\u0001Outdoor Store\u0001outdoor\u0001rain$/.test(r6[0]),
+      "Back keeps one search: the suggestion with the words left beside it (1.5.2): " + JSON.stringify(r6)
+    );
+    // tapped again: the suggestion's filter comes back, and the words beside it in the field
+    await p6.evaluate(() => openFind());
+    await p6.waitForTimeout(150);
+    r6 = await p6.evaluate(() => ({ text: $("#hbody .recw").textContent, payee: HF.pay }));
+    await p6.click('#hbody [data-act="rec-use"]');
+    await p6.waitForTimeout(150);
+    const r6b = await p6.evaluate(() => ({
+      q: HF.q,
+      payee: HF.pay,
+      n: recentLoad().length,
+      drawn: document.querySelectorAll('#hbody [data-act="row-open"]').length,
+      want: S.txns.filter(t => histMatch(t, HF)).length,
+      sugQ: SUGS.every(x => x.q === HF.q),
+    }));
+    ok(
+      /Outdoor Store · rain/.test(r6.text) && !r6.payee && r6b.q === "rain" && !!r6b.payee && r6b.n === 1,
+      "a recent suggestion with words: shown with them, applied with them, still one slot " + JSON.stringify([r6, r6b])
+    );
+    ok(
+      r6b.drawn === r6b.want && r6b.want > 0 && r6b.sugQ,
+      "and the list follows the words put back (QA 1.5.2): " + JSON.stringify(r6b)
+    );
+    await p6.click('#app [data-act="find-back"]');
+
+    // QA 1.5.2: a reset starts a new slot, so the search made before it stays kept
+    await p6.evaluate(() => recentSave([]));
+    await p6.evaluate(() => openFind());
+    await p6.waitForTimeout(150);
+    await type6(p6, "outdoor");
+    await p6.click('#hbody .sug:has-text("Outdoor Store")');
+    await p6.click('#app [data-act="hf-clear"]');
+    await type6(p6, "coffee");
+    await p6.click('#app [data-act="find-back"]');
+    r6 = await p6.evaluate(() => recentLoad());
+    ok(
+      r6.length === 2 && r6[0] === "coffee" && /Outdoor Store/.test(r6[1]),
+      "Clear all, then another search: both kept, one slot each " + JSON.stringify(r6)
+    );
+    await p6.evaluate(() => recentSave([]));
+    await p6.evaluate(() => openFind());
+    await p6.waitForTimeout(150);
+    await type6(p6, "coffee");
+    await p6.click('#hbody [data-act="row-open"]');
+    await p6.click('#app [data-act="find-clear"]');
+    await type6(p6, "rain");
+    await p6.click('#app [data-act="find-back"]');
+    r6 = await p6.evaluate(() => recentLoad());
+    ok(
+      r6.join() === "rain,coffee",
+      "the field's ✕, then other words: the search before stays kept " + JSON.stringify(r6)
+    );
+    // a suggestion's chip removed by hand: not kept with what is typed next
+    await p6.evaluate(() => recentSave([]));
+    await p6.evaluate(() => openFind());
+    await p6.waitForTimeout(150);
+    await type6(p6, "outdoor");
+    await p6.click('#hbody .sug:has-text("Outdoor Store")');
+    await p6.click('#app .hchip[data-act="hf-del"]');
+    await type6(p6, "coffee");
+    await p6.click('#app [data-act="find-back"]');
+    r6 = await p6.evaluate(() => recentLoad());
+    ok(
+      r6.join() === "coffee",
+      "a suggestion's chip removed: what is kept is the words typed after " + JSON.stringify(r6)
     );
 
     // T4: marks on hostile and folded text (hl)
@@ -2155,8 +2231,8 @@ const ok = (c, m) => {
     const rec8 = await p8.evaluate(() => recentLoad());
     ok(!r8.find && r8.screen === "assets", "the top bar's arrow leaves search mode at once: " + JSON.stringify(r8));
     ok(
-      rec8.length === 2 && rec8[0] === "rain" && /Outdoor Store/.test(rec8[1]),
-      "…and keeps the words left and the suggestion tapped: " + JSON.stringify(rec8)
+      rec8.length === 1 && /Outdoor Store\u0001outdoor\u0001rain$/.test(rec8[0]),
+      "…and keeps the search as one: the suggestion tapped with the words left: " + JSON.stringify(rec8)
     );
 
     // Clear all and the field's x empty the steps

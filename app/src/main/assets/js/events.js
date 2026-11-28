@@ -33,772 +33,776 @@ document.addEventListener(
   },
   true
 );
-document.addEventListener("click", ev => {
-  if (swallowClick) {
-    swallowClick = false;
-    ev.preventDefault();
-    ev.stopPropagation();
-    return;
-  }
-  const el = ev.target.closest("[data-act]");
-  if (!el) return;
-  const act = el.dataset.act,
-    v = el.dataset.v;
-  if (act === "sheet-bg") {
-    if (bgTap(ev, el)) closeSheet();
-    return;
-  }
-  if (act === "sheet2-bg") {
-    if (bgTap(ev, el)) closeSheet2();
-    return;
-  }
-  if (act === "pop-bg") {
-    if (bgTap(ev, el)) closePop();
-    return;
-  }
-  /* every tap clicks (the keypad's buttons already did, on touch-down; a time wheel ticks as its rows pass) */
-  if (!el.closest(".calc, .wheel")) buzz("tap");
-  switch (act) {
-    case "home":
-      V.screen = "home";
-      render();
-      scrollTo(0, 0);
-      break;
-    case "go":
-      closeSheet();
-      if (v === "history") openHistory();
-      else {
-        V.screen = v;
+document.addEventListener(
+  "click",
+  /** @param {MouseEvent & {target: HTMLElement}} ev */ ev => {
+    if (swallowClick) {
+      swallowClick = false;
+      ev.preventDefault();
+      ev.stopPropagation();
+      return;
+    }
+    const el = /** @type {HTMLButtonElement} */ (ev.target.closest("[data-act]"));
+    if (!el) return;
+    const act = el.dataset.act,
+      v = el.dataset.v;
+    if (act === "sheet-bg") {
+      if (bgTap(ev, el)) closeSheet();
+      return;
+    }
+    if (act === "sheet2-bg") {
+      if (bgTap(ev, el)) closeSheet2();
+      return;
+    }
+    if (act === "pop-bg") {
+      if (bgTap(ev, el)) closePop();
+      return;
+    }
+    /* every tap clicks (the keypad's buttons already did, on touch-down; a time wheel ticks as its rows pass) */
+    if (!el.closest(".calc, .wheel")) buzz("tap");
+    switch (act) {
+      case "home":
+        V.screen = "home";
         render();
-      }
-      scrollTo(0, 0);
-      break;
-    case "tab":
-      V.screen = v;
-      FLIP = v;
-      render();
-      scrollTo(0, 0);
-      break;
-    case "toggle-cleared":
-      V.showCleared = !V.showCleared;
-      render();
-      break;
-    case "loan-new":
-      loanForm(v);
-      break;
-    case "loan-save":
-      saveLoan();
-      break;
-    case "loan-open":
-      loanOpen(v);
-      break;
-    case "loan-pay":
-      payLoan();
-      break;
-    case "loandraw-edit":
-      loanDrawEdit(v);
-      break;
-    case "loandraw-save":
-      saveLoanDraw();
-      break;
-    case "ed-acc":
-      F.editAcc = v;
-      setPressed("ed-acc", v);
-      formPreview();
-      break;
-    case "loanpay-del":
-      deleteLoanEntry(v);
-      break;
-    case "loan-writeoff":
-      writeOffLoan();
-      break;
-    case "loan-del":
-      deleteLoan();
-      break;
-    case "asset-edit":
-      assetForm(v);
-      break;
-    case "pick-assetcur":
-      curPicker(F.cur, c => {
-        if (F && F.kind === "assetf") {
-          F.cur = c;
-          $("#f-cur span").textContent = c;
-        }
-      });
-      break;
-    case "asset-save":
-      saveAsset();
-      break;
-    case "asset-del":
-      deleteAsset();
-      break;
-    case "rem-daily":
-      toggleReminder("daily");
-      break;
-    case "rem-dues":
-      toggleReminder("dues");
-      break;
-    case "rem-check":
-      toggleReminder("check");
-      break;
-    case "rem-fix":
-      fixReminders(v);
-      break;
-    case "bk-auto":
-      toggleAutoBackup();
-      break;
-    case "bk-folder":
-      pickBackupFolder();
-      break;
-    case "bk-now":
-      backupNow();
-      break;
-    case "restore":
-      restoreStart();
-      break;
-    case "haptics":
-      toggleHaptics();
-      break;
-    /* Settings → History: search finds archived entries too (stored only when on) */
-    case "search-arch":
-      if (S.settings.searchArch === true) delete S.settings.searchArch;
-      else S.settings.searchArch = true;
-      save();
-      render();
-      break;
-    case "donut-mode":
-      cycleDonut();
-      break;
-    case "period-open":
-      periodDialog(V);
-      break;
-    case "pd-tab":
-      PD.tab = v;
-      PD.pick = null;
-      pdRender();
-      break;
-    case "pd-mon":
-      PD.month = shiftMonth(PD.month, +v);
-      pdRender();
-      break;
-    case "pd-year":
-      PD.year += +v;
-      pdRender();
-      break;
-    case "pd-day":
-      setPeriod({ period: "day", anchor: v });
-      break;
-    case "pd-rday":
-      if (!PD.pick) {
-        PD.pick = v;
-        pdRender();
-      } else applyRange(PD.pick, v);
-      break;
-    case "pd-month":
-      setPeriod({ period: "month", anchor: v + "-01" });
-      break;
-    case "pd-years":
-      PD.yEnd += +v;
-      pdRender();
-      break;
-    case "pd-yr":
-      setPeriod({ period: "year", anchor: v + "-01-01" });
-      break;
-    case "pd-today":
-      setPeriod({ period: "day", anchor: today() }); // always today's figures, whichever tab is open
-      break;
-    case "pd-close":
-      closePop();
-      break;
-    case "ask-ok": {
-      const f = ASK;
-      closePop();
-      if (f) f();
-      break;
-    }
-    case "cd":
-      choiceTap(+v);
-      break;
-    case "ask-alt": {
-      const f = ASK_ALT;
-      closePop();
-      if (f) f();
-      break;
-    }
-    case "go-today":
-      homePeriod();
-      render();
-      break;
-    case "prev":
-      shiftPeriod(-1);
-      render();
-      break;
-    case "next":
-      if (canNext()) {
-        shiftPeriod(1);
-        render();
-      }
-      break;
-    case "cur-next": {
-      const cs = currencies();
-      V.cur = cs[(cs.indexOf(viewCur()) + 1) % cs.length];
-      render();
-      break;
-    }
-    case "close":
-      closeSheet();
-      break;
-    case "close2":
-      closeSheet2();
-      break;
-    case "undo":
-      if (undoFn) {
-        const f = undoFn;
-        undoFn = null;
-        if (f.keep) {
-          // a change inside the open form (a name taken out of its suggestions): the form stays
-          $("#snack").innerHTML = "";
-          f();
-          break;
-        }
-        /* what an open layer shows may be what Undo takes away: back to the screen first */
-        closePop();
-        BACKTO = null;
-        const entries = !!$("#sheet #ent-list"); // the entries list was open when Undo was tapped
+        scrollTo(0, 0);
+        break;
+      case "go":
         closeSheet();
-        f(entries);
-      }
-      break;
-    case "check-ok":
-      S.settings.lastCheck = today();
-      commit();
-      snack(T("home.checked"));
-      break;
-    case "entries":
-      entriesSheet();
-      break;
-    case "summary":
-      summarySheet();
-      break;
-    case "sm-mode":
-      SM.mode = v;
-      SM.sel = null;
-      SM.open = null; // another tab shows other days: an opened row closes
-      setPressed("sm-mode", v);
-      smRender();
-      break;
-    case "sm-nav":
-      smNav(+v);
-      break;
-    case "sm-pick":
-      SM.sel = +v;
-      SM.open = null;
-      smRender();
-      break;
-    case "sm-open":
-      smOpen();
-      break;
-    case "sm-part":
-      smToggle(v);
-      break;
-    case "sm-all":
-      smAll(v);
-      scrollTo(0, 0);
-      break;
-    case "add-out":
-      txSheet(null, "expense");
-      break;
-    case "add-in":
-      txSheet(null, "income");
-      break;
-    case "add-cat":
-      txSheet(null, "expense", v);
-      break;
-    case "tx-open":
-      openEntry(v);
-      break;
-    case "row-open":
-      if (V.find && V.open !== v) recentKeep(HF.q); // an entry opened from a search
-      rowToggle(el, v);
-      break;
-    case "search-open":
-      openFind();
-      break;
-    case "find-back":
-      findBack();
-      break;
-    case "find-clear":
-      findClear();
-      break;
-    case "fs-pick":
-      findPick(+v);
-      break;
-    case "rec-use":
-      recentUse(+v);
-      break;
-    case "rec-del":
-      recentDel(+v);
-      break;
-    case "rec-clear":
-      recentClear();
-      break;
-    case "find-fix":
-      findFix();
-      break;
-    case "f-showcats": {
-      const g = $("#f-catgrid");
-      g.hidden = !g.hidden;
-      el.setAttribute("aria-expanded", String(!g.hidden));
-      break;
-    }
-    case "f-cat":
-      pickCat(v);
-      break;
-    case "f-cat-new":
-      txQuickAdd("cat");
-      break;
-    case "f-acc-new":
-      txQuickAdd("acc");
-      break;
-    case "f-acc":
-      pickAccount(v);
-      break;
-    case "tx-save":
-      saveTx();
-      break;
-    case "row-exp": {
-      const row = el.closest(".tx");
-      row.classList.toggle("open");
-      el.setAttribute("aria-expanded", row.classList.contains("open"));
-      break;
-    }
-    case "tx-del":
-    case "tr-del": {
-      if (el.closest(".txo")) {
-        rowDelete(v);
+        if (v === "history") openHistory();
+        else {
+          V.screen = v;
+          render();
+        }
+        scrollTo(0, 0);
+        break;
+      case "tab":
+        V.screen = v;
+        FLIP = v;
+        render();
+        scrollTo(0, 0);
+        break;
+      case "toggle-cleared":
+        V.showCleared = !V.showCleared;
+        render();
+        break;
+      case "loan-new":
+        loanForm(v);
+        break;
+      case "loan-save":
+        saveLoan();
+        break;
+      case "loan-open":
+        loanOpen(v);
+        break;
+      case "loan-pay":
+        payLoan();
+        break;
+      case "loandraw-edit":
+        loanDrawEdit(v);
+        break;
+      case "loandraw-save":
+        saveLoanDraw();
+        break;
+      case "ed-acc":
+        F.editAcc = v;
+        setPressed("ed-acc", v);
+        formPreview();
+        break;
+      case "loanpay-del":
+        deleteLoanEntry(v);
+        break;
+      case "loan-writeoff":
+        writeOffLoan();
+        break;
+      case "loan-del":
+        deleteLoan();
+        break;
+      case "asset-edit":
+        assetForm(v);
+        break;
+      case "pick-assetcur":
+        curPicker(F.cur, c => {
+          if (F && F.kind === "assetf") {
+            F.cur = c;
+            $("#f-cur span").textContent = c;
+          }
+        });
+        break;
+      case "asset-save":
+        saveAsset();
+        break;
+      case "asset-del":
+        deleteAsset();
+        break;
+      case "rem-daily":
+        toggleReminder("daily");
+        break;
+      case "rem-dues":
+        toggleReminder("dues");
+        break;
+      case "rem-check":
+        toggleReminder("check");
+        break;
+      case "rem-fix":
+        fixReminders(v);
+        break;
+      case "bk-auto":
+        toggleAutoBackup();
+        break;
+      case "bk-folder":
+        pickBackupFolder();
+        break;
+      case "bk-now":
+        backupNow();
+        break;
+      case "restore":
+        restoreStart();
+        break;
+      case "haptics":
+        toggleHaptics();
+        break;
+      /* Settings → History: search finds archived entries too (stored only when on) */
+      case "search-arch":
+        if (S.settings.searchArch === true) delete S.settings.searchArch;
+        else S.settings.searchArch = true;
+        save();
+        render();
+        break;
+      case "donut-mode":
+        cycleDonut();
+        break;
+      case "period-open":
+        periodDialog(V);
+        break;
+      case "pd-tab":
+        PD.tab = v;
+        PD.pick = null;
+        pdRender();
+        break;
+      case "pd-mon":
+        PD.month = shiftMonth(PD.month, +v);
+        pdRender();
+        break;
+      case "pd-year":
+        PD.year += +v;
+        pdRender();
+        break;
+      case "pd-day":
+        setPeriod({ period: "day", anchor: v });
+        break;
+      case "pd-rday":
+        if (!PD.pick) {
+          PD.pick = v;
+          pdRender();
+        } else applyRange(PD.pick, v);
+        break;
+      case "pd-month":
+        setPeriod({ period: "month", anchor: v + "-01" });
+        break;
+      case "pd-years":
+        PD.yEnd += +v;
+        pdRender();
+        break;
+      case "pd-yr":
+        setPeriod({ period: "year", anchor: v + "-01-01" });
+        break;
+      case "pd-today":
+        setPeriod({ period: "day", anchor: today() }); // always today's figures, whichever tab is open
+        break;
+      case "pd-close":
+        closePop();
+        break;
+      case "ask-ok": {
+        const f = ASK;
+        closePop();
+        if (f) f();
         break;
       }
-      const id = F.id;
-      deleteAsk([id], arch => {
-        const to = !BACKTO && rowsAround([id]); // from the entries sheet, openEntry() places it on its way back
-        if (V.open === id) V.open = ""; // its row was opened: it doesn't come back opened (after Unarchive or Undo)
-        closeSheet();
-        withUndo(T(arch ? "entries.archived" : "common.deleted"), () =>
-          arch ? archiveEntries([id], true) : deleteEntries([id])
-        );
-        if (to) landFocus(to);
-      });
-      break;
-    }
-    case "tr-new":
-      trSheet();
-      break;
-    case "tr-from":
-      trPickFrom(v);
-      break;
-    case "tr-to":
-      F.to = v;
-      trSync();
-      break;
-    case "tr-swap": {
-      const x = F.from;
-      F.from = F.to;
-      F.to = x;
-      $("#f-toamt").value = "";
-      trSync();
-      break;
-    }
-    case "addon-add":
-      addOnAdd(el.closest(".p") || document, v);
-      break;
-    case "addon-remove":
-      addOnRemove(el.closest(".p") || document, v);
-      break;
-    case "tr-save":
-      saveTr();
-      break;
-    case "adj-del": {
-      const id = F.id;
-      deleteAsk([id], arch => {
-        closeSheet();
-        withUndo(T(arch ? "entries.archived" : "fix.deleted"), () =>
-          arch ? archiveEntries([id], true) : deleteEntries([id])
-        );
-      });
-      break;
-    }
-    case "acc-open":
-      accOpen(v);
-      break;
-    case "fix-save":
-      saveFix();
-      break;
-    case "hist-acc":
-      closeSheet();
-      openHistory({ acc: v });
-      scrollTo(0, 0);
-      break;
-    case "acc-form":
-      accForm(v);
-      break;
-    case "f-type":
-      pickType(v);
-      break;
-    case "type-new":
-      typeDialog();
-      break;
-    case "nt-add":
-      addType();
-      break;
-    case "col-new":
-      hexDialog();
-      break;
-    case "hx-ok":
-      useHex();
-      break;
-    case "f-icon":
-      iconPicker(F.i, F.col, r => {
-        if (r.i) {
-          F.i = r.i;
-          F.e = "";
-        } else {
-          F.i = "";
-          F.e = r.e;
-        }
-        F.iSet = true;
-        prevUpd();
-      });
-      break;
-    case "ic-pick": {
-      const f = ICPICK && ICPICK.onPick;
-      closeSheet2();
-      if (f) f({ i: v });
-      break;
-    }
-    case "ic-emoji":
-      $("#ic-emo-box").hidden = false;
-      el.hidden = true;
-      $("#ic-emo").focus();
-      break;
-    case "ic-emo-ok": {
-      const e = $("#ic-emo").value.trim();
-      if (!e) {
-        snack(T("icon.emoji"));
-        return;
-      }
-      const f = ICPICK && ICPICK.onPick;
-      closeSheet2();
-      if (f) f({ e });
-      break;
-    }
-    case "pick-date":
-      datePicker(el);
-      break;
-    case "dp-mon":
-      DP.month = shiftMonth(DP.month, +v);
-      dpRender();
-      break;
-    case "dp-day":
-    case "dp-set":
-      dpSet(v);
-      break;
-    case "pick-time":
-      pickTime(v);
-      break;
-    case "tp-row":
-      wheelRow(v);
-      break;
-    case "tp-ok":
-      timeOk();
-      break;
-    case "pick-acccur":
-      curPicker(F.cur, c => {
-        if (F && F.kind === "accf") {
-          F.cur = c;
-          $("#f-cur span").textContent = c;
-        }
-      });
-      break;
-    case "pick-maincur":
-      pickMainCur();
-      break;
-    case "week":
-      S.settings.week = +v;
-      commit();
-      break;
-    case "clock":
-      S.settings.clock = v === "12" ? "12" : "24";
-      commit();
-      break;
-    case "home-opens":
-      S.settings.home = ["month", "year"].includes(v) ? v : "day";
-      homePeriod(); // Home shows it as soon as you go back
-      commit();
-      break;
-    case "cur-pick": {
-      const f = CURPICK;
-      closeSheet2();
-      if (f) f(v);
-      break;
-    }
-    case "acc-save":
-      saveAccount();
-      break;
-    case "acc-arch":
-    case "acc-unarch": {
-      const id = F.id;
-      closeSheet();
-      setArchived(id, act === "acc-arch");
-      break;
-    }
-    case "loan-reopen": {
-      const id = F.id;
-      closeSheet();
-      reopenLoan(id);
-      break;
-    }
-    case "acc-del":
-      deleteAccount();
-      break;
-    case "toggle-arch":
-      V.showArchived = !V.showArchived;
-      render();
-      break;
-    case "show-arch": // Home with every account archived
-      V.screen = "assets";
-      V.showArchived = true;
-      render();
-      break;
-    case "hp-open":
-      periodDialog(HP);
-      break;
-    case "hp-all":
-      histAllTime();
-      render();
-      histFocus(".hpl");
-      break;
-    case "hf-open":
-      filtersSheet();
-      break;
-    case "hfs-acc":
-    case "hfs-kind":
-    case "hfs-sub":
-    case "hfs-pick":
-      if (!HFD || el.getAttribute("aria-disabled") === "true") break; // a dimmed option has nothing to leave
-      if (act === "hfs-acc") Object.assign(HFD, { acc: v, from: "", to: "" });
-      else if (act === "hfs-kind") Object.assign(HFD, { kind: v, cat: "", who: "", from: "", to: "" });
-      else if (act === "hfs-sub") HFD[el.dataset.k] = v;
-      else {
-        Object.assign(HFD, hfSide(HFD, HFSIDE, v));
+      case "cd":
+        choiceTap(+v);
+        break;
+      case "ask-alt": {
+        const f = ASK_ALT;
         closePop();
+        if (f) f();
+        break;
       }
-      HFD = histNorm(HFD);
-      hfsDraw();
-      break;
-    case "hfs-from":
-    case "hfs-to":
-      hfMenu(act === "hfs-from" ? "from" : "to", el);
-      break;
-    case "hfs-swap":
-      if (HFD) HFD = histNorm({ ...HFD, from: HFD.to, to: HFD.from });
-      hfsDraw();
-      break;
-    case "hfs-clear":
-      HFD = { ...histBlank(), q: HFD.q, pay: HFD.pay, amt: HFD.amt }; // only the sheet's own choices; words, payee, amount stay
-      hfsDraw();
-      break;
-    case "hfs-show":
-      if (!HFD || el.disabled) break;
-      HF = { ...HFD };
-      closeSheet();
-      render();
-      break;
-    case "hf-del": {
-      const chipAt = [...document.querySelectorAll("#app .hchips .hchip")].indexOf(el);
-      if (v === "acc")
-        Object.assign(HF, { acc: "", from: "", to: "" }); // a side may be the account: both go with it
-      else if (v === "from" || v === "to" || v === "pay" || v === "amt") HF[v] = "";
-      else if (v === "kind") Object.assign(HF, { kind: "", cat: "", who: "", from: "", to: "" });
-      else Object.assign(HF, { cat: "", who: "", from: "", to: "" });
-      HF = histNorm(HF);
-      render();
-      histFocus(".hchip", chipAt);
-      break;
-    }
-    case "hf-clear":
-      FIND.steps = []; // a reset: Back does not undo the suggestions tapped before it
-      histClear();
-      render();
-      histFocus(".hfbtn");
-      break;
-    case "sel-start":
-      V.sel = new Set();
-      render();
-      landFocus(['[data-act="sel-cancel"]']); // the bar's button that ends the selection
-      break;
-    case "sel-cancel":
-      selEnd();
-      break;
-    case "sel-toggle":
-      if (V.sel.has(v)) V.sel.delete(v);
-      else V.sel.add(v);
-      if (!V.sel.size) selEnd();
-      else selSync(el);
-      break;
-    case "sel-all": {
-      const ids = selRows(histList()).map(t => t.id); // a fee goes with its entry; never an archived entry
-      V.sel = ids.every(id => V.sel.has(id)) ? new Set() : new Set(ids);
-      render();
-      break;
-    }
-    /* archiving asks nothing and is never refused (it changes no balance or loan): the selection goes, with Undo */
-    case "sel-arch": {
-      if (!V.sel || !V.sel.size) return;
-      const ids = [...V.sel],
-        to = rowsAround(ids);
-      withUndo(T("entries.archived"), () => {
-        archiveEntries(ids, true);
-        V.sel = null;
-      });
-      landFocus(to);
-      break;
-    }
-    case "arch-open":
-      archOpen();
-      break;
-    case "arch-back":
-      archBack();
-      break;
-    /* Unarchive (an opened row on the Archived screen, or in search): the entry, with its add-on, is back in History; a
-       search keeps listing it, now unmarked */
-    case "unarchive": {
-      const to = rowsAround([v]);
-      withUndo(T("archive.back"), () => {
-        archiveEntries([v], false);
-        V.open = "";
-      });
-      landFocus(to);
-      break;
-    }
-    case "sel-del": {
-      if (!V.sel || !V.sel.size) return;
-      const ids = [...V.sel];
-      deleteAsk(ids, arch => {
-        const no = !arch && loanBlock(ids); // archiving never changes a loan: only Delete can be refused
-        if (no) {
-          snack(no);
+      case "go-today":
+        homePeriod();
+        render();
+        break;
+      case "prev":
+        shiftPeriod(-1);
+        render();
+        break;
+      case "next":
+        if (canNext()) {
+          shiftPeriod(1);
+          render();
+        }
+        break;
+      case "cur-next": {
+        const cs = currencies();
+        V.cur = cs[(cs.indexOf(viewCur()) + 1) % cs.length];
+        render();
+        break;
+      }
+      case "close":
+        closeSheet();
+        break;
+      case "close2":
+        closeSheet2();
+        break;
+      case "undo":
+        if (undoFn) {
+          const f = undoFn;
+          undoFn = null;
+          if (f.keep) {
+            // a change inside the open form (a name taken out of its suggestions): the form stays
+            $("#snack").innerHTML = "";
+            f();
+            break;
+          }
+          /* what an open layer shows may be what Undo takes away: back to the screen first */
+          closePop();
+          BACKTO = null;
+          const entries = !!$("#sheet #ent-list"); // the entries list was open when Undo was tapped
+          closeSheet();
+          f(entries);
+        }
+        break;
+      case "check-ok":
+        S.settings.lastCheck = today();
+        commit();
+        snack(T("home.checked"));
+        break;
+      case "entries":
+        entriesSheet();
+        break;
+      case "summary":
+        summarySheet();
+        break;
+      case "sm-mode":
+        SM.mode = v;
+        SM.sel = null;
+        SM.open = null; // another tab shows other days: an opened row closes
+        setPressed("sm-mode", v);
+        smRender();
+        break;
+      case "sm-nav":
+        smNav(+v);
+        break;
+      case "sm-pick":
+        SM.sel = +v;
+        SM.open = null;
+        smRender();
+        break;
+      case "sm-open":
+        smOpen();
+        break;
+      case "sm-part":
+        smToggle(v);
+        break;
+      case "sm-all":
+        smAll(v);
+        scrollTo(0, 0);
+        break;
+      case "add-out":
+        txSheet(null, "expense");
+        break;
+      case "add-in":
+        txSheet(null, "income");
+        break;
+      case "add-cat":
+        txSheet(null, "expense", v);
+        break;
+      case "tx-open":
+        openEntry(v);
+        break;
+      case "row-open":
+        if (V.find && V.open !== v) recentSession(true); // an entry opened from a search: the search is kept
+        rowToggle(el, v);
+        break;
+      case "search-open":
+        openFind();
+        break;
+      case "find-back":
+        findBack();
+        break;
+      case "find-clear":
+        findClear();
+        break;
+      case "fs-pick":
+        findPick(+v);
+        break;
+      case "rec-use":
+        recentUse(+v);
+        break;
+      case "rec-del":
+        recentDel(+v);
+        break;
+      case "rec-clear":
+        recentClear();
+        break;
+      case "find-fix":
+        findFix();
+        break;
+      case "f-showcats": {
+        const g = $("#f-catgrid");
+        g.hidden = !g.hidden;
+        el.setAttribute("aria-expanded", String(!g.hidden));
+        break;
+      }
+      case "f-cat":
+        pickCat(v);
+        break;
+      case "f-cat-new":
+        txQuickAdd("cat");
+        break;
+      case "f-acc-new":
+        txQuickAdd("acc");
+        break;
+      case "f-acc":
+        pickAccount(v);
+        break;
+      case "tx-save":
+        saveTx();
+        break;
+      case "row-exp": {
+        const row = el.closest(".tx");
+        row.classList.toggle("open");
+        el.setAttribute("aria-expanded", String(row.classList.contains("open")));
+        break;
+      }
+      case "tx-del":
+      case "tr-del": {
+        if (el.closest(".txo")) {
+          rowDelete(v);
+          break;
+        }
+        const id = F.id;
+        deleteAsk([id], arch => {
+          const to = !BACKTO && rowsAround([id]); // from the entries sheet, openEntry() places it on its way back
+          if (V.open === id) V.open = ""; // its row was opened: it doesn't come back opened (after Unarchive or Undo)
+          closeSheet();
+          withUndo(T(arch ? "entries.archived" : "common.deleted"), () =>
+            arch ? archiveEntries([id], true) : deleteEntries([id])
+          );
+          if (to) landFocus(to);
+        });
+        break;
+      }
+      case "tr-new":
+        trSheet();
+        break;
+      case "tr-from":
+        trPickFrom(v);
+        break;
+      case "tr-to":
+        F.to = v;
+        trSync();
+        break;
+      case "tr-swap": {
+        const x = F.from;
+        F.from = F.to;
+        F.to = x;
+        $("#f-toamt").value = "";
+        trSync();
+        break;
+      }
+      case "addon-add":
+        addOnAdd(el.closest(".p") || document, v);
+        break;
+      case "addon-remove":
+        addOnRemove(el.closest(".p") || document, v);
+        break;
+      case "tr-save":
+        saveTr();
+        break;
+      case "adj-del": {
+        const id = F.id;
+        deleteAsk([id], arch => {
+          closeSheet();
+          withUndo(T(arch ? "entries.archived" : "fix.deleted"), () =>
+            arch ? archiveEntries([id], true) : deleteEntries([id])
+          );
+        });
+        break;
+      }
+      case "acc-open":
+        accOpen(v);
+        break;
+      case "fix-save":
+        saveFix();
+        break;
+      case "hist-acc":
+        closeSheet();
+        openHistory({ acc: v });
+        scrollTo(0, 0);
+        break;
+      case "acc-form":
+        accForm(v);
+        break;
+      case "f-type":
+        pickType(v);
+        break;
+      case "type-new":
+        typeDialog();
+        break;
+      case "nt-add":
+        addType();
+        break;
+      case "col-new":
+        hexDialog();
+        break;
+      case "hx-ok":
+        useHex();
+        break;
+      case "f-icon":
+        iconPicker(F.i, F.col, r => {
+          if (r.i) {
+            F.i = r.i;
+            F.e = "";
+          } else {
+            F.i = "";
+            F.e = r.e;
+          }
+          F.iSet = true;
+          prevUpd();
+        });
+        break;
+      case "ic-pick": {
+        const f = ICPICK && ICPICK.onPick;
+        closeSheet2();
+        if (f) f({ i: v });
+        break;
+      }
+      case "ic-emoji":
+        $("#ic-emo-box").hidden = false;
+        el.hidden = true;
+        $("#ic-emo").focus();
+        break;
+      case "ic-emo-ok": {
+        const e = $("#ic-emo").value.trim();
+        if (!e) {
+          snack(T("icon.emoji"));
           return;
         }
-        /* the rows that went (a deleted loan's payments go with it), archived or not: an add-on is in its entry (as
-           Delete in an opened row counts them) */
-        let n = 0;
-        const to = rowsAround(ids);
-        withUndo(
-          () => (arch ? T("entries.archived") : T("history.deleted", { count: n })),
-          () => {
-            n = entryRows(S.txns).length;
-            if (arch) archiveEntries(ids, true);
-            else deleteEntries(ids);
-            n -= entryRows(S.txns).length;
-            V.sel = null;
+        const f = ICPICK && ICPICK.onPick;
+        closeSheet2();
+        if (f) f({ e });
+        break;
+      }
+      case "pick-date":
+        datePicker(el);
+        break;
+      case "dp-mon":
+        DP.month = shiftMonth(DP.month, +v);
+        dpRender();
+        break;
+      case "dp-day":
+      case "dp-set":
+        dpSet(v);
+        break;
+      case "pick-time":
+        pickTime(v);
+        break;
+      case "tp-row":
+        wheelRow(v);
+        break;
+      case "tp-ok":
+        timeOk();
+        break;
+      case "pick-acccur":
+        curPicker(F.cur, c => {
+          if (F && F.kind === "accf") {
+            F.cur = c;
+            $("#f-cur span").textContent = c;
           }
-        );
-        landFocus(to);
-      });
-      break;
-    }
-    case "theme":
-      S.settings.theme = v;
-      save();
-      applyTheme();
-      render();
-      break;
-    case "cat-edit":
-      catForm(v);
-      break;
-    case "cat-new":
-      if (!catsFull(v)) catForm(null, v);
-      break;
-    case "cat-back":
-      restoreCat(v);
-      break;
-    case "f-col":
-      F.col = v;
-      F.cSet = true;
-      setPressed("f-col", v);
-      prevUpd();
-      break;
-    case "calc-toggle":
-      calcToggle(v, el);
-      break;
-    case "calc-pos":
-      calcTapCaret(v, el, ev.clientX, ev.clientY);
-      break;
-    case "calc-kbd":
-      calcToKeyboard(v);
-      break;
-    case "calc-key":
-      calcKey(v);
-      break;
-    case "name-hide":
-      hideName(v.slice(0, v.indexOf(":")), v.slice(v.indexOf(":") + 1));
-      break;
-    case "f-payee-pick":
-      pickPayee(v);
-      break;
-    case "f-person-pick": {
-      const el2 = $("#f-person");
-      if (el2) el2.value = (loan(v) || {}).person || "";
-      F.merge = v;
-      $("#f-person-sug").hidden = true;
-      formPreview(); // the hint and the preview name the tab picked
-      if (el2) el2.focus({ preventScroll: true }); // the chips are gone: back to the name, now filled in
-      break;
-    }
-    case "cat-save":
-      saveCat();
-      break;
-    case "cat-del":
-      removeCat();
-      break;
-    case "export":
-      exportCsv();
-      break;
-    case "kept-save": {
-      /* one file at a time (the shell saves one at a time): the oldest copy first, gone once saved (the next one is
-         offered then) */
-      const k = keptKeys().sort()[0];
-      saveOut("tally-unreadable-" + today() + ".json", "application/json", localStorage.getItem(k), () => {
-        try {
-          localStorage.removeItem(k);
-        } catch (e) {}
+        });
+        break;
+      case "pick-maincur":
+        pickMainCur();
+        break;
+      case "week":
+        S.settings.week = +v;
+        commit();
+        break;
+      case "clock":
+        S.settings.clock = v === "12" ? "12" : "24";
+        commit();
+        break;
+      case "home-opens":
+        S.settings.home = ["month", "year"].includes(v) ? v : "day";
+        homePeriod(); // Home shows it as soon as you go back
+        commit();
+        break;
+      case "cur-pick": {
+        const f = CURPICK;
+        closeSheet2();
+        if (f) f(v);
+        break;
+      }
+      case "acc-save":
+        saveAccount();
+        break;
+      case "acc-arch":
+      case "acc-unarch": {
+        const id = F.id;
+        closeSheet();
+        setArchived(id, act === "acc-arch");
+        break;
+      }
+      case "loan-reopen": {
+        const id = F.id;
+        closeSheet();
+        reopenLoan(id);
+        break;
+      }
+      case "acc-del":
+        deleteAccount();
+        break;
+      case "toggle-arch":
+        V.showArchived = !V.showArchived;
         render();
-      });
-      break;
-    }
-    case "lang-open":
-      fixReminders("lang"); // Android's language setting for Tally
-      break;
-    case "kept-del":
-      askDialog(
-        T("data.kept.deleteQ"),
-        T("data.kept.deleteBody"),
-        T("common.delete"),
-        () => {
-          keptKeys().forEach(k => localStorage.removeItem(k));
+        break;
+      case "show-arch": // Home with every account archived
+        V.screen = "assets";
+        V.showArchived = true;
+        render();
+        break;
+      case "hp-open":
+        periodDialog(HP);
+        break;
+      case "hp-all":
+        histAllTime();
+        render();
+        histFocus(".hpl");
+        break;
+      case "hf-open":
+        filtersSheet();
+        break;
+      case "hfs-acc":
+      case "hfs-kind":
+      case "hfs-sub":
+      case "hfs-pick":
+        if (!HFD || el.getAttribute("aria-disabled") === "true") break; // a dimmed option has nothing to leave
+        if (act === "hfs-acc") Object.assign(HFD, { acc: v, from: "", to: "" });
+        else if (act === "hfs-kind") Object.assign(HFD, { kind: v, cat: "", who: "", from: "", to: "" });
+        else if (act === "hfs-sub") HFD[el.dataset.k] = v;
+        else {
+          Object.assign(HFD, hfSide(HFD, HFSIDE, v));
+          closePop();
+        }
+        HFD = histNorm(HFD);
+        hfsDraw();
+        break;
+      case "hfs-from":
+      case "hfs-to":
+        hfMenu(act === "hfs-from" ? "from" : "to", el);
+        break;
+      case "hfs-swap":
+        if (HFD) HFD = histNorm({ ...HFD, from: HFD.to, to: HFD.from });
+        hfsDraw();
+        break;
+      case "hfs-clear":
+        HFD = { ...histBlank(), q: HFD.q, pay: HFD.pay, amt: HFD.amt }; // only the sheet's own choices; words, payee, amount stay
+        hfsDraw();
+        break;
+      case "hfs-show":
+        if (!HFD || el.disabled) break;
+        HF = { ...HFD };
+        closeSheet();
+        render();
+        break;
+      case "hf-del": {
+        const chipAt = [...document.querySelectorAll("#app .hchips .hchip")].indexOf(el);
+        if (v === "acc")
+          Object.assign(HF, { acc: "", from: "", to: "" }); // a side may be the account: both go with it
+        else if (v === "from" || v === "to" || v === "pay" || v === "amt") HF[v] = "";
+        else if (v === "kind") Object.assign(HF, { kind: "", cat: "", who: "", from: "", to: "" });
+        else Object.assign(HF, { cat: "", who: "", from: "", to: "" });
+        HF = histNorm(HF);
+        findChipGone();
+        render();
+        histFocus(".hchip", chipAt);
+        break;
+      }
+      case "hf-clear":
+        findReset();
+        histClear();
+        render();
+        histFocus(".hfbtn");
+        break;
+      case "sel-start":
+        V.sel = new Set();
+        render();
+        landFocus(['[data-act="sel-cancel"]']); // the bar's button that ends the selection
+        break;
+      case "sel-cancel":
+        selEnd();
+        break;
+      case "sel-toggle":
+        if (V.sel.has(v)) V.sel.delete(v);
+        else V.sel.add(v);
+        if (!V.sel.size) selEnd();
+        else selSync(el);
+        break;
+      case "sel-all": {
+        const ids = selRows(histList()).map(t => t.id); // a fee goes with its entry; never an archived entry
+        V.sel = ids.every(id => V.sel.has(id)) ? new Set() : new Set(ids);
+        render();
+        break;
+      }
+      /* archiving asks nothing and is never refused (it changes no balance or loan): the selection goes, with Undo */
+      case "sel-arch": {
+        if (!V.sel || !V.sel.size) return;
+        const ids = [...V.sel],
+          to = rowsAround(ids);
+        withUndo(T("entries.archived"), () => {
+          archiveEntries(ids, true);
+          V.sel = null;
+        });
+        landFocus(to);
+        break;
+      }
+      case "arch-open":
+        archOpen();
+        break;
+      case "arch-back":
+        archBack();
+        break;
+      /* Unarchive (an opened row on the Archived screen, or in search): the entry, with its add-on, is back in History; a
+       search keeps listing it, now unmarked */
+      case "unarchive": {
+        const to = rowsAround([v]);
+        withUndo(T("archive.back"), () => {
+          archiveEntries([v], false);
+          V.open = "";
+        });
+        landFocus(to);
+        break;
+      }
+      case "sel-del": {
+        if (!V.sel || !V.sel.size) return;
+        const ids = [...V.sel];
+        deleteAsk(ids, arch => {
+          const no = !arch && loanBlock(ids); // archiving never changes a loan: only Delete can be refused
+          if (no) {
+            snack(no);
+            return;
+          }
+          /* the rows that went (a deleted loan's payments go with it), archived or not: an add-on is in its entry (as
+           Delete in an opened row counts them) */
+          let n = 0;
+          const to = rowsAround(ids);
+          withUndo(
+            () => (arch ? T("entries.archived") : T("history.deleted", { count: n })),
+            () => {
+              n = entryRows(S.txns).length;
+              if (arch) archiveEntries(ids, true);
+              else deleteEntries(ids);
+              n -= entryRows(S.txns).length;
+              V.sel = null;
+            }
+          );
+          landFocus(to);
+        });
+        break;
+      }
+      case "theme":
+        S.settings.theme = v;
+        save();
+        applyTheme();
+        render();
+        break;
+      case "cat-edit":
+        catForm(v);
+        break;
+      case "cat-new":
+        if (!catsFull(v)) catForm(null, v);
+        break;
+      case "cat-back":
+        restoreCat(v);
+        break;
+      case "f-col":
+        F.col = v;
+        F.cSet = true;
+        setPressed("f-col", v);
+        prevUpd();
+        break;
+      case "calc-toggle":
+        calcToggle(v, el);
+        break;
+      case "calc-pos":
+        calcTapCaret(v, el, ev.clientX, ev.clientY);
+        break;
+      case "calc-kbd":
+        calcToKeyboard(v);
+        break;
+      case "calc-key":
+        calcKey(v);
+        break;
+      case "name-hide":
+        hideName(v.slice(0, v.indexOf(":")), v.slice(v.indexOf(":") + 1));
+        break;
+      case "f-payee-pick":
+        pickPayee(v);
+        break;
+      case "f-person-pick": {
+        const el2 = $("#f-person");
+        if (el2) el2.value = (loan(v) || {}).person || "";
+        F.merge = v;
+        $("#f-person-sug").hidden = true;
+        formPreview(); // the hint and the preview name the tab picked
+        if (el2) el2.focus({ preventScroll: true }); // the chips are gone: back to the name, now filled in
+        break;
+      }
+      case "cat-save":
+        saveCat();
+        break;
+      case "cat-del":
+        removeCat();
+        break;
+      case "export":
+        exportCsv();
+        break;
+      case "kept-save": {
+        /* one file at a time (the shell saves one at a time): the oldest copy first, gone once saved (the next one is
+         offered then) */
+        const k = keptKeys().sort()[0];
+        saveOut("tally-unreadable-" + today() + ".json", "application/json", localStorage.getItem(k), () => {
+          try {
+            localStorage.removeItem(k);
+          } catch (e) {}
           render();
-        },
-        { danger: true }
-      );
-      break;
-    case "backup":
-      saveBackup();
-      break;
-    case "wipe":
-      wipeAll();
-      break;
+        });
+        break;
+      }
+      case "lang-open":
+        fixReminders("lang"); // Android's language setting for Tally
+        break;
+      case "kept-del":
+        askDialog(
+          T("data.kept.deleteQ"),
+          T("data.kept.deleteBody"),
+          T("common.delete"),
+          () => {
+            keptKeys().forEach(k => localStorage.removeItem(k));
+            render();
+          },
+          { danger: true }
+        );
+        break;
+      case "backup":
+        saveBackup();
+        break;
+      case "wipe":
+        wipeAll();
+        break;
+    }
   }
-});
+);
 /* after the tap has been handled (this listener comes after the one above): did it close a layer? */
 document.addEventListener("click", ev => {
   if (ev.detail && (layersUp() < tapLayers || sheetSwap)) ghostTap = { x: ev.clientX, y: ev.clientY, t: ev.timeStamp };
@@ -806,85 +810,97 @@ document.addEventListener("click", ev => {
   sheetSwap = false;
 });
 /* the calculator and the system keyboard never show together: a text field that isn't the calculator's own closes it */
-document.addEventListener("focusin", ev => {
-  const t = ev.target;
-  if (CALC && t !== CALC.inp && t.matches && t.matches("input, textarea, select, [contenteditable]"))
-    calcClose(CALC.id, calcToggleBtn(CALC.id));
-});
-document.addEventListener("input", ev => {
-  const id = ev.target.id;
-  if (ev.target.matches('input[inputmode="decimal"]') && !ev.target.readOnly) formatAmountInput(ev.target, ev);
-  if (F && F.kind === "tr" && ["f-amt", "f-toamt", "f-charge"].includes(id)) trPreview();
-  else if (F && F.kind === "tx" && ["f-amt", "f-charge"].includes(id)) txPreview();
-  else if (F && F.kind === "loan" && ["f-amt", "f-charge", "f-extra", "ed-amt", "ed-charge", "ed-extra"].includes(id))
-    loanPreviews();
-  else if (id === "f-actual") fixPreview();
-  else if (id === "cur-q") curList(ev.target.value);
-  else if (id === "ic-q") icList(ev.target.value);
-  else if (id === "find-q") findInput(ev.target.value);
-  else if (id === "hx-in") hexPreview();
-  else if (id === "f-person" && F && F.kind === "loanf") {
-    /* a name typed out in full that has an open tab (same kind and currency) adds to it, as picking it would: the
+document.addEventListener(
+  "focusin",
+  /** @param {FocusEvent & {target: HTMLElement}} ev */ ev => {
+    const t = ev.target;
+    if (CALC && t !== CALC.inp && t.matches && t.matches("input, textarea, select, [contenteditable]"))
+      calcClose(CALC.id, calcToggleBtn(CALC.id));
+  }
+);
+document.addEventListener(
+  "input",
+  /** @param {InputEvent & {target: HTMLInputElement}} ev */ ev => {
+    const id = ev.target.id;
+    if (ev.target.matches('input[inputmode="decimal"]') && !ev.target.readOnly) formatAmountInput(ev.target, ev);
+    if (F && F.kind === "tr" && ["f-amt", "f-toamt", "f-charge"].includes(id)) trPreview();
+    else if (F && F.kind === "tx" && ["f-amt", "f-charge"].includes(id)) txPreview();
+    else if (F && F.kind === "loan" && ["f-amt", "f-charge", "f-extra", "ed-amt", "ed-charge", "ed-extra"].includes(id))
+      loanPreviews();
+    else if (id === "f-actual") fixPreview();
+    else if (id === "cur-q") curList(ev.target.value);
+    else if (id === "ic-q") icList(ev.target.value);
+    else if (id === "find-q") findInput(ev.target.value);
+    else if (id === "hx-in") hexPreview();
+    else if (id === "f-person" && F && F.kind === "loanf") {
+      /* a name typed out in full that has an open tab (same kind and currency) adds to it, as picking it would: the
        hint says so, and changing the name undoes it */
-    const name = curFold(ev.target.value.trim()), // any case, any script's (Turkish İrem / irem / IREM)
-      cur = (acc(F.account) || {}).currency,
-      same = name && cur ? personCandidates(F.lk, cur, ev.target.value).find(l => curFold(l.person) === name) : null;
-    F.merge = same ? same.id : null;
-    formPreview(); // the hint and the preview, which names the person
-    personSuggest(ev.target.value);
-  } else if (id === "f-payee" && F && F.kind === "tx") payeeSuggest(ev.target.value);
-  else if (F && F.kind === "loanf" && ["f-amt", "f-charge", "f-extra"].includes(id)) formPreview();
-});
-document.addEventListener("change", ev => {
-  if (ev.target.id === "restore-file") restoreFile(ev.target);
-});
-document.addEventListener("keydown", e => {
-  if (e.key === "Escape") goBack();
-  else if (e.target.id === "f-hlevel" && /^(Arrow(Left|Right|Up|Down)|Home|End)$/.test(e.key)) {
-    e.preventDefault();
-    const n = S.settings.hapticLevel || 3;
-    setHapticLevel(e.key === "Home" ? 1 : e.key === "End" ? 5 : n + (/Right|Up/.test(e.key) ? 1 : -1));
-  } else if (e.target.classList && e.target.classList.contains("wcol") && /^Arrow(Up|Down)$/.test(e.key)) {
-    e.preventDefault();
-    wheelStep(e.target.id.slice(3), e.key === "ArrowUp" ? -1 : 1);
-  } else if (e.key === "Enter" && (e.target.id === "nt-name" || e.target.id === "hx-in")) {
-    e.preventDefault();
-    (e.target.id === "nt-name" ? addType : useHex)();
-  } else if (e.key === "Enter" && e.target.id === "find-q") {
-    if (e.isComposing || e.keyCode === 229) return; // an IME is still composing: Enter is its own
-    e.preventDefault();
-    findSubmit();
-  } else if (e.key === "Enter" && e.target.id === "cur-q") {
-    const b = $('#curlist [data-act="cur-pick"]');
-    if (b) {
+      const name = curFold(ev.target.value.trim()), // any case, any script's (Turkish İrem / irem / IREM)
+        cur = (acc(F.account) || {}).currency,
+        same = name && cur ? personCandidates(F.lk, cur, ev.target.value).find(l => curFold(l.person) === name) : null;
+      F.merge = same ? same.id : null;
+      formPreview(); // the hint and the preview, which names the person
+      personSuggest(ev.target.value);
+    } else if (id === "f-payee" && F && F.kind === "tx") payeeSuggest(ev.target.value);
+    else if (F && F.kind === "loanf" && ["f-amt", "f-charge", "f-extra"].includes(id)) formPreview();
+  }
+);
+document.addEventListener(
+  "change",
+  /** @param {Event & {target: HTMLInputElement}} ev */ ev => {
+    if (ev.target.id === "restore-file") restoreFile(ev.target);
+  }
+);
+document.addEventListener(
+  "keydown",
+  /** @param {KeyboardEvent & {target: HTMLInputElement}} e */ e => {
+    if (e.key === "Escape") goBack();
+    else if (e.target.id === "f-hlevel" && /^(Arrow(Left|Right|Up|Down)|Home|End)$/.test(e.key)) {
       e.preventDefault();
-      b.click();
-    }
-  } else if (e.key === "Enter" && e.target.id === "ic-emo") {
-    e.preventDefault();
-    $('#sheet2 [data-act="ic-emo-ok"]').click();
-  } else if (e.key === "Enter" && F && e.target.tagName === "INPUT") {
-    /* Enter saves the layer the field is in: in the second sheet (editing a loan entry, an emblem search) it never
+      const n = S.settings.hapticLevel || 3;
+      setHapticLevel(e.key === "Home" ? 1 : e.key === "End" ? 5 : n + (/Right|Up/.test(e.key) ? 1 : -1));
+    } else if (e.target.classList && e.target.classList.contains("wcol") && /^Arrow(Up|Down)$/.test(e.key)) {
+      e.preventDefault();
+      wheelStep(e.target.id.slice(3), e.key === "ArrowUp" ? -1 : 1);
+    } else if (e.key === "Enter" && (e.target.id === "nt-name" || e.target.id === "hx-in")) {
+      e.preventDefault();
+      (e.target.id === "nt-name" ? addType : useHex)();
+    } else if (e.key === "Enter" && e.target.id === "find-q") {
+      if (e.isComposing || e.keyCode === 229) return; // an IME is still composing: Enter is its own
+      e.preventDefault();
+      findSubmit();
+    } else if (e.key === "Enter" && e.target.id === "cur-q") {
+      const b = $('#curlist [data-act="cur-pick"]');
+      if (b) {
+        e.preventDefault();
+        b.click();
+      }
+    } else if (e.key === "Enter" && e.target.id === "ic-emo") {
+      e.preventDefault();
+      $('#sheet2 [data-act="ic-emo-ok"]').click();
+    } else if (e.key === "Enter" && F && e.target.tagName === "INPUT") {
+      /* Enter saves the layer the field is in: in the second sheet (editing a loan entry, an emblem search) it never
        saves, or records a payment on, the sheet underneath */
-    const two = !!e.target.closest("#sheet2");
-    const map = {
-      tx: "tx-save",
-      tr: "tr-save",
-      acc: "fix-save",
-      accf: "acc-save",
-      catf: "cat-save",
-      loanf: "loan-save",
-      loan: "loan-pay",
-      assetf: "asset-save",
-    };
-    const act = two ? (F.kind === "loan" ? "loandraw-save" : "") : map[F.kind],
-      b = act && $((two ? "#sheet2" : "#sheet") + ' [data-act="' + act + '"]');
-    if (b) {
-      e.preventDefault();
-      b.click();
+      const two = !!e.target.closest("#sheet2");
+      const map = {
+        tx: "tx-save",
+        tr: "tr-save",
+        acc: "fix-save",
+        accf: "acc-save",
+        catf: "cat-save",
+        loanf: "loan-save",
+        loan: "loan-pay",
+        assetf: "asset-save",
+      };
+      const act = two ? (F.kind === "loan" ? "loandraw-save" : "") : map[F.kind],
+        b = act && $((two ? "#sheet2" : "#sheet") + ' [data-act="' + act + '"]');
+      if (b) {
+        e.preventDefault();
+        b.click();
+      }
     }
   }
-});
+);
 /* while a sheet or dialog is up, the page behind it doesn't scroll (CSS locks only <html>: see html.lock) */
 ["#sheet", "#sheet2", "#pop"].forEach(id =>
   new MutationObserver(() => {
@@ -901,7 +917,7 @@ const LAYERS = ["#app", "#nav", "#sheet", "#sheet2", "#pop"],
   focusBack = {};
 function layerFocus() {
   let top = -1,
-    back = null;
+    back = /** @type {{el: HTMLElement, k: any} | null} */ (null);
   LAYERS.forEach((id, i) => {
     const el = $(id),
       on = i > 1 && !!el.innerHTML;

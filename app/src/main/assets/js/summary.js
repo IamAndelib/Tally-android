@@ -52,7 +52,7 @@ function summarySheet() {
 function smBuckets() {
   const t = today(),
     e = SM.end,
-    out = [];
+    out = /** @type {any[]} */ ([]); // each bucket gains its list, value and days below
   if (SM.mode === "d")
     for (let i = 1; i >= 0; i--) {
       const d = addDays(e, -i);
@@ -98,9 +98,9 @@ function catSplit(list) {
   const m = {};
   list.forEach(x => (m[x.cat] = (m[x.cat] || 0) + x.amount));
   return Object.entries(m)
-    .map(([k, v]) => [k, rnd(v)])
+    .map(([k, v]) => /** @type {[string, number]} */ ([k, rnd(v)]))
     .filter(([k, v]) => k !== CHARGES || v > 0)
-    .sort((p, q) => (p[0] === CHARGES) - (q[0] === CHARGES) || q[1] - p[1]);
+    .sort((p, q) => +(p[0] === CHARGES) - +(q[0] === CHARGES) || q[1] - p[1]);
 }
 /* a part's name: a category's, or the word Charges (no category: no emblem, never renamed) */
 const partName = k => (k === CHARGES ? T("summary.charges") : catName(cat(k)));
@@ -151,7 +151,7 @@ function smPartRows(k) {
   const [s, e] = SM.span,
     by = new Map();
   spendItems(SM.cur).forEach(x => {
-    const t = x.cat === k && x.date >= s && x.date <= e && entry(x.at || x.of);
+    const t = x.cat === k && x.date >= s && x.date <= e && entry(/** @type {any} */ (x).at || x.of);
     if (!t) return;
     const r = histHost(t) || t,
       g = by.get(r.id) || { t: r, date: x.date, amount: 0 };
@@ -234,7 +234,9 @@ function smEntries(k) {
 /* a tap on part k's row: its entries show under it, or go; another part's close. The row tapped stays where it is on
    screen (the sheet scrolls by what closed above it), and keeps the focus. */
 function smToggle(k) {
-  const row = [...document.querySelectorAll("#sm .smx")].find(r => r.dataset.v === k);
+  const row = [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("#sm .smx"))].find(
+    r => r.dataset.v === k
+  );
   if (!row) return;
   const sc = row.closest(".p"),
     y = row.getBoundingClientRect().top;
@@ -417,7 +419,7 @@ function smFitOpen(el = $("#sm")) {
    equal bars (subgrid is not in WebView 87): the widest label and figure, measured, go to the rows as --smx / --smv.
    A label wider than half the row wraps, in every row alike. Run again on resize and when the font has loaded. */
 function fitSmRows() {
-  const g = document.querySelector("#sm .smrows");
+  const g = /** @type {HTMLElement} */ (document.querySelector("#sm .smrows"));
   if (!g) return;
   g.classList.add("meas");
   g.style.removeProperty("--smx");
@@ -429,7 +431,7 @@ function fitSmRows() {
       ? first.clientWidth -
         parseFloat(cs.paddingLeft) -
         parseFloat(cs.paddingRight) -
-        2 * parseFloat(cs.columnGap || 10)
+        2 * parseFloat(cs.columnGap || "10")
       : 0,
     v = Math.ceil(w(".v")),
     x = Math.ceil(Math.min(w(".x") + 1, room * 0.5));

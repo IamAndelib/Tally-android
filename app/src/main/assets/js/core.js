@@ -145,7 +145,7 @@ const addDays = (s, n) => {
   return iso(d);
 };
 /* whole days from date a to date b (rounded: a daylight-saving day is still one) */
-const daysBetween = (a, b) => Math.round((parseISO(b) - parseISO(a)) / 864e5);
+const daysBetween = (a, b) => Math.round((+parseISO(b) - +parseISO(a)) / 864e5);
 /* how many days month m ("2026-02") has, and its last date */
 const monthDays = m => new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate();
 const monthEnd = m => m + "-" + pad(monthDays(m));
@@ -220,7 +220,7 @@ function money(n, cur, short) {
     k = cur + (short ? (big ? "|s0" : "|s") : "");
   let f = NF.get(k);
   if (!f) {
-    const o = { style: "currency", currency: cur }; // the currency's own decimals: ¥1,250, $12.50, KD 1.250
+    const o = /** @type {Intl.NumberFormatOptions} */ ({ style: "currency", currency: cur }); // the currency's own decimals: ¥1,250, $12.50, KD 1.250
     if (short) {
       o.currencyDisplay = "narrowSymbol";
       if (big) {
@@ -313,7 +313,7 @@ function shiftMonth(m, d) {
 const capFirst = s => (s ? s.charAt(0).toLocaleUpperCase(LOC.fmt) + s.slice(1) : s);
 function monthLabel(m, always) {
   const [y, mo] = m.split("-").map(Number);
-  const o = { month: "long" };
+  const o = /** @type {Intl.DateTimeFormatOptions} */ ({ month: "long" });
   if (always || y !== new Date().getFullYear()) o.year = "numeric";
   return new Date(y, mo - 1, 1).toLocaleDateString(DATE_LOC, o);
 }
@@ -323,18 +323,18 @@ function dayLabel(d) {
   const x = parseISO(d),
     y = x.getFullYear() !== new Date().getFullYear() ? "y" : "n";
   if (!DAY_DTF[y]) {
-    const o = { weekday: "short", day: "numeric", month: "short" };
+    const o = /** @type {Intl.DateTimeFormatOptions} */ ({ weekday: "short", day: "numeric", month: "short" });
     if (y === "y") o.year = "numeric";
     DAY_DTF[y] = new Intl.DateTimeFormat(DATE_LOC, o);
   }
-  return isNaN(x) ? "" : DAY_DTF[y].format(x); // no date (an open loan without a due day): nothing to write
+  return isNaN(+x) ? "" : DAY_DTF[y].format(x); // no date (an open loan without a due day): nothing to write
 }
 /* a day in full, with its year whichever it is: "Sun, Jun 14, 2026" */
 let FULL_DTF = null,
   FULL_KEY = "";
 function dayFull(d) {
   const x = parseISO(d);
-  if (isNaN(x)) return "";
+  if (isNaN(+x)) return "";
   if (FULL_KEY !== String(DATE_LOC)) {
     FULL_KEY = String(DATE_LOC);
     FULL_DTF = new Intl.DateTimeFormat(DATE_LOC, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
@@ -348,7 +348,7 @@ function rangeLabel(a, b) {
   const s = parseISO(a),
     e = parseISO(b),
     y = new Date().getFullYear(),
-    o = { day: "numeric", month: "short" };
+    o = /** @type {Intl.DateTimeFormatOptions} */ ({ day: "numeric", month: "short" });
   if (s.getFullYear() !== y || e.getFullYear() !== y) o.year = "numeric";
   try {
     return new Intl.DateTimeFormat(DATE_LOC, o).formatRange(s, e);
@@ -560,7 +560,7 @@ function shortDay(d) {
   if (d === addDays(t, -1)) return T("day.yesterday");
   if (d === addDays(t, 1)) return T("day.tomorrow");
   const x = parseISO(d),
-    o = { day: "numeric", month: "short" };
+    o = /** @type {Intl.DateTimeFormatOptions} */ ({ day: "numeric", month: "short" });
   if (x.getFullYear() !== new Date().getFullYear()) o.year = "numeric";
   return x.toLocaleDateString(DATE_LOC, o);
 }

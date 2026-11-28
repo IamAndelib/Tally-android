@@ -704,7 +704,7 @@ function saveLoanDraw() {
     return ok;
   };
   /* never more paid back than is owed, the amounts on top counted: the rest would silently drop out of the loan */
-  let after = null;
+  let after = /** @type {any} */ (null); // set inside tryChange's trial
   const ok = tryChange(() => {
     if (mutate() === false) return false;
     after = loanInfo(loan(l.id));

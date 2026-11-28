@@ -123,7 +123,7 @@ function colName(x) {
     [290, "purple"],
     [335, "pink"],
     [360, "red"],
-  ].find(x2 => h < x2[0])[1];
+  ].find(x2 => h < +x2[0])[1];
   return T("color." + hue + shade);
 }
 const colDot = (x, sel) =>

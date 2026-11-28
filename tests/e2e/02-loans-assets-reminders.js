@@ -344,6 +344,17 @@ const ok = (c, m) => {
   ok((await page.textContent("#app")).includes("Gold"), "asset added");
   S = await state();
   ok(S.assets[0].value === 20000, "asset saved");
+  // a new value says Saved, with an Undo that puts the old one back (1.5.2)
+  await page.click(`#app [data-act="asset-edit"][data-v="${S.assets[0].id}"]`);
+  await page.fill("#f-aval", "25000");
+  await sact("asset-save");
+  const assetSnack = await page.textContent("#snack");
+  S = await state();
+  ok(S.assets[0].value === 25000 && /Saved/.test(assetSnack) && /Undo/.test(assetSnack), "new value: Saved, with Undo");
+  await page.click("#snack button");
+  await page.waitForTimeout(300);
+  S = await state();
+  ok(S.assets[0].value === 20000 && S.assets.length === 1, "Undo puts the asset's old value back");
 
   // ---- settings reminders
   await act("go", "settings");

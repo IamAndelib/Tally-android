@@ -74,7 +74,7 @@ function syncReminders() {
     newest = c > maxDate ? c : maxDate,
     last = newest < now ? newest : now;
   /* an open tab with a payback day: on that day. One with none: monthly, on the day of the month the oldest money still
-     out moved (the shell works out each next day, see ReminderReceiver.monthlyDate) */
+     out moved (the shell works out each next day, see MonthlyDue.java) */
   const dues =
     r.dues === false
       ? []
@@ -179,6 +179,7 @@ const PERM_ROWS = [["notif"], ["battery"], ["exact"]];
    phone where it's still off although battery is already allowed */
 const permRows = h => PERM_ROWS.filter(([k]) => k !== "exact" || (h.battery !== false && h.exact === false));
 /* one permission: Allow (the shell opens Android's prompt, popup or switch screen), or a quiet "Allowed" */
+/** @param {string[]} row a row of PERM_ROWS: [kind, …] @param {boolean} ok */
 function permRow([k], ok) {
   return (
     '<div class="setrow"><span class="mid"><div>' +

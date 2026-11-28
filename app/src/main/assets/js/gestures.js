@@ -15,13 +15,13 @@ function swallowNextClick() {
   }, 1000);
 }
 let sw = null,
-  LP = null,
+  LP = /** @type {any} */ (null), // the press under way: its shape depends on its kind
   smSw = null;
 /* true while a dropped ring tile glides into its slot (no new drag until the page has redrawn) */
 let ringSettling = false;
 /* like a phone keyboard's backspace: after 400 ms held, delete every 70 ms, faster (35 ms) after about a second */
 function startRepeat(key) {
-  const L = (LP = { kind: "repeat", key, fired: 0 });
+  const L = /** @type {any} */ (LP = { kind: "repeat", key, fired: 0 });
   const step = () => {
     if (LP !== L || L.stopped) return;
     if (!CALC || CALC.pos <= 0) return stopRepeat();
@@ -132,7 +132,7 @@ function pressMove(x, y, ev) {
   if (LP.kind === "range") {
     if (ev.cancelable) ev.preventDefault();
     const hit = document.elementFromPoint(x, y),
-      c = hit && hit.closest("#pd .dd");
+      c = /** @type {HTMLButtonElement} */ (hit && hit.closest("#pd .dd"));
     if (!LP.moved && Math.hypot(x - LP.x, y - LP.y) < 12) return; /* not a drag yet: finger jitter on a tap */
     if (c && !c.disabled && c.dataset.v !== LP.cur) {
       LP.cur = c.dataset.v;
@@ -333,7 +333,7 @@ function dragMove(x, y) {
   }
   if (L.kind === "move") {
     const hit = document.elementFromPoint(x, y),
-      z = hit && hit.closest(".dropbox"),
+      z = /** @type {HTMLElement} */ (hit && hit.closest(".dropbox")),
       ok = !!z && !!L.to && z.dataset.zone === L.to;
     if (ok !== !!L.over || (ok && L.overEl !== z)) {
       document.querySelectorAll(".dropover").forEach(e => e.classList.remove("dropover"));
@@ -441,16 +441,19 @@ function msLevel(el, x) {
   const r = el.getBoundingClientRect();
   return Math.round(Math.min(1, Math.max(0, (x - r.left - 2) / (r.width - 4))) * 4) + 1;
 }
-document.addEventListener("pointerdown", e => {
-  const el = e.target.closest && e.target.closest(".mslider");
-  if (!el || el.classList.contains("off")) return;
-  MS = { el, id: e.pointerId };
-  try {
-    el.setPointerCapture(e.pointerId);
-  } catch (x) {}
-  el.classList.add("drag");
-  setHapticLevel(msLevel(el, e.clientX), true); // the level under the finger, felt at once
-});
+document.addEventListener(
+  "pointerdown",
+  /** @param {PointerEvent & {target: HTMLElement}} e */ e => {
+    const el = e.target.closest && e.target.closest(".mslider");
+    if (!el || el.classList.contains("off")) return;
+    MS = { el, id: e.pointerId };
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch (x) {}
+    el.classList.add("drag");
+    setHapticLevel(msLevel(el, e.clientX), true); // the level under the finger, felt at once
+  }
+);
 document.addEventListener("pointermove", e => {
   if (MS && e.pointerId === MS.id) setHapticLevel(msLevel(MS.el, e.clientX));
 });
@@ -549,6 +552,9 @@ document.addEventListener("mouseup", () => {
     pressEnd(null, null);
   }
 });
-document.addEventListener("contextmenu", e => {
-  if (e.target.closest(".tile,.tx,.dd,.chip,.dot,.calc,.amtwrap.calcing,.aorow.calcing")) e.preventDefault();
-});
+document.addEventListener(
+  "contextmenu",
+  /** @param {MouseEvent & {target: HTMLElement}} e */ e => {
+    if (e.target.closest(".tile,.tx,.dd,.chip,.dot,.calc,.amtwrap.calcing,.aorow.calcing")) e.preventDefault();
+  }
+);

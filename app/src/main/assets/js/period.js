@@ -26,9 +26,10 @@ const V = {
 /* Home (V) and History (HP) each have their own period: {period:"day"|"range"|"month"|"year", anchor, rs, re}; History
    alone also has "all" (all time, its default), which Home never takes. Only Home steps (‹ ›, swipes); History's
    period is picked in the dialog */
-const HP = {};
+const HP = /** @type {any} */ ({});
 const histAllTime = () => Object.assign(HP, { period: "all", anchor: today(), rs: null, re: null });
 histAllTime();
+/** @param {any} [p] a period: V, HP or one like them */
 function range(p = V) {
   const a = p.anchor;
   if (p.period === "all") return ["0000-01-01", "9999-12-31"];
@@ -109,7 +110,7 @@ function catchUpToday() {
     HP.rs = addDays(HP.rs, daysBetween(was, t));
     HP.re = t;
   }
-  document.querySelectorAll(".datefld").forEach(el => {
+  document.querySelectorAll(".datefld").forEach((/** @type {HTMLElement} */ el) => {
     if (el.dataset.max === was) el.dataset.max = t;
     if (el.dataset.minToday) el.dataset.min = t;
     if (el.dataset.now) setDateField(el, t, true);
@@ -133,14 +134,14 @@ function armMidnight() {
   setTimeout(() => {
     catchUpToday();
     armMidnight();
-  }, d - Date.now());
+  }, +d - Date.now());
 }
 function periodTxns() {
   const [s, e] = range();
   return S.txns.filter(t => t.date >= s && t.date <= e);
 }
 /* period picker: Day / Range / Month / Year. yEnd: the last of the 12 years the Year tab shows (this year's page first) */
-let PD = null;
+let PD = /** @type {any} */ (null); // the period dialog while it is open
 function periodDialog(p) {
   const ref = p.period === "range" ? p.re : p.anchor,
     now = +today().slice(0, 4);

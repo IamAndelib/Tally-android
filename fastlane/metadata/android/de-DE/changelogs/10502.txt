@@ -1,0 +1,4 @@
+- Eine monatliche Erinnerung für Verliehenes oder Geliehenes ohne Frist, verpasst, weil das Handy aus war, kommt jetzt, sobald es wieder an ist.
+- Verliehenes oder Geliehenes, das erst nach der Erinnerungszeit eingetragen wird, löst die Erinnerung nicht mehr sofort aus.
+- Ein geänderter Wert eines Sachwerts lässt sich rückgängig machen.
+- Beim Löschen eines Eintrags weit unten in einer langen Liste bleibst du an deiner Stelle.

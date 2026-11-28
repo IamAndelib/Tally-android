@@ -1,0 +1,4 @@
+- Un recordatorio mensual de un préstamo o una deuda sin fecha de pago, perdido con el teléfono apagado, llega ahora en cuanto vuelve a encenderse.
+- Un préstamo o una deuda anotados después de la hora del recordatorio ya no lo envían al momento.
+- El nuevo valor de un bien se puede deshacer.
+- Al borrar una entrada muy abajo en una lista larga, conservas tu posición.

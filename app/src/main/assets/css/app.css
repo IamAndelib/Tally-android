@@ -3824,6 +3824,11 @@ body.land.calcopen #snack .snack {
 .hmore {
   height: 1px; /* the marker after the last row drawn (histWatch) */
 }
+/* the room the rows above History's window will take (histParts); the browser's scroll anchoring must never pick it,
+   or the difference between its estimate and the rows drawn back into it (histLess) shows as a jump */
+.hless {
+  overflow-anchor: none;
+}
 /* History's pinned block (histPin): the bar and the period / Filters row stay at the top while the entries scroll under
    them; it reaches the window's edges (main's 16px padding), so nothing shows beside it. Settings' bar too */
 .hpin {

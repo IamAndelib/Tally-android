@@ -175,7 +175,7 @@ function ringHTML(cats, o) {
     const posOf = id => pos.find(p => p.c.id === id);
     const ent = Object.entries(o.by)
       .filter(([, v]) => v > 0)
-      .map(([id, v]) => ({ id, v, w: v / o.spent, p: posOf(id) }))
+      .map(([id, v]) => ({ id, v, w: v / o.spent, p: posOf(id), start: 0 }))
       /* a hidden category (no tile) after the tiles' slices, and CHARGES last of all */
       .sort((a, b) => (a.p ? a.p.ang : a.id === CHARGES ? 3 : 2) - (b.p ? b.p.ang : b.id === CHARGES ? 3 : 2));
     let off = 0;

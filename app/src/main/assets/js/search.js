@@ -235,7 +235,7 @@ function srCached(t) {
   }
   let c = SR_CACHE.get(t.id);
   if (!c) {
-    const texts = srTexts(t).map(srFold).filter(Boolean);
+    const texts = /** @type {string[] & {words?: any[]}} */ (srTexts(t).map(srFold).filter(Boolean));
     texts.words = texts.map(srInfo); // each text's words and where they start, for srHitFolded
     c = { texts, pay: t.payee ? srFold(t.payee) : "" };
     SR_CACHE.set(t.id, c);
@@ -243,6 +243,22 @@ function srCached(t) {
   return c;
 }
 const srFolded = t => srCached(t).texts;
+/* the cache filled while search waits for its first letter, a slice of idle time at a time, so the first keystroke
+   only compares (at 10,000 entries, folding them all took most of its time); it stops when search closes or a save
+   empties the cache, and starts again with the next opening */
+function srWarm() {
+  const list = S.txns,
+    seq = saveSeq,
+    idle =
+      window.requestIdleCallback || (f => setTimeout(() => f(/** @type {any} */ ({ timeRemaining: () => 8 })), 40));
+  let i = 0;
+  const step = d => {
+    if (!V.find || seq !== saveSeq || list !== S.txns) return;
+    while (i < list.length && d.timeRemaining() > 1) srCached(list[i++]);
+    if (i < list.length) idle(step);
+  };
+  idle(step);
+}
 /* The figures a number finds an entry by (docs/specs/charges.md, "Search"): what its row and its opened part show of it,
    its own amounts (a transfer: what was sent and what arrived), its add-on's (a charge, a tip, a lend's transfer
    charge), a purchase's total with its charge, a draw's amount on top (a chip) and what a payment covered on top (with
@@ -291,7 +307,7 @@ function srPayHit(t, pay) {
 function srPayName(pay) {
   const i = pay.indexOf(":"),
     arch = findArch();
-  let best = null;
+  let best = /** @type {any} */ (null);
   const seen = t => arch || !t.archived;
   S.txns.forEach(t => {
     if (!srPayHit(t, pay)) return;
@@ -340,7 +356,9 @@ function srAmtLabel(amt) {
 }
 /* ---- the mode: History with a field in its top bar (V.find). It always opens clean (all time, no filters, no words);
    from History its own filters and period wait in `keep` and come back with Back. */
-let FIND = { from: "home", keep: null, y: 0, steps: [] }, // steps: what each suggestion tapped changed, for Back
+/* steps: what each suggestion tapped changed, for Back; sugs: those suggestions as kept in the recent list, slot: the
+   one recent search this search fills (recentSession) */
+let FIND = { from: "home", keep: null, y: 0, steps: [], sugs: [], slot: null },
   FIND_BACK = false, // findBack is drawing: render() keeps no row of the search list in view
   FIND_T = 0,
   FIND_SAID = ""; // what the status for TalkBack (#find-live) says now
@@ -350,6 +368,8 @@ function openFind() {
   FIND = {
     from: V.screen,
     steps: [],
+    sugs: [],
+    slot: null,
     y: scrollY,
     keep:
       V.screen === "history"
@@ -362,20 +382,16 @@ function openFind() {
   FIND_SAID = "";
   Object.assign(V, { find: true, screen: "history", sel: null, open: "" });
   render();
+  srWarm();
   scrollTo(0, 0);
   const inp = $("#find-q");
   if (inp) inp.focus();
 }
-/* search mode ends (Back, or History left another way): the words typed are kept as a recent search first when they
-   found something (and are 3 letters or more), unless a
-   suggestion just kept them (they are among the newest search's words), the mode's words, payee and amount are
-   forgotten and History's period is put back: its own when search was opened from History, else all time (the caller
-   sets the screen) */
+/* search mode ends (Back, or History left another way): the search is kept as it was left when it found something
+   (recentSession), the mode's words, payee and amount are forgotten and History's period is put back: its own when
+   search was opened from History, else all time (the caller sets the screen) */
 function findEnd() {
-  const last = recentTerms(recentLoad()[0] || ""),
-    mine = srTerms(HF.q);
-  /* only words that found something, and not ones a suggestion just kept */
-  if (listRows(HLIST).length && !(mine.length && mine.every(w => last.includes(w)))) recentKeep(HF.q);
+  if (listRows(HLIST).length) recentSession(true);
   clearTimeout(FIND_T);
   V.find = false;
   if (FIND.keep) Object.assign(HP, FIND.keep.hp);
@@ -388,6 +404,7 @@ function findEnd() {
 function findUndo() {
   const st = FIND.steps.pop();
   if (!st) return false;
+  FIND.sugs.pop();
   const back = {};
   Object.keys(st.hf).forEach(k => {
     if (HF[k] === st.hf[k][1]) back[k] = st.hf[k][0]; // not if it was changed again since
@@ -397,6 +414,7 @@ function findUndo() {
   HF = histNorm({ ...HF, ...back, q: words.join(" ") });
   if (st.hp && Object.keys(st.hp).every(k => HP[k] === st.hp[k][1]))
     Object.keys(st.hp).forEach(k => (HP[k] = st.hp[k][0]));
+  recentSession(false); // the slot goes back to the suggestion before, if any (words alone wait to be used)
   HSHOW.sig = "";
   const inp = $("#find-q"),
     c = $('#app [data-act="find-clear"]');
@@ -421,7 +439,7 @@ function findBack() {
   if (keep) {
     HF = keep.hf;
     V.screen = "history";
-    HSHOW = { sig: histSig(), n: keep.n }; // the rows drawn so far, so the place can be reached
+    HSHOW = { sig: histSig(), n: keep.n, from: 0 }; // the rows drawn so far, so the place can be reached
     if (keep.open && entry(keep.open)) V.open = keep.open;
   } else {
     V.screen = from; // drawScreen forgets History's filters
@@ -462,8 +480,23 @@ function findDraw() {
     said = p.body && !p.idle ? T("history.count", { count: listRows(HLIST).length }) : "";
   if (live && said !== FIND_SAID) live.textContent = FIND_SAID = said;
 }
+/* a reset (the field's ✕, Clear all): Back does not undo the suggestions tapped before it, and what is searched next
+   fills a slot of its own, so the search made before the reset stays kept */
+function findReset() {
+  FIND.steps = [];
+  FIND.sugs = [];
+  FIND.slot = null;
+}
+/* a filter chip removed by hand: a suggestion whose filters are all gone is no longer part of the search, so it isn't
+   kept with what is typed next (FIND.sugs and FIND.steps go in step, one per suggestion tapped) */
+function findChipGone() {
+  FIND.steps.forEach((st, i) => {
+    const ks = Object.keys(st.hf);
+    if (ks.length && ks.every(k => HF[k] !== st.hf[k][1])) FIND.sugs[i] = "";
+  });
+}
 function findClear() {
-  FIND.steps = []; // a reset: Back does not undo the suggestions tapped before it
+  findReset();
   HF.q = "";
   const inp = $("#find-q");
   if (inp) {
@@ -512,7 +545,7 @@ function findTypo() {
         })
       );
     });
-    let best = null;
+    let best = /** @type {any} */ (null);
     [...seen.values()]
       .sort((a, b) => b.n - a.n)
       .slice(0, 5)
@@ -948,6 +981,7 @@ function findPick(i) {
   FIND.steps.push(step);
   HF = next;
   if (s.r.p) Object.assign(HP, s.r.p);
+  recentSession(true);
   HSHOW.sig = "";
   const inp = $("#find-q");
   if (inp) inp.value = HF.q;
@@ -962,47 +996,60 @@ function findPick(i) {
   }
 }
 /* ---- recent searches: up to five, newest first, kept by the shell (recentLoad / recentSave, bridge.js) when a search
-   is used: a suggestion or an entry tapped, or search mode closed. The same words again (curFold) move to the top, with
-   their newest spelling. */
+   is used: a suggestion or an entry tapped, or search mode closed. One search fills one slot (FIND.slot): what it
+   keeps later replaces what it kept before, so a search is kept once, as it was left. The same search again (the same
+   words, curFold, or the same suggestion) moves to the top, as written last. */
 const RECENT_MAX = 5,
   RECENT_LEN = 100; // the shell refuses longer ones
-function recentKeep(text) {
+/* words as a recent search keeps them: at most RECENT_LEN, never half of a surrogate pair; "" for a fragment */
+function recentWords(text) {
   let t = String(text || "")
     .trim()
     .slice(0, RECENT_LEN);
   if (/[\uD800-\uDBFF]$/.test(t)) t = t.slice(0, -1); // not half of a pair
   t = t.trim();
-  if (Array.from(t).length < 3) return; // a fragment is not a search
-  const f = curFold(t);
-  recentSave(
-    [t, ...recentLoad().filter(x => (recentSug(x) ? !recentSug(x).bad : curFold(x) !== f))].slice(0, RECENT_MAX)
-  );
+  return Array.from(t).length < 3 ? "" : t; // a fragment is not a search
 }
-/* a suggestion tapped is kept as that suggestion: a text of its group, label, name and the words that found it, apart
-   by U+0001 (the shell keeps plain strings), shown with its emblem and applied again when tapped */
+/* a suggestion tapped is kept as that suggestion: a text of its group, label, name and the words that found it, then
+   the words typed beside it (when any), apart by U+0001 (the shell keeps plain strings); shown with its emblem and
+   applied again when tapped, the other words back in the field */
 const REC_SEP = "\u0001";
 function recentSug(x) {
   if (x.charAt(0) !== REC_SEP) return null;
   const p = x.split(REC_SEP),
     ok =
-      p.length === 5 &&
+      (p.length === 5 || (p.length === 6 && p[5].trim())) &&
       SUG_GROUPS.includes(p[1]) &&
       ["", "who", "whoLend", "whoBorrow"].includes(p[2]) &&
       p[3].trim() &&
       p[4].trim();
-  return ok ? { g: p[1], label: p[2], title: p[3], words: p[4] } : { bad: true }; // anything else with the marker is junk
+  return ok ? { g: p[1], label: p[2], title: p[3], words: p[4], rest: p[5] || "" } : { bad: true }; // else junk
+}
+/* the same search: the same suggestion (whatever was typed beside it), or the same words */
+const recentBase = x => (recentSug(x) ? x.split(REC_SEP).slice(0, 5).join(REC_SEP) : curFold(x));
+/* the search as it stands, in this search's one slot: its latest suggestion with the words beside it, else the words
+   when they found something (found); nothing is kept for a fragment */
+function recentSession(found) {
+  const base = FIND.sugs.filter(Boolean).pop() || "",
+    rest = recentWords(HF.q);
+  let item = base ? (rest && base.length + rest.length < RECENT_LEN ? base + REC_SEP + rest : base) : found ? rest : "";
+  if (!item || item === FIND.slot) return; // already kept as it stands (and never brought back once removed)
+  const same = recentBase(item);
+  recentSave(
+    [item, ...recentLoad().filter(x => x !== FIND.slot && !(recentSug(x) || {}).bad && recentBase(x) !== same)].slice(
+      0,
+      RECENT_MAX
+    )
+  );
+  FIND.slot = item;
 }
 function recentKeepSug(s) {
   const tk = sugTokens(s.q),
     item = REC_SEP + [s.g, s.label || "", s.title, s.idx.map(i => tk[i].raw).join(" ")].join(REC_SEP);
-  if (item.length > RECENT_LEN) return recentKeep(s.q);
-  recentSave([item, ...recentLoad().filter(x => x !== item && !(recentSug(x) || {}).bad)].slice(0, RECENT_MAX));
+  /* findPick keeps it (recentSession) once its words left the field; "" for one too long to keep, so FIND.sugs stays
+     in step with FIND.steps */
+  FIND.sugs.push(item.length < RECENT_LEN ? item : "");
 }
-/* the words a recent search stands for, as terms */
-const recentTerms = x => {
-  const r = recentSug(x);
-  return r && r.bad ? [] : srTerms(r ? r.words : x);
-};
 /* the recent searches to show: words as they are, a kept suggestion only while it still exists (a payee, category,
    account or person that is gone, or a malformed value, is left out) */
 const recentList = () =>
@@ -1013,8 +1060,19 @@ const recentList = () =>
 /* is suggestion x the one a kept suggestion r stands for (same group, name and label) */
 const sameSug = (x, r) => x.g === r.g && srFold(x.title) === srFold(r.title) && (x.label || "") === (r.label || "");
 /* the suggestion a kept one stands for now (None when the notebook has changed): found again from its words */
+let REC_FIND = new Map(),
+  REC_SIG = "";
 function recentFind(r) {
-  return sugFind(sugTokens(r.words)).find(x => sameSug(x, r)) || null;
+  /* the recent list is drawn twice per opening (recentList, recentView) and each look-up is a whole sugFind: each kept
+     suggestion is found once, until the next save(), archive switch or day */
+  const sig = saveSeq + REC_SEP + findArch() + REC_SEP + today(),
+    key = [r.g, r.label, r.title, r.words].join(REC_SEP);
+  if (sig !== REC_SIG) {
+    REC_FIND = new Map();
+    REC_SIG = sig;
+  }
+  if (!REC_FIND.has(key)) REC_FIND.set(key, sugFind(sugTokens(r.words)).find(x => sameSug(x, r)) || null);
+  return REC_FIND.get(key);
 }
 /* what a kept suggestion says: its filter's own chip */
 function recentText(r) {
@@ -1039,7 +1097,7 @@ function recentView() {
       .map((t, i) => {
         const r = recentSug(t),
           f = r && recentFind(r),
-          text = r ? recentText(r) : t;
+          text = r ? recentText(r) + (r.rest ? " · " + r.rest : "") : t;
         return (
           '<div class="rec"><button class="recq" data-act="rec-use" data-v="' +
           i +
@@ -1061,33 +1119,44 @@ function recentView() {
   );
 }
 /* a recent search tapped: words are typed into the field (caret at its end, focus kept) and the list follows; a kept
-   suggestion is applied as a suggestion again (its words typed, then it tapped), or its words are typed when it no
-   longer exists */
+   suggestion is applied as a suggestion again (its words typed, then it tapped) and the words kept beside it go back
+   in the field, or all its words are typed when it no longer exists */
 function recentUse(i) {
   const item = recentList()[i];
   if (item === undefined) return;
   const r = recentSug(item),
-    t = r ? r.words : item;
-  HF.q = t;
-  const inp = $("#find-q");
-  if (inp) inp.value = t;
-  const c = $('#app [data-act="find-clear"]');
-  if (c) c.hidden = !t;
-  if (r) {
-    const f = recentFind(r);
-    if (f) {
-      findDraw();
-      const at = SUGS.findIndex(x => sameSug(x, f));
-      if (at >= 0) return findPick(at);
+    f = r && recentFind(r);
+  findType(r ? r.words : item);
+  if (f) {
+    findDraw();
+    const at = SUGS.findIndex(x => sameSug(x, f));
+    if (at >= 0) {
+      findPick(at);
+      if (r.rest) {
+        findType((HF.q + " " + r.rest).trim());
+        recentSession(true); // the slot it fills is this one, with its words
+        findDraw(); // the list follows the words put back
+      }
+      return;
     }
   }
+  if (r && r.rest) findType(r.words + " " + r.rest);
   findDraw();
+  const inp = $("#find-q");
   if (inp) {
     inp.focus({ preventScroll: true });
     try {
-      inp.setSelectionRange(t.length, t.length);
+      inp.setSelectionRange(inp.value.length, inp.value.length);
     } catch (e) {}
   }
+}
+/* the field set to t, as if typed (its ✕ shown while it holds something) */
+function findType(t) {
+  HF.q = t;
+  const inp = $("#find-q"),
+    c = $('#app [data-act="find-clear"]');
+  if (inp) inp.value = t;
+  if (c) c.hidden = !t;
 }
 /* its ✕: forgotten; the focus goes to the next row's ✕, or to the field when none is left */
 function recentDel(i) {
@@ -1095,7 +1164,7 @@ function recentDel(i) {
     before = recentLoad();
   if (i < 0 || i >= list.length) return;
   const r = recentSug(list[i]),
-    text = r ? recentText(r) : list[i];
+    text = r ? recentText(r) + (r.rest ? " · " + r.rest : "") : list[i];
   list.splice(i, 1);
   recentSave(list);
   findDraw();

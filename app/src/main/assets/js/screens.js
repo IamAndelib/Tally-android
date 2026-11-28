@@ -39,7 +39,7 @@ function render() {
   const a = V.screen === drawnScreen && !FIND_BACK ? rowAnchor($("#app")) : null, // not around search's list (findBack)
     f = V.find ? findKeep() : null, // search mode: the caret in the field comes back too
     on = document.activeElement,
-    fr = a && on && $("#app").contains(on) && on.closest("[data-v]");
+    fr = /** @type {HTMLElement} */ (a && on && $("#app").contains(on) && on.closest("[data-v]"));
   DRAWAT = a ? { ids: [a.v, fr && fr.dataset.v], pane: dayDrawn("#app") } : null; // the pane: before drawScreen clears it
   try {
     keepFocus($("#app"), drawScreen);
@@ -112,7 +112,8 @@ function drawTo(list, ids, was) {
   const n = (Math.floor(i / HIST_CHUNK) + 2) * HIST_CHUNK;
   return was ? Math.min(n, Math.max(was, i + 1)) : n;
 }
-/* Draws a long list on until entry id's row is in it, as scrolling there would (histMore, dayMore), so the focus can
+/* Draws a long list on until entry id's row is in it, as scrolling there would (histMore, dayMore; History's rows above
+   its window too, histLess), so the focus can
    land on a row not drawn yet (landFocus): History's or the Archived screen's, or a period's day list in root (the
    entries sheet, Home's pane). The row, or null when the list doesn't list it. */
 function drawThrough(root, id) {
@@ -122,9 +123,12 @@ function drawThrough(root, id) {
     key = app ? "#app" : "#sheet",
     more = hist ? ".hmore" : ".dmore",
     row = root.querySelector(sel);
-  if (row || !root.querySelector(more) || !(hist || (root === $(key) && DAYL[key]))) return row;
+  if (row || !(hist || (root === $(key) && DAYL[key]))) return row;
   const rows = hist ? (V.screen === "archive" ? archRows : listRows)(HLIST) : histRows(DAYL[key]);
   if (!rows.some(t => t.id === id)) return null;
+  /* a row above History's window (histFrom): drawn back up to it */
+  if (hist && root.querySelector(".hless") && HLIST.findIndex(t => t.id === id) < HSHOW.from)
+    while (!root.querySelector(sel) && root.querySelector(".hless")) histLess();
   while (!root.querySelector(sel) && root.querySelector(more)) {
     if (hist) histMore();
     else dayMore(key);
@@ -1161,10 +1165,7 @@ function dayGroups(list, hist) {
       sp[c] = (sp[c] || 0) + v;
       days.set(d, sp);
     };
-  if (!hist) {
-    list.forEach(x => isSpend(x) && spend(x.date, (acc(x.account) || {}).currency, x.amount));
-    loanParts().forEach(p => p.as === "spend" && spend(p.date, p.cur, p.amount));
-  }
+  if (!hist) eachSpend(list, x => spend(x.date, x.cur, x.amount));
   list = arch ? archRows(list) : hist ? listRows(list) : histRows(list); // a fee is shown inside what it was charged on
   let h = "",
     cur = "";
@@ -1265,7 +1266,7 @@ function fitWeekSeg() {
   const b = [...document.querySelectorAll('#app [data-act="week"]')],
     seg = b.length && b[0].parentElement; // each tab is as wide as its word: the three together may not fit
   if (seg && (seg.scrollWidth > seg.clientWidth + 1 || b.some(x => x.scrollWidth > x.clientWidth + 1)))
-    b.forEach(x => {
+    b.forEach((/** @type {HTMLElement} */ x) => {
       x.setAttribute("aria-label", x.textContent);
       x.textContent = capFirst(weekdayName(+x.dataset.v, "short"));
     });
