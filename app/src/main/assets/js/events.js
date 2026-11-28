@@ -1004,11 +1004,17 @@ addEventListener("resize", () => {
       if (CALC && CALC.inp.isConnected) calcKeepFieldVisible(CALC.inp, $("#calc-" + CALC.id));
     }, 0);
 });
-/* Tally left the screen: balances the eye showed are hidden again, on the screen and in an open account's or loan's
-   sheet (drawn anew) */
+/* Tally left the screen: balances the eye showed are hidden again: on the screen, in an open account's or loan's sheet
+   (drawn anew) and in a row opened in a sheet (the entries list: closed); a dialog or the ⋮ menu closes (nothing
+   saved is lost: a question is asked again by doing it again) */
 function hideAgain() {
   if (!SHOW_HIDDEN) return;
   SHOW_HIDDEN = false;
+  closePop();
+  if ($("#sheet .txo")) {
+    V.open = "";
+    rowsClose($("#sheet"));
+  }
   render();
   if (!$("#sheet").innerHTML || !F) return;
   if (F.kind === "acc") accOpen(F.id);

@@ -32,7 +32,9 @@ function assetForm(id) {
     ? S.assets.find(a => a.id === id)
     : { name: "", e: "", i: "diamond", c: "#a646c9", value: "", currency: S.settings.cur };
   if (!x) return;
-  F = { kind: "assetf", id, cur: x.currency, i: x.i || "", e: x.e || "", col: x.c || "#a646c9" };
+  /* balances hidden: an asset's value starts empty, and kept as it is unless one is typed (saveAsset) */
+  const keep = !!id && hidden();
+  F = { kind: "assetf", id, cur: x.currency, i: x.i || "", e: x.e || "", col: x.c || "#a646c9", keep };
   let h =
     emblemEditor({ i: F.i, e: F.e, c: F.col }) +
     '<label class="field"><span>' +
@@ -53,8 +55,10 @@ function assetForm(id) {
     '<label class="field"><span>' +
     TH("asset.worth") +
     '</span><input id="f-aval" inputmode="decimal" autocomplete="off" value="' +
-    esc(x.value) +
-    '" placeholder="0"></label></div>';
+    esc(keep ? "" : x.value) +
+    '" placeholder="' +
+    (keep ? HIDE_DOTS : "0") +
+    '"></label></div>';
   h +=
     '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="asset-save">' +
     TH(id ? "common.save" : "asset.add") +
@@ -75,7 +79,8 @@ function saveAsset() {
     snack(T("asset.notNumber"));
     return;
   }
-  const data = { name, i: F.i, e: F.e, c: F.col, value: val, currency: F.cur },
+  /* its value was hidden and nothing typed: it stays as it was, never 0 */
+  const data = { name, i: F.i, e: F.e, c: F.col, ...(F.keep && !raw ? {} : { value: val }), currency: F.cur },
     id = F.id;
   closeSheet();
   /* "Saved" with Undo, as every other change: a new value typed over the old one can be taken back */

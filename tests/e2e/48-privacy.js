@@ -192,6 +192,32 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   let d = await page.evaluate(() => ($("#pop .dlg-x") || {}).textContent || "");
   ok(d && !/\d/.test(d), "the archive question hides the balance: " + d);
   await page.evaluate(() => closePop());
+  /* an asset's form: its value starts empty; saved untouched it stays, typed it changes */
+  const asset = () => page.evaluate(() => JSON.stringify(S.assets.find(x => x.id === "a1")));
+  const was = await asset();
+  await page.evaluate(() => assetForm("a1"));
+  await page.waitForTimeout(150);
+  s = await page.evaluate(() => [$("#f-aval").value, $("#f-aval").placeholder]);
+  ok(s[0] === "" && s[1] === DOTS && !/\d/.test(s.join("")), "the asset form hides its value " + J(s));
+  await page.fill("#f-aname", "Laptop Pro");
+  await tap('#sheet [data-act="asset-save"]');
+  let x = JSON.parse(await asset());
+  ok(x.name === "Laptop Pro" && x.value === 1100, "renamed only: the value stays " + J(x));
+  await tap('#snack [data-act="undo"]');
+  ok((await asset()) === was, "Undo brings it back exactly " + (await asset()));
+  await page.evaluate(() => assetForm("a1"));
+  await page.waitForTimeout(150);
+  await page.fill("#f-aval", "600");
+  await tap('#sheet [data-act="asset-save"]');
+  x = JSON.parse(await asset());
+  ok(x.value === 600 && x.name === "Laptop", "a value typed is saved " + J(x));
+  await page.evaluate(() => assetForm(null));
+  await page.waitForTimeout(150);
+  ok(
+    await page.evaluate(() => $("#f-aval").value === "" && $("#f-aval").placeholder === "0"),
+    "a new asset's form is as before"
+  );
+  await page.evaluate(() => closeSheet());
 
   // 5. the loan sheet: what is left, what is due and the payment's suggested amount are hidden; the entries stay
   await page.evaluate(() => loanOpen("L1"));
@@ -317,6 +343,38 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     "leaving Tally hides the open sheet's balance too"
   );
   await page.evaluate(() => closeSheet());
+  const leave = () =>
+    page.evaluate(() => {
+      Object.defineProperty(document, "hidden", { value: true, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+      delete document.hidden;
+    });
+  /* a row opened in the entries sheet (the balance it left) closes */
+  await go("home");
+  await tap('#app [data-act="eye"]');
+  await tap('#app [data-act="entries"]');
+  await tap("#sheet .tx.en");
+  ok(
+    await page.evaluate(() => [...document.querySelectorAll("#sheet .fbox")].some(b => /\d/.test(b.textContent))),
+    "shown: an entry opened in the entries sheet says the balance it left"
+  );
+  await leave();
+  s = await page.evaluate(() => ({
+    sheet: !!$("#sheet").innerHTML,
+    open: !!$("#sheet .txo"),
+    figs: [...document.querySelectorAll("#sheet .fbox, #sheet .txo")].map(b => b.textContent).join(" | "),
+  }));
+  ok(s.sheet && !s.open && !/\d/.test(s.figs), "leaving Tally closes the opened row, the list stays " + J(s));
+  await page.evaluate(() => closeSheet());
+  /* an open question with a balance in it closes */
+  await tap('#app [data-act="eye"]');
+  await page.evaluate(() => setArchived("c", true));
+  ok(await page.evaluate(() => /\d/.test($("#pop .dlg-x").textContent)), "shown: the archive question says how much");
+  await leave();
+  ok(
+    await page.evaluate(() => !$("#pop").innerHTML && !acc("c").archived),
+    "leaving Tally closes the question, nothing archived"
+  );
   /* and every start */
   await tap('#app [data-act="eye"]');
   await page.reload();
