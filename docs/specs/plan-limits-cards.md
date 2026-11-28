@@ -237,8 +237,8 @@ an open question: the entry form says Spent · Received, which reads oddly for m
 - Settings → Privacy: **Hide balances**. Every balance and total shows as "••••": Home's account chips and Total,
   Assets' and Liabilities' totals and rows, and Plan's figure and limits once they exist.
 - Entry amounts in History stay visible, because #54 asks about balances.
-- An **eye** on the Total bar (and on Assets' net worth) shows them until Tally leaves the screen. They are hidden
-  again every time Tally opens.
+- An **eye** in the top bar (Home, Assets, Liabilities, Plan) shows them until Tally leaves the screen. It appears
+  only while Hide balances is on, and they are hidden again every time Tally opens.
 - The widget hides its balance but keeps "Spent today" and quick add (recommended); the alternative hides both.
 - TalkBack says "balance hidden". `syncWidget()` sends only the hidden text, so nothing private reaches the home
   screen.
@@ -433,25 +433,15 @@ and banks' pages; details are in the research report. These corrections replace 
   - native speakers checking the drafts.
 - **Never:** bank sync, a server (#49), an account.
 
-## 9. Open questions for the maintainer
-Each has a recommended answer that the plan assumes until answered (the review page lists them with pictures):
-1. ✓ in Plan: one tap with Undo (recommended) or open the filled form?
-2. Plan as one list (recommended) or three tabs?
-3. Free to spend: every account except savings by default (recommended)? Money in not counted until it arrives
-   (recommended)?
-4. A future date in the entry form: the button becomes Add to Plan (recommended), or a question on Save?
-5. The plan form's kind switch: "Money out · Money in · Transfer" (recommended), or Spent · Received?
-6. Home's due line: a quiet line with the emblem (recommended), PR #55's block, or the line plus Free to spend?
-7. Limits: pace mark with On track / A bit fast (recommended), or "$X a day"?
-8. Payday month: days 1–31 with the last day for short months (recommended), or 1–28?
-9. Hidden balances: the eye on the total (recommended) or in the app bar? Should the widget keep "Spent today"
-   (recommended)?
-10. Balance fix: ask every time (recommended) or offer "always"? Keep the one-line note in History (recommended)?
-11. Cards: bills named by due date (recommended)? Instalments counted as full spending on the purchase day
-    (recommended)? Refunds as their own kind (recommended) or as a balance fix? (The "1st / 21st" guess was dropped,
-    and the closing-day purchase is a per-card choice, §7.4.)
-12. Order: Plan (1.6), then budgeting (1.7), then cards (1.8) (recommended), or cards before budgeting? #52's
-    requests are strong in Brazil; limits help more people.
+## 9. The maintainer's answers (2026-11-29)
+
+All the recommendations above are taken (review page Q1–Q12, Q11a–f), with one change: **the eye that shows hidden
+balances goes in the top bar** (Q9a). The review notes add three rules, designed in round 2:
+- **Every text reads at a glance**: one short line, with any longer explanation behind a tap (docs/design.md §12).
+  This applies to every hint, receipt line, dialog answer and empty state in this spec.
+- **Plan gets search and filters.**
+- **The ✓ sits at the row's right edge, inside a faded circle coloured by the item's situation.** Colour is never
+  the only signal: the group heading or a pill says it too.
 
 ## 10. Rules settled after the builder check (2026-11-29)
 

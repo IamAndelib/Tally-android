@@ -286,6 +286,9 @@ links that would need the internet.
 
 - **Short, plain, everyday words.** "Paid to", "Received from", "Doesn't match?", "Left after". No accounting jargon
   where a plain word exists.
+- **Read at a glance** (maintainer, 2026-11-29: "long texts confuse people. Not everyone will read"). Hints, sub-lines,
+  empty states and dialog answers are one short line, usually under 8 words. Lead with the figure or the verb. A longer
+  explanation goes behind a tap (a receipt, a help sheet), never inline.
 - **Whole sentences in the catalogue** with `{{values}}` and plural keys, so they survive translation; never words
   glued together in English order.
 - **One name per thing, everywhere.** The same concept keeps the same word on Home, in forms, in History, in
