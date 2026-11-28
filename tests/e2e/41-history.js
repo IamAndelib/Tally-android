@@ -2288,6 +2288,63 @@ const ok = (c, m) => {
         u.back && u.v === gone && u.seen,
         "Undo draws down to the row it brings back and focuses it, in view " + JSON.stringify(u)
       );
+      // an opened row deleted deep in History (1.5.3): a window is drawn around it, not every row above it, and the
+      // next row takes its spot; Undo puts the row back in its own place
+      {
+        await page.evaluate(() => openHistory());
+        await page.waitForTimeout(100);
+        const d = await page.evaluate(() => {
+          while (HSHOW.n < 2900 && $("#app .hmore")) histMore();
+          const list = listRows(HLIST),
+            r = document.querySelector('#app .tx[data-v="' + list[2500].id + '"]');
+          r.scrollIntoView({ block: "center" });
+          rowToggle(r, r.dataset.v);
+          return { id: list[2500].id, next: list[2501].id };
+        });
+        await page.waitForTimeout(400); // opening the row may scroll it into view
+        /* the row in the middle of the view: the one a redraw keeps in place (rowAnchor) is the one deleted */
+        d.top = await page.evaluate(id => {
+          const r = document.querySelector('#app .tx[data-v="' + id + '"]');
+          scrollBy(0, r.getBoundingClientRect().top - innerHeight / 2 + 20);
+          return r.getBoundingClientRect().top;
+        }, d.id);
+        await page.click('#app .txo [data-act="tx-del"]');
+        await page.waitForTimeout(150);
+        await page.click("#pop .cd-destroy");
+        await page.waitForTimeout(400);
+        const del = await page.evaluate(d => {
+          const r = document.querySelector('#app .tx[data-v="' + d.next + '"]'),
+            b = r && r.getBoundingClientRect();
+          return {
+            gone: !entry(d.id),
+            focus: document.activeElement.dataset.v === d.next,
+            window: !!$("#app .hless"),
+            rows: document.querySelectorAll("#app .tx.en[data-v]").length,
+            moved: b ? Math.round(Math.abs(b.top - d.top)) : -1,
+          };
+        }, d);
+        ok(
+          del.gone && del.focus && del.moved >= 0 && del.moved < 120,
+          "deleting an opened row at 2,500 in History keeps the place, the next row with the focus " +
+            JSON.stringify(del)
+        );
+        ok(del.window && del.rows <= 1000, "…and draws a window of rows around it " + JSON.stringify(del));
+        await page.click('#snack [data-act="undo"]');
+        await page.waitForTimeout(400);
+        const back = await page.evaluate(d => {
+          const r = document.querySelector('#app .tx[data-v="' + d.id + '"]'),
+            b = r && r.getBoundingClientRect();
+          return {
+            back: !!entry(d.id),
+            focus: document.activeElement.dataset.v === d.id,
+            moved: b ? Math.round(Math.abs(b.top - d.top)) : -1,
+          };
+        }, d);
+        ok(
+          back.back && back.focus && back.moved >= 0 && back.moved < 120,
+          "…and Undo puts the row back where it sat " + JSON.stringify(back)
+        );
+      }
       await ctx.close();
     }
 
@@ -2451,6 +2508,56 @@ const ok = (c, m) => {
         await page.waitForTimeout(80);
       }
       ok((await rowsIn(page, "#app")) > pane, "scrolling the pane draws more");
+      // deleting a row deep in the pane (the page scrolls, not a panel) keeps the place too, and its Undo (1.5.3)
+      const pd = await page.evaluate(() => {
+        const list = histRows(periodTxns().sort(byNewest)),
+          id = list[1700].id;
+        while (dayDrawn("#app") && !document.querySelector('#app .tx[data-v="' + id + '"]')) dayMore("#app");
+        const r = document.querySelector('#app .tx[data-v="' + id + '"]');
+        r.scrollIntoView({ block: "center" });
+        rowToggle(r, r.dataset.v);
+        return { id, next: list[1701].id };
+      });
+      await page.waitForTimeout(400);
+      pd.top = await page.evaluate(id => {
+        const r = document.querySelector('#app .tx[data-v="' + id + '"]');
+        scrollBy(0, r.getBoundingClientRect().top - innerHeight / 2 + 20); // the row in the middle: rowAnchor's
+        return r.getBoundingClientRect().top;
+      }, pd.id);
+      await page.click('#app .txo [data-act="tx-del"]');
+      await page.waitForTimeout(150);
+      await page.click("#pop .cd-destroy");
+      await page.waitForTimeout(400);
+      const pdel = await page.evaluate(d => {
+        const r = document.querySelector('#app .tx[data-v="' + d.next + '"]'),
+          b = r && r.getBoundingClientRect();
+        return {
+          gone: !entry(d.id),
+          focus: document.activeElement.dataset.v === d.next,
+          seen: !!b && b.top >= 0 && b.bottom <= innerHeight,
+          moved: b ? Math.round(Math.abs(b.top - d.top)) : -1,
+        };
+      }, pd);
+      ok(
+        pdel.gone && pdel.focus && pdel.seen && pdel.moved < 120,
+        "deleting a row deep in the tablet's Year pane keeps the place, the next row in view with the focus " +
+          JSON.stringify(pdel)
+      );
+      await page.click('#snack [data-act="undo"]');
+      await page.waitForTimeout(400);
+      const pback = await page.evaluate(d => {
+        const r = document.querySelector('#app .tx[data-v="' + d.id + '"]'),
+          b = r && r.getBoundingClientRect();
+        return {
+          back: !!entry(d.id),
+          focus: document.activeElement.dataset.v === d.id,
+          moved: b ? Math.round(Math.abs(b.top - d.top)) : -1,
+        };
+      }, pd);
+      ok(
+        pback.back && pback.focus && pback.moved >= 0 && pback.moved < 120,
+        "…and Undo puts the row back where it sat " + JSON.stringify(pback)
+      );
       await ctx.close();
     }
   }

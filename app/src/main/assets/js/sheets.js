@@ -1303,30 +1303,33 @@ function deleteAsk(ids, go, o = {}) {
 }
 /* Delete in an opened row: the entry goes with its fee (and a loan's only draw takes its loan), with an Undo, as in
    History's selection, unless loanBlock() refuses it (Archive instead is always offered, but not for an entry already
-   archived: the Archived screen); the entries sheet is drawn again where it was */
+   archived: the Archived screen); the list is drawn again where it was */
 function rowDelete(id) {
   const t = entry(id);
   if (!t) return;
   /* the entries sheet drawn again, where it was scrolled to: after the delete, and after its Undo, which closes the
      layers first (events.js), so it opens the sheet again only if it was open when Undo was tapped (not when it was
-     closed meanwhile) and the screen is the same */
+     closed meanwhile) and the screen is the same. The screen's list (History, the Archived screen, Home's pane) is
+     drawn again by the change itself (render) */
   const p = $("#sheet #ent-list") && $("#sheet .p"),
     scroll = p ? p.scrollTop : 0,
     a = p && rowAnchor(p, p),
     was = dayDrawn("#sheet"),
     screen = V.screen,
-    /* where the row sat in the panel: after the delete, the row that follows takes that spot, as in History (a
-       scroll offset alone doesn't hold in a list drawn anew, deep in a year) */
-    own = p && p.querySelector('.tx.en[data-v="' + CSS.escape(id) + '"]'),
-    at = own ? own.getBoundingClientRect().top - p.getBoundingClientRect().top : null,
-    redraw = (undone, listed, next) => {
-      if (!p || (undone && (!listed || V.screen !== screen || $("#sheet").innerHTML))) return;
-      entriesSheet([a && a.v, id, next], was);
-      const q = $("#sheet .p");
-      if (!q) return;
-      q.scrollTop = scroll;
-      const r = next && at != null && q.querySelector('.tx.en[data-v="' + CSS.escape(next) + '"]');
-      if (r) q.scrollTop += r.getBoundingClientRect().top - q.getBoundingClientRect().top - at;
+    /* where the row sat in the sheet's panel, else in the window (the page scrolls): after the delete, the row that
+       follows takes that spot, and after its Undo the row itself (a scroll offset alone doesn't hold in a list drawn
+       anew, deep in a year; nor does render()'s rowAnchor, when the row in view is the one deleted) */
+    own = (p || $("#app")).querySelector('.tx.en[data-v="' + CSS.escape(id) + '"]'),
+    at = own ? own.getBoundingClientRect().top - (p ? p.getBoundingClientRect().top : 0) : null,
+    redraw = (undone, listed, row) => {
+      if (undone && ((p && !listed) || V.screen !== screen || $("#sheet").innerHTML)) return;
+      if (p) entriesSheet([a && a.v, id, row], was);
+      const q = p ? $("#sheet .p") : null;
+      if (p && !q) return;
+      if (q) q.scrollTop = scroll;
+      if (!row || at == null || !drawThrough(q ? $("#sheet") : $("#app"), row)) return;
+      if (!q) HOLDS.forEach(stop => stop()); // the row render() held in the window goes: this one takes the spot
+      toAnchor({ v: row, top: at }, q || $("#app"), q || undefined);
     };
   deleteAsk(
     [id],

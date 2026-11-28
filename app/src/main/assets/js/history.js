@@ -883,8 +883,10 @@ function histParts() {
   if (HSHOW.sig !== histSig()) HSHOW = { sig: histSig(), n: HIST_CHUNK, from: 0 };
   else if (DRAWAT) {
     HSHOW.n = drawTo(list, DRAWAT.ids, HSHOW.n) || drawTo(HLIST, DRAWAT.ids, HSHOW.n) || HSHOW.n;
-    const f = histFrom(list, DRAWAT.ids);
-    if (f >= 0) HSHOW.from = f; // else (those rows are gone) the window stays where it was
+    /* the rows in view gone (the one in the middle deleted): the window starts where they were in the list before */
+    const f = histFrom(list, DRAWAT.ids),
+      g = f >= 0 ? f : histFrom(HLIST, DRAWAT.ids);
+    if (g >= 0) HSHOW.from = g; // else (not in it either) the window stays where it was
   }
   const from = list.length ? histDayStart(list, Math.min(HSHOW.from || 0, list.length - 1)) : 0;
   HLIST = list;
