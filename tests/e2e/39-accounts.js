@@ -513,6 +513,45 @@ const ok = (c, m) => {
     await ctx.close();
   }
 
+  /* 1.5.3 (#54): a new account can be saved with no balance typed: it starts at 0, no question, no error */
+  for (const fresh of [false, true]) {
+    const { ctx, page } = await open();
+    if (fresh)
+      await page.evaluate(() => {
+        S = blank();
+        S.settings.cur = "USD";
+        save();
+        V.screen = "home";
+        render();
+      });
+    const before = await page.evaluate(() => S.accounts.length);
+    await page.evaluate(() => accForm());
+    await page.fill("#f-name", "Wallet");
+    await page.fill("#f-open", "");
+    await page.click('#sheet [data-act="acc-save"]');
+    const r = await page.evaluate(() => ({
+      n: S.accounts.length,
+      a: S.accounts.find(a => a.name === "Wallet"),
+      dialog: !!document.querySelector("#pop .dialog"),
+      lastCheck: S.settings.lastCheck,
+    }));
+    const tag = fresh ? "first account" : "new account";
+    ok(r.n === before + 1 && r.a && r.a.opening === 0, tag + ": empty balance saves as 0 " + JSON.stringify(r.a));
+    ok(!r.dialog, tag + ": no question for an empty balance");
+    if (fresh) ok(r.lastCheck === (await page.evaluate(() => today())), "first account: lastCheck set");
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open();
+    const before = await page.evaluate(() => S.accounts.length);
+    await page.evaluate(() => accForm());
+    await page.fill("#f-name", "Junk");
+    await page.fill("#f-open", "1+");
+    await page.click('#sheet [data-act="acc-save"]');
+    ok((await page.evaluate(() => S.accounts.length)) === before, "unreadable balance text is still refused");
+    await ctx.close();
+  }
+
   ok(errors.length === 0, "no page errors " + JSON.stringify(errors));
   await browser.close();
   console.log(fails ? fails + " FAILED" : "ALL PASSED");
