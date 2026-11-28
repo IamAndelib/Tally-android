@@ -9,6 +9,8 @@
 // Chinese run on the tightest sizes; LAYOUT_LANGS=<codes> picks others (en-XA: accented English a third longer).
 const { chromium, appUrl, launchOptions, outDir } = require("./harness");
 const OUT = outDir("22-layout");
+/* a screenshot only of a state with a problem (thousands of states otherwise; LAYOUT_SHOTS=1 keeps every one) */
+const ALL_SHOTS = !!process.env.LAYOUT_SHOTS;
 let fails = 0;
 const ok = (c, m) => {
   console.log((c ? "PASS " : "FAIL ") + m);
@@ -627,7 +629,8 @@ function inspect() {
   const browser = await chromium.launch(launchOptions);
   const summary = {},
     chgSeen = {}; // where Home's Charges label went: in its corner, or up on its own line (sideways: "cut", the ring smaller)
-  for (const dev of runs) {
+  /* each size in its own context, a few at a time (LAYOUT_JOBS, default 4): they only add to summary and chgSeen */
+  const one = async dev => {
     const ctx = await browser.newContext({
       uiLang: dev.lang,
       viewport: { width: dev.w, height: dev.h },
@@ -676,7 +679,7 @@ function inspect() {
       if (open) await open();
       await page.waitForTimeout(80);
       const probs = await page.evaluate(inspect);
-      await page.screenshot({ path: OUT + "/" + tag + "-" + label + ".png" });
+      if (probs.length || ALL_SHOTS) await page.screenshot({ path: OUT + "/" + tag + "-" + label + ".png" });
       states.push(label);
       if (probs.length) summary[tag + " " + label] = probs;
     };
@@ -1805,7 +1808,14 @@ function inspect() {
     if (errors.length) summary[tag + " errors"] = errors;
     console.log(tag + ": " + states.length + " states");
     await ctx.close();
-  }
+  };
+  const JOBS = Math.max(1, +process.env.LAYOUT_JOBS || 4);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(JOBS, runs.length) }, async () => {
+      while (next < runs.length) await one(runs[next++]);
+    })
+  );
   /* Home's ring with long names (docs/decisions.md, 2026-11-05: ring names are whole or left out): 12, 14 and 16
      categories on a phone and a tablet, at both text sizes, in English and German; once with names that fit some
      rings ("Personal care", "Versicherung") and once with one that fits none at these counts ("Travel and
@@ -1874,7 +1884,7 @@ function inspect() {
                 [s, k, long]
               );
               const r = await page.evaluate(ringNames);
-              await page.screenshot({ path: OUT + "/" + tag + ".png" });
+              if (r.out.length || ALL_SHOTS) await page.screenshot({ path: OUT + "/" + tag + ".png" });
               ringSeen[r.named ? "named" : "bare"].push(tag);
               if (r.out.length) summary[tag] = r.out;
             }
@@ -1987,7 +1997,7 @@ function inspect() {
             );
             await page.waitForTimeout(80);
             const probs = await page.evaluate(inspect);
-            await page.screenshot({ path: OUT + "/" + tag + ".png" });
+            if (probs.length || r.cut.length || ALL_SHOTS) await page.screenshot({ path: OUT + "/" + tag + ".png" });
             if (probs.length) summary[tag] = probs;
             if (r.cut.length) summary[tag] = (summary[tag] || []).concat("titles cut: " + r.cut.join(", "));
             if (r.tight && r.stacked.length) summary[tag] = (summary[tag] || []).concat("stacked in a tight list");

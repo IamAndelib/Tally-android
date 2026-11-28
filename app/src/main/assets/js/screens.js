@@ -1165,10 +1165,7 @@ function dayGroups(list, hist) {
       sp[c] = (sp[c] || 0) + v;
       days.set(d, sp);
     };
-  if (!hist) {
-    list.forEach(x => isSpend(x) && spend(x.date, (acc(x.account) || {}).currency, x.amount));
-    loanParts().forEach(p => p.as === "spend" && spend(p.date, p.cur, p.amount));
-  }
+  if (!hist) eachSpend(list, x => spend(x.date, x.cur, x.amount));
   list = arch ? archRows(list) : hist ? listRows(list) : histRows(list); // a fee is shown inside what it was charged on
   let h = "",
     cur = "";

@@ -12,8 +12,11 @@
     language; History edits as quick far down as at the top; search's first keystroke prepared while the field waits;
     one recent-search slot per search; Undo for an asset's value; the place kept after a delete deep in a long list;
     TypeScript's checker over the JavaScript in lint and CI.
-  - Left: the code and test cleanup (item 10), the native-speaker check of the 1.5.0 texts, the maintainer's phone test.
+  - Left: the native-speaker check of the 1.5.0 texts and the maintainer's phone test. Item 10's file splits, near-copies
+    and shared test scaffolding move to the start of 1.6.0 (with PR #55).
 - **1.6.0**, budgeting and security (later) · exit: maintainer-tested on a phone
+  - First, under the hood (from 1.5.2): the file splits (`rows.js`, `addons.js`, `settings.js`), the near-copies
+    merged and shared test scaffolding in `harness.js`, done while carrying PR #55 in.
   - Budgeting / planning: the Plan tab with repeating items and what's due. Starts from PR #55 (kur0gir1, 2026-11-18:
     `claude/plan-wip` rebased on 1.5.1 as data format v9, with payees on repeating items), kept with its author's name,
     then the design round (mock-ups) and the fixes its review found: every text in the catalogue in nine languages,
