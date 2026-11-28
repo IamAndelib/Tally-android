@@ -106,6 +106,10 @@ function oldBalances(S) {
     if (o.acc) await tap('#sheet [data-act="f-acc"][data-v="' + o.acc + '"]');
     if (o.amount != null) await page.fill("#sheet #f-amt", o.amount);
     if (o.payee != null) await page.fill("#sheet #f-payee", o.payee);
+    if (o.charge) {
+      await tap('#sheet [data-act="addon-add"][data-v="charge"]');
+      await page.fill("#sheet #f-charge", o.charge);
+    }
     if (o.date) await page.evaluate(d => setDateField($("#f-date"), d), o.date);
     await tap('#sheet [data-act="tx-save"]');
   };
@@ -341,6 +345,60 @@ function oldBalances(S) {
   );
   ok((await txnsJson()) === before, "the notebook is exactly as before the transfer");
 
+  // 8b. an add-on's charge was missing too: it comes out of the fix with its entry, so the balance really stays
+  await load(seed());
+  before = await txnsJson();
+  await entryForm({ acc: "c", amount: "12.40", charge: "0.50", date: "2026-06-12" });
+  q = await dlg();
+  ok(
+    !!q && q.btns[0][0] === "Yes · Cash stays $94.50" && q.btns[1][0] === "No · Cash becomes $81.60",
+    "a 12.40 purchase with a 0.50 charge: Yes keeps Cash at $94.50 " + J(q)
+  );
+  await answer("Yes");
+  d = await db();
+  t = d.txns.find(x => x.type === "expense" && !x.feeOf) || {};
+  f = byId(d, "fx");
+  ok(
+    d.bal.c === 94.5 && f.amount === -7.1 && f.was === -20 && t.fixAmt === 12.9 && !!t.feeId,
+    "Yes: the fix takes 12.90 (purchase and charge), Cash stays exactly " + J({ f, t, bal: d.bal })
+  );
+  await tap('#snack [data-act="undo"]');
+  ok((await txnsJson()) === before, "Undo after a purchase with its charge restores everything exactly");
+  await entryForm({ acc: "c", amount: "12.40", charge: "0.50", date: "2026-06-12" });
+  await answer("Yes");
+  t = (await db()).txns.find(x => x.type === "expense" && !x.feeOf) || {};
+  await page.evaluate(id => rowDelete(id), t.id);
+  await page.waitForTimeout(200);
+  await answer("Delete");
+  d = await db();
+  ok(
+    byId(d, "fx").amount === -20 && !("was" in byId(d, "fx")) && d.bal.c === 94.5 && d.txns.length === 1,
+    "deleting it (with its charge) gives the fix all 12.90 back " + J(d)
+  );
+  // a transfer's charge on From comes out of From's fix
+  await load(two());
+  before = await txnsJson();
+  await page.evaluate(() => trSheet());
+  await page.waitForTimeout(200);
+  await page.fill("#sheet #f-amt", "10");
+  await tap('#sheet [data-act="addon-add"][data-v="xcharge"]');
+  await page.fill("#sheet #f-charge", "1");
+  await page.evaluate(d => setDateField($("#f-date"), d), "2026-06-10");
+  await tap('#sheet [data-act="tr-save"]');
+  await answer("Yes");
+  d = await db();
+  t = d.txns.find(x => x.type === "transfer") || {};
+  ok(
+    byId(d, "fx").amount === -9 &&
+      byId(d, "fx2").amount === 40 &&
+      t.fixAmt === 11 &&
+      t.fixAmt2 === 10 &&
+      J(d.bal) === J(bal0),
+    "a transfer with a 1.00 charge: From's fix takes 11, To's 10, both balances stay " + J({ t, bal: d.bal })
+  );
+  await tap('#snack [data-act="undo"]');
+  ok((await txnsJson()) === before, "Undo after the transfer with its charge restores everything exactly");
+
   // 9. deleting a fix with linked entries warns, and clears their links
   await load(seed());
   await entryForm({ acc: "c", amount: "12.40", date: "2026-06-12" });
@@ -377,12 +435,20 @@ function oldBalances(S) {
           x("big", 105, "2026-06-12", "expense", 5, "c", { cat: "groceries", fromFix: "fx", fixAmt: 9 }),
           x("w", 106, "2026-06-12", "expense", 1, "c", { cat: "groceries", was: 3 }),
           x("other", 107, "2026-06-12", "expense", 2, "e", { cat: "groceries", fromFix: "fx", fixAmt: 2 }),
+          x("chg", 108, "2026-06-11", "expense", 1, "c", {
+            cat: "groceries",
+            feeId: "chgf",
+            fromFix: "fx",
+            fixAmt: 1.5,
+          }),
+          x("chgf", 109, "2026-06-11", "expense", 0.5, "c", { cat: "groceries", feeOf: "chg" }),
         ],
       },
     ]
   );
   const mi = id => m.find(t => t.id === id) || {};
   ok(mi("fx").was === -20 && mi("ok").fromFix === "fx" && mi("ok").fixAmt === 12.4, "migrate() keeps a valid link");
+  ok(mi("chg").fixAmt === 1.5, "migrate() counts a purchase's charge in what it may take from its fix " + J(mi("chg")));
   ok(
     ["gone", "late", "bad", "big", "other"].every(k => !("fromFix" in mi(k)) && !("fixAmt" in mi(k))),
     "migrate() drops a link to no fix, a later entry, a bad or too big amount, another account " + J(m)

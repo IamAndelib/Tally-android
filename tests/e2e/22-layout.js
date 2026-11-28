@@ -127,6 +127,22 @@ function sampleState(t, nCats) {
   add(ago(4), "adjust", -12.5, "c", { note: "Counted the drawer again and found the coins from the jar missing" });
   add(ago(3), "loan", 1000, "c", { dir: "out", loan: "L1", principal: true, due: ahead(5) });
   add(ago(8), "loan", 2500, "s", { dir: "in", loan: "L2", principal: true, due: ahead(20) });
+  /* balance fixes entries were taken out of (fixes.js), every balance as it was: the noted fix above started at
+     −31.00 and the day before's 18.50 lunch came out of it (its opened row's line), and one at 0 that a 24.00 outing
+     fully explains (dim, "Fully explained") */
+  const link = (fix, date, cat, was) => {
+    const e = tx.find(x => x.date === date && x.cat === cat && x.account === "c");
+    Object.assign(fix, { was });
+    Object.assign(e, { fromFix: fix.id, fixAmt: e.amount });
+  };
+  link(
+    tx.find(x => x.type === "adjust"),
+    ago(5),
+    "food",
+    -31
+  );
+  add(ago(7), "adjust", 0, "c");
+  link(tx[tx.length - 1], ago(10), "fun", -24);
   const cats = [];
   for (let i = 0; i < nCats - 12; i++)
     cats.push({
@@ -878,6 +894,21 @@ function inspect() {
       );
     await openNote("history-open-loan-note", "loan");
     await openNote("history-open-fix-note", "adjust");
+    /* a fix entries were taken out of: its line in the opened row; one at 0: dim, "Fully explained" (fixes.js) */
+    await shot("history-open-fix-explained", () =>
+      page.evaluate(() => {
+        histClear();
+        V.screen = "history";
+        render();
+        const z = S.txns.find(x => x.type === "adjust" && x.amount === 0);
+        V.open = z.id;
+        render();
+        const o = document.querySelector(".txo");
+        if (o) o.scrollIntoView({ block: "center" });
+        if (!document.querySelector('.tx.dim[data-v="' + z.id + '"]') || !document.querySelector(".txo .fixnote"))
+          throw new Error("the fully explained fix isn't drawn dim with its line");
+      })
+    );
     /* an opened row: a transfer with its fee (two balance boxes), a loan payment (the bar box) */
     const opened = () =>
       ev(() => {

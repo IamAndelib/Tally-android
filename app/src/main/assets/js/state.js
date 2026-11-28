@@ -314,7 +314,6 @@ function migrate(o) {
     })
     .filter(Boolean);
   uniq(s.txns);
-  fixLinksCheck(s.txns);
   /* entries without a time (1.3.1 read times as amounts and dropped them all) get one on their own day, in the order
      they were written, so the newest still comes first; balances don't depend on it */
   s.txns.forEach((t, i) => {
@@ -374,6 +373,7 @@ function migrate(o) {
     if (h.archived) a.archived = true;
     else delete a.archived;
   });
+  fixLinksCheck(s.txns); // once add-ons are linked: what an entry took from a fix includes its charge
   /* v6: a loan's due date used to live on the loan itself; move it onto its (first/only) principal draw */
   if (!(ver >= 6) && Array.isArray(o.loans))
     o.loans.forEach(ol => {

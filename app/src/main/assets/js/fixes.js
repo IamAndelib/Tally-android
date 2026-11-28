@@ -16,15 +16,21 @@ const FIX_SIDES = [
   ["fromFix2", "fixAmt2"],
 ];
 const fixKeys = (t, id) => FIX_SIDES[t.type === "transfer" && id === t.to ? 1 : 0];
-/* how entry t moves account id's money: below 0 out, above 0 in, 0 when it doesn't (or isn't a kind a fix can hold:
-   only spending, income and transfers, never an add-on) */
-function fixEffect(t, id) {
+/* how entry t moves account id's money, with its add-on there (a purchase's charge, a transfer's charge on From: a
+   missing receipt's charge was missing too): below 0 out, above 0 in, 0 when it doesn't (or isn't a kind a fix can
+   hold: only spending, income and transfers, never an add-on on its own). find: an entry by id (migrate() passes its
+   own). */
+function fixEffect(t, id, find = entry) {
   if (t.feeOf) return 0;
-  if (t.type === "expense") return t.account === id ? -t.amount : 0;
-  if (t.type === "income") return t.account === id ? t.amount : 0;
-  if (t.type !== "transfer") return 0;
-  if (t.account === id) return -t.amount;
-  return t.to === id ? (t.toAmount != null ? t.toAmount : t.amount) : 0;
+  let e = 0;
+  if (t.type === "expense") e = t.account === id ? -t.amount : 0;
+  else if (t.type === "income") e = t.account === id ? t.amount : 0;
+  else if (t.type === "transfer")
+    e = t.account === id ? -t.amount : t.to === id ? (t.toAmount != null ? t.toAmount : t.amount) : 0;
+  const a = e && t.feeId ? find(t.feeId) : null;
+  if (a && a.feeOf === t.id && a.account === id && (a.type === "expense" || a.type === "income"))
+    e += a.type === "income" ? a.amount : -a.amount;
+  return rnd(e);
 }
 /* The balance fix entry t could explain: the nearest fix dated after it on its account (to: on a transfer's To
    account), when that fix moved money the same way as t (a fix below 0 for money out, above 0 for money in) and isn't
@@ -39,7 +45,7 @@ function fixFor(t, to) {
     .reduce((a, x) => (!a || byOldest(x, a) < 0 ? x : a), null);
   return f && f.amount !== 0 && f.amount < 0 === e < 0 ? f : null;
 }
-/* what entry t takes out of fix f: all of t's effect on f's account, at most what is left of the fix */
+/* what entry t takes out of fix f: all of t's effect on f's account (its add-on's too), at most what is left of the fix */
 const fixTake = (t, f) => rnd(Math.min(Math.abs(fixEffect(t, f.account)), Math.abs(f.amount)));
 /* takes entry t out of fix f: the fix is lowered by what t takes and keeps its first amount, t links to it */
 function fixApply(t, f) {
@@ -84,13 +90,14 @@ const fixLinked = id => S.txns.filter(t => t.fromFix === id || t.fromFix2 === id
    the entry, the fix moving money the same way, for no more than the entry moved; any other link goes (the fix's
    amount stays, so no balance changes). `txns` are migrate()'s own entries. */
 function fixLinksCheck(txns) {
-  const fixes = new Map(txns.filter(t => t.type === "adjust").map(t => [t.id, t]));
+  const all = new Map(txns.map(t => [t.id, t])),
+    fixes = new Map(txns.filter(t => t.type === "adjust").map(t => [t.id, t]));
   txns.forEach(t =>
     FIX_SIDES.forEach(([id, amt], side) => {
       if (!t[id]) return;
       const f = fixes.get(t[id]),
         on = side ? t.to : t.account,
-        e = fixEffect(t, on);
+        e = fixEffect(t, on, x => all.get(x));
       if (
         !f ||
         f.was == null ||
