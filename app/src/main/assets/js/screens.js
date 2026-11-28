@@ -838,6 +838,11 @@ function txLine(t) {
     em = { i: "balance", c: "#7a8190" };
     amt = esc(signed(t.amount, cur));
     cls = t.amount < 0 ? "spent" : "got";
+    /* every bit of it taken out by entries (fixes.js): it stays, dim, at 0, saying so */
+    if (t.amount === 0 && t.was != null) {
+      cls = "";
+      sub += " \u00b7 " + TH("fix.explained");
+    }
   } else if (t.type === "loan") {
     const lend = (loan(t.loan) || {}).kind === "lend";
     em = LOAN_EMB[lend ? "lend" : "borrow"];
@@ -895,6 +900,7 @@ function txLine(t) {
     '<button class="tx en' +
     (on ? " on" : "") +
     (marked ? " txarch" : "") +
+    (t.type === "adjust" && t.amount === 0 && t.was != null ? " dim" : "") +
     (noSel ? " unsel" : "") +
     (FX.row === t.id ? " flash" : "") +
     '"' +
@@ -1052,6 +1058,8 @@ function txOpenView(t) {
       "</div>";
     h += boxes.length > 1 ? row(boxes.join("")) + row(bal(a, after.a)) : row(boxes.join("") + bal(a, after.a));
   } else if (t.type === "adjust") {
+    const said = fixNote(t); // what entries took out of it
+    if (said) h += '<div class="onote fixnote" dir="auto">' + esc(said) + "</div>";
     if (after.a != null) h += row(box(TH("tx.was"), M(after.a - t.amount, cur)) + box(TH("tx.now"), M(after.a, cur)));
   } else if (t.type === "expense" && f) h += row(box(TH("tx.charge"), M(f.amount, fc)) + bal(a, after.a));
   else h += row(bal(a, after.a));

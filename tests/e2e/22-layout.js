@@ -1156,6 +1156,31 @@ function inspect() {
       "choice-delete-loan",
       ev(() => deleteAsk([S.txns.find(t => t.type === "loan").id], () => {}))
     );
+    /* the balance-fix question (fixes.js) over its form: a transfer both accounts' fixes could explain (two
+       sentences), and a purchase bigger than its fix (the longest answer); the notebook is left as it was */
+    const fixQuestion = transfer => () =>
+      page.evaluate(t => {
+        const [a, b] = activeAccounts(),
+          was = S.txns,
+          d = addDays(today(), -1),
+          e = addDays(today(), -3),
+          n = t
+            ? { id: "lx3", ts: 3, date: e, type: "transfer", amount: 10, account: a.id, to: b.id, note: "" }
+            : { id: "lx3", ts: 3, date: e, type: "expense", amount: 30, account: a.id, cat: "food", note: "" };
+        t ? trSheet() : txSheet(null, "expense");
+        S.txns = was.concat([
+          { id: "lx1", ts: 1, date: d, type: "adjust", amount: -20, account: a.id, note: "" },
+          { id: "lx2", ts: 2, date: d, type: "adjust", amount: 50, account: b.id, note: "" },
+        ]);
+        fixAsk(
+          () => void S.txns.push(n),
+          () => entry("lx3"),
+          () => {}
+        );
+        S.txns = was;
+      }, transfer);
+    await shot("choice-fix-transfer", fixQuestion(true));
+    await shot("choice-fix-part", fixQuestion(false));
     /* paid more than owed (docs/specs/charges.md, "Paid more than owed"), over the loan's sheet: the lending's wording
        (a long name, twice in its text) and the loan's */
     const overpaid = id => async () => {

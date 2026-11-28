@@ -544,7 +544,18 @@
     "title": "Koreksi saldo",
     "about": "Koreksi agar Tally sesuai dengan yang benar-benar kamu punya. Tidak dihitung sebagai pengeluaran atau pemasukan.",
     "delete": "Hapus koreksi ini",
-    "deleted": "Koreksi dihapus"
+    "deleted": "Koreksi dihapus",
+    "askTitle": "Apakah ini bagian dari koreksi saldo?",
+    "askText": "{{account}} dikoreksi {{fix}} pada {{day}}.",
+    "yes": "Ya · {{account}} tetap {{amount}}",
+    "yesPart": "Ya · koreksi jadi 0, {{account}} {{rest}}",
+    "no": "Tidak · {{account}} jadi {{amount}}",
+    "both": "Ya · dari kedua koreksi",
+    "noBoth": "Tidak · biarkan kedua koreksi",
+    "taken": "Semula {{was}} · {{amount}} {{what}} dikeluarkan",
+    "explained": "Sudah terjelaskan",
+    "ended": "Keluar dari koreksi · {{account}} sekarang {{amount}}",
+    "deleteLinked_other": "{{count}} transaksi yang tertaut tetap ada."
   },
   "settings": {
     "mainCur": "Mata uang utama",

@@ -544,7 +544,18 @@
     "title": "余额校正",
     "about": "让 Tally 和你实际有的金额保持一致的更正，不计入支出或收入。",
     "delete": "删除这笔校正",
-    "deleted": "校正已删除"
+    "deleted": "校正已删除",
+    "askTitle": "这笔属于那次余额校正吗？",
+    "askText": "{{account}}在{{day}}校正了{{fix}}。",
+    "yes": "是 · {{account}}仍为{{amount}}",
+    "yesPart": "是 · 校正归 0，{{account}} {{rest}}",
+    "no": "否 · {{account}}变为{{amount}}",
+    "both": "是 · 从两次校正中扣除",
+    "noBoth": "否 · 保留两次校正",
+    "taken": "原为{{was}} · 已扣除{{what}}的{{amount}}",
+    "explained": "已全部说明",
+    "ended": "已移出校正 · {{account}}现为{{amount}}",
+    "deleteLinked_other": "与它关联的{{count}}条记录会保留。"
   },
   "settings": {
     "mainCur": "主货币",

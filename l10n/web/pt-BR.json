@@ -554,7 +554,20 @@
     "title": "Ajuste de saldo",
     "about": "Uma correção para o Tally bater com o que você realmente tinha. Não conta como gasto nem como entrada.",
     "delete": "Excluir este ajuste",
-    "deleted": "Ajuste excluído"
+    "deleted": "Ajuste excluído",
+    "askTitle": "Isso fazia parte do ajuste?",
+    "askText": "{{account}} foi ajustada em {{fix}} em {{day}}.",
+    "yes": "Sim · {{account}} fica em {{amount}}",
+    "yesPart": "Sim · ajuste a 0, {{account}} {{rest}}",
+    "no": "Não · {{account}} passa a {{amount}}",
+    "both": "Sim · dos dois ajustes",
+    "noBoth": "Não · manter os dois ajustes",
+    "taken": "Era {{was}} · {{amount}} {{what}} descontado",
+    "explained": "Totalmente explicado",
+    "ended": "Fora do ajuste · {{account}} agora {{amount}}",
+    "deleteLinked_one": "O {{count}} lançamento vinculado continua.",
+    "deleteLinked_many": "Os {{count}} lançamentos vinculados continuam.",
+    "deleteLinked_other": "Os {{count}} lançamentos vinculados continuam."
   },
   "settings": {
     "mainCur": "Moeda principal",

@@ -549,7 +549,19 @@
     "title": "Korrektur",
     "about": "Eine Korrektur, damit Tally zu dem passt, was du wirklich hattest. Sie zählt nicht als Ausgabe oder Einnahme.",
     "delete": "Diese Korrektur löschen",
-    "deleted": "Korrektur gelöscht"
+    "deleted": "Korrektur gelöscht",
+    "askTitle": "Gehörte das zur Korrektur?",
+    "askText": "{{account}} wurde am {{day}} um {{fix}} korrigiert.",
+    "yes": "Ja · {{account}} bleibt bei {{amount}}",
+    "yesPart": "Ja · Korrektur auf 0, {{account}} {{rest}}",
+    "no": "Nein · {{account}} wird {{amount}}",
+    "both": "Ja · aus beiden Korrekturen",
+    "noBoth": "Nein · beide Korrekturen behalten",
+    "taken": "Vorher {{was}} · {{amount}} {{what}} herausgenommen",
+    "explained": "Ganz erklärt",
+    "ended": "Nicht mehr in der Korrektur · {{account}} jetzt {{amount}}",
+    "deleteLinked_one": "Ihr {{count}} verknüpfter Eintrag bleibt.",
+    "deleteLinked_other": "Ihre {{count}} verknüpften Einträge bleiben."
   },
   "settings": {
     "mainCur": "Hauptwährung",

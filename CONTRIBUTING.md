@@ -83,6 +83,7 @@ tools/gen_i18n.py         regenerates js/i18n/ from l10n/web/
 | `js/core.js` | built-in categories and account types, icons, DOM/date/number helpers, money formatting, snackbar |
 | `js/currencies.js` | every currency's English name and its countries (Unicode CLDR), for the currency picker |
 | `js/state.js` | the data `S`, `migrate()`, load/save, balances, `withUndo()`, `guardOverdraw()`, `deleteEntries()` |
+| `js/fixes.js` | a backdated entry taken out of a later balance fix: `fixFor()`, the question on Save (`fixAsk()`), `fixApply()` / `fixGiveBack()`, `fixNote()` |
 | `js/theme.js` | Material 3 colour roles from the phone's palette |
 | `js/period.js` | what Home (`V`) and History (`HP`) show: day / range / month / year and the period dialog |
 | `js/layers.js` | bottom sheets, dialogs (`askDialog`, `choiceDialog`), date/time and currency pickers |
@@ -122,6 +123,12 @@ the Android shell (`SavedCopy.java`); start-up loads whichever copy is newer (se
   counts it. `migrate()` keeps the mark only when it is exactly `true`, and an add-on always takes its entry's mark.
   `settings.searchArch` (Settings → History → Archived entries in search) lets search list archived entries; it is
   stored only when exactly `true`. See docs/specs/history-archive.md.
+- A balance fix that entries were taken out of (`js/fixes.js`; docs/specs/plan-limits-cards.md §6.2) has its `amount`
+  lowered towards 0 (never past it) and keeps its first amount in `was`; each such entry links to it with flat fields,
+  `fromFix` (the fix's id) and `fixAmt` (what it took), and a transfer's To side with `fromFix2` / `fixAmt2`. So an
+  older Tally, which reads only `amount`, shows the same balances. Editing, re-dating or deleting a linked entry gives
+  `fixAmt` back first; deleting a fix clears its links. `migrate()` keeps `was` only on fixes and a link only while it
+  holds (`fixLinksCheck()`).
 - A **loan** is a person tab, `{id, kind: "borrow" | "lend", person, account, date, note, status}`. Its amounts, what's
   left and its status are always derived from its entries by `loanInfo()`, never stored. That covers what each draw owes
   (with its transfer charge and `onTop`), how payments are shared out, `topPaid` (the part of a payment that covered an

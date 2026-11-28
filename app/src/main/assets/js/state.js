@@ -109,6 +109,15 @@ function migrate(o) {
       if (!ids.has(v)) ids.set(v, "x" + newId());
       return ids.get(v);
     };
+  /* an entry's links to the balance fixes it was taken out of (fixes.js), as saved: an id and an amount above 0 (a
+     transfer's To side too); fixLinksCheck() keeps only those that still hold, once every entry is read */
+  const fixLinkRead = (t, t0) =>
+    FIX_SIDES.forEach(([id, amt], side) => {
+      if (t0[id] && okNum(t0[amt]) && +t0[amt] > 0 && (!side || t.type === "transfer")) {
+        t[id] = sid(t0[id]);
+        t[amt] = rnd(+t0[amt]);
+      }
+    });
   const ver = typeof o.v === "number" ? o.v : 0,
     os = o.settings && typeof o.settings === "object" ? o.settings : {};
   /* only the settings Tally knows, each checked below */
@@ -266,8 +275,12 @@ function migrate(o) {
         t.to = sid(t0.to);
         if (t0.toAmount !== "" && okNum(t0.toAmount)) t.toAmount = +t0.toAmount;
         if (t0.feeId) t.feeId = sid(t0.feeId);
+        fixLinkRead(t, t0);
       } else if (t0.type === "adjust") {
-        /* signed amount, nothing else */
+        /* signed amount; one that entries were taken out of keeps its first amount (`was`: never 0, nor smaller than
+           what is left or on the other side of 0) */
+        const w = okNum(t0.was) ? rnd(+t0.was) : 0;
+        if (w && (t.amount === 0 || (t.amount < 0 === w < 0 && Math.abs(t.amount) <= Math.abs(w)))) t.was = w;
       } else if (t0.type === "loan") {
         if (!t0.loan) return null;
         t.dir = t0.dir === "in" ? "in" : "out";
@@ -294,12 +307,14 @@ function migrate(o) {
           if (t0.type === "expense" && t0.feeId) t.feeId = sid(t0.feeId); // a purchase's charge
           const p = str(t0.payee); // who was paid, or who paid: kept as written, only when there is one (not an add-on)
           if (p.trim()) t.payee = p;
+          fixLinkRead(t, t0);
         }
       } else return null;
       return t;
     })
     .filter(Boolean);
   uniq(s.txns);
+  fixLinksCheck(s.txns);
   /* entries without a time (1.3.1 read times as amounts and dropped them all) get one on their own day, in the order
      they were written, so the newest still comes first; balances don't depend on it */
   s.txns.forEach((t, i) => {
@@ -826,12 +841,18 @@ function withUndo(msg, change, fx, after) {
     ]);
   });
 }
-/* a form's save: the low-balance question when it applies, then the form closes and the change is made with its Undo */
-const saveChecked = (mutate, date, msg, fx) =>
-  guardOverdraw(mutate, date, () => {
-    closeSheet();
-    withUndo(msg, mutate, fx);
-  });
+/* a form's save: the balance-fix question when the entry fx.entry() returns after mutate could be part of a later
+   fix (fixAsk), the low-balance question when it applies, then the form closes and the change is made with its Undo */
+function saveChecked(mutate, date, msg, fx) {
+  const { entry: pick, ...rest } = fx || {},
+    go = (m, said) =>
+      guardOverdraw(m, date, () => {
+        closeSheet();
+        withUndo(said || msg, m, rest);
+      });
+  if (pick) fixAsk(mutate, pick, go);
+  else go(mutate);
+}
 /* whether change() would go through (it returns false when it can't): tried on copies of the entries and loans, as
    guardOverdraw() tries one, so nothing is changed */
 function tryChange(change) {
@@ -900,10 +921,14 @@ function deleteEntries(ids) {
   S.txns.forEach(t => {
     if (ids.has(t.id) && t.feeId) ids.add(t.feeId);
   });
+  const out = S.txns.filter(t => ids.has(t.id));
   S.txns = S.txns.filter(t => !ids.has(t.id));
   S.txns.forEach(t => {
     if (t.feeId && ids.has(t.feeId)) delete t.feeId;
   });
+  /* a balance fix gets back what a deleted entry took out of it; entries of a deleted fix lose their links */
+  out.forEach(fixGiveBack);
+  fixUnlinkGone();
   hit.forEach(lid => {
     if (!gone.has(lid)) relinkLoan(lid);
   });

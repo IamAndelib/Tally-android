@@ -1,0 +1,203 @@
+/*
+ * fixes.js — A backdated entry taken out of a later balance fix (docs/specs/plan-limits-cards.md §6.2, §10.5; #65):
+ * the fix an entry could explain (fixFor), the question on Save (fixAsk), moving money between an entry and its fix
+ * (fixApply, fixGiveBack, fixUnlinkGone), the links migrate() keeps (fixLinksCheck), and the fix's line in History
+ * (fixNote).
+ *
+ * Stored so that an older Tally shows the same balances: the fix's `amount` is lowered (towards 0, never past it) and
+ * its first amount kept in `was`; the entry keeps a link to the fix and what it took, as flat fields (Undo copies
+ * entries shallowly): `fromFix`/`fixAmt` for its account, and `fromFix2`/`fixAmt2` for a transfer's To side.
+ */
+"use strict";
+
+/* the link fields of entry t's side on account id: a transfer's To side has its own pair */
+const FIX_SIDES = [
+  ["fromFix", "fixAmt"],
+  ["fromFix2", "fixAmt2"],
+];
+const fixKeys = (t, id) => FIX_SIDES[t.type === "transfer" && id === t.to ? 1 : 0];
+/* how entry t moves account id's money: below 0 out, above 0 in, 0 when it doesn't (or isn't a kind a fix can hold:
+   only spending, income and transfers, never an add-on) */
+function fixEffect(t, id) {
+  if (t.feeOf) return 0;
+  if (t.type === "expense") return t.account === id ? -t.amount : 0;
+  if (t.type === "income") return t.account === id ? t.amount : 0;
+  if (t.type !== "transfer") return 0;
+  if (t.account === id) return -t.amount;
+  return t.to === id ? (t.toAmount != null ? t.toAmount : t.amount) : 0;
+}
+/* The balance fix entry t could explain: the nearest fix dated after it on its account (to: on a transfer's To
+   account), when that fix moved money the same way as t (a fix below 0 for money out, above 0 for money in) and isn't
+   at 0. null otherwise. */
+function fixFor(t, to) {
+  if (!t || (to && t.type !== "transfer")) return null;
+  const id = to ? t.to : t.account,
+    e = fixEffect(t, id);
+  if (!e) return null;
+  const f = S.txns
+    .filter(x => x.type === "adjust" && x.account === id && x.date > t.date)
+    .reduce((a, x) => (!a || byOldest(x, a) < 0 ? x : a), null);
+  return f && f.amount !== 0 && f.amount < 0 === e < 0 ? f : null;
+}
+/* what entry t takes out of fix f: all of t's effect on f's account, at most what is left of the fix */
+const fixTake = (t, f) => rnd(Math.min(Math.abs(fixEffect(t, f.account)), Math.abs(f.amount)));
+/* takes entry t out of fix f: the fix is lowered by what t takes and keeps its first amount, t links to it */
+function fixApply(t, f) {
+  const k = fixTake(t, f),
+    [id, amt] = fixKeys(t, f.account);
+  if (!(k > 0)) return;
+  if (f.was == null) f.was = f.amount;
+  f.amount = rnd(f.amount - Math.sign(f.amount || f.was) * k);
+  t[id] = f.id;
+  t[amt] = k;
+}
+/* gives what entry t took back to its fix(es) (a fix that is gone is skipped) and ends its links; a fix whole again
+   loses its `was` */
+function fixGiveBack(t) {
+  FIX_SIDES.forEach(([id, amt]) => {
+    if (!t[id]) return;
+    const f = entry(t[id]);
+    if (f && f.type === "adjust" && f.was != null) {
+      const n = rnd(f.amount + Math.sign(f.was) * (+t[amt] || 0));
+      f.amount = Math.abs(n) > Math.abs(f.was) - 0.0005 ? f.was : n; // never past where it started
+      if (f.amount === f.was) delete f.was;
+    }
+    delete t[id];
+    delete t[amt];
+  });
+}
+/* after a delete: entries whose fix is gone lose their links (the entries stay) */
+function fixUnlinkGone() {
+  const fixes = new Set(S.txns.filter(t => t.type === "adjust").map(t => t.id));
+  S.txns.forEach(t =>
+    FIX_SIDES.forEach(([id, amt]) => {
+      if (t[id] && !fixes.has(t[id])) {
+        delete t[id];
+        delete t[amt];
+      }
+    })
+  );
+}
+/* the entries linked to fix id (on either side), oldest first */
+const fixLinked = id => S.txns.filter(t => t.fromFix === id || t.fromFix2 === id).sort(byOldest);
+/* migrate(): keeps a link only where it still holds: to a fix with its `was`, on the side's account and dated after
+   the entry, the fix moving money the same way, for no more than the entry moved; any other link goes (the fix's
+   amount stays, so no balance changes). `txns` are migrate()'s own entries. */
+function fixLinksCheck(txns) {
+  const fixes = new Map(txns.filter(t => t.type === "adjust").map(t => [t.id, t]));
+  txns.forEach(t =>
+    FIX_SIDES.forEach(([id, amt], side) => {
+      if (!t[id]) return;
+      const f = fixes.get(t[id]),
+        on = side ? t.to : t.account,
+        e = fixEffect(t, on);
+      if (
+        !f ||
+        f.was == null ||
+        f.account !== on ||
+        !(f.date > t.date) ||
+        !e ||
+        f.was < 0 !== e < 0 ||
+        !(t[amt] > 0) ||
+        t[amt] > Math.abs(e) + 0.0005
+      ) {
+        delete t[id];
+        delete t[amt];
+      }
+    })
+  );
+}
+/* the opened fix row's line: what it started at, and what was taken out of it, for which entries (oldest first) */
+function fixNote(f) {
+  const cur = (acc(f.account) || {}).currency || S.settings.cur,
+    links = fixLinked(f.id);
+  if (f.was == null || !links.length) return "";
+  const took = t => +(t.fromFix === f.id ? t.fixAmt : t.fixAmt2) || 0,
+    name = t =>
+      (t.type === "transfer"
+        ? t.note || T("transfer.title")
+        : [t.payee, t.note].filter(Boolean).join(" · ") || catName(cat(t.cat))) +
+      " (" +
+      dayLabel(t.date) +
+      ")";
+  return T("fix.taken", {
+    was: signed(f.was, cur),
+    amount: money(rnd(links.reduce((s, t) => s + took(t), 0)), cur),
+    what: new Intl.ListFormat(LOC.ui, { type: "conjunction" }).format(links.map(name)),
+  });
+}
+/* A form's save asks first when its entry could explain a later balance fix (§6.2): pick() returns the entry once
+   mutate has run, and go(m, said) saves with m: mutate itself, or mutate that also takes the entry out of its fix(es)
+   (one change, so one Undo). Asked for a new entry, and for an edit of a linked one (mutate gives its money back
+   first): an edit that leaves the link as it was keeps it without asking, and one that ends it says so (said, the
+   snackbar's words). An edit of an entry that was never linked doesn't ask: it was in the balance the fix set. Go back
+   (or Back) saves nothing. */
+function fixAsk(mutate, pick, go) {
+  const was = pick(),
+    old = was ? FIX_SIDES.map(([id, amt]) => (was[id] ? { id: was[id], k: was[amt] } : null)) : null;
+  if (old && !old.some(Boolean)) {
+    go(mutate);
+    return;
+  }
+  const fixesOf = t => [fixFor(t), fixFor(t, true)],
+    yes = () => {
+      const r = mutate();
+      if (r !== false) {
+        const t = pick();
+        fixesOf(t).forEach(f => f && fixApply(t, f));
+      }
+      return r;
+    };
+  const b0 = balances();
+  let sides = [],
+    bNo = b0,
+    bYes = b0;
+  tryChange(() => {
+    const r = mutate(),
+      t = pick();
+    sides = fixesOf(t).map(f => f && { f: { ...f }, k: fixTake(t, f), e: Math.abs(fixEffect(t, f.account)) });
+    bNo = balances();
+    fixesOf(t).forEach(f => f && fixApply(t, f));
+    bYes = balances();
+    return r;
+  });
+  const on = sides.filter(Boolean),
+    accOf = f => acc(f.account) || { name: "?", currency: S.settings.cur };
+  if (!on.length) {
+    /* an edit moved it off its fix (another account, a later day, another amount's way) */
+    const f = old && old.map(o => o && entry(o.id)).find(Boolean),
+      a = f && accOf(f);
+    go(mutate, a ? T("fix.ended", { account: a.name, amount: money(bNo[f.account], a.currency) }) : undefined);
+    return;
+  }
+  if (old && sides.every((s, i) => (s ? s.f.id : null) === (old[i] ? old[i].id : null) && (!s || s.k === old[i].k))) {
+    go(yes); // nothing the link depends on changed
+    return;
+  }
+  const text = on
+    .map(s =>
+      T("fix.askText", {
+        account: accOf(s.f).name,
+        fix: signed(s.f.amount, accOf(s.f).currency),
+        day: dayLabel(s.f.date),
+      })
+    )
+    .join(" ");
+  let yesL = T("fix.both"),
+    noL = T("fix.noBoth");
+  if (on.length === 1) {
+    const s = on[0],
+      a = accOf(s.f),
+      id = s.f.account;
+    yesL =
+      s.k < s.e - 0.0005
+        ? T("fix.yesPart", { account: a.name, rest: signed(rnd(bYes[id] - b0[id]), a.currency) })
+        : T("fix.yes", { account: a.name, amount: money(bYes[id], a.currency) });
+    noL = T("fix.no", { account: a.name, amount: money(bNo[id], a.currency) });
+  }
+  choiceDialog(T("fix.askTitle"), text, [
+    { role: "main", label: yesL, run: () => go(yes) },
+    { role: "alt", label: noL, run: () => go(mutate) },
+    { role: "out", label: T("common.goBack") },
+  ]);
+}

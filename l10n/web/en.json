@@ -549,7 +549,19 @@
     "title": "Balance fix",
     "about": "A correction so Tally matches what you really had. It isn’t counted as spending or income.",
     "delete": "Delete this fix",
-    "deleted": "Fix deleted"
+    "deleted": "Fix deleted",
+    "askTitle": "Was this part of the balance fix?",
+    "askText": "{{account}} was fixed by {{fix}} on {{day}}.",
+    "yes": "Yes · {{account}} stays {{amount}}",
+    "yesPart": "Yes · fix to 0, {{account}} {{rest}}",
+    "no": "No · {{account}} becomes {{amount}}",
+    "both": "Yes · from both fixes",
+    "noBoth": "No · keep both fixes",
+    "taken": "Was {{was}} · {{amount}} {{what}} taken out",
+    "explained": "Fully explained",
+    "ended": "Out of the fix · {{account}} now {{amount}}",
+    "deleteLinked_one": "Its {{count}} linked entry stays.",
+    "deleteLinked_other": "Its {{count}} linked entries stay."
   },
   "settings": {
     "mainCur": "Main currency",

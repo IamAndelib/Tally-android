@@ -1162,10 +1162,12 @@ function saveTx() {
   const id = F.id,
     nid = newId(),
     ts = Date.now();
-  /* the entry, then a purchase's charge (its account, day and category; false when it is refused) */
+  /* the entry (an edit gives what it took out of a balance fix back first: fixAsk() may take it out again), then a
+     purchase's charge (its account, day and category; false when it is refused) */
   const mutate = id
     ? () => {
         const old = entry(id);
+        fixGiveBack(old);
         Object.assign(old, t);
         if (!payee) delete old.payee; // cleared
         return inc || setAddOn(old, "charge", fee);
@@ -1179,22 +1181,28 @@ function saveTx() {
     snack(T("charge.notNumber")); // never saved without the charge it was given
     return;
   }
-  guardOverdraw(mutate, t.date, () => {
-    // the account to offer next time, once saved (not when Go back answers the overdraw question)
-    if (t.type === "income") S.settings.lastAccIn = t.account;
-    else S.settings.lastAcc = t.account;
-    closeSheet();
-    buzz("confirm");
-    withUndo(
-      id
-        ? T("common.saved")
-        : signed(inc ? amt : -rnd(amt + fee), acc(t.account).currency) + // the total, as the row shows it
-            " · " +
-            catName(cat(t.cat)),
-      mutate,
-      { row: id || nid, cat: t.cat }
-    );
-  });
+  fixAsk(
+    mutate,
+    () => entry(id || nid),
+    (m, said) =>
+      guardOverdraw(m, t.date, () => {
+        // the account to offer next time, once saved (not when Go back answers a question)
+        if (t.type === "income") S.settings.lastAccIn = t.account;
+        else S.settings.lastAcc = t.account;
+        closeSheet();
+        buzz("confirm");
+        withUndo(
+          said ||
+            (id
+              ? T("common.saved")
+              : signed(inc ? amt : -rnd(amt + fee), acc(t.account).currency) + // the total, as the row shows it
+                " · " +
+                catName(cat(t.cat))),
+          m,
+          { row: id || nid, cat: t.cat }
+        );
+      })
+  );
 }
 function saveTr() {
   const v = readVals(),
@@ -1239,7 +1247,9 @@ function saveTr() {
     ts = Date.now();
   const mutate = () => {
     let t = id ? entry(id) : null;
-    if (!t) {
+    /* an edit gives what it took out of balance fixes back first: fixAsk() may take it out again */
+    if (t) fixGiveBack(t);
+    else {
       t = { id: nid, ts };
       S.txns.push(t);
     }
@@ -1256,7 +1266,7 @@ function saveTr() {
     mutate,
     date,
     id ? T("common.saved") : T("transfer.done", { amount: money(amt, fa.currency), account: ta.name }),
-    { row: id || nid }
+    { row: id || nid, entry: () => entry(id || nid) }
   );
 }
 /* Deleting asks first, once for a whole selection (ids: History's rows, so its count is theirs; an add-on goes with its
@@ -1276,9 +1286,14 @@ function deleteAsk(ids, go, o = {}) {
           : t && t.type === "loan"
             ? "entries.warnBorrow"
             : "entries.warnOne";
+  /* a balance fix's linked entries stay, without their links (deleteEntries) */
+  const sel = new Set(ids),
+    linked = S.txns.filter(
+      x => !sel.has(x.id) && ((x.fromFix && sel.has(x.fromFix)) || (x.fromFix2 && sel.has(x.fromFix2)))
+    ).length;
   choiceDialog(
     count === 1 ? T("entries.delThis") : T("entries.delTitle", { count }),
-    T(warn),
+    T(warn) + (linked ? " " + T("fix.deleteLinked", { count: linked }) : ""),
     [
       { role: "destroy", label: T("common.delete"), run: () => go(false) },
       o.archive !== false && { role: "alt", label: T("entries.archiveInstead"), run: () => go(true) },

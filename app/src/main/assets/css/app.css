@@ -2037,6 +2037,10 @@ mark.hl {
   color: var(--on-surface);
   overflow-wrap: anywhere;
 }
+/* a balance fix's line on what entries took out of it (fixNote): quieter than a note the person wrote */
+.txo .onote.fixnote {
+  color: var(--on-surface-variant);
+}
 .txo .frow {
   display: flex;
   flex-wrap: wrap;
@@ -2238,6 +2242,15 @@ mark.hl {
    aria-disabled), never hidden, so no row moves under the finger */
 .tx.unsel {
   opacity: 0.5;
+}
+/* a balance fix fully explained by the entries taken out of it (fixes.js): at 0, its title and amount in the quieter
+   colour of its second line, which says "Fully explained" */
+.tx.dim .d,
+.tx.dim .a {
+  color: var(--on-surface-variant);
+}
+.tx.dim .em {
+  opacity: 0.6;
 }
 /* alone on its line (a loan card's payment rows): in a narrow row it ends in "…" rather than lose letters */
 .tx.exp .s .st {

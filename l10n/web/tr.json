@@ -549,7 +549,19 @@
     "title": "Bakiye düzeltme",
     "about": "Tally gerçekte elinde olanla tutsun diye yapılan bir düzeltme. Harcama ya da gelir sayılmaz.",
     "delete": "Bu düzeltmeyi sil",
-    "deleted": "Düzeltme silindi"
+    "deleted": "Düzeltme silindi",
+    "askTitle": "Bu, bakiye düzeltmesinin parçası mıydı?",
+    "askText": "{{account}}, {{day}} günü {{fix}} düzeltildi.",
+    "yes": "Evet · {{account}} {{amount}} kalır",
+    "yesPart": "Evet · düzeltme 0 olur, {{account}} {{rest}}",
+    "no": "Hayır · {{account}} {{amount}} olur",
+    "both": "Evet · iki düzeltmeden de",
+    "noBoth": "Hayır · iki düzeltme de kalsın",
+    "taken": "Önce {{was}} · {{amount}} {{what}} çıkarıldı",
+    "explained": "Tamamen açıklandı",
+    "ended": "Düzeltmeden çıktı · {{account}} şimdi {{amount}}",
+    "deleteLinked_one": "Bağlı {{count}} kayıt kalır.",
+    "deleteLinked_other": "Bağlı {{count}} kayıt kalır."
   },
   "settings": {
     "mainCur": "Ana para birimi",
