@@ -119,7 +119,10 @@ function demo() {
   };
 }
 
-/* each picture: a file name, the theme, and what to do on the page before the shot */
+/* each picture: a file name, the theme, and what to do on the page before the shot. Never rename or drop a file name:
+   F-Droid's server keeps every screenshot it was ever given, so an old name stays on Tally's page with the old
+   interface (1.1.1's 3-assets, 4-history and 5-summary still do). Change what a name shows, or add a name after the
+   last; Google Play takes at most 8. */
 const SCREENS = [
   ["1-home", "light", () => {}],
   [
@@ -190,7 +193,14 @@ function banner(w, h, base, shots, more) {
   }</div>${phone(shots[1], w / k - 470, 92)}${phone(shots[0], w / k - 264, 44)}`;
 }
 
-(async () => {
+module.exports = { demo, banner };
+if (require.main === module)
+  main().catch(e => {
+    console.error(e);
+    process.exit(1);
+  });
+
+async function main() {
   const server = await serve();
   const url = `http://127.0.0.1:${server.address().port}/index.html`;
   const dir = OUT ? path.resolve(OUT) : SHOTS;
@@ -232,7 +242,4 @@ function banner(w, h, base, shots, more) {
   }
   await browser.close();
   server.close();
-})().catch(e => {
-  console.error(e);
-  process.exit(1);
-});
+}

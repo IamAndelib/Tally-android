@@ -171,4 +171,4 @@ once paid back), and an extra you receive on top of what you lent is income.
 `cd tests && npm ci`, then `npm run lint` and `npm test` (`npm test -- 15` runs one suite). Here, use
 `CHROMIUM_PATH=/opt/pw-browsers/chromium-1194/chrome-linux/chrome`.
 When the interface changes visibly, `npm run media` remakes the store screenshots, feature graphic and social preview
-(the README shows the same screenshots).
+(the README shows the same screenshots), then `npm run readme-media` the README's banner and languages picture.
