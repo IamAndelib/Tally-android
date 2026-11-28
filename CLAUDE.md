@@ -6,8 +6,8 @@ Guidance for Claude Code working in this repository. Read [README.md](README.md)
 this file only adds the rules and the easy-to-break details they don't cover. Each JS file starts with a comment saying
 what lives in it, and the code comments explain the rest: keep facts in one place and update that place.
 
-Current work: [the 1.5.2 plan](docs/plans/2026-11-22-release-1.5.2.md) (next: the first unticked box), then
-[the roadmap](docs/roadmap.md). Notes per feature are in `docs/specs/`, decisions and their reasons in
+Current work: [the 1.6.0 design draft](docs/plans/2026-11-29-release-1.6.0.md) (its "To decide" points go to the
+maintainer before any demo), then [the roadmap](docs/roadmap.md). Notes per feature are in `docs/specs/`, decisions and their reasons in
 [docs/decisions.md](docs/decisions.md); add to them as you go.
 
 ## Working rules

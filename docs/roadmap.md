@@ -5,16 +5,20 @@
   and extras (data version 8), Summary's day pie and opened rows, polish (released 2026-11-14) ·
   docs/plans/2026-11-01-release-1.5.0.md, docs/plans/2026-11-13-release-review-fixes.md
 - **1.5.1** · Received opens on its categories as Spent does; the transfer's swap icon centred (2026-11-14)
-- **1.5.2**, a point release from what the 1.5.0 reviews found (fixes and under the hood; no new screens) · exit:
-  maintainer-tested on a phone · docs/plans/2026-11-22-release-1.5.2.md
+- **1.5.2**, a point release from what the 1.5.0 reviews found (fixes and under the hood; no new screens; released
+  2026-11-29) · docs/plans/2026-11-22-release-1.5.2.md
   - Built: a monthly loan reminder missed while the phone was off comes as soon as it is back on (once), and a loan
     written down after its reminder time isn't reminded at once (`MonthlyDue.java`, JUnit); one "due" wording in every
     language; History edits as quick far down as at the top; search's first keystroke prepared while the field waits;
     one recent-search slot per search; Undo for an asset's value; the place kept after a delete deep in a long list;
     TypeScript's checker over the JavaScript in lint and CI.
-  - Left: the native-speaker check of the 1.5.0 texts and the maintainer's phone test. Item 10's file splits, near-copies
-    and shared test scaffolding move to the start of 1.6.0 (with PR #55).
-- **1.6.0**, budgeting and security (later) · exit: maintainer-tested on a phone
+  - A pre-release review (five independent reviews) found nothing blocking; its fixes shipped in 1.5.2, the rest moved
+    to 1.6.0. Item 10's file splits, near-copies and shared test scaffolding move to the start of 1.6.0 (with PR #55).
+    Still open: the native-speaker check of the texts.
+- **1.6.0**, "what's coming": planning, limits and hiding balances · exit: maintainer-tested on a phone · design
+  draft: docs/plans/2026-11-29-release-1.6.0.md (2026-11-29, to be gone through with the maintainer). The draft adds
+  #63 (income expected), #64 (pending entries) and #65 (a backdated entry taken out of a balance fix), and moves the
+  security work below (except #54) and #52's cards to **1.7.0**.
   - First, under the hood (from 1.5.2): the file splits (`rows.js`, `addons.js`, `settings.js`), the near-copies
     merged and shared test scaffolding in `harness.js`, done while carrying PR #55 in.
   - Budgeting / planning: the Plan tab with repeating items and what's due. Starts from PR #55 (kur0gir1, 2026-11-18:
