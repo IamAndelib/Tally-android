@@ -70,7 +70,7 @@ for backups (plain JSON until #42 ships), any user count we can't show.
 
 | Where | Section | Sent | State |
 |---|---|---|---|
-| pcqpcq/open-source-android-apps | Finance | 2026-11-22, pcqpcq/open-source-android-apps#578 | open |
+| pcqpcq/open-source-android-apps | Finance | 2026-11-22, pcqpcq/open-source-android-apps#578 | merged (by 2026-11-28) |
 | Psyhackological/AAA | Finance | 2026-11-22, Psyhackological/AAA#140 | open |
 | Axorax/awesome-free-apps (MOBILE.md) | Finance | 2026-11-22, Axorax/awesome-free-apps#549 | open |
 
