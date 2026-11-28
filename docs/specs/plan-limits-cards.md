@@ -286,9 +286,11 @@ as loans are (`loanInfo()`). Paying is a normal transfer the person saves.
 
 ### 7.2 What the person sees
 - **Setting up:** an optional "Card bill" part in the account form, only for credit cards. It holds:
-  - the limit, the closing day and the due day (a day of the month, or N days after closing);
+  - the limit, the closing day and the due day, in one of three shapes (§7.4.2–3);
+  - a worked example in the form ("The bill closing Nov 30 is due Jan 4");
   - a reminder, 2 days before the due day, until the bill is paid.
-  "Not sure? Use the 1st and pay by the 21st" fills the days in one tap, and "You can change them any time".
+  There is no guessed default, because the closing-to-due gap runs from 7 days (Brazil) to about 35 (Japan). The form
+  says "Both days are on your last bill or in your bank's app", and the limit works without them.
 - **The card's sheet** shows three plain figures, each once:
   - what you owe, with a limit bar ("$802.21 available · Limit $2,000.00");
   - **the bill to pay**: "Bill due Thu, Jun 25 · $412.40 left of $612.40 · Partly paid", with **Pay the bill**;
@@ -308,7 +310,7 @@ as loans are (`loanInfo()`). Paying is a normal transfer the person saves.
 - **Liabilities:** each card row shows its bill and state: Partly paid, Overdue, or "Bill paid · next closes Jul 1".
 - **Plan:** a card bill is a due row. Its ✓ opens Pay the bill. Free to spend doesn't subtract it, because the card's
   balance is already counted.
-- **Overdue** is a pill with the word. A paid bill says so.
+- **Overdue** is a pill with the word, and only the latest closed bill can have it (§7.4.1). A paid bill says so.
 
 ### 7.3 Instalments and moving a purchase
 - **Splitting a purchase:** an "In instalments" button appears next to Add a charge only when the account is a card,
@@ -321,9 +323,96 @@ as loans are (`loanInfo()`). Paying is a normal transfer the person saves.
   that bill, Brazilian banks on the next). An opened purchase offers "Move to the bill due Jul 25", for the second
   #52 request ("adjust it manually"). It adds nothing for anyone else.
 
-### 7.4 Data (v11)
-- On a card account: `limit?`, `closeDay?`, `dueDay?` or `dueAfter?`, `remind?`.
-- On an entry: `parts?` (number of instalments) and `bill?` (a moved purchase's bill month).
+### 7.4 Corrections from the credit-card research (2026-11-29)
+
+The research covered regulators' rules (US Regulation Z, the RBI's 2022 directions, Banxico, BCRA, the CFPB, the FCA)
+and banks' pages; details are in the research report. These corrections replace anything above that disagrees.
+1. **What's left carries over.**
+   - When a bill closes, the unpaid rest of the bill before goes into it as one line ("Carried from the Jun 25 bill").
+     The old bill then reads "Partly paid · $X carried".
+   - Only the latest closed bill can be Overdue: from the day after its due day, while less than its typed minimum has
+     been paid (or nothing at all, if no minimum was typed).
+   - Another state: "Minimum paid · $X will carry over".
+2. **Three ways to set the days.**
+   - Closing day plus due day, the most common.
+   - Due N days after closing.
+   - Brazil's shape: the person picks the due day and the bill closes N days before it (`closeBefore`). The form can
+     call it "Best day to buy", as Brazilian apps do.
+3. **The due date's month is explicit:** `dueDay` plus `dueMonths` (0, 1 or 2). The default is the first such day at
+   least 7 days after closing. This covers cards that close at month end and are due on the 4th of the month after
+   next.
+4. **A purchase on the closing day** goes on that bill by default. Brazil's shape sets "on the next bill"
+   (`closeIncl: false`). It is a choice per card, never worked out from the country.
+5. **No moving dates for weekends or holidays.** The due day shows as typed, and Overdue starts the day after it. The
+   help text may say the bank can accept the next working day.
+6. **Changing the days never re-cuts past bills.** The settings are stored with a start date (`cycle: [{from, …}]`),
+   and a change applies from the next closing.
+7. **"Move to bill"** offers the bill before and any of the next 12. `bill` is the target bill's closing date
+   ("YYYY-MM-DD"). This one control covers late posting, Japan's bonus payments and shops with their own closing day.
+8. **A charge added from an opened bill stays on that bill** (`bill`), because banks date interest on the closing day.
+9. **Everything you owe** says "Includes $600 of instalments still to come" when there are any.
+10. **Instalments that cost extra** (Brazil's *com juros*, India's EMI, US plan fees): the price still counts as
+    spending on the purchase day, and the interest or fee is a charge the person adds on each bill (point 8).
+11. **Instalment parts** are rounded to the currency's smallest unit (none for JPY and KRW, three decimals for KWD),
+    with any remainder on the first part, so the parts add up exactly to the price.
+12. **Refunds** (decide before 1.8.0; recommended: a refund kind, a credit in the purchase's category, which is never
+    income). `cardBills()` treats a refund as money in that pays the oldest unpaid bill first. A refund of an
+    instalment purchase offers "Cancel the parts still to come".
+13. **Cash from a card** (a transfer or a loan out of a card) gets one quiet line: "Cash from a card usually costs a
+    fee and interest from today."
+14. **Cards the bank pays automatically** (Japan, Germany, France, Brazil's *débito automático*):
+    - "Paid automatically from [account]";
+    - Plan shows the bill as a due transfer for the person to tick off, and never posts it alone;
+    - the reminder says "Make sure $X is in [account] by Jun 10";
+    - these bills never show Overdue.
+15. **The limit bar:** available = limit − (closed and unpaid + so far + instalments still to come). A credit can take
+    it above the limit, and going over reads "Over the limit by $X", never a negative "available".
+16. **Starting with a balance.** Setup may ask "Of what you owe, how much is on a bill that has already closed?"; the
+    rest goes on the bill building up. A fix that raises what's owed goes on its date's bill; one that lowers it pays
+    the oldest unpaid bill.
+17. **Currencies:** a bill is in its card's currency, and a payment from another currency uses `toAmount`. A
+    dual-currency card is two card accounts, each with its own limit; the help says so.
+
+**Not modelled, on purpose:**
+- interest of any kind, and minimum-payment formulas;
+- bank timing: pending versus posted, holds, moved closing days, holidays;
+- splitting payments by interest rate;
+- exchange-rate formulas and fees (the person types the billed amount);
+- bank credit products (revolving plans, paying a whole bill in instalments, balance transfers, deferred interest);
+- rewards and credit scores;
+- limits shared across cards;
+- disputes;
+- automatic posting.
+
+**In the app** (Help on the card's sheet):
+> A credit card lets you buy now and pay the bank later. It isn't your money: the limit is only the most you may owe
+> at once. Every month, on the closing day, the bank closes a bill with what you bought since the last one. Later
+> purchases go on the next bill, so the bill can be less than what you owe. Pay the bill by the due day. Paying all of
+> it usually costs nothing extra. Paying part, even the minimum, leaves the rest owed, and the bank usually adds
+> interest. With instalments, the whole price comes off your limit, and one part goes on each coming bill. Cash taken
+> from a card usually costs a fee and interest from the first day. Your bank's bill is the final word: if a purchase
+> is on another bill there, move it in Tally.
+
+**`cardBills()` tests** (besides §7.5's):
+- **Dates:** closing on the 29th–31st and the last day; across the year end; due the same month, the next or the one
+  after.
+- **Closing day:** a purchase on it, with `closeIncl` on and off.
+- **Settings change:** a changed cycle doesn't re-cut past bills.
+- **Payments:** partial, several, late, spilling over two bills, more than owed, in another currency.
+- **Carry-over and minimum states.**
+- **Instalments:** rounding with 0, 2 and 3 decimals; backdated; moved; edited; deleted; cancelled.
+- **Refunds.**
+- **Archived entries still count.**
+- **The invariant on random histories:** closed and unpaid + so far + still to come − credit = what's owed, every day.
+- **Migration both ways.**
+- **Speed:** years of entries, remembered per save.
+
+### 7.5 Data (v11)
+- On a card account:
+  - `limit?`, `remind?`, `autoFrom?` (paid automatically from an account);
+  - `cycle: [{from, closeDay | closeBefore, dueDay, dueMonths | dueAfter, closeIncl}]`, each applying from its
+    `from` date (§7.4).
+- On an entry: `parts?` (number of instalments) and `bill?` (the target bill's closing date, "YYYY-MM-DD").
 - Bills, what's left, Overdue and Paid are derived by `cardBills()`, never stored. Tests cover month ends, closing-day
   purchases, overpayment, instalments, a moved purchase, and restoring older backups.
 
@@ -359,7 +448,8 @@ Each has a recommended answer that the plan assumes until answered (the review p
    (recommended)?
 10. Balance fix: ask every time (recommended) or offer "always"? Keep the one-line note in History (recommended)?
 11. Cards: bills named by due date (recommended)? Instalments counted as full spending on the purchase day
-    (recommended)? "1st / 21st" as the guess? A closing-day purchase on that bill (recommended)?
+    (recommended)? Refunds as their own kind (recommended) or as a balance fix? (The "1st / 21st" guess was dropped,
+    and the closing-day purchase is a per-card choice, §7.4.)
 12. Order: Plan (1.6), then budgeting (1.7), then cards (1.8) (recommended), or cards before budgeting? #52's
     requests are strong in Brazil; limits help more people.
 
