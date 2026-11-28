@@ -175,7 +175,9 @@
   "overdraw": {
     "title": "{{account}} hesabında yeterli para yok",
     "now": "{{account}} hesabında {{had}} var. Bununla {{will}} olur.",
-    "thatDay": "Gün sonunda ({{day}}) {{account}} hesabında {{had}} vardı. Bununla o gün {{will}} olurdu."
+    "thatDay": "Gün sonunda ({{day}}) {{account}} hesabında {{had}} vardı. Bununla o gün {{will}} olurdu.",
+    "nowHidden": "Bununla {{account}} hesabı sıfırın altına düşer.",
+    "thatDayHidden": "Bununla {{account}} hesabı o gün ({{day}}) sıfırın altına düşer."
   },
   "period": {
     "title": "Ne gösterilsin?",
@@ -610,6 +612,16 @@
     "by": "Geliştiren: {{name}}",
     "source": "GitHub’da kaynak kodu",
     "language": "Dil"
+  },
+  "privacy": {
+    "title": "Gizlilik",
+    "hide": "Bakiyeleri gizle",
+    "hideHint": "Bakiyeler yerine noktalar. Görmek için göze dokun.",
+    "show": "Bakiyeleri göster",
+    "hideAgain": "Bakiyeleri gizle",
+    "hiddenLabel": "bakiye gizli",
+    "checkHidden": "Kontrol etmek için dokun.",
+    "more": "Diğer seçenekler"
   },
   "welcome": {
     "yourCur": "Para birimin",

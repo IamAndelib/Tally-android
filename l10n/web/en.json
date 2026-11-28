@@ -175,7 +175,9 @@
   "overdraw": {
     "title": "Not enough in {{account}}",
     "now": "{{account}} has {{had}}. This would make it {{will}}.",
-    "thatDay": "{{account}} had {{had}} at the end of {{day}}. This would make it {{will}} that day."
+    "thatDay": "{{account}} had {{had}} at the end of {{day}}. This would make it {{will}} that day.",
+    "nowHidden": "This takes {{account}} below zero.",
+    "thatDayHidden": "This takes {{account}} below zero on {{day}}."
   },
   "period": {
     "title": "Choose what to show",
@@ -610,6 +612,16 @@
     "by": "By {{name}}",
     "source": "Source on GitHub",
     "language": "Language"
+  },
+  "privacy": {
+    "title": "Privacy",
+    "hide": "Hide balances",
+    "hideHint": "Dots instead of balances. Tap the eye to see.",
+    "show": "Show balances",
+    "hideAgain": "Hide balances",
+    "hiddenLabel": "balance hidden",
+    "checkHidden": "Tap to check.",
+    "more": "More options"
   },
   "welcome": {
     "yourCur": "Your currency",

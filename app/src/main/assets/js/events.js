@@ -67,6 +67,7 @@ document.addEventListener(
         scrollTo(0, 0);
         break;
       case "go":
+        closePop(); // the ⋮ menu (moreMenu)
         closeSheet();
         if (v === "history") openHistory();
         else {
@@ -160,6 +161,20 @@ document.addEventListener(
         break;
       case "haptics":
         toggleHaptics();
+        break;
+      /* Settings → Privacy → Hide balances: on or off, the balances start hidden; the widget follows at once */
+      case "hide-bal":
+        S.settings.hide = S.settings.hide !== true;
+        SHOW_HIDDEN = false;
+        commit();
+        break;
+      /* the eye in the top bar: the balances shown until Tally leaves the screen, or hidden again */
+      case "eye":
+        SHOW_HIDDEN = !SHOW_HIDDEN;
+        render();
+        break;
+      case "more":
+        moreMenu(el);
         break;
       /* Settings → History: search finds archived entries too (stored only when on) */
       case "search-arch":
@@ -989,6 +1004,17 @@ addEventListener("resize", () => {
       if (CALC && CALC.inp.isConnected) calcKeepFieldVisible(CALC.inp, $("#calc-" + CALC.id));
     }, 0);
 });
+/* Tally left the screen: balances the eye showed are hidden again, on the screen and in an open account's or loan's
+   sheet (drawn anew) */
+function hideAgain() {
+  if (!SHOW_HIDDEN) return;
+  SHOW_HIDDEN = false;
+  render();
+  if (!$("#sheet").innerHTML || !F) return;
+  if (F.kind === "acc") accOpen(F.id);
+  else if (F.kind === "loan") loanOpen(F.id);
+}
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") catchUpToday();
+  if (document.hidden) hideAgain();
+  else catchUpToday();
 });

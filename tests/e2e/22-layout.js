@@ -816,6 +816,75 @@ function inspect() {
         render();
       })
     );
+    /* Hide balances (docs/specs/plan-limits-cards.md §6.1): the dots, and the eye, Search and ⋮ in the top bar (the
+       menu open too); Settings at its Privacy switch */
+    const hideOn = (screen, then) => () =>
+      page.evaluate(
+        ([screen, then]) => {
+          S.settings.hide = true;
+          V.screen = screen;
+          render();
+          if (then === "menu") document.querySelector('#app [data-act="more"]').click();
+          if (then === "privacy") {
+            const p = [...document.querySelectorAll("#app .sec")].find(x => x.textContent === T("privacy.title"));
+            scrollTo(0, p.getBoundingClientRect().top + scrollY - innerHeight / 3);
+          }
+        },
+        [screen, then]
+      );
+    await shot("home-hidden", hideOn("home"));
+    await shot("home-hidden-menu", hideOn("home", "menu"));
+    await shot("assets-hidden", hideOn("assets"));
+    await shot("liabilities-hidden", hideOn("liabs"));
+    await shot("settings-privacy", hideOn("settings", "privacy"));
+    /* the bar with it on: the eye and ⋮ keep 48dp; every kind of period label keeps its ‹ › and stays whole wherever it
+       does with the setting off, and on an upright phone from 360px those Home opens on (today, this month, this
+       year) and a range within a month always keep both, at every text size */
+    {
+      const bar = await page.evaluate(() => {
+        const P = {
+          today: { period: "day", anchor: today() },
+          "another day": { period: "day", anchor: addDays(today(), -2) },
+          "this month": { period: "month", anchor: today() },
+          "a month last year": { period: "month", anchor: addDays(today(), -400) },
+          "this year": { period: "year", anchor: today() },
+          "a range in a month": { period: "range", rs: today().slice(0, 8) + "01", re: today(), anchor: today() },
+          "a range over a new year": { period: "range", rs: "2025-12-15", re: "2026-01-14", anchor: "2026-01-14" },
+        };
+        const out = {};
+        let targets = [];
+        V.screen = "home";
+        for (const hide of [false, true]) {
+          S.settings.hide = hide;
+          for (const k in P) {
+            Object.assign(V, { rs: null, re: null }, P[k]);
+            render();
+            const sp = document.querySelector("#app .pnav .plabel > span");
+            out[k] = (out[k] || []).concat(
+              (document.querySelector("#app .pnav").classList.contains("noarr") ? "no ‹ ›" : "‹ ›") +
+                (sp.scrollWidth > sp.clientWidth + 1 ? ", cut" : "")
+            );
+          }
+          if (hide)
+            targets = ["eye", "more"].map(a => {
+              const r = document.querySelector('#app [data-act="' + a + '"]').getBoundingClientRect();
+              return [a, Math.round(r.width), Math.round(r.height)];
+            });
+        }
+        S.settings.hide = false;
+        homePeriod();
+        render();
+        return { out, targets };
+      });
+      const probs = [];
+      for (const [k, [off, on]] of Object.entries(bar.out)) {
+        if (on !== off) probs.push(k + ": " + on + " with balances hidden, " + off + " without");
+        const must = ["today", "this month", "this year", "a range in a month"].includes(k);
+        if (must && dev.w >= 360 && dev.w < 600 && dev.h > dev.w && on !== "‹ ›") probs.push(k + ": " + on);
+      }
+      bar.targets.forEach(([a, w, h]) => (w < 48 || h < 48) && probs.push(a + " button " + w + "x" + h));
+      if (probs.length) summary[tag + " bar with balances hidden"] = probs;
+    }
     await shot(
       "history",
       ev(() => {
@@ -1021,7 +1090,7 @@ function inspect() {
       })
     );
     /* Settings scrolled (docs/specs/history-archive.md, D): halfway through Region, its bar and Region's heading
-       pinned; then Reminders' heading pushing it up */
+       pinned; then the next heading (Privacy) pushing it up */
     const setAt = how => async () => {
       await page.evaluate(async how => {
         V.screen = "settings";

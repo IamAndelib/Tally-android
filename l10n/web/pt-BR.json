@@ -175,7 +175,9 @@
   "overdraw": {
     "title": "Saldo insuficiente em {{account}}",
     "now": "{{account}} tem {{had}}. Com isto, ficaria com {{will}}.",
-    "thatDay": "{{account}} tinha {{had}} no fim do dia {{day}}. Com isto, ficaria com {{will}} naquele dia."
+    "thatDay": "{{account}} tinha {{had}} no fim do dia {{day}}. Com isto, ficaria com {{will}} naquele dia.",
+    "nowHidden": "Com isto, {{account}} fica abaixo de zero.",
+    "thatDayHidden": "Com isto, {{account}} fica abaixo de zero no dia {{day}}."
   },
   "period": {
     "title": "Escolha o período",
@@ -616,6 +618,16 @@
     "by": "Por {{name}}",
     "source": "Código no GitHub",
     "language": "Idioma"
+  },
+  "privacy": {
+    "title": "Privacidade",
+    "hide": "Ocultar saldos",
+    "hideHint": "Pontos no lugar dos saldos. Toque no olho para ver.",
+    "show": "Mostrar saldos",
+    "hideAgain": "Ocultar saldos",
+    "hiddenLabel": "saldo oculto",
+    "checkHidden": "Toque para conferir.",
+    "more": "Mais opções"
   },
   "welcome": {
     "yourCur": "Sua moeda",

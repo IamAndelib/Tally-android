@@ -175,7 +175,9 @@
   "overdraw": {
     "title": "{{account}}余额不足",
     "now": "{{account}}现有{{had}}，记下这笔后将变为{{will}}。",
-    "thatDay": "{{account}}在{{day}}结束时有{{had}}，记下这笔后当天将变为{{will}}。"
+    "thatDay": "{{account}}在{{day}}结束时有{{had}}，记下这笔后当天将变为{{will}}。",
+    "nowHidden": "记下这笔后，{{account}}将低于零。",
+    "thatDayHidden": "记下这笔后，{{account}}在{{day}}将低于零。"
   },
   "period": {
     "title": "选择显示范围",
@@ -604,6 +606,16 @@
     "by": "作者：{{name}}",
     "source": "GitHub 上的源代码",
     "language": "语言"
+  },
+  "privacy": {
+    "title": "隐私",
+    "hide": "隐藏余额",
+    "hideHint": "用圆点代替余额。点按眼睛即可查看。",
+    "show": "显示余额",
+    "hideAgain": "隐藏余额",
+    "hiddenLabel": "余额已隐藏",
+    "checkHidden": "点按即可核对。",
+    "more": "更多选项"
   },
   "welcome": {
     "yourCur": "你的货币",

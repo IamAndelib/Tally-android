@@ -314,7 +314,7 @@ function homeView() {
             '<span dir="auto">' +
             esc(a.name) +
             '</span></span><span class="b">' +
-            esc(money(b[a.id], a.currency)) +
+            figHTML(money(b[a.id], a.currency)) +
             "</span></button>"
         )
         .join("") +
@@ -426,7 +426,7 @@ function checkCard(b, cur) {
           '<span class="nm" dir="auto">' +
           esc(a.name) +
           '</span></span><span class="ckv"><b>' +
-          esc(money(b[a.id], a.currency)) +
+          figHTML(money(b[a.id], a.currency)) +
           '</b><span class="fx">' +
           TH("home.fix") +
           "</span></span></button>"
@@ -438,7 +438,9 @@ function checkCard(b, cur) {
     "</button></section>"
   );
 }
-/* Search (on every tab: Home, Assets, Liabilities), History + Settings, always one tap away in the top bar */
+/* Search (on every tab: Home, Assets, Liabilities), History + Settings, always one tap away in the top bar. While
+   Hide balances is on, the eye takes their room and History and Settings move into the ⋮ menu (moreMenu): the bar
+   needs no more room than without it (docs/specs/plan-limits-cards.md §6.1; 22-layout.js checks the period's ‹ ›) */
 const searchBtn = () =>
   '<button class="icon" data-act="search-open" aria-label="' + TH("search.title") + '">' + ic("search") + "</button>";
 const settingsBtn = () =>
@@ -447,14 +449,44 @@ const settingsBtn = () =>
   '">' +
   ic("settings") +
   "</button>";
+/* the eye shows what it does: an eye to show the balances, a crossed eye to hide them again */
+const eyeBtn = () =>
+  S.settings.hide
+    ? '<button class="icon" data-act="eye" aria-label="' +
+      TH(SHOW_HIDDEN ? "privacy.hideAgain" : "privacy.show") +
+      '">' +
+      ic(SHOW_HIDDEN ? "eyeOff" : "eye") +
+      "</button>"
+    : "";
 const topIcons = search =>
-  (search ? searchBtn() : "") +
-  '<button class="icon" data-act="go" data-v="history" aria-label="' +
-  TH("common.history") +
-  '">' +
-  ic("history") +
-  "</button>" +
-  settingsBtn();
+  S.settings.hide
+    ? eyeBtn() +
+      (search ? searchBtn() : "") +
+      '<button class="icon" data-act="more" aria-haspopup="dialog" aria-label="' +
+      TH("privacy.more") +
+      '">' +
+      ic("more") +
+      "</button>"
+    : (search ? searchBtn() : "") +
+      '<button class="icon" data-act="go" data-v="history" aria-label="' +
+      TH("common.history") +
+      '">' +
+      ic("history") +
+      "</button>" +
+      settingsBtn();
+/* the ⋮ menu: History and Settings, under the button (or above it, without room below) */
+function moreMenu(btn) {
+  const item = (v, icon, key) =>
+    '<button class="hmi" data-act="go" data-v="' + v + '">' + ic(icon) + "<span>" + TH(key) + "</span></button>";
+  $("#pop").innerHTML =
+    '<div class="pop" data-act="pop-bg"><div class="hmenu" role="dialog" aria-modal="true" aria-label="' +
+    TH("privacy.more") +
+    '">' +
+    item("history", "history", "common.history") +
+    item("settings", "settings", "settings.title") +
+    "</div></div>";
+  placeMenu($("#pop .hmenu"), btn);
+}
 function tabBar(title, search) {
   return '<header class="appbar"><h1>' + esc(title) + "</h1>" + topIcons(search) + "</header>";
 }
@@ -593,13 +625,16 @@ function fitWrapped(root, sel) {
     el.style.width = Math.ceil(Math.max(...[...lines.values()].map(l => l[1] - l[0]))) + 1 + "px";
   });
 }
+/* a summary card's figures, a line per currency; hidden, one line of dots (how many currencies is not said either) */
 const curLines = m =>
-  Object.keys(m).length
-    ? Object.entries(m)
-        .sort((a, b) => mainFirst(a[0], b[0]))
-        .map(([c, v]) => '<div class="big">' + esc(money(v, c)) + "</div>")
-        .join("")
-    : '<div class="big">' + esc(money(0, S.settings.cur)) + "</div>";
+  hidden()
+    ? '<div class="big">' + figHTML("") + "</div>"
+    : Object.keys(m).length
+      ? Object.entries(m)
+          .sort((a, b) => mainFirst(a[0], b[0]))
+          .map(([c, v]) => '<div class="big">' + esc(money(v, c)) + "</div>")
+          .join("")
+      : '<div class="big">' + esc(money(0, S.settings.cur)) + "</div>";
 function netWorth() {
   const b = balances();
   return perCur(add => {
@@ -626,7 +661,7 @@ function accRow(a, b) {
     '</div><div class="s">' +
     esc(typeName(a.type) + " · " + a.currency) +
     '</div></span><span class="a">' +
-    esc(money(b[a.id], a.currency)) +
+    figHTML(money(b[a.id], a.currency)) +
     (a.archived ? '<small><span class="st">' + TH("account.archivedSt") + "</span></small>" : "") +
     "</span></button>"
   );
@@ -684,7 +719,7 @@ function assetsView() {
               '<span class="mid"><div class="d" dir="auto">' +
               esc(x.name) +
               '</div></span><span class="a">' +
-              esc(money(x.value, x.currency)) +
+              figHTML(money(x.value, x.currency)) +
               "</span></button>"
           )
           .join("") +
@@ -754,7 +789,7 @@ function liabsView() {
    gets one sentence. */
 function balBar(b, n) {
   const cs = currencies().sort(mainFirst),
-    say = cs.map(c => money(balanceIn(c, b), c)),
+    say = cs.map(c => hideFig(money(balanceIn(c, b), c))),
     one = cs.length < 2,
     cap = one ? T("home.totalIn", { cur: cs[0] }) : T("home.total"),
     entries = T("home.entries", { count: n }),
@@ -766,7 +801,12 @@ function balBar(b, n) {
       "</b></span>";
   return (
     '<button class="balbar" data-act="entries" aria-label="' +
-    esc(T("home.barSay", { entries, total: T("common.labelValue", { label: cap, value: say.join(", ") }) })) +
+    esc(
+      T("home.barSay", {
+        entries,
+        total: T("common.labelValue", { label: cap, value: hideLabel(say.join(", ")) }),
+      })
+    ) +
     '"><span class="l" aria-hidden="true">' +
     esc(entries) +
     ic("right") +
@@ -955,7 +995,8 @@ function txOpenView(t) {
     f = addOnOf(t),
     fc = f ? (acc(f.account) || a || {}).currency || cur : cur,
     after = (f && RB[f.id]) || r, // the balance after the entry and its add-on
-    M = (v, c) => esc(money(v, c));
+    M = (v, c) => esc(money(v, c)),
+    H = (v, c) => figHTML(money(v, c)); // a balance or what is owed: hidden with the balances
   const box = (cap, val, extra, cls) =>
     '<div class="fbox"><div class="bcap">' +
     cap +
@@ -971,7 +1012,7 @@ function txOpenView(t) {
     x && v != null
       ? box(
           TH("tx.leftAfter"),
-          M(v, x.currency),
+          H(v, x.currency),
           '<div class="bin">' + TH("tx.inAcc", { account: { html: accTag(x) } }) + "</div>"
         )
       : "";
@@ -1019,7 +1060,7 @@ function txOpenView(t) {
       if (parts.length > 1) inBox = partChips(parts, cur);
       if (t.due && i.rem[t.id] > 0) boxes.push(box(TH("tx.due"), esc(shortDay(t.due))));
     } else {
-      if (i.open && i.moneyLeft > 0 && i.topLeft > 0)
+      if (i.open && i.moneyLeft > 0 && i.topLeft > 0 && !hidden())
         inBox =
           '<div class="lfoot">' +
           TH(lend ? "tx.leftExtra" : "tx.leftCharges", {
@@ -1048,19 +1089,23 @@ function txOpenView(t) {
           ? TH(lend ? "loan.st.writtenOff" : "loan.st.forgiven")
           : TH("tx.cleared")) +
       "</span>" +
-      (owed > 0 ? "<b>" + M(owed, i.cur) + "</b>" : "") +
-      '</div><div class="ltrack" aria-hidden="true"><span style="width:' +
-      pct +
-      '%"></span></div><div class="lfoot">' +
-      TH(lend ? "tx.backOf" : "tx.paidOf", { paid: money(paid, i.cur), total: money(i.total, i.cur) }) +
+      (owed > 0 ? "<b>" + H(owed, i.cur) + "</b>" : "") +
       "</div>" +
+      /* how much is paid back (hidden: what is left would follow from it) */
+      (hidden()
+        ? ""
+        : '<div class="ltrack" aria-hidden="true"><span style="width:' +
+          pct +
+          '%"></span></div><div class="lfoot">' +
+          TH(lend ? "tx.backOf" : "tx.paidOf", { paid: money(paid, i.cur), total: money(i.total, i.cur) }) +
+          "</div>") +
       inBox +
       "</div>";
     h += boxes.length > 1 ? row(boxes.join("")) + row(bal(a, after.a)) : row(boxes.join("") + bal(a, after.a));
   } else if (t.type === "adjust") {
     const said = fixNote(t); // what entries took out of it
     if (said) h += '<div class="onote fixnote" dir="auto">' + esc(said) + "</div>";
-    if (after.a != null) h += row(box(TH("tx.was"), M(after.a - t.amount, cur)) + box(TH("tx.now"), M(after.a, cur)));
+    if (after.a != null) h += row(box(TH("tx.was"), H(after.a - t.amount, cur)) + box(TH("tx.now"), H(after.a, cur)));
   } else if (t.type === "expense" && f) h += row(box(TH("tx.charge"), M(f.amount, fc)) + bal(a, after.a));
   else h += row(bal(a, after.a));
   return (
@@ -1376,6 +1421,22 @@ function settingsView() {
       ["12", T("settings.h12")],
     ]) +
     langRow();
+  /* a setting's switch row: its name, a line under it, the switch */
+  const swRow = (act, key, hint, on) =>
+    '<div class="list"><div class="setrow"><span class="mid"><div>' +
+    TH(key) +
+    '</div><div class="s">' +
+    TH(hint) +
+    "</div></span>" +
+    '<button class="sw" role="switch" data-act="' +
+    act +
+    '" aria-checked="' +
+    on +
+    '" aria-label="' +
+    TH(key) +
+    '"></button></div></div>';
+  /* Hide balances (core.js, hidden()) */
+  h += sec(TH("privacy.title")) + swRow("hide-bal", "privacy.hide", "privacy.hideHint", S.settings.hide === true);
   const r = S.settings.remind,
     remRow = (k, act, title, sub, on, time) =>
       '<div class="setrow"><span class="mid"><div>' +
@@ -1408,16 +1469,7 @@ function settingsView() {
   /* whether search finds archived entries too (docs/specs/history-archive.md, C) */
   h +=
     sec(TH("common.history")) +
-    '<div class="list"><div class="setrow"><span class="mid"><div>' +
-    TH("settings.searchArch") +
-    '</div><div class="s">' +
-    TH("settings.searchArchHint") +
-    "</div></span>" +
-    '<button class="sw" role="switch" data-act="search-arch" aria-checked="' +
-    (S.settings.searchArch === true) +
-    '" aria-label="' +
-    TH("settings.searchArch") +
-    '"></button></div></div>';
+    swRow("search-arch", "settings.searchArch", "settings.searchArchHint", S.settings.searchArch === true);
   h +=
     sec(TH("settings.outCats")) +
     '<p class="hint" style="margin:0 4px 8px">' +

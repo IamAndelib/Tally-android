@@ -172,10 +172,11 @@ function loanChips(l, i) {
     i.cur
   );
 }
-/* "Due · $150.00": the amount only when part of the tab is due then (the date is in the field below) */
+/* "Due · $150.00": the amount only when part of the tab is due then (the date is in the field below), and not while
+   balances are hidden */
 function dueHead(l, i) {
   if (!i.nextDue) return T("loan.noDueYet");
-  return T("tx.due") + (i.dueAmt < i.left ? " · " + money(i.dueAmt, i.cur) : "");
+  return T("tx.due") + (i.dueAmt < i.left && !hidden() ? " · " + money(i.dueAmt, i.cur) : "");
 }
 function stLabel(l, st) {
   return T("loan.st." + (st === "writeoff" ? (l.kind === "lend" ? "writtenOff" : "forgiven") : st));
@@ -254,7 +255,7 @@ function loanRow(l, i = loanInfo(l)) {
     sub +
     "</div></span>" +
     '<span class="a">' +
-    esc(money(i.open || i.st === "writeoff" ? i.left : i.total, i.cur)) + // written off: what was let go
+    figHTML(money(i.open || i.st === "writeoff" ? i.left : i.total, i.cur)) + // written off: what was let go
     '<small><span class="st ' +
     i.st +
     '">' +
@@ -320,7 +321,10 @@ function mergeHint() {
     o = loanFormOwed($("#sheet .p")),
     tot = o ? o.owed : i.left; // what will be owed: what is still owed now, plus this
   el.hidden = false;
-  el.textContent = T(lend ? "loan.mergeLend" : "loan.mergeBorrow", { who: l.person, amount: money(tot, i.cur) });
+  el.textContent = T(lend ? "loan.mergeLend" : "loan.mergeBorrow", {
+    who: l.person,
+    amount: hideFig(money(tot, i.cur)),
+  });
 }
 /* The lend and borrow forms' preview (docs/specs/charges.md, "Previews"), the figures in bold: "● Bkash −৳1,100.00 ·
    Rafi owes ৳1,250.00" (the amount and the transfer charge leave the account; they and the extra are owed), "● Bank
@@ -337,7 +341,7 @@ function loanFormPreview() {
   const cur = a.currency,
     who = (($("#f-person") || {}).value || "").trim(),
     b = x => "<b>" + esc(x) + "</b>",
-    owed = { html: b(money(o.owed, cur)) };
+    owed = { html: b(F.merge ? hideFig(money(o.owed, cur)) : money(o.owed, cur)) }; // with an open tab: what it owes
   addOnPreview(
     sc,
     accTag(a) +
@@ -430,12 +434,12 @@ function loanOpen(id, focusPay) {
     '<div class="hero"><div class="t">' +
     heroLine +
     '</div><div class="v">' +
-    esc(money(i.open || i.st === "writeoff" ? i.left : i.total, i.cur)) +
+    figHTML(money(i.open || i.st === "writeoff" ? i.left : i.total, i.cur)) +
     "</div>" +
     loanChips(l, i) +
     '<div class="t">' +
     (i.open || i.st === "writeoff"
-      ? i.left === i.total
+      ? i.left === i.total || hidden()
         ? "" // nothing paid back yet: "left of $X" would repeat the figure above it
         : TH(i.open ? "loan.leftOf" : "loan.ofTotal", { total: money(i.total, i.cur) }) + " · "
       : "") +
@@ -478,7 +482,7 @@ function loanOpen(id, focusPay) {
       '</h3><p class="muted small" style="margin:0">' +
       TH("loan.partOk") +
       "</p>" +
-      amtField("f-amt", i.cur, amtPre(i.nextDue && i.nextDue <= today() ? i.dueAmt : i.left, i.cur)) +
+      amtField("f-amt", i.cur, hidden() ? "" : amtPre(i.nextDue && i.nextDue <= today() ? i.dueAmt : i.left, i.cur)) +
       '<div class="lbl">' +
       TH("common.account") +
       "</div>" +
@@ -520,7 +524,9 @@ function loanOpen(id, focusPay) {
                   t.onTop > 0 && TH(lend ? "loan.extraAmt" : "loan.chargesAmt", amt(t.onTop)),
                   t.due && TH("loan.dueOn", { date: dayLabel(t.due) }),
                   i.open &&
-                    (i.rem[t.id] > 0 ? TH("loan.leftAmt", { amount: money(i.rem[t.id], i.cur) }) : TH("loan.paidOff")),
+                    (i.rem[t.id] > 0
+                      ? !hidden() && TH("loan.leftAmt", { amount: money(i.rem[t.id], i.cur) })
+                      : TH("loan.paidOff")),
                   t.note && esc(t.note),
                 ]
               : [
@@ -531,7 +537,7 @@ function loanOpen(id, focusPay) {
                   f && f.type === "income" && TH("loan.tipAmt", amt(f.amount)),
                   r.ls === "cleared"
                     ? TH(lend ? "loan.clearedLend" : "loan.clearedBorrow")
-                    : TH("loan.leftAfter", { amount: money(r.left || 0, i.cur) }),
+                    : !hidden() && TH("loan.leftAfter", { amount: money(r.left || 0, i.cur) }),
                 ]
           )
             .filter(Boolean)
@@ -717,7 +723,7 @@ function saveLoanDraw() {
     snack(
       t0.principal
         ? T("loan.alreadyPaid", { amount: money(i.paid, i.cur) })
-        : T("loan.onlyLeft", { amount: money(rnd(i.unpaid + t0.amount), i.cur) })
+        : T("loan.onlyLeft", { amount: hideFig(money(rnd(i.unpaid + t0.amount), i.cur)) })
     );
     return;
   }
@@ -805,7 +811,7 @@ function saveLoan() {
         ? T(lend ? "loan.msg.lentOwes" : "loan.msg.borrowedOwe", {
             amount: M(amt),
             who: person,
-            owed: M(loanInfo(loan(l.id)).left),
+            owed: hideFig(M(loanInfo(loan(l.id)).left)),
           })
         : T(lend ? "loan.msg.lent" : "loan.msg.borrowed", { amount: M(amt), who: person });
   guardOverdraw(mutate, date, () => {
@@ -1069,7 +1075,7 @@ function overpay(l, i, amt, account, date, add) {
       T(lend ? "loan.over.asExtraMsg" : "loan.over.asChargeMsg", { who, amount: money(rnd(add + extra), cur) }),
       l.id
     );
-  const v = { who, amount: money(extra, cur), owed: money(i.left, cur) };
+  const v = { who, amount: money(extra, cur), owed: hideFig(money(i.left, cur)) };
   choiceDialog(
     T(lend ? "loan.over.theyPaid" : "loan.over.youPaid", v),
     T(lend ? "loan.over.askLendOr" : "loan.over.askBorrowOr", v),
@@ -1116,7 +1122,7 @@ function clearLoan(id) {
     );
   };
   /* with no account in the loan's currency, a payment can't be recorded: only writing it off is offered */
-  const v = { who, amount: money(i.left, i.cur), account: account ? acc(account).name : "", cur: i.cur },
+  const v = { who, amount: hideFig(money(i.left, i.cur)), account: account ? acc(account).name : "", cur: i.cur },
     offText = T(lend ? "loan.clear.writeOff" : "loan.clear.forgive");
   askDialog(
     T(lend ? "loan.clear.titleLend" : "loan.clear.titleBorrow", v),
@@ -1138,7 +1144,7 @@ function reopenLoan(id) {
     who = loanWho(l);
   if (i.st === "writeoff") {
     withUndo(
-      T(lend ? "loan.msg.owesAgain" : "loan.msg.oweAgain", { who, amount: money(i.unpaid, i.cur) }), // the top too
+      T(lend ? "loan.msg.owesAgain" : "loan.msg.oweAgain", { who, amount: hideFig(money(i.unpaid, i.cur)) }), // the top too
       () => {
         loan(id).status = "open";
       },
@@ -1151,7 +1157,7 @@ function reopenLoan(id) {
   const last = i.pays.slice().sort(byNewest)[0];
   if (!last) return;
   withUndo(
-    T(lend ? "loan.msg.owesAgain" : "loan.msg.oweAgain", { who, amount: money(last.amount, i.cur) }),
+    T(lend ? "loan.msg.owesAgain" : "loan.msg.oweAgain", { who, amount: hideFig(money(last.amount, i.cur)) }),
     () => {
       deleteEntries([last.id]); // with its fee
       loan(id).status = "open";

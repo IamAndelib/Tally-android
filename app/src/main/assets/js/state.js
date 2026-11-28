@@ -29,6 +29,7 @@ function blank() {
       haptics: true,
       hapticLevel: 3,
       donut: "both",
+      hide: false, // Settings → Privacy → Hide balances (core.js, hidden())
       remind: { daily: true, time: "21:00", dues: true, dueTime: "09:00", check: true, checkTime: "08:00" },
       backup: { on: false, time: "23:00" },
       hiddenPeople: [], // folded names taken out of the people suggestions (Lend, Borrow)
@@ -157,6 +158,7 @@ function migrate(o) {
   if (s.settings.dragTip !== true) delete s.settings.dragTip;
   /* Settings → History → Archived entries in search (docs/specs/history-archive.md, C): on only when exactly true */
   if (s.settings.searchArch !== true) delete s.settings.searchArch;
+  s.settings.hide = s.settings.hide === true;
   s.settings.haptics = s.settings.haptics !== false;
   s.settings.hapticLevel = Math.min(5, Math.max(1, Math.round(num(s.settings.hapticLevel)) || 3));
   if (!DONUT_MODES.includes(s.settings.donut)) s.settings.donut = "both";
@@ -895,10 +897,11 @@ function guardOverdraw(mutate, date, proceed) {
   const now = low(b1[bad.id], b0[bad.id]),
     had = now ? b0[bad.id] : d0[bad.id],
     will = now ? b1[bad.id] : d1[bad.id];
-  const v = { account: bad.name, had: money(had, bad.currency), will: signed(will, bad.currency), day: dayLabel(date) };
+  const v = { account: bad.name, had: money(had, bad.currency), will: signed(will, bad.currency), day: dayLabel(date) },
+    h = hidden(); // balances hidden: "below zero", without figures
   askDialog(
     T("overdraw.title", v),
-    now ? T("overdraw.now", v) : T("overdraw.thatDay", v),
+    now ? T(h ? "overdraw.nowHidden" : "overdraw.now", v) : T(h ? "overdraw.thatDayHidden" : "overdraw.thatDay", v),
     T("common.saveAnyway"),
     proceed,
     { cancel: T("common.goBack") }

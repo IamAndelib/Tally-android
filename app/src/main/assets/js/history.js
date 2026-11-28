@@ -518,19 +518,7 @@ function hfMenu(side, btn) {
       })
       .join("") +
     "</div></div>";
-  const m = $("#pop .hmenu"),
-    r = btn.getBoundingClientRect(),
-    h = m.offsetHeight,
-    below = innerHeight - r.bottom - 8,
-    up = r.top - 8;
-  m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + "px";
-  if (h <= below || below >= up) {
-    m.style.top = r.bottom + 4 + "px";
-    m.style.maxHeight = Math.max(120, below - 4) + "px";
-  } else {
-    m.style.bottom = innerHeight - r.top + 4 + "px";
-    m.style.maxHeight = Math.max(120, up - 4) + "px";
-  }
+  placeMenu($("#pop .hmenu"), btn);
   fitWrapped($("#pop"), ".chn");
 }
 const histChip = (v, text, label, attrs = "") =>

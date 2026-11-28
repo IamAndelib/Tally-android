@@ -175,7 +175,9 @@
   "overdraw": {
     "title": "Nicht genug auf {{account}}",
     "now": "{{account}} hat {{had}}. Danach wären es {{will}}.",
-    "thatDay": "Am Ende des Tages ({{day}}) hatte {{account}} {{had}}. Danach wären es an dem Tag {{will}}."
+    "thatDay": "Am Ende des Tages ({{day}}) hatte {{account}} {{had}}. Danach wären es an dem Tag {{will}}.",
+    "nowHidden": "Damit fällt {{account}} unter null.",
+    "thatDayHidden": "Damit fällt {{account}} an dem Tag ({{day}}) unter null."
   },
   "period": {
     "title": "Zeitraum wählen",
@@ -610,6 +612,16 @@
     "by": "Von {{name}}",
     "source": "Quellcode auf GitHub",
     "language": "Sprache"
+  },
+  "privacy": {
+    "title": "Datenschutz",
+    "hide": "Kontostände ausblenden",
+    "hideHint": "Punkte statt Kontoständen. Zum Ansehen aufs Auge tippen.",
+    "show": "Kontostände zeigen",
+    "hideAgain": "Kontostände ausblenden",
+    "hiddenLabel": "Kontostand ausgeblendet",
+    "checkHidden": "Zum Prüfen tippen.",
+    "more": "Weitere Optionen"
   },
   "welcome": {
     "yourCur": "Deine Währung",

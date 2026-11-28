@@ -175,7 +175,9 @@
   "overdraw": {
     "title": "Saldo {{account}} tidak cukup",
     "now": "Saldo {{account}} {{had}}. Ini akan membuatnya jadi {{will}}.",
-    "thatDay": "Saldo {{account}} {{had}} di akhir {{day}}. Ini akan membuatnya jadi {{will}} pada hari itu."
+    "thatDay": "Saldo {{account}} {{had}} di akhir {{day}}. Ini akan membuatnya jadi {{will}} pada hari itu.",
+    "nowHidden": "Ini membuat saldo {{account}} di bawah nol.",
+    "thatDayHidden": "Ini membuat saldo {{account}} di bawah nol pada {{day}}."
   },
   "period": {
     "title": "Pilih yang ditampilkan",
@@ -604,6 +606,16 @@
     "by": "Oleh {{name}}",
     "source": "Kode sumber di GitHub",
     "language": "Bahasa"
+  },
+  "privacy": {
+    "title": "Privasi",
+    "hide": "Sembunyikan saldo",
+    "hideHint": "Titik sebagai ganti saldo. Ketuk ikon mata untuk melihat.",
+    "show": "Tampilkan saldo",
+    "hideAgain": "Sembunyikan saldo",
+    "hiddenLabel": "saldo disembunyikan",
+    "checkHidden": "Ketuk untuk mengecek.",
+    "more": "Opsi lainnya"
   },
   "welcome": {
     "yourCur": "Mata uangmu",

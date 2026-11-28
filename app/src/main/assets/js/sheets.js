@@ -20,7 +20,7 @@ function setArchived(id, on) {
   if (!on || Math.abs(bal) < 0.0005) return go();
   askDialog(
     T("account.archiveQ", { name: a.name }),
-    T(bal > 0 ? "account.archiveHas" : "account.archiveOwes", { amount: money(Math.abs(bal), a.currency) }),
+    T(bal > 0 ? "account.archiveHas" : "account.archiveOwes", { amount: hideFig(money(Math.abs(bal), a.currency)) }),
     T("account.archive"),
     go
   );
@@ -820,9 +820,9 @@ function accOpen(id) {
     esc(a.currency) +
     (a.archived ? " · " + TH("account.archivedTag") : "") +
     '</div><div class="v">' +
-    esc(money(bal, a.currency)) +
+    figHTML(money(bal, a.currency)) +
     "</div>" +
-    (start !== bal
+    (start !== bal && !hidden() // hidden: what it started the day with would show what it holds
       ? '<div class="t">' + TH("account.startedWith", { amount: money(start, a.currency) }) + "</div>"
       : "") +
     "</div>";
@@ -834,7 +834,7 @@ function accOpen(id) {
     "</p>" +
     amtField("f-actual", a.currency, "", {
       label: T("account.actual"),
-      placeholder: groupDigits(amtPre(bal, a.currency)),
+      placeholder: hidden() ? "" : groupDigits(amtPre(bal, a.currency)),
     }) +
     '<div class="preview" id="fix-prev"></div><div class="gap"></div><button class="btn" data-act="fix-save">' +
     TH("account.update") +
@@ -878,7 +878,9 @@ function saveFix() {
     mutate = () => {
       S.txns.push({ id: xid, ts, type: "adjust", amount: d, account: id, date: today(), note: "" });
     };
-  saveChecked(mutate, today(), T("account.setTo", { name: a.name, amount: money(val, a.currency) }), { row: id });
+  saveChecked(mutate, today(), T("account.setTo", { name: a.name, amount: hideFig(money(val, a.currency)) }), {
+    row: id,
+  });
 }
 function fixPreview() {
   const el = $("#fix-prev");

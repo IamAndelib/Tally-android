@@ -4,7 +4,8 @@
  */
 "use strict";
 
-/* home-screen widget: today's total balance (same number as the Home banner, main currency) and today's spending */
+/* home-screen widget: today's total balance (same number as the Home banner, main currency; dots while Hide balances is
+   on, whatever the eye shows in Tally) and today's spending */
 let lastWidget = "";
 function syncWidget() {
   if (!(window.Android && Android.setWidget)) return;
@@ -15,7 +16,12 @@ function syncWidget() {
   if (act.length) {
     const cur = cs.includes(S.settings.cur) ? S.settings.cur : cs[0],
       b = balances();
-    o = { date: t, balance: money(balanceIn(cur, b), cur), spent: money(spentOn(t, cur), cur), zero: money(0, cur) };
+    o = {
+      date: t,
+      balance: S.settings.hide ? HIDE_DOTS : money(balanceIn(cur, b), cur),
+      spent: money(spentOn(t, cur), cur),
+      zero: money(0, cur),
+    };
   }
   const j = JSON.stringify(o);
   if (j === lastWidget) return;
@@ -42,8 +48,10 @@ function recentSave(list) {
 }
 /* "HH:MM" → {h, m} for the shell's alarms */
 const hmObj = t => ({ h: +t.slice(0, 2), m: +t.slice(3) });
-/* the balance check's notification text: up to four accounts with their balances */
+/* the balance check's notification text: up to four accounts with their balances; while Hide balances is on, no
+   names or figures */
 function checkText() {
+  if (S.settings.hide) return T("privacy.checkHidden");
   const act = activeAccounts(),
     b = balances();
   return (
@@ -82,15 +90,16 @@ function syncReminders() {
           .map(l => ({ l, i: loanInfo(l) }))
           .filter(x => x.i.open)
           .map(({ l, i }) => {
-            const who = l.person || ""; // none: the shell says "Someone" in the phone's language
+            const who = l.person || "", // none: the shell says "Someone" in the phone's language
+              hide = S.settings.hide === true; // what is owed stays off the notification, and so does the whole tab
             if (i.nextDue)
               return {
                 id: l.id,
                 date: i.nextDue,
                 kind: l.kind,
                 who,
-                amount: money(i.dueAmt, i.cur),
-                total: i.dueAmt < i.left ? money(i.left, i.cur) : "", // the whole tab, when more is out than is due
+                amount: hide ? HIDE_DOTS : money(i.dueAmt, i.cur),
+                total: i.dueAmt < i.left && !hide ? money(i.left, i.cur) : "", // the whole tab, when more is out than is due
               };
             const out = i.draws.find(t => i.rem[t.id] > 0);
             return (
@@ -100,7 +109,7 @@ function syncReminders() {
                 since: out.date,
                 kind: l.kind,
                 who,
-                amount: money(i.left, i.cur),
+                amount: hide ? HIDE_DOTS : money(i.left, i.cur),
               }
             );
           })

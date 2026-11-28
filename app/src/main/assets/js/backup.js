@@ -274,7 +274,8 @@ function wipeConfirm() {
   );
 }
 /* the wipe itself; keeps the preferences: main currency, week start, time format, theme, reminders, haptics, the
-   donut's middle, archived entries in search and auto backup (which never overwrites its file with an empty notebook) */
+   donut's middle, archived entries in search, Hide balances and auto backup (which never overwrites its file with an
+   empty notebook) */
 function wipeNow() {
   const keep = {
     cur: S.settings.cur,
@@ -285,6 +286,7 @@ function wipeNow() {
     haptics: S.settings.haptics,
     hapticLevel: S.settings.hapticLevel,
     donut: S.settings.donut,
+    hide: S.settings.hide,
     backup: S.settings.backup,
   };
   if (S.settings.searchArch === true) keep.searchArch = true;

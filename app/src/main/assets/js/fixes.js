@@ -174,7 +174,7 @@ function fixAsk(mutate, pick, go) {
     /* an edit moved it off its fix (another account, a later day, another amount's way) */
     const f = old && old.map(o => o && entry(o.id)).find(Boolean),
       a = f && accOf(f);
-    go(mutate, a ? T("fix.ended", { account: a.name, amount: money(bNo[f.account], a.currency) }) : undefined);
+    go(mutate, a ? T("fix.ended", { account: a.name, amount: hideFig(money(bNo[f.account], a.currency)) }) : undefined);
     return;
   }
   if (old && sides.every((s, i) => (s ? s.f.id : null) === (old[i] ? old[i].id : null) && (!s || s.k === old[i].k))) {
@@ -199,8 +199,8 @@ function fixAsk(mutate, pick, go) {
     yesL =
       s.k < s.e - 0.0005
         ? T("fix.yesPart", { account: a.name, rest: signed(rnd(bYes[id] - b0[id]), a.currency) })
-        : T("fix.yes", { account: a.name, amount: money(bYes[id], a.currency) });
-    noL = T("fix.no", { account: a.name, amount: money(bNo[id], a.currency) });
+        : T("fix.yes", { account: a.name, amount: hideFig(money(bYes[id], a.currency)) });
+    noL = T("fix.no", { account: a.name, amount: hideFig(money(bNo[id], a.currency)) });
   }
   choiceDialog(T("fix.askTitle"), text, [
     { role: "main", label: yesL, run: () => go(yes) },

@@ -109,6 +109,10 @@ const P = {
   keyboard:
     "M20 5H4c-1.1 0-1.99.9-1.99 2L2 17c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z",
   edit: "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.9959.9959 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z",
+  eye: "M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z",
+  eyeOff:
+    "M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78 3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z",
+  more: "M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",
 };
 const ic = n => '<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="' + P[n] + '"/></svg>';
 /* the Clear selection glyph: Material Symbols' deselect (Rounded, filled; viewBox "0 -960 960 960"), a UI icon kept out
@@ -243,6 +247,22 @@ function money(n, cur, short) {
   }
   return fmtSym(f, toDp(n, f.dp));
 }
+/* Hide balances (Settings → Privacy, #54; docs/specs/plan-limits-cards.md §6.1, §10.6): while S.settings.hide is on,
+   every figure that tells what someone has or owes (balances, totals, net worth, asset values, what is left on a loan)
+   shows as dots; entry amounts and spending stay. The eye in the top bar shows them (SHOW_HIDDEN) until Tally leaves
+   the screen (visibilitychange, events.js) or starts again. What reaches outside Tally (the widget, notifications)
+   follows the setting alone: the eye never shows a figure there. */
+const HIDE_DOTS = "••••";
+let SHOW_HIDDEN = false;
+const hidden = () => !!S.settings.hide && !SHOW_HIDDEN;
+const hideFig = text => (hidden() ? HIDE_DOTS : text);
+/* a screen reader's words for a figure (an aria-label's part) */
+const hideLabel = text => (hidden() ? T("privacy.hiddenLabel") : text);
+/* a figure as HTML: while hidden, the dots on screen and "balance hidden" for screen readers */
+const figHTML = text =>
+  hidden()
+    ? '<span aria-hidden="true">' + HIDE_DOTS + '</span><span class="vh">' + TH("privacy.hiddenLabel") + "</span>"
+    : esc(text);
 /* a whole percentage the phone's way: 12%, 12 %, %12 */
 let PCT_NF = null;
 const percent = n => (PCT_NF = PCT_NF || new Intl.NumberFormat(LOC.fmt, { style: "percent" })).format(n / 100);
