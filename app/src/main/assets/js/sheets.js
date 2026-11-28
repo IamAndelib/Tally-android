@@ -75,15 +75,15 @@ function saveAsset() {
     snack(T("asset.notNumber"));
     return;
   }
-  const data = { name, i: F.i, e: F.e, c: F.col, value: val, currency: F.cur };
-  if (F.id)
-    Object.assign(
-      S.assets.find(x => x.id === F.id),
-      data
-    );
-  else S.assets.push(Object.assign({ id: newId() }, data));
+  const data = { name, i: F.i, e: F.e, c: F.col, value: val, currency: F.cur },
+    id = F.id;
   closeSheet();
-  commit();
+  /* "Saved" with Undo, as every other change: a new value typed over the old one can be taken back */
+  withUndo(T("common.saved"), () => {
+    const x = id && S.assets.find(a => a.id === id);
+    if (x) Object.assign(x, data);
+    else S.assets.push(Object.assign({ id: newId() }, data));
+  });
 }
 function deleteAsset() {
   const id = F.id;
@@ -1300,11 +1300,18 @@ function rowDelete(id) {
     a = p && rowAnchor(p, p),
     was = dayDrawn("#sheet"),
     screen = V.screen,
-    redraw = (undone, listed) => {
+    /* where the row sat in the panel: after the delete, the row that follows takes that spot, as in History (a
+       scroll offset alone doesn't hold in a list drawn anew, deep in a year) */
+    own = p && p.querySelector('.tx.en[data-v="' + CSS.escape(id) + '"]'),
+    at = own ? own.getBoundingClientRect().top - p.getBoundingClientRect().top : null,
+    redraw = (undone, listed, next) => {
       if (!p || (undone && (!listed || V.screen !== screen || $("#sheet").innerHTML))) return;
-      entriesSheet([a && a.v, id], was);
+      entriesSheet([a && a.v, id, next], was);
       const q = $("#sheet .p");
-      if (q) q.scrollTop = scroll;
+      if (!q) return;
+      q.scrollTop = scroll;
+      const r = next && at != null && q.querySelector('.tx.en[data-v="' + CSS.escape(next) + '"]');
+      if (r) q.scrollTop += r.getBoundingClientRect().top - q.getBoundingClientRect().top - at;
     };
   deleteAsk(
     [id],
@@ -1330,7 +1337,7 @@ function rowDelete(id) {
         null,
         listed => redraw(true, listed)
       );
-      redraw();
+      redraw(false, false, (to.find(x => x && x.row && x.row !== id) || {}).row); // the next row in its place
       landFocus(to);
     },
     { archive: !t.archived }

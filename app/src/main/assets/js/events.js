@@ -318,7 +318,7 @@ document.addEventListener("click", ev => {
       openEntry(v);
       break;
     case "row-open":
-      if (V.find && V.open !== v) recentKeep(HF.q); // an entry opened from a search
+      if (V.find && V.open !== v) recentSession(true); // an entry opened from a search: the search is kept
       rowToggle(el, v);
       break;
     case "search-open":
@@ -627,6 +627,7 @@ document.addEventListener("click", ev => {
     }
     case "hf-clear":
       FIND.steps = []; // a reset: Back does not undo the suggestions tapped before it
+      FIND.sugs = [];
       histClear();
       render();
       histFocus(".hfbtn");

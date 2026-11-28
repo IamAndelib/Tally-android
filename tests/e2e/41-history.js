@@ -2188,6 +2188,81 @@ const ok = (c, m) => {
         await page.waitForTimeout(80);
       }
       ok((await rowsIn(page, "#app")) > near, "scrolling on draws the rest as before");
+      // deeper still (1.5.2): an edit at row 2,800 draws a window of rows around it, not every row above it, and keeps
+      // its place; the rows above come back as they come near, the same as drawn at once
+      {
+        const deep = await page.evaluate(() => {
+          while (HSHOW.n < 3100 && $("#app .hmore")) histMore();
+          const id = listRows(HLIST)[2800].id;
+          document.querySelector('#app .tx[data-v="' + id + '"]').scrollIntoView({ block: "center" });
+          return id;
+        });
+        await page.waitForTimeout(300);
+        const at = () =>
+          page.evaluate(id => {
+            const r = document.querySelector('#app .tx[data-v="' + id + '"]');
+            return r ? Math.round(r.getBoundingClientRect().top) : null;
+          }, deep);
+        const y0 = await at(),
+          t = await page.evaluate(id => {
+            const t0 = performance.now();
+            withUndo(T("common.saved"), () => (entry(id).amount = 66), { row: id });
+            return performance.now() - t0;
+          }, deep);
+        await page.waitForTimeout(300);
+        const w = await page.evaluate(() => ({
+          rows: document.querySelectorAll("#app .tx.en[data-v]").length,
+          from: HSHOW.from,
+          spacer: !!$("#app .hless"),
+        }));
+        console.log("an edit at row 2,800: " + Math.round(t) + " ms, " + JSON.stringify(w));
+        ok(
+          w.spacer && w.from > 0 && w.rows <= 1000,
+          "an edit at row 2,800 draws a window of rows: " + JSON.stringify(w)
+        );
+        ok(Math.abs((await at()) - y0) < 2, "…and its row stays where it was");
+        ok(t < 3 * base, "…in under 3× the same edit at the top: " + Math.round(t) + " against " + Math.round(base));
+        // the focus can land on a row above the window: it is drawn back for it
+        const up = await page.evaluate(() => {
+          const id = listRows(HLIST)[150].id,
+            r = drawThrough($("#app"), id);
+          return { found: !!r && r.dataset.v === id, from: HSHOW.from };
+        });
+        ok(up.found && up.from === 0, "a row above the window is drawn back for the focus " + JSON.stringify(up));
+        // scrolled back to the top from a window: the same months, days and rows as History drawn at once
+        await page.evaluate(id => {
+          withUndo(T("common.saved"), () => (entry(id).amount = 67), { row: id });
+        }, deep);
+        await page.waitForTimeout(300);
+        for (let k = 0; k < 60 && (await page.evaluate(() => !!$("#app .hless"))); k++) {
+          await page.evaluate(() => scrollTo(0, 0));
+          await page.waitForTimeout(60);
+        }
+        const same = await page.evaluate(() => {
+          const months = b => [...b.querySelectorAll(".hmon")].map(x => x.textContent),
+            days = b => [...b.querySelectorAll(".day")].map(x => x.textContent),
+            rows = b => [...b.querySelectorAll(".tx.en[data-v]")].map(x => x.dataset.v),
+            app = $("#app"),
+            n = rows(app).length,
+            d = document.createElement("div");
+          d.innerHTML = histMonths(HLIST, 0, n).html;
+          const J = JSON.stringify;
+          return {
+            spacer: !!$("#app .hless"),
+            months: J(months(app)) === J(months(d).slice(0, months(app).length)),
+            once: new Set(months(app)).size === months(app).length,
+            days: J(days(app)) === J(days(d)),
+            rows: J(rows(app)) === J(rows(d)),
+            n,
+          };
+        });
+        ok(
+          !same.spacer && same.months && same.once && same.days && same.rows,
+          "scrolled back to the top: the same months (each heading once, with the whole month's totals), days and " +
+            "rows as drawn at once " +
+            JSON.stringify(same)
+        );
+      }
       // a row deleted far down, the list drawn anew from the top, then Undo: the row is drawn again and focused
       const gone = await page.evaluate(() => {
         while (HSHOW.n < 2600 && $("#app .hmore")) histMore();
@@ -2315,6 +2390,66 @@ const ok = (c, m) => {
       ok(
         (await page.evaluate(() => document.activeElement.dataset.v)) === last.next,
         "archiving the last row drawn moves the focus on to the next row: " + JSON.stringify(last)
+      );
+      // deleting a row deep in the sheet keeps the place: the next row takes its spot, in view, with the focus (1.5.2)
+      const deep = await page.evaluate(() => {
+        closeSheet();
+        entriesSheet();
+        while (dayDrawn("#sheet") && dayDrawn("#sheet") < 1500) dayMore("#sheet");
+        const list = histRows(periodTxns().sort(byNewest)),
+          r = document.querySelector('#sheet .tx[data-v="' + list[900].id + '"]');
+        r.scrollIntoView({ block: "center" });
+        rowToggle(r, r.dataset.v);
+        return { id: list[900].id, next: list[901].id };
+      });
+      await page.waitForTimeout(400); // opening the row may scroll it into view
+      deep.top = await page.evaluate(
+        id => document.querySelector('#sheet .tx[data-v="' + id + '"]').getBoundingClientRect().top,
+        deep.id
+      );
+      const dbg0 = await page.evaluate(() => ({
+        st: $("#sheet .p").scrollTop,
+        h: $("#sheet .p").scrollHeight,
+        ch: $("#sheet .p").clientHeight,
+      }));
+      await page.click('#sheet .txo [data-act="tx-del"]');
+      await page.waitForTimeout(150);
+      await page.click("#pop .cd-destroy");
+      const dbg1 = await page.evaluate(
+        d => ({
+          st: $("#sheet .p").scrollTop,
+          h: $("#sheet .p").scrollHeight,
+          top: (
+            document.querySelector('#sheet .tx[data-v="' + d.next + '"]') || { getBoundingClientRect: () => ({}) }
+          ).getBoundingClientRect().top,
+        }),
+        deep
+      );
+      await page.waitForTimeout(400);
+      const dbg2 = await page.evaluate(
+        d => ({
+          st: $("#sheet .p").scrollTop,
+          h: $("#sheet .p").scrollHeight,
+          top: document.querySelector('#sheet .tx[data-v="' + d.next + '"]').getBoundingClientRect().top,
+        }),
+        deep
+      );
+      console.log("DBG", JSON.stringify({ deep, dbg0, dbg1, dbg2 }));
+      const del = await page.evaluate(d => {
+        const r = document.querySelector('#sheet .tx[data-v="' + d.next + '"]'),
+          p = $("#sheet .p").getBoundingClientRect(),
+          b = r && r.getBoundingClientRect();
+        return {
+          gone: !entry(d.id),
+          focus: document.activeElement.dataset.v === d.next,
+          seen: !!b && b.top >= p.top && b.bottom <= p.bottom,
+          moved: b ? Math.round(Math.abs(b.top - d.top)) : -1,
+        };
+      }, deep);
+      ok(
+        del.gone && del.focus && del.seen && del.moved < 120,
+        "deleting a row deep in the Year sheet keeps the place, the next row in view with the focus " +
+          JSON.stringify(del)
       );
       await page.evaluate(() => closeSheet());
       // the tablet's Year pane

@@ -693,7 +693,11 @@ const histClearBtn = () => '<button class="hclear" data-act="hf-clear">' + TH("h
    The Archived screen draws its list the same way (arch: its rows are the archived entries, its headings have no
    totals). */
 const HIST_CHUNK = 300;
-let HSHOW = { sig: "", n: HIST_CHUNK }, // what is drawn: the entries so far, for these filters and this period
+/* what is drawn: entries from..n, for these filters and this period. Drawn anew around a row far down (an edit, an
+   Undo), History starts a chunk above that row (histFrom) behind a spacer of about the height of the rows above
+   (.hless), and draws them back a chunk at a time as they come near (histLess): an edit deep in a long notebook then
+   draws a few hundred rows, not every row above it */
+let HSHOW = { sig: "", n: HIST_CHUNK, from: 0 },
   HLIST = [], // the entries it is drawn from (History's, or the Archived screen's)
   HIO = null,
   HARCH = false; // while History's list is drawn, search lists archived entries: their rows are marked (txLine)
@@ -703,11 +707,12 @@ const histMonth = t => t.date.slice(0, 7);
    `html`, the months that begin in this one; `next` is where the following chunk starts. While selecting, the month
    headings scroll with the entries (their totals are not about the selection): their sections don't pin. arch: the
    Archived screen's list. */
-function histMonths(list, i, budget, arch) {
+function histMonths(list, i, budget, arch, open) {
   let h = "",
     cont = "";
   const stop = i + budget,
-    sec = '<div class="hsec' + (V.sel ? "" : " pin") + '">',
+    start = i,
+    sec = m => '<div class="hsec' + (V.sel ? "" : " pin") + '" data-m="' + m + '">',
     rowsOf = arch ? archRows : listRows;
   HLW = V.find && HF.q.trim() ? hlTerms(HF.q) : null; // search mode marks the words in the rows
   HARCH = !arch && findArch();
@@ -716,16 +721,20 @@ function histMonths(list, i, budget, arch) {
       const m = histMonth(list[i]);
       let j = i;
       while (j < list.length && histMonth(list[j]) === m) j++;
-      const head = i === 0 || histMonth(list[i - 1]) !== m;
+      /* open: the first month gets its section and heading even when it began before i (a list drawn from a window,
+         histFrom); its words and totals are always the whole month's */
+      const head = i === 0 || histMonth(list[i - 1]) !== m || (open && i === start);
+      let ms = i;
+      while (ms > 0 && histMonth(list[ms - 1]) === m) ms--;
       /* a month whose entries are all archived has nothing to show: no heading (its days have none either) */
-      if (head && !rowsOf(list.slice(i, j)).length) {
+      if (head && !rowsOf(list.slice(ms, j)).length) {
         i = j;
         continue;
       }
       let part = "";
       if (head) {
         const title = capFirst(monthLabel(m, true)),
-          lines = arch ? [] : histLines(list.slice(i, j), HF.kind, [m + "-01", monthEnd(m)]);
+          lines = arch ? [] : histLines(list.slice(ms, j), HF.kind, [m + "-01", monthEnd(m)]);
         part +=
           '<div class="hmon" role="heading" aria-level="2" aria-label="' +
           esc(histHeadSay(title, lines)) +
@@ -741,7 +750,7 @@ function histMonths(list, i, budget, arch) {
         while (e < j && list[e].date === list[e - 1].date) e++; // the day is whole
       }
       part += dayGroups(list.slice(i, e), arch ? "arch" : true);
-      if (head) h += sec + part + "</div>";
+      if (head) h += sec(m) + part + "</div>";
       else cont += part; // only a chunk's first month can be one begun before
       i = e;
     }
@@ -754,10 +763,19 @@ function histMonths(list, i, budget, arch) {
 /* the rest of the list is drawn when the marker after the last row comes within a few screens */
 function histWatch() {
   histUnwatch();
-  const end = $("#app .hmore");
-  if (!end || typeof IntersectionObserver === "undefined") return;
-  HIO = new IntersectionObserver(es => es.some(e => e.isIntersecting) && histMore(), { rootMargin: "1500px 0px" });
-  HIO.observe(end);
+  const end = $("#app .hmore"),
+    top = $("#app .hless");
+  if ((!end && !top) || typeof IntersectionObserver === "undefined") return;
+  HIO = new IntersectionObserver(
+    es => {
+      const near = es.filter(e => e.isIntersecting).map(e => e.target);
+      if (near.includes(top)) histLess();
+      else if (near.includes(end)) histMore();
+    },
+    { rootMargin: "1500px 0px" }
+  );
+  if (end) HIO.observe(end);
+  if (top) HIO.observe(top);
 }
 function histUnwatch() {
   if (HIO) HIO.disconnect();
@@ -785,6 +803,66 @@ function histMore() {
   else end.dataset.next = r.next;
   histWatch(); // still near the end? this says so again
 }
+/* the rows above a window (histFrom) drawn back, a chunk as they come near: the month the window began in keeps its one
+   section and heading (the days drawn back go under that heading), and the page's scroll anchoring keeps the rows in
+   view where they are while the spacer gives way to them */
+function histLess() {
+  const top = $("#app .hless");
+  if (!top || !histLike()) return histUnwatch();
+  const from = +top.dataset.from,
+    from2 = histDayStart(HLIST, Math.max(0, from - HIST_CHUNK)),
+    r = histMonths(HLIST, from2, from - from2, false, from2 > 0),
+    box = document.createElement("div");
+  box.innerHTML = r.html;
+  const first = top.nextElementSibling,
+    last = box.lastElementChild;
+  if (first && last && first.dataset.m && last.dataset.m === first.dataset.m) {
+    /* the same month: its days drawn back go first under its heading, and the new section's own heading goes */
+    const mon = first.querySelector(".hmon");
+    [...last.children]
+      .filter(c => !c.classList.contains("hmon"))
+      .reverse()
+      .forEach(c => mon.after(c));
+    last.remove();
+  }
+  const added = [...box.children];
+  top.after(...added);
+  added.forEach(fitFigures);
+  if (first) fitFigures(first);
+  HSHOW.from = from2;
+  if (from2 <= 0) top.remove();
+  else {
+    top.dataset.from = from2;
+    top.style.height = histAbove(HLIST, from2) + "px";
+  }
+  histPinSet();
+  histWatch(); // still near the top? this says so again
+}
+/* where list's day at i begins (a window never starts mid-day) */
+function histDayStart(list, i) {
+  while (i > 0 && list[i - 1].date === list[i].date) i--;
+  return i;
+}
+/* about how tall the rows of list[0..from) are, for the spacer above a window: the rows drawn so far tell the height of
+   one, else the usual two-line row at this text size */
+function histAbove(list, from) {
+  const rows = document.querySelectorAll("#app .hsec .tx.en[data-v]"),
+    a = rows[0],
+    z = rows[rows.length - 1],
+    per =
+      rows.length > 20
+        ? (z.getBoundingClientRect().bottom - a.getBoundingClientRect().top) / rows.length
+        : 4.75 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+  return Math.round(listRows(list.slice(0, from)).length * per);
+}
+/* where a window starts when the list is drawn anew around these rows: a chunk above the first of them, when that is
+   two chunks or more down the list (else from the top) */
+function histFrom(list, ids) {
+  const at = (ids || []).map(id => (id ? list.findIndex(t => t.id === id) : -1)).filter(i => i >= 0);
+  if (!at.length) return -1;
+  const i = Math.min(...at);
+  return i < 2 * HIST_CHUNK ? 0 : histDayStart(list, (Math.floor(i / HIST_CHUNK) - 1) * HIST_CHUNK);
+}
 /* History (or the Archived screen) with nothing to list: its words and Clear all sit in the middle of the window,
    where a thumb reaches them (never above where the list would start) */
 function histCenter(app) {
@@ -802,8 +880,13 @@ function histParts() {
     list = idle ? [] : histList(HF, ""), // nothing skipped; archived entries too, for the headings' totals
     nRows = listRows(list).length;
   /* drawn anew after a change: only so far (drawTo; by the list before the change when the rows in view are gone) */
-  if (HSHOW.sig !== histSig()) HSHOW = { sig: histSig(), n: HIST_CHUNK };
-  else if (DRAWAT) HSHOW.n = drawTo(list, DRAWAT.ids, HSHOW.n) || drawTo(HLIST, DRAWAT.ids, HSHOW.n) || HSHOW.n;
+  if (HSHOW.sig !== histSig()) HSHOW = { sig: histSig(), n: HIST_CHUNK, from: 0 };
+  else if (DRAWAT) {
+    HSHOW.n = drawTo(list, DRAWAT.ids, HSHOW.n) || drawTo(HLIST, DRAWAT.ids, HSHOW.n) || HSHOW.n;
+    const f = histFrom(list, DRAWAT.ids);
+    if (f >= 0) HSHOW.from = f; // else (those rows are gone) the window stays where it was
+  }
+  const from = list.length ? histDayStart(list, Math.min(HSHOW.from || 0, list.length - 1)) : 0;
   HLIST = list;
   /* only what's listed stays selected (midnight moved to the next month, an Undo took one away): Delete never takes an
      entry out of sight */
@@ -839,12 +922,19 @@ function histParts() {
               : TH("history.none.all")) +
         "</div>",
     };
-  const r = histMonths(list, 0, Math.max(HSHOW.n, HIST_CHUNK));
+  const r = histMonths(list, from, Math.max(HSHOW.n - from, HIST_CHUNK), false, from > 0);
   return {
     head,
     body:
       sug +
       (sug ? '<div class="sec" role="heading" aria-level="2">' + TH("search.entries") + "</div>" : "") +
+      (from > 0
+        ? '<div class="hless" aria-hidden="true" data-from="' +
+          from +
+          '" style="height:' +
+          histAbove(list, from) +
+          'px"></div>'
+        : "") +
       r.html +
       (r.next < list.length ? '<div class="hmore" data-next="' + r.next + '"></div>' : ""),
   };
