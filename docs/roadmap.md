@@ -6,37 +6,29 @@
   docs/plans/2026-11-01-release-1.5.0.md, docs/plans/2026-11-13-release-review-fixes.md
 - **1.5.1** · Received opens on its categories as Spent does; the transfer's swap icon centred (2026-11-14)
 - **1.5.2**, a point release from what the 1.5.0 reviews found (fixes and under the hood; no new screens) · exit:
-  maintainer-tested on a phone
-  - Reminders: a monthly reminder missed on its day (phone off, a battery saver) shows on the next open instead of a
-    month later; a lend entered with an earlier date isn't reminded a minute after; a JUnit test for `monthlyDate`.
-  - Notification wording the same in every language (French, Turkish and Chinese still mix the old "payback" word
-    into a few lines; `n_payback_*` and `n_due_*` say the same and can be one pair); the native-speaker check of the
-    1.5.0 texts.
-  - Speed with big notebooks: History draws only what is in view, so an edit far down stops redrawing every row
-    above it (~250 ms at 2,900 rows); search's first keystroke under 80 ms at 5–10k entries.
-  - Small things: one search fills one recent-search slot, not several; Undo for an asset's new value; deleting the
-    row in view deep in Home's Year list keeps the place as History does.
-  - Under the hood: type checking as a guardrail (maintainer, 2026-11-13: option 1 of the assessment): TypeScript's
-    checker over the existing JavaScript (`checkJs`, `tsc --noEmit` in lint and CI), one declaration file for the
-    shared globals, the saved data and the `Android` bridge, and JSDoc where the checker needs it. No `.ts` files, no
-    build step, no change to what runs: the F-Droid recipe and reproducible builds stay as they are. Start: 232
-    problems in the default mode, about 2,800 in strict (2026-11-13); default mode first, strict file by file later.
-    Its own plan.
-  - Under the hood, code and tests: one spending-rule helper for `dayGroups`; near-copies merged; file splits
-    (`rows.js`, `addons.js`, `settings.js`); the layout suite faster (screenshots only for problems, no fixed
-    sleeps, sharded); shared test scaffolding in `harness.js`; `theme.js` (wallpaper colours) tested; the gaps in
-    `tests/dead-code.js` closed.
+  maintainer-tested on a phone · docs/plans/2026-11-22-release-1.5.2.md
+  - Built: a monthly loan reminder missed while the phone was off comes as soon as it is back on (once), and a loan
+    written down after its reminder time isn't reminded at once (`MonthlyDue.java`, JUnit); one "due" wording in every
+    language; History edits as quick far down as at the top; search's first keystroke prepared while the field waits;
+    one recent-search slot per search; Undo for an asset's value; the place kept after a delete deep in a long list;
+    TypeScript's checker over the JavaScript in lint and CI.
+  - Left: the code and test cleanup (item 10), the native-speaker check of the 1.5.0 texts, the maintainer's phone test.
 - **1.6.0**, budgeting and security (later) · exit: maintainer-tested on a phone
-  - Budgeting / planning: the Plan tab with repeating items and what's due, work in progress on
-    `claude/plan-wip` (2 commits on top of 1.4.1; its Tally Dev APK: a985307, 2026-10-26). Covers #26 recurring and
-    future-dated entries, #24 budget account, and #44 money owed for a bill or a service (no loan behind it), with or
-    without a due day.
+  - Budgeting / planning: the Plan tab with repeating items and what's due. Starts from PR #55 (kur0gir1, 2026-11-18:
+    `claude/plan-wip` rebased on 1.5.1 as data format v9, with payees on repeating items), kept with its author's name,
+    then the design round (mock-ups) and the fixes its review found: every text in the catalogue in nine languages,
+    Home's layout, the v8 notes and a test restoring a real older backup. Covers #26 recurring and future-dated
+    entries, #24 budget account, #44 money owed for a bill or a service (no loan behind it), #57 reminders that repeat
+    (rent, pocket money: a repeating item's reminder) and #58 a budget per category and period. #57's and #58's
+    authors were asked to wait for this rather than send PRs of their own (2026-11-22).
   - Unmerged and probably related: `claude/clever-shannon-1and6w`, credit card bills and extra loan repayments as
     income or spending (1 commit, 846 lines, 2026-10-09). Maintainer to decide whether it joins 1.6.0. Its "extra loan
     repayments" part is superseded: main already handles extras as intended (docs/decisions.md); take only the
-    credit card bills, if anything.
-  - Security: password-protected backups (#42, notes: docs/specs/42-protected-backups.md) and
-    app lock (fingerprint / screen lock).
+    credit card bills, if anything. #52 asks for the same and more: a card's limit, its bill paid from another
+    account, the statement day and payment day, and instalments (the maintainer is researching how people use cards).
+  - Security and privacy: password-protected backups (#42, notes: docs/specs/42-protected-backups.md), keeping
+    several backups instead of one (asked in #42), app lock (fingerprint / screen lock), and hiding balances in the
+    app and the widget (#54; promised to its author for the next feature release).
   - **Format clash (P1 when merging):** plan-wip uses saved-data format v7 for `repeats`, but main already shipped
     v7 for payees (1.4.2+). Rebasing must renumber the Plan format (v9 or later (main's v8 = charges, 1.5.0)) and migrate
     from main's v7, with a test restoring a real 1.4.3 backup.
@@ -45,9 +37,12 @@
 - **Asked for, not decided yet** (from the issues):
   - #33: a chart per account, and holding a category to see its total (1.5.0 did the reordering; Summary's rows now
     open to their entries).
-  - #41: a custom first day of the month (payday) and a "last 30 days" period (1.5.0 did the Year and "Home opens
-    on").
-  - #47: holding a category on Home to open its History (1.5.0 did search and the category filter).
-  - #36 CSV import · #31 spending from two accounts at once (likely not planned).
+  - #56 (and #41's open part): a month that starts on a chosen day (payday), and a "last 30 days" period.
+  - #60: gold, silver and other commodities as assets, by weight; with no network, the price is typed in by hand.
+  - #53: Arabic, offered by a translator. Needs right-to-left layout first: the manifest's `supportsRtl`, `dir` on
+    the page, the CSS's left/right margins and positions, and the swipes, ring and ‹ › arrows.
+  - #59: an analysis page for monthly and yearly trends (overlaps the Summary and #33's charts).
+  - #36 CSV import (and Beancount, asked there) · #31 spending from two accounts at once (likely not planned).
+  - Dropped: #47's holding a category on Home to open its History (its author: tapping the donut is enough).
   - #49 a web server to use Tally from a laptop: not as asked, because Tally has no internet permission and promises
     none; a larger-screen or desktop way in, without a network, could be looked at.
