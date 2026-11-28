@@ -66,8 +66,9 @@ Builds on PR #55 (kur0gir1), carried in with its author's name.
 
 ### 4.1 What the person sees
 A fourth tab, **Plan**, between Home and Assets. From top to bottom:
-1. **Free to spend until payday** (§4.5): one figure per currency, with "about $162 a day". Tapping it opens the
-   receipt.
+1. **Free to spend until payday** (§4.5): one figure per currency, with "$162 a day". Tapping it opens the receipt.
+   The figure and Plan's bar stay pinned at the top while the list scrolls; the figure collapses to one line once
+   scrolled, so the list keeps its room.
 2. **Due**, grouped **Overdue · Today · This week · Before payday**. It holds exactly what Free to spend takes off
    (§10.1). Each row shows:
    - an emblem, a name and the account;
@@ -237,8 +238,12 @@ an open question: the entry form says Spent · Received, which reads oddly for m
 - Settings → Privacy: **Hide balances**. Every balance and total shows as "••••": Home's account chips and Total,
   Assets' and Liabilities' totals and rows, and Plan's figure and limits once they exist.
 - Entry amounts in History stay visible, because #54 asks about balances.
-- An **eye** in the top bar (Home, Assets, Liabilities, Plan) shows them until Tally leaves the screen. It appears
-  only while Hide balances is on, and they are hidden again every time Tally opens.
+- An **eye** in the top bar (Home, Assets, Liabilities, Plan) shows them until Tally leaves the screen. They are hidden
+  again every time Tally opens.
+- **Making room for the eye** (maintainer, Q13): while Hide balances is on, History and Settings move into a ⋮ menu
+  at the bar's end, so the bar fits a 360 px phone at the largest text without cutting a word. With the setting off,
+  the bar is as it is today. (The lead's call: the menu appears only while hiding is on, so people who don't hide
+  keep History and Settings one tap away.)
 - The widget hides its balance but keeps "Spent today" and quick add (recommended); the alternative hides both.
 - TalkBack says "balance hidden". `syncWidget()` sends only the hidden text, so nothing private reaches the home
   screen.
@@ -436,7 +441,16 @@ and banks' pages; details are in the research report. These corrections replace 
 ## 9. The maintainer's answers (2026-11-29)
 
 All the recommendations above are taken (review page Q1–Q12, Q11a–f), with one change: **the eye that shows hidden
-balances goes in the top bar** (Q9a). The review notes add three rules, designed in round 2:
+balances goes in the top bar** (Q9a). Round 2 (Q13–Q16):
+- the eye's room comes from a ⋮ menu holding History and Settings while hiding is on (§6.1);
+- Plan's search and Filters work like History's, opened from 🔍 in Plan's bar;
+- the ✓ is coloured by when: Overdue red, Today blue, later grey;
+- a card the bank pays automatically opens the filled form on ✓.
+
+The maintainer also asked that **Plan's top bar and the Free to spend banner stay in place while the list scrolls**,
+pinned as History's bar and filters are (`.hpin`).
+
+The review notes add three rules, designed in round 2:
 - **Every text reads at a glance**: one short line, with any longer explanation behind a tap (docs/design.md §12).
   This applies to every hint, receipt line, dialog answer and empty state in this spec.
 - **Plan gets search and filters.**
