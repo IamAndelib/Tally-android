@@ -50,7 +50,8 @@ function sampleState(t) {
   const ago = n => {
     const d = new Date(t + "T12:00:00");
     d.setDate(d.getDate() - n);
-    return d.toISOString().slice(0, 10);
+    // the local date: toISOString() is in UTC and would move the day in zones far from it
+    return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((v, i) => String(v).padStart(i ? 2 : 4, "0")).join("-");
   };
   const tx = [];
   let n = 0;
@@ -125,7 +126,6 @@ function sampleState(t) {
     hasTouch: true,
     reducedMotion: "reduce",
     locale: "en-US",
-    timezoneId: "UTC",
   });
   // the test day at noon, so no text depends on the time of day the suite runs
   await ctx.addInitScript(() => {

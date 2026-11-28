@@ -87,6 +87,8 @@ const daysFromNow = n => {
 
   await page.goto(appUrl);
   await settle();
+  const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+  ok((await page.evaluate(tz)) === tz(), "the page's time zone is the suites' own");
   ok(
     (await page.evaluate(() => window.__ready)) === 1,
     "start-up tells the shell once that the page is drawn (ends the launch screen)"
