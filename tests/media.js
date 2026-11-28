@@ -193,7 +193,14 @@ function banner(w, h, base, shots, more) {
   }</div>${phone(shots[1], w / k - 470, 92)}${phone(shots[0], w / k - 264, 44)}`;
 }
 
-(async () => {
+module.exports = { demo, banner };
+if (require.main === module)
+  main().catch(e => {
+    console.error(e);
+    process.exit(1);
+  });
+
+async function main() {
   const server = await serve();
   const url = `http://127.0.0.1:${server.address().port}/index.html`;
   const dir = OUT ? path.resolve(OUT) : SHOTS;
@@ -235,7 +242,4 @@ function banner(w, h, base, shots, more) {
   }
   await browser.close();
   server.close();
-})().catch(e => {
-  console.error(e);
-  process.exit(1);
-});
+}

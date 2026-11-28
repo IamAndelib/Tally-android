@@ -230,6 +230,8 @@ Store texts live in `fastlane/metadata/android/<locale>/` and the graphics in `f
 screenshots, the feature graphic and `docs/social-preview.png` from the app itself, with the made-up notebook in
 `tests/media.js`; the social preview is then uploaded by hand in the repository's **Settings → General → Social
 preview**.
+Then `npm run readme-media` remakes the README's own pictures in `docs/readme/` (`tests/readme-media.js`): its
+banner, Home in five languages, and the highlights' emblems.
 
 Keep the screenshots' file names (`1-home.png` …): F-Droid never deletes a screenshot it was given, so a renamed or
 dropped file stays on Tally's F-Droid page with the old interface. Change what a name shows instead.

@@ -1,11 +1,5 @@
 <p align="center">
-  <img src="docs/logo.svg" width="112" height="112" alt="Tally logo">
-</p>
-
-<h1 align="center">Tally</h1>
-
-<p align="center">
-  <b>A pocket notebook for your money.</b><br>One tap per expense, every currency, nothing leaves your phone.
+  <a href="https://f-droid.org/packages/app.tally.expenses"><img src="docs/readme/banner.png" alt="Tally: a pocket notebook for your money. One tap per expense. Offline, no account, 9 languages, open source." width="880"></a>
 </p>
 
 <p align="center">
@@ -17,12 +11,33 @@
   <a href="https://github.com/IamAndelib/Tally-android/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/IamAndelib/Tally-android?label=release"></a>
   <a href="https://github.com/IamAndelib/Tally-android/actions/workflows/build-apk.yml"><img alt="Build" src="https://github.com/IamAndelib/Tally-android/actions/workflows/build-apk.yml/badge.svg"></a>
   <img alt="Android 7.0+" src="https://img.shields.io/badge/Android-7.0%2B-3ddc84?logo=android&logoColor=white">
+  <a href="#speaks-your-language"><img alt="9 languages" src="https://img.shields.io/badge/languages-9-4b5fd6"></a>
+  <img alt="No internet permission" src="https://img.shields.io/badge/internet%20permission-none-15a06f">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </p>
 
-Tally works like a paper notebook: your balances sit at the top of the page, each expense is written down with one
-tap, and the balances roll over to the next day. Small, calm and fast: no budgets to set up, no charts to study, no
-sign-up.
+<h3 align="center">Your balances at the top of the page, one tap per expense, and nothing ever leaves your phone.</h3>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/readme/tap.svg" width="40" align="left" alt=""><b>One tap per expense</b><br>Tap a category on the ring, type the amount, done.</td>
+<td width="50%"><img src="docs/readme/offline.svg" width="40" align="left" alt=""><b>No internet permission at all</b><br>Not even one request: your money stays on your phone.</td>
+</tr>
+<tr>
+<td><img src="docs/readme/languages.svg" width="40" align="left" alt=""><b>Speaks 9 languages</b><br>And writes numbers, dates and money your way.</td>
+<td><img src="docs/readme/currencies.svg" width="40" align="left" alt=""><b>Every currency</b><br>Each account in its own, with a total per currency.</td>
+</tr>
+<tr>
+<td><img src="docs/readme/loans.svg" width="40" align="left" alt=""><b>Loans and lendings</b><br>Who owes what, partial payments and reminders.</td>
+<td><img src="docs/readme/backup.svg" width="40" align="left" alt=""><b>Undo for everything</b><br>Plus a daily backup to a folder you choose.</td>
+</tr>
+<tr>
+<td><img src="docs/readme/search.svg" width="40" align="left" alt=""><b>Find anything</b><br>Search by payee, category, amount or month.</td>
+<td><img src="docs/readme/theme.svg" width="40" align="left" alt=""><b>Material You</b><br>Your wallpaper's colours, light and dark, phones to tablets.</td>
+</tr>
+</table>
+
+<p align="center"><b>Free and open source</b> · no ads · no account · reproducible builds verified by F-Droid</p>
 
 <p align="center">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1-home.png" width="200" alt="Home">
@@ -31,18 +46,19 @@ sign-up.
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4-summary.png" width="200" alt="Spending summary">
 </p>
 
-## Why Tally
+## Speaks your language
 
-- **One tap per expense.** Pick a category, type the amount, save. A calculator is built into every amount field.
-- **Every account, every currency.** Bank, cash, mobile wallet, credit card or savings, each in its own currency.
-- **Loans and lendings.** Who owes what, partial payments, due dates and reminders.
-- **Find anything.** Search and filter your history by payee, category, account, amount or month, and see where the
-  money went by day, week, month or year.
-- **Nothing leaves your phone.** No account, no ads, no tracking: Tally doesn't even have the internet permission.
-- **Your data stays yours.** Daily auto backup to a folder you pick, restore, CSV export and Undo for every change.
+<p align="center">
+  <img src="docs/readme/languages.png" width="880" alt="Tally's Home screen in German, Spanish, Russian, Simplified Chinese and Turkish, each with its own currency and number format">
+</p>
 
-Also: a home-screen widget, reminders, Material You colours, light and dark themes, tablets and foldables, and nine
-languages.
+<p align="center">
+  English · Deutsch · Español · Français · Bahasa Indonesia · Português (Brasil) · Русский · Türkçe · 简体中文
+</p>
+
+Tally follows your phone's language, or the one you pick for it on Android 13+, and writes numbers, dates and money
+the way your phone does, whatever language its words are in. The translations are drafts waiting for native
+speakers: if you speak one of these languages, [a quick read-through helps](CONTRIBUTING.md#translations).
 
 ## Install
 
