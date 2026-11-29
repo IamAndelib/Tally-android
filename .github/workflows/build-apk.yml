@@ -203,6 +203,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           HAS_KEY: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' && secrets.RELEASE_KEYSTORE_PASSWORD != '' }}
+          BETA: ${{ inputs.beta == true }}
         run: |
           version=$(sed -n 's/^tallyVersion=//p' gradle.properties)
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
@@ -222,7 +223,10 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = tag ] || [ "$GITHUB_REF" = refs/heads/main ]; then
             mode=release name=$version
           else
-            mode=preview name="$version-preview.$GITHUB_RUN_NUMBER" code=$((code - 1))
+            # a public beta is named so (1.5.3-beta.12), a draft stays a preview (1.5.3-preview.12)
+            kind=preview
+            [ "$BETA" != true ] || kind=beta
+            mode=preview name="$version-$kind.$GITHUB_RUN_NUMBER" code=$((code - 1))
             if [ "$HAS_KEY" != true ]; then
               echo "::warning::No release key in this repository's secrets: no preview of $version"
               echo "publish=false" >> "$GITHUB_OUTPUT"
@@ -280,20 +284,26 @@ jobs:
             echo "::error::The release APK is debuggable"
             exit 1
           fi
-      # only the newest preview is kept: a draft replaces drafts, a beta replaces drafts and betas, and a release's
-      # previews and betas go once it is out (a published beta's tag with it)
+      # only the newest preview is kept: a draft replaces drafts, a beta replaces drafts and betas, and a release
+      # removes the drafts and its own version's beta (with that beta's tag); another version's beta stays
       - name: Remove earlier previews
         if: steps.version.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           BETA: ${{ inputs.beta == true }}
         run: |
-          all=false
-          if [ "$MODE" = release ] || [ "$BETA" = true ]; then all=true; fi
           gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
             --jq '.[] | select(.tag_name | startswith("preview-") or startswith("beta-")) | "\(.id) \(.draft) \(.tag_name)"' |
             while read -r id draft tag; do
-              [ "$draft" = true ] || [ "$all" = true ] || continue
+              drop=false
+              if [ "$draft" = true ]; then
+                drop=true
+              elif [ "$MODE" = release ]; then
+                [ "$tag" != "beta-$VERSION" ] || drop=true
+              elif [ "$BETA" = true ]; then
+                drop=true
+              fi
+              [ "$drop" = true ] || continue
               gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
               [ "$draft" = true ] || gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag" 2> /dev/null || true
             done

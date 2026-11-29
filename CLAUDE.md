@@ -7,8 +7,9 @@ this file only adds the rules and the easy-to-break details they don't cover. Ea
 what lives in it, and the code comments explain the rest: keep facts in one place and update that place.
 
 Current work: [the roadmap](docs/roadmap.md), top to bottom (each milestone gets its plan in `docs/plans/` when it
-starts); the design behind 1.5.3–1.8.0 is [docs/specs/plan-limits-cards.md](docs/specs/plan-limits-cards.md). Notes per feature are in `docs/specs/`, decisions and their reasons in
-[docs/decisions.md](docs/decisions.md); add to them as you go.
+starts); the design behind 1.5.3–1.8.0 is [docs/specs/plan-limits-cards.md](docs/specs/plan-limits-cards.md).
+Notes per feature are in `docs/specs/`, decisions and their reasons in [docs/decisions.md](docs/decisions.md); add to
+them as you go.
 
 ## Working rules
 

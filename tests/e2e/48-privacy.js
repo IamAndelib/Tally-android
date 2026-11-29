@@ -218,6 +218,38 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     "a new asset's form is as before"
   );
   await page.evaluate(() => closeSheet());
+  /* an account's form: its starting balance starts empty; saved untouched it stays (never 0: every balance would
+     move), typed it changes */
+  const account = () => page.evaluate(() => JSON.stringify([acc("b"), balances()]));
+  const accWas = await account();
+  await page.evaluate(() => accForm("b"));
+  await page.waitForTimeout(150);
+  s = await page.evaluate(() => [$("#f-open").value, $("#f-open").placeholder]);
+  ok(s[0] === "" && s[1] === DOTS && !/\d/.test(s.join("")), "the account form hides its starting balance " + J(s));
+  await page.fill("#f-name", "Everyday plus");
+  await tap('#sheet [data-act="acc-save"]');
+  let y = JSON.parse(await account());
+  ok(
+    y[0].name === "Everyday plus" && y[0].opening === 1890.4 && J(y[1]) === J(JSON.parse(accWas)[1]),
+    "renamed only: the starting balance and every balance stay " + J(y)
+  );
+  await tap('#snack [data-act="undo"]');
+  ok((await account()) === accWas, "Undo brings the account back exactly " + (await account()));
+  await page.evaluate(() => accForm("b"));
+  await page.waitForTimeout(150);
+  await page.fill("#f-open", "50");
+  await tap('#sheet [data-act="acc-save"]');
+  y = JSON.parse(await account());
+  ok(y[0].opening === 50 && y[0].name === "Everyday", "a starting balance typed is saved " + J(y[0]));
+  await tap('#snack [data-act="undo"]');
+  ok((await account()) === accWas, "and undone " + (await account()));
+  await page.evaluate(() => accForm(null));
+  await page.waitForTimeout(150);
+  ok(
+    await page.evaluate(() => $("#f-open").value === "" && $("#f-open").placeholder === "0"),
+    "a new account's form is as before"
+  );
+  await page.evaluate(() => closeSheet());
 
   // 5. the loan sheet: what is left, what is due and the payment's suggested amount are hidden; the entries stay
   await page.evaluate(() => loanOpen("L1"));
@@ -295,6 +327,10 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   ok(
     d.length === 3 && d[0].startsWith("Yes") && !/\d/.test(d[0] + d[1]),
     "the balance fix question hides the balances " + J(d)
+  );
+  ok(
+    d.some(b => b.includes("Cash stays")) && d.some(b => b.includes("Cash becomes")) && d.every(b => !/\d/.test(b)),
+    "its answers (Cash stays …, Cash becomes …) have no digit " + J(d)
   );
   await page.evaluate(() => {
     closePop();
@@ -425,6 +461,23 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   await tap('#app [data-act="more"]');
   await tap('#pop [data-v="settings"]');
   ok(await page.evaluate(() => V.screen === "settings" && !$("#pop").innerHTML), "Settings opens from it");
+
+  /* Restore keeps hiding on: a backup saved with it off (or from before it existed) doesn't show the balances */
+  await go("home");
+  for (const v of [false, undefined]) {
+    const r = await page.evaluate(v => {
+      const b = JSON.parse(JSON.stringify(S));
+      b.settings.hide = v;
+      if (v === undefined) delete b.settings.hide;
+      restorePlan(JSON.stringify(b)).run();
+      return S.settings.hide;
+    }, v);
+    f = await figs();
+    ok(r === true && f.n >= 5 && !/\d/.test(f.text), "a restored backup with hide " + v + " stays hidden " + f.text);
+    await tap('#snack [data-act="undo"]');
+  }
+  ok(await page.evaluate(() => S.settings.hide === true), "and Undo leaves it on");
+  await go("settings");
 
   // 11. off again: as before
   await tap(sw);

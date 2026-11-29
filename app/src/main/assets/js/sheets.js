@@ -921,6 +921,8 @@ function accForm(id, then) {
   if (!id && !S.settings.cur) return pickMainCur(() => accForm(id, then));
   const a = id ? acc(id) : { name: "", type: firstType(), currency: S.settings.cur, opening: "" };
   const used = id && S.txns.some(t => t.account === id || t.to === id);
+  /* balances hidden: an account's starting balance starts empty, and kept as it is unless one is typed (saveAccount) */
+  const keep = !!id && hidden();
   F = {
     kind: "accf",
     id,
@@ -932,6 +934,7 @@ function accForm(id, then) {
     iSet: !!(a.i || a.e),
     cSet: !!a.c,
     then,
+    keep,
   };
   if (!F.i && !F.e) F.i = typeIcon(a.type);
   let h =
@@ -967,8 +970,10 @@ function accForm(id, then) {
     '<label class="field"><span>' +
     TH(id ? "account.opening" : "account.balanceNow") +
     '</span><input id="f-open" inputmode="decimal" autocomplete="off" value="' +
-    esc(a.opening === "" ? "" : a.opening) +
-    '" placeholder="0"></label></div>';
+    esc(keep || a.opening === "" ? "" : a.opening) +
+    '" placeholder="' +
+    (keep ? HIDE_DOTS : "0") +
+    '"></label></div>';
   h += '<p class="hint">' + TH(id ? "account.openingHint" : "account.cardHint") + "</p>";
   h +=
     '<div class="gap"></div><button class="btn" data-act="acc-save">' +
@@ -986,8 +991,9 @@ function saveAccount() {
     snack(T("account.nameIt"));
     return;
   }
+  /* its starting balance was hidden and nothing typed: it stays as it was, never 0 (every balance would move) */
   const raw = $("#f-open").value.trim(),
-    o = raw ? evalAmt(raw) : 0;
+    o = raw ? evalAmt(raw) : F.keep ? acc(F.id).opening : 0;
   if (o == null) {
     snack(T("account.notNumber"));
     return;
@@ -1004,16 +1010,21 @@ function saveAccount() {
     was = F.id,
     then = F.then;
   const go = () => {
+    /* an edit: "Saved" with Undo, as an asset's (a starting balance typed over the old one can be taken back) */
+    if (was) {
+      closeSheet();
+      withUndo(T("account.saved"), () => Object.assign(acc(was), data));
+      return;
+    }
     const first = !activeAccounts().length;
     const nid = newId();
-    if (was) Object.assign(acc(was), data);
-    else S.accounts.push(Object.assign({ id: nid, archived: false }, data));
+    S.accounts.push(Object.assign({ id: nid, archived: false }, data));
     if (first) S.settings.lastCheck = today(); // its balance was just typed: no "do they still match?" today
     closeSheet();
     commit();
     if (first) scrollTo(0, 0); // the welcome page was scrolled: Home starts at its top
-    snack(was ? T("account.saved") : T("account.added", { name }));
-    if (!was && then) then(nid);
+    snack(T("account.added", { name }));
+    if (then) then(nid);
   };
   if (o < 0 && data.type !== "card" && !(was && acc(was).opening === o))
     askDialog(
