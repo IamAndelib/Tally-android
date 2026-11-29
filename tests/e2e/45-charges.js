@@ -23,6 +23,9 @@ const canon = v =>
         "}"
       : JSON.stringify(v);
 const same = (a, b) => canon(a) === canon(b);
+/* a save as Tally reads it back: exactly as saved, plus the settings added since these saves were written, at their
+   defaults (1.5.3: Hide balances, off) */
+const asRead = o => ({ ...o, settings: { ...o.settings, hide: false } });
 const copy = o => JSON.parse(JSON.stringify(o));
 const J = JSON.stringify;
 /* balances worked out here, independently of the app: each account's opening balance and what every entry (dated
@@ -512,7 +515,10 @@ function variedV7() {
     ok(sameMoney(v7, r.m), "v7: every entry's amount, account, date and kind unchanged");
     const { v: _a, ...was } = v7,
       { v: _b, ...now } = r.m;
-    ok(same(was, now), "v7: everything else exactly as saved, links kept " + (same(was, now) ? "" : J(r.m.txns)));
+    ok(
+      same(asRead(was), now),
+      "v7: everything else exactly as saved, links kept " + (same(asRead(was), now) ? "" : J(r.m.txns))
+    );
     sameBalances(v7, r, "v7");
     const fees = r.m.cats.find(c => c.id === "fees");
     ok(fees && fees.name === "Food" && !fees.hidden, "v7: Fees kept, still named Food " + J(fees));
@@ -600,7 +606,10 @@ function variedV7() {
   // ---- 3. a v8 save with every add-on round-trips unchanged
   {
     const r = await read(v8, daysOf(v8));
-    ok(same(r.m, v8), "v8 with every add-on: read back exactly as saved " + (same(r.m, v8) ? "" : J(r.m.txns)));
+    ok(
+      same(r.m, asRead(v8)),
+      "v8 with every add-on: read back exactly as saved " + (same(r.m, asRead(v8)) ? "" : J(r.m.txns))
+    );
     ok(same(r.m, r.m2), "v8: migrating twice changes nothing more");
     sameBalances(v8, r, "v8");
     const plan = await page.evaluate(t => restorePlan(t).notes.filter(Boolean), JSON.stringify(v8));

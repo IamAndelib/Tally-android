@@ -1281,10 +1281,10 @@ const ok = (c, m) => {
       L.y === 0 && L.others.every(o => o[1] === "") && (L.head === "" || L.line === ""),
       tag + "unscrolled, no heading has the line " + JSON.stringify(L)
     );
-    /* halfway through Region */
+    /* halfway through Region (the next section is Privacy) */
     const reg = await headY("Region"),
-      rem = await headY("Reminders");
-    await sp.evaluate(y => scrollTo(0, y), Math.round(reg + (rem - reg) / 2));
+      priv = await headY("Privacy");
+    await sp.evaluate(y => scrollTo(0, y), Math.round(reg + (priv - reg) / 2));
     await frame();
     L = await look();
     ok(L.y > 0, tag + "scrolled halfway through Region: " + L.y);
@@ -1300,23 +1300,23 @@ const ok = (c, m) => {
     );
     ok(!L.leak, tag + "nothing of the section shows above the heading's bottom: " + L.leak);
     const pinnedTop = L.headTop;
-    /* the hand-over: Reminders' heading reaches Region's and pushes it up */
-    const remNow = await sp.evaluate(
+    /* the hand-over: the next heading (Privacy's) reaches Region's and pushes it up */
+    const nextNow = await sp.evaluate(
       () =>
         [...document.querySelectorAll("#app .sec")]
-          .find(x => x.textContent.trim() === "Reminders")
+          .find(x => x.textContent.trim() === "Privacy")
           .getBoundingClientRect().top
     );
-    await sp.evaluate(d => scrollBy(0, d), Math.round(remNow - L.headBottom + 12));
+    await sp.evaluate(d => scrollBy(0, d), Math.round(nextNow - L.headBottom + 12));
     await frame();
     const hand = await sp.evaluate(() => {
       const r = n =>
         [...document.querySelectorAll("#app .sec")].find(x => x.textContent.trim() === n).getBoundingClientRect();
-      return { reg: r("Region"), rem: r("Reminders") };
+      return { reg: r("Region"), next: r("Privacy") };
     });
     ok(
-      hand.reg.top < pinnedTop - 4 && hand.reg.bottom <= hand.rem.top + 0.5 && hand.rem.top - hand.reg.bottom < 30,
-      tag + "Reminders' heading pushes Region's up " + JSON.stringify(hand)
+      hand.reg.top < pinnedTop - 4 && hand.reg.bottom <= hand.next.top + 0.5 && hand.next.top - hand.reg.bottom < 30,
+      tag + "the next heading (Privacy's) pushes Region's up " + JSON.stringify(hand)
     );
     /* then takes its place, halfway through Reminders */
     const rem2 = await headY("Reminders"),
@@ -1395,6 +1395,7 @@ const ok = (c, m) => {
             "Theme",
             "Feel",
             "Region",
+            "Privacy",
             "Reminders",
             "History",
             "Spending categories",
