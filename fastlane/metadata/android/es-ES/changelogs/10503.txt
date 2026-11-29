@@ -1,0 +1,3 @@
+- Ocultar saldos: Ajustes → Privacidad.
+- Los recibos antiguos pueden salir de un ajuste de saldo.
+- Borrar mantiene tu sitio en tabletas y en el Historial.

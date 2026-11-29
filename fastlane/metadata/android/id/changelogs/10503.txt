@@ -1,0 +1,3 @@
+- Sembunyikan saldo: Pengaturan → Privasi.
+- Struk lama bisa dikeluarkan dari koreksi saldo.
+- Menghapus tetap di posisi Anda di tablet dan Riwayat.

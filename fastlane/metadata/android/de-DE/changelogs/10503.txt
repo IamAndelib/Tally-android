@@ -1,0 +1,3 @@
+- Kontostände ausblenden: Einstellungen → Datenschutz.
+- Alte Belege lassen sich aus einer Korrektur nehmen.
+- Löschen behält Ihre Stelle, auf Tablets und im Verlauf.

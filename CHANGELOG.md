@@ -5,6 +5,22 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.3] — not released yet
+
+### Added
+
+- Hide balances (Settings → Privacy): every balance and total shows "••••". While it is on, the top bar has an eye
+  that shows them until you leave Tally, and a ⋮ menu holding History and Settings. The widget hides its balance
+  (Spent today stays), notifications carry no balances, and screen readers say "balance hidden".
+- A backdated entry can be taken out of a later balance fix: on Save, Tally asks. Yes keeps the balance and lowers the
+  fix (with its charge); a fix fully explained shows as "Fully explained". Editing or deleting such an entry gives the
+  money back, and Undo covers it.
+
+### Fixed
+
+- Deleting an entry deep in a long list keeps your place on tablets, on a phone held sideways and in History, and
+  Undo puts it back in its spot. Deleting deep in History is faster.
+
 ## [1.5.2] — 2026-11-29
 
 ### Fixed

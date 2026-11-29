@@ -31,12 +31,11 @@ people ask for once they use it, and small additions that fit it.
 ## Next, in order
 
 1. **1.5.3 · Your balances, private and right** · patch: two small additions to balances, plus the 1.5.2 review's
-   leftovers
+   leftovers · **built; the public beta is next**
    - **Hide balances** (#54, promised to its author) · spec §6.1:
      - Settings → Privacy shows every balance and total as "••••", with an eye on the total that shows them for this
        visit;
-     - the widget hides its balance; TalkBack says "balance hidden";
-     - a new account can be saved with an empty balance.
+     - the widget hides its balance; TalkBack says "balance hidden".
    - **Catch up with a balance fix** (#65) · spec §6.2:
      - a backdated entry can be taken out of a later fix ("Was this part of the balance fix?"), with a one-line note on
        the changed fix (no other app offers this);

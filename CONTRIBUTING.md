@@ -123,6 +123,8 @@ the Android shell (`SavedCopy.java`); start-up loads whichever copy is newer (se
   counts it. `migrate()` keeps the mark only when it is exactly `true`, and an add-on always takes its entry's mark.
   `settings.searchArch` (Settings → History → Archived entries in search) lets search list archived entries; it is
   stored only when exactly `true`. See docs/specs/history-archive.md.
+  `settings.hide` (Settings → Privacy) hides every balance and total behind "••••"; it is stored only when exactly
+  `true`, and the eye's "show for now" is never saved.
 - A balance fix that entries were taken out of (`js/fixes.js`; docs/specs/plan-limits-cards.md §6.2) has its `amount`
   lowered towards 0 (never past it) and keeps its first amount in `was`; each such entry links to it with flat fields,
   `fromFix` (the fix's id) and `fixAmt` (what it took), and a transfer's To side with `fromFix2` / `fixAmt2`. So an
