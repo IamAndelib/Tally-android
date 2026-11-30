@@ -14,8 +14,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
   asset shows its own figures. The widget hides its balance (Spent today stays), notifications carry no balances,
   and screen readers say "balance hidden".
 - A backdated entry can be taken out of a later balance fix: on Save, Tally asks. Yes keeps the balance and lowers the
-  fix (with its charge); a fix fully explained shows as "Fully explained". Editing or deleting such an entry gives the
-  money back, and Undo covers it.
+  fix (with its charge). The fix, opened, lists what each entry took and what is not found yet, or "Fully
+  explained"; the entry says which fix it is part of. Editing or deleting such an entry gives the money back, and Undo
+  covers it.
 
 ### Fixed
 

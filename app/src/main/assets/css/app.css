@@ -2037,9 +2037,52 @@ mark.hl {
   color: var(--on-surface);
   overflow-wrap: anywhere;
 }
-/* a balance fix's line on what entries took out of it (fixNote): quieter than a note the person wrote */
-.txo .onote.fixnote {
+/* a balance fix's receipt (fixReceiptHTML): the fix, the entries taken out of it, a hairline, what is still not found;
+   words on the left wrap, figures in one column on the right never do (fitFigures sets one too wide smaller) */
+.txo .rcpt {
+  background: var(--surface-low);
+  border-radius: 14px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.txo .rl {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.txo .rl > span {
+  min-width: 0;
+  overflow-wrap: break-word;
+  color: var(--on-surface);
+}
+.txo .rl > b {
+  flex: none;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.txo .rl.top > span {
+  font-weight: 600;
+}
+.txo .rl.top > b {
+  font-size: 1.05rem;
+}
+.txo .rl.sub {
+  padding-inline-start: 12px;
+  font-size: 0.9rem;
+}
+.txo .rl.sub > span {
   color: var(--on-surface-variant);
+}
+.txo .rl.rest {
+  border-top: 1px solid var(--outline-variant);
+  padding-top: 6px;
+}
+/* a day is one fact: it never splits ("Jun" / "13") */
+.txo .rl .rd {
+  white-space: nowrap;
 }
 .txo .frow {
   display: flex;

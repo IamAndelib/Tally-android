@@ -1431,15 +1431,15 @@ const ok = (c, m) => {
     ok(lent.includes("Due"), "a draw with a due date still owed shows Due: " + lent);
     await page.click(row("fix"));
     const fx = await txt("#app .txo");
-    ok(/Was\s*\$?[\d.,]+/.test(fx) && fx.includes("Now"), "a balance fix shows Was and Now: " + fx);
+    ok(/Before\s*\$?[\d.,]+/.test(fx) && fx.includes("After"), "a balance fix shows Before and After: " + fx);
     const fb = await page.evaluate(() =>
       [...document.querySelectorAll("#app .txo .fbox")].map(b => b.textContent.replace(/\s+/g, " "))
     );
     /* Cash held $118 - $80 lent = $38 when the $4 was taken off */
     ok(
-      fb.some(b => b.includes("Was") && b.includes("$38.00")) &&
-        fb.some(b => b.includes("Now") && b.includes("$34.00")),
-      "Was $38.00, Now $34.00: " + fb
+      fb.some(b => b.includes("Before") && b.includes("$38.00")) &&
+        fb.some(b => b.includes("After") && b.includes("$34.00")),
+      "Before $38.00, After $34.00: " + fb
     );
 
     /* selection mode: rows don't expand, a tap selects */

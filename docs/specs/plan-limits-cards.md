@@ -262,8 +262,11 @@ an open question: the entry form says Spent · Received, which reads oddly for m
 - A fix never changes sign. If the entry is bigger than the fix, the fix is removed and the rest changes the balance,
   and the answer says so. A fix that reaches zero stays as "fully explained" (§10.5), and one Undo covers everything.
 - A transfer touching two fixes asks once and names both.
-- A changed fix keeps one line in History: "Set at −$20.00. $12.40 for Farmers market (Fri, Jun 12) was taken out of
-  it on Jun 17". The data stays readable by older versions:
+- A changed fix shows a receipt when its row is opened in History (1.5.3 beta feedback): "Fixed by −$20.00", one line
+  per entry taken out of it ("Farmers market · Jun 12 −$12.40", every line with the fix's own sign), a hairline, then
+  "Not found yet −$7.60" (or "Fully explained"); then the balance Before | After, left out when the fix moved nothing
+  or balances are hidden. The entry's own opened row says "Part of the fix on Jun 14". The data stays readable by
+  older versions:
   - the fix's `amount` is lowered, so an older Tally shows the same balances;
   - the fix keeps its original amount in `was`;
   - the entry keeps a link to the fix (`fromFix`, the fix's id) and what it took (`fixAmt`). These are flat fields,

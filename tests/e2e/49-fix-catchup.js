@@ -153,23 +153,73 @@ function oldBalances(S) {
     J(oldBalances(old.s)) === J(old.now) && J(oldBalances(bare)) === J(old.now),
     "1.5.2's balances() on the saved data equal 1.5.3's " + J(old.now)
   );
-  // the fix's opened row says what was taken out of it
+  // the fix's opened row: a receipt of what was taken out of it, then the balance before and after it
+  const toHistory = () =>
+    page.evaluate(() => {
+      V.screen = "history";
+      V.open = "";
+      HF = histBlank();
+      histAllTime();
+      render();
+    });
+  /* the opened fix's receipt as [words, figure] lines, its one label, and its boxes as "label figure" */
+  const opened = id =>
+    page
+      .evaluate(id => {
+        const o = $('.txo[data-v="' + id + '"]'),
+          r = o && o.querySelector(".rcpt");
+        return {
+          lines: r
+            ? [...r.querySelectorAll(".rl")].map(l => [
+                l.className.replace("rl ", ""),
+                l.firstChild.textContent,
+                l.querySelector("b") ? l.querySelector("b").textContent : "",
+              ])
+            : null,
+          role: r && r.getAttribute("role"),
+          label: r && r.getAttribute("aria-label"),
+          day: r && r.querySelector(".rd") ? getComputedStyle(r.querySelector(".rd")).whiteSpace : "",
+          boxes: o ? [...o.querySelectorAll(".fbox")].map(b => b.textContent) : null,
+        };
+      }, id)
+      .then(o => ({
+        ...o,
+        lines: o.lines && o.lines.map(l => l.map(cl)),
+        label: o.label && cl(o.label),
+        boxes: o.boxes && o.boxes.map(cl),
+      }));
+  await toHistory();
+  await tap('.tx.en[data-v="fx"]');
+  let rc = await opened("fx");
+  ok(
+    J(rc.lines) ===
+      J([
+        ["top", "Fixed by", "−$20.00"],
+        ["sub", "Farmers market · Jun 12", "−$12.40"],
+        ["rest", "Not found yet", "−$7.60"],
+      ]) && rc.day === "nowrap",
+    "the fix's opened row is a receipt: the fix, the entry with what it took, what is not found yet " + J(rc)
+  );
+  ok(
+    rc.role === "img" &&
+      rc.label === "Fixed by: −$20.00, Farmers market · Jun 12: −$12.40, Not found yet: −$7.60" &&
+      J(rc.boxes) === J(["Before$102.10", "After$94.50"]),
+    "one label for screen readers, then Before | After " + J(rc)
+  );
+  // hidden balances: the receipt stays (entry amounts), the balance boxes are left out
   await page.evaluate(() => {
-    V.screen = "history";
-    V.open = "";
-    HF = histBlank();
-    histAllTime();
+    S.settings.hide = true;
+    V.open = "fx";
     render();
   });
-  await tap('.tx.en[data-v="fx"]');
-  let note = await page.evaluate(() => {
-    const o = $('.txo[data-v="fx"] .fixnote');
-    return { note: fixNote(entry("fx")), shown: o ? o.textContent : null };
+  rc = await opened("fx");
+  ok(rc.lines && rc.lines.length === 3 && J(rc.boxes) === "[]", "hidden balances: the receipt, no boxes " + J(rc));
+  await page.evaluate(() => {
+    S.settings.hide = false;
+    V.open = "";
+    render();
   });
-  ok(
-    cl(note.note) === "Was −$20.00 · $12.40 Farmers market (Fri, Jun 12) taken out" && note.shown === note.note,
-    "the fix's opened row shows fixNote() " + J(note)
-  );
+  await toHistory();
   // Undo: everything exactly as before the save
   await tap('#snack [data-act="undo"]');
   ok((await txnsJson()) === before, "Undo after Yes restores the fix to −20 and removes the entry, exactly");
@@ -280,6 +330,18 @@ function oldBalances(S) {
   ok(
     !!row && / dim\b/.test(row.cls) && cl(row.text).includes("Fully explained"),
     "a fix at 0 is dim and says Fully explained " + J(row)
+  );
+  await tap('.tx.en[data-v="fx"]');
+  rc = await opened("fx");
+  ok(
+    J(rc.lines) ===
+      J([
+        ["top", "Fixed by", "−$20.00"],
+        ["sub", "Groceries · Jun 12", "−$20.00"],
+        ["rest", "Fully explained", ""],
+      ]) && J(rc.boxes) === "[]",
+    "a fully explained fix: its receipt ends in Fully explained, with no Before | After (the same balance twice) " +
+      J(rc)
   );
 
   // 7. no question when the entry can't explain the fix

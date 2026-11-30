@@ -1023,7 +1023,7 @@ function inspect() {
       );
     await openNote("history-open-loan-note", "loan");
     await openNote("history-open-fix-note", "adjust");
-    /* a fix entries were taken out of: its line in the opened row; one at 0: dim, "Fully explained" (fixes.js) */
+    /* a fix entries were taken out of: its receipt in the opened row; one at 0: dim, "Fully explained" (fixes.js) */
     await shot("history-open-fix-explained", () =>
       page.evaluate(() => {
         histClear();
@@ -1034,8 +1034,8 @@ function inspect() {
         render();
         const o = document.querySelector(".txo");
         if (o) o.scrollIntoView({ block: "center" });
-        if (!document.querySelector('.tx.dim[data-v="' + z.id + '"]') || !document.querySelector(".txo .fixnote"))
-          throw new Error("the fully explained fix isn't drawn dim with its line");
+        if (!document.querySelector('.tx.dim[data-v="' + z.id + '"]') || !document.querySelector(".txo .rcpt"))
+          throw new Error("the fully explained fix isn't drawn dim with its receipt");
       })
     );
     /* an opened row: a transfer with its fee (two balance boxes), a loan payment (the bar box) */
@@ -2198,7 +2198,7 @@ function inspect() {
         JSON.stringify(Object.fromEntries(Object.entries(rowSeen).filter(([, v]) => v.length)))
     );
 
-  /* figures never break across lines (audit 2026-11-30: "BDT 2,443.0 / 0" in a fix's boxes): one row of each kind is
+  /* figures never break across lines ("BDT 2,443.0 / 0" in a fix's boxes, 1.5.3 beta): one row of each kind is
      opened (by the tap's own path, rowToggle) at the widths and text sizes where they used to break, and the loan
      sheet's figures checked too. A money figure (digits with a separator, its currency joined to it) whose characters
      sit on two lines fails; a box too narrow moves to its own line, and a figure too wide is set smaller (fitFigures) */
@@ -2260,7 +2260,8 @@ function inspect() {
                 box = document.querySelector('#app .txo[data-v="' + id + '"]');
               }
               if (!box) return ["not opened"];
-              const re = /[−\-+]?(?:[^\s\d]{1,4}[\u00a0\u202f]?)?\d[\d,.\u00a0\u202f]*[,.]\d+(?:[\u00a0\u202f][^\s\d]{1,4})?/g,
+              const re =
+                  /[−\-+]?(?:[^\s\d]{1,4}[\u00a0\u202f]?)?\d[\d,.\u00a0\u202f]*[,.]\d+(?:[\u00a0\u202f][^\s\d]{1,4})?/g,
                 out = [],
                 walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
               for (let n; (n = walk.nextNode());) {

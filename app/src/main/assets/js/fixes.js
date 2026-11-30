@@ -1,8 +1,8 @@
 /*
  * fixes.js — A backdated entry taken out of a later balance fix (docs/specs/plan-limits-cards.md §6.2, §10.5; #65):
  * the fix an entry could explain (fixFor), the question on Save (fixAsk), moving money between an entry and its fix
- * (fixApply, fixGiveBack, fixUnlinkGone), the links migrate() keeps (fixLinksCheck), and the fix's line in History
- * (fixNote).
+ * (fixApply, fixGiveBack, fixUnlinkGone), the links migrate() keeps (fixLinksCheck), and the fix's receipt in its
+ * opened row (fixReceipt).
  *
  * Stored so that an older Tally shows the same balances: the fix's `amount` is lowered (towards 0, never past it) and
  * its first amount kept in `was`; the entry keeps a link to the fix and what it took, as flat fields (Undo copies
@@ -114,24 +114,25 @@ function fixLinksCheck(txns) {
     })
   );
 }
-/* the opened fix row's line: what it started at, and what was taken out of it, for which entries (oldest first) */
-function fixNote(f) {
-  const cur = (acc(f.account) || {}).currency || S.settings.cur,
-    links = fixLinked(f.id);
-  if (f.was == null || !links.length) return "";
-  const took = t => +(t.fromFix === f.id ? t.fixAmt : t.fixAmt2) || 0,
-    name = t =>
-      (t.type === "transfer"
-        ? t.note || T("transfer.title")
-        : [t.payee, t.note].filter(Boolean).join(" · ") || catName(cat(t.cat))) +
-      " (" +
-      dayLabel(t.date) +
-      ")";
-  return T("fix.taken", {
-    was: signed(f.was, cur),
-    amount: money(rnd(links.reduce((s, t) => s + took(t), 0)), cur),
-    what: new Intl.ListFormat(LOC.ui, { type: "conjunction" }).format(links.map(name)),
-  });
+/* the opened fix row's receipt (docs/specs/plan-limits-cards.md §6.2): the fix as first set, one line per entry taken out of it (oldest
+   first: its title, its day, what it took, with the fix's own sign), then what is still not found (0: fully
+   explained). null for a fix nothing was taken out of. */
+function fixReceipt(f) {
+  const links = fixLinked(f.id);
+  if (f.was == null || !links.length) return null;
+  const sign = Math.sign(f.was);
+  return {
+    was: f.was,
+    lines: links.map(t => ({
+      what:
+        t.type === "transfer"
+          ? t.note || T("transfer.title")
+          : [t.payee, t.note].filter(Boolean).join(" · ") || catName(cat(t.cat)),
+      date: t.date,
+      took: rnd(sign * (+(t.fromFix === f.id ? t.fixAmt : t.fixAmt2) || 0)),
+    })),
+    rest: f.amount,
+  };
 }
 /* A form's save asks first when its entry could explain a later balance fix (§6.2): pick() returns the entry once
    mutate has run, and go(m, said) saves with m: mutate itself, or mutate that also takes the entry out of its fix(es)

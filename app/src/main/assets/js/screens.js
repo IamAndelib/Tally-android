@@ -987,6 +987,51 @@ const partChips = (parts, cur) =>
     )
     .join("") +
   "</div>";
+/* A balance fix's receipt (fixReceipt): words on the left, which wrap, figures in one column on the right, which don't;
+   a hairline, then what is still not found. Entry amounts, not balances: shown while balances are hidden too. One
+   label for screen readers, the lines in order. */
+function fixReceiptHTML(rc, cur) {
+  if (!rc) return "";
+  const line = (cls, words, html, fig) => ({ cls, words, html, fig });
+  const lines = [line("top", T("fix.setBy"), TH("fix.setBy"), signed(rc.was, cur))]
+    .concat(
+      rc.lines.map(l => {
+        const day = shortDay(l.date);
+        return line(
+          "sub",
+          T("fix.line", { what: l.what, day }),
+          TH("fix.line", { what: { html: bdi(l.what) }, day: { html: '<span class="rd">' + esc(day) + "</span>" } }),
+          signed(l.took, cur)
+        );
+      })
+    )
+    .concat(
+      rc.rest
+        ? line("rest", T("fix.notFound"), TH("fix.notFound"), signed(rc.rest, cur))
+        : line("rest", T("fix.explained"), TH("fix.explained"), "")
+    );
+  const label = new Intl.ListFormat(LOC.ui, { type: "unit", style: "short" }).format(
+    lines.map(l => (l.fig ? T("common.labelValue", { label: l.words, value: l.fig }) : l.words))
+  );
+  return (
+    '<div class="rcpt" role="img" aria-label="' +
+    esc(label) +
+    '">' +
+    lines
+      .map(
+        l =>
+          '<div class="rl ' +
+          l.cls +
+          '"><span>' +
+          l.html +
+          "</span>" +
+          (l.fig ? "<b>" + esc(l.fig) + "</b>" : "") +
+          "</div>"
+      )
+      .join("") +
+    "</div>"
+  );
+}
 /* What an opened row adds to what the row shows: when it was written down, the balance it left (after its add-on), what a
    transfer or a loan adds, and the actions. A box is a small label over a bold figure; an account is named only to tell
    two balances apart. Never a total beside one of its parts (docs/specs/charges.md, "History rows"): the first box may
@@ -1110,9 +1155,10 @@ function txOpenView(t) {
       "</div>";
     h += boxes.length > 1 ? row(boxes.join("")) + row(bal(a, after.a)) : row(boxes.join("") + bal(a, after.a));
   } else if (t.type === "adjust") {
-    const said = fixNote(t); // what entries took out of it
-    if (said) h += '<div class="onote fixnote" dir="auto">' + esc(said) + "</div>";
-    if (after.a != null) h += row(box(TH("tx.was"), H(after.a - t.amount, cur)) + box(TH("tx.now"), H(after.a, cur)));
+    h += fixReceiptHTML(fixReceipt(t), cur);
+    /* the balance around the fix: not for a fix that moved nothing (the same figure twice), nor while hidden (dots) */
+    if (after.a != null && t.amount !== 0 && !hidden())
+      h += row(box(TH("tx.before"), H(after.a - t.amount, cur)) + box(TH("tx.after"), H(after.a, cur)));
   } else if (t.type === "expense" && f) h += row(box(TH("tx.charge"), M(f.amount, fc)) + bal(a, after.a));
   else h += row(bal(a, after.a));
   return (
