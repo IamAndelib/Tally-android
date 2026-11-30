@@ -22,6 +22,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 - A loan payment, opened, shows what is left as two chips, "Money left" and "Then charges" (or "Then extra"), instead
   of a sentence.
+- The loan sheet says what its figure is right under it ("left of $630.00 · Partly paid"), then its parts. While
+  balances are hidden it leaves out the paid-back bar, as an opened entry does.
 
 ### Fixed
 

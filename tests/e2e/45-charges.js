@@ -3290,6 +3290,12 @@ function variedV7() {
       J(sChips.map(cl)) === J(["Borrowed | " + tk(1000), "Charges | " + tk(100)]),
       "Sam's chips: Borrowed · Charges " + J(sChips)
     );
+    /* the figure, then what it is ("left of … · status"), then its parts */
+    const heroOrder = await page.evaluate(() => [...$("#sheet .hero").children].map(c => c.className));
+    ok(
+      J(heroOrder) === J(["t", "v", "t", "lparts"]),
+      "the loan sheet: figure, its meaning, then the chips " + J(heroOrder)
+    );
     ok(
       (await page.inputValue("#sheet #f-amt")) === "1,100.00" &&
         (await txt("#sheet .aoline")) === "Bank " + tk(1100, "-") + " · loan " + tk(1000) + " + charges " + tk(100),

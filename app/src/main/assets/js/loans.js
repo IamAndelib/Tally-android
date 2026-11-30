@@ -437,7 +437,7 @@ function loanOpen(id, focusPay) {
     '</div><div class="v">' +
     figHTML(money(i.open || i.st === "writeoff" ? i.left : i.total, i.cur), own) +
     "</div>" +
-    loanChips(l, i) +
+    /* what the figure is right under it ("left of $630.00 · Partly paid"), then its parts as chips */
     '<div class="t">' +
     (i.open || i.st === "writeoff"
       ? i.left === i.total || hidden(own)
@@ -448,15 +448,19 @@ function loanOpen(id, focusPay) {
     i.st +
     '">' +
     esc(stLabel(l, i.st)) +
-    "</span></div></div>";
-  h +=
-    '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
-    pct +
-    '" aria-label="' +
-    TH("loan.paidBar") +
-    '"><span style="width:' +
-    pct +
-    '%"></span></div>';
+    "</span></div>" +
+    loanChips(l, i) +
+    "</div>";
+  /* how much is paid back: not while hidden, as what is left would follow from it (the opened row does the same) */
+  if (!hidden(own))
+    h +=
+      '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
+      pct +
+      '" aria-label="' +
+      TH("loan.paidBar") +
+      '"><span style="width:' +
+      pct +
+      '%"></span></div>';
   if (i.open) {
     // the draw whose due date the card changes: the one due next, else the newest still (or ever) out
     const dueDraw = i.dueDraw || i.draws.filter(t => i.rem[t.id] > 0).pop() || i.draws[i.draws.length - 1] || null;

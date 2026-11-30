@@ -262,15 +262,17 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   await page.evaluate(() => loanOpen("L1"));
   await page.waitForTimeout(150);
   s = await page.evaluate(() => ({
-    hero: $("#sheet .hero .v").textContent + " | " + $("#sheet .hero .t:last-child").textContent,
+    hero:
+      $("#sheet .hero .v").textContent + " | " + [...document.querySelectorAll("#sheet .hero .t")].pop().textContent,
+    bar: !!$("#sheet .bar"),
     due: $("#sheet #loan-due").textContent,
     pay: $("#sheet #f-amt").value,
     lines: [...document.querySelectorAll("#sheet .more")].map(m => m.textContent).join(" | "),
     rows: [...document.querySelectorAll("#sheet .tx .a")].map(a => a.textContent),
   }));
   ok(
-    !/\d/.test(s.hero) && !/\d/.test(s.due) && s.pay === "" && !/left/.test(s.lines),
-    "the loan sheet hides what is left and due " + J(s)
+    !/\d/.test(s.hero) && !s.bar && !/\d/.test(s.due) && s.pay === "" && !/left/.test(s.lines),
+    "the loan sheet hides what is left and due, and its bar (what is left would follow from it) " + J(s)
   );
   ok(s.rows.length === 3 && s.rows.every(a => /\d/.test(a)), "its entries keep their amounts " + J(s.rows));
   await page.evaluate(() => closeSheet());
@@ -309,8 +311,9 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   s = await page.evaluate(() => ({
     hero: $("#sheet .hero .v").textContent,
     pay: $("#sheet #f-amt").value,
+    bar: !!$("#sheet .bar"),
   }));
-  ok(/\d/.test(s.hero) && /\d/.test(s.pay), "a tapped loan shows what is left " + J(s));
+  ok(/\d/.test(s.hero) && /\d/.test(s.pay) && s.bar, "a tapped loan shows what is left, and its bar " + J(s));
   await page.evaluate(() => closeSheet());
   await go("assets");
   await tap('#app [data-act="asset-edit"][data-v="a1"]');
