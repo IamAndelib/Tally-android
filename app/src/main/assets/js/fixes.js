@@ -114,9 +114,9 @@ function fixLinksCheck(txns) {
     })
   );
 }
-/* the opened fix row's receipt (docs/specs/plan-limits-cards.md §6.2): the fix as first set, one line per entry taken out of it (oldest
-   first: its title, its day, what it took, with the fix's own sign), then what is still not found (0: fully
-   explained). null for a fix nothing was taken out of. */
+/* the opened fix row's receipt (docs/specs/plan-limits-cards.md §6.2): the fix as first set, one line per entry taken
+   out of it (oldest first: its title, its day, what it took, with the fix's own sign), then what is still not found
+   (0: fully explained). null for a fix nothing was taken out of. */
 function fixReceipt(f) {
   const links = fixLinked(f.id);
   if (f.was == null || !links.length) return null;
