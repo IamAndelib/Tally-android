@@ -635,7 +635,7 @@
   "welcome": {
     "yourCur": "Sua moeda",
     "title": "Comece seu caderno",
-    "body": "Escolha sua moeda e depois adicione os lugares onde seu dinheiro está — banco, carteira digital, dinheiro vivo — com quanto cada um tem agora.",
+    "body": "Adicione cada conta com quanto ela tem agora.",
     "notChosen": "ainda não escolhida",
     "chooseCur": "Escolha sua moeda",
     "addFirst": "Adicionar primeira conta"

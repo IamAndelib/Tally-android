@@ -629,7 +629,7 @@
   "welcome": {
     "yourCur": "Deine Währung",
     "title": "Starte dein Notizbuch",
-    "body": "Wähle deine Währung und füg dann die Orte hinzu, an denen dein Geld liegt – Bank, E-Wallet, Bargeld –, jeweils mit dem, was gerade drauf ist.",
+    "body": "Füg jedes Konto mit dem hinzu, was gerade drauf ist.",
     "notChosen": "noch nicht gewählt",
     "chooseCur": "Wähle deine Währung",
     "addFirst": "Erstes Konto hinzufügen"

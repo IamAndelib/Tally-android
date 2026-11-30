@@ -629,7 +629,7 @@
   "welcome": {
     "yourCur": "Para birimin",
     "title": "Defterine başla",
-    "body": "Para birimini seç, sonra paranın durduğu yerleri ekle — banka, mobil cüzdan, nakit — her birinde şu an ne kadar varsa onunla.",
+    "body": "Her hesabı şu an içindeki tutarla ekle.",
     "notChosen": "henüz seçilmedi",
     "chooseCur": "Para birimini seç",
     "addFirst": "İlk hesabı ekle"

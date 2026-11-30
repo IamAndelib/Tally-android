@@ -635,7 +635,7 @@
   "welcome": {
     "yourCur": "Votre devise",
     "title": "Commencez votre carnet",
-    "body": "Choisissez votre devise, puis ajoutez les endroits où se trouve votre argent — banque, portefeuille mobile, espèces — avec ce que chacun contient en ce moment.",
+    "body": "Ajoutez chaque compte avec ce qu’il contient maintenant.",
     "notChosen": "pas encore choisie",
     "chooseCur": "Choisir votre devise",
     "addFirst": "Ajouter un premier compte"

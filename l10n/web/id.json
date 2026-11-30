@@ -623,7 +623,7 @@
   "welcome": {
     "yourCur": "Mata uangmu",
     "title": "Mulai buku catatanmu",
-    "body": "Pilih mata uangmu, lalu tambahkan tempat uangmu berada — bank, dompet digital, tunai — beserta isinya saat ini.",
+    "body": "Tambahkan setiap akun beserta isinya saat ini.",
     "notChosen": "belum dipilih",
     "chooseCur": "Pilih mata uangmu",
     "addFirst": "Tambah akun pertama"

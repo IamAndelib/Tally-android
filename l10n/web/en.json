@@ -629,7 +629,7 @@
   "welcome": {
     "yourCur": "Your currency",
     "title": "Start your notebook",
-    "body": "Choose your currency, then add the places your money lives — bank, mobile wallet, cash — with what each has right now.",
+    "body": "Add each account with what it has now.",
     "notChosen": "not chosen yet",
     "chooseCur": "Choose your currency",
     "addFirst": "Add first account"

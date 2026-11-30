@@ -24,6 +24,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
   of a sentence.
 - The loan sheet says what its figure is right under it ("left of $630.00 · Partly paid"), then its parts. While
   balances are hidden it leaves out the paid-back bar, as an opened entry does.
+- A new notebook's welcome card is one short line: "Add each account with what it has now."
 
 ### Fixed
 

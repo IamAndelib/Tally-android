@@ -635,7 +635,7 @@
   "welcome": {
     "yourCur": "Tu moneda",
     "title": "Empieza tu cuaderno",
-    "body": "Elige tu moneda y añade los sitios donde está tu dinero (banco, billetera móvil, efectivo) con lo que tiene cada uno ahora mismo.",
+    "body": "Añade cada cuenta con lo que tiene ahora.",
     "notChosen": "aún sin elegir",
     "chooseCur": "Elige tu moneda",
     "addFirst": "Añadir primera cuenta"
