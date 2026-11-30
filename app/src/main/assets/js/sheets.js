@@ -867,7 +867,8 @@ function accOpen(id) {
     "</button>";
   openSheet(a.name, h);
 }
-/* "Set actual balance": records the difference as a balance fix dated today */
+/* "Set actual balance": records the difference as a balance fix dated today; one already set today takes it as one
+   more step (fixFold: one fix per account per day) */
 function saveFix() {
   const a = acc(F.id),
     val = evalAmt($("#f-actual").value);
@@ -884,7 +885,10 @@ function saveFix() {
     xid = newId(),
     ts = Date.now(),
     mutate = () => {
-      S.txns.push({ id: xid, ts, type: "adjust", amount: d, account: id, date: today(), note: "" });
+      const x = { id: xid, ts, type: "adjust", amount: d, account: id, date: today(), note: "" },
+        f = S.txns.find(t => t.type === "adjust" && t.account === id && t.date === x.date);
+      if (f) fixFold(f, x, S.txns);
+      else S.txns.push(x);
     };
   saveChecked(mutate, today(), T("account.setTo", { name: a.name, amount: hideFig(money(val, a.currency)) }), {
     row: id,

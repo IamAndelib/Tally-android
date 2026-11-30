@@ -565,6 +565,7 @@
     "both": "Sí · de los dos ajustes",
     "noBoth": "No · mantener los dos ajustes",
     "setBy": "Ajustado en",
+    "at": "Ajustado a las {{time}}",
     "line": "{{what}} · {{day}}",
     "notFound": "Aún sin encontrar",
     "explained": "Explicado del todo",

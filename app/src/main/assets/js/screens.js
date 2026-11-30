@@ -885,8 +885,9 @@ function txLine(t) {
     em = { i: "balance", c: "#7a8190" };
     amt = esc(signed(t.amount, cur));
     cls = t.amount < 0 ? "spent" : "got";
-    /* every bit of it taken out by entries (fixes.js): it stays, dim, at 0, saying so */
-    if (t.amount === 0 && t.was != null) {
+    /* every bit of it taken out by entries, or undone by a later save that day (fixes.js): it stays, dim, at 0,
+       saying so */
+    if (fixExplained(t)) {
       cls = "";
       sub += " \u00b7 " + TH("fix.explained");
     }
@@ -947,7 +948,7 @@ function txLine(t) {
     '<button class="tx en' +
     (on ? " on" : "") +
     (marked ? " txarch" : "") +
-    (t.type === "adjust" && t.amount === 0 && t.was != null ? " dim" : "") +
+    (fixExplained(t) ? " dim" : "") +
     (noSel ? " unsel" : "") +
     (FX.row === t.id ? " flash" : "") +
     '"' +
@@ -993,7 +994,18 @@ const partChips = (parts, cur) =>
 function fixReceiptHTML(rc, cur) {
   if (!rc) return "";
   const line = (cls, html, fig) => ({ cls, html, fig });
-  const lines = [line("top", TH("fix.setBy"), signed(rc.was, cur))]
+  /* what set it: one save ("Fixed by"), or each save of the day with its time */
+  const lines = (
+    rc.steps
+      ? rc.steps.map(x =>
+          line(
+            "top",
+            TH("fix.at", { time: { html: '<span class="rd">' + esc(clockTime(x.ts)) + "</span>" } }),
+            signed(x.amount, cur)
+          )
+        )
+      : [line("top", TH("fix.setBy"), signed(rc.was, cur))]
+  )
     .concat(
       rc.lines.map(l => {
         const day = shortDay(l.date);

@@ -560,6 +560,7 @@
     "both": "Evet · iki düzeltmeden de",
     "noBoth": "Hayır · iki düzeltme de kalsın",
     "setBy": "Düzeltme",
+    "at": "{{time}} düzeltmesi",
     "line": "{{what}} · {{day}}",
     "notFound": "Henüz bulunmadı",
     "explained": "Tamamen açıklandı",

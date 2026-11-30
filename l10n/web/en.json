@@ -560,6 +560,7 @@
     "both": "Yes · from both fixes",
     "noBoth": "No · keep both fixes",
     "setBy": "Fixed by",
+    "at": "Fixed at {{time}}",
     "line": "{{what}} · {{day}}",
     "notFound": "Not found yet",
     "explained": "Fully explained",

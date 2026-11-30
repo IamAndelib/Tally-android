@@ -555,6 +555,7 @@
     "both": "是 · 从两次校正中扣除",
     "noBoth": "否 · 保留两次校正",
     "setBy": "校正金额",
+    "at": "{{time}}校正",
     "line": "{{what}} · {{day}}",
     "notFound": "尚未找到",
     "explained": "已全部说明",

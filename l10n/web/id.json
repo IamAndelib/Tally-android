@@ -555,6 +555,7 @@
     "both": "Ya · dari kedua koreksi",
     "noBoth": "Tidak · biarkan kedua koreksi",
     "setBy": "Dikoreksi",
+    "at": "Dikoreksi pukul {{time}}",
     "line": "{{what}} · {{day}}",
     "notFound": "Belum ditemukan",
     "explained": "Sudah terjelaskan",

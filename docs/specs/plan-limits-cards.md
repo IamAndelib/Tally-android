@@ -273,6 +273,12 @@ an open question: the entry form says Spent · Received, which reads oddly for m
     so Undo's copies stay exact.
   Editing, re-dating or deleting a linked entry gives `fixAmt` back to the fix first, so the balance never moves
   silently (§10.5).
+- One fix per account per day (1.5.3 beta feedback): a second "Doesn't match?" save that day folds into the day's fix
+  (its amount, and `was`, grow by the new difference) and is kept as a step (`steps: [{ts, amount}]`, stored only from
+  two on), so History shows one fix row whose receipt lists each save with its time ("Fixed at 14:06 −BDT 500.00"),
+  then the entries taken out of it. A save that turns the fix to the other side of 0 ends its links (the balance is
+  as typed). migrate() folds older notebooks' same-day fixes the same way, without changing a balance; older
+  versions ignore `steps` and see one ordinary fix.
 - It is presented as the way to catch up after missing days: "Missed a few days? Fix the balance today and add the
   receipts as you find them." Its own line goes in the README.
 

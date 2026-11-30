@@ -7,6 +7,11 @@
  * Stored so that an older Tally shows the same balances: the fix's `amount` is lowered (towards 0, never past it) and
  * its first amount kept in `was`; the entry keeps a link to the fix and what it took, as flat fields (Undo copies
  * entries shallowly): `fromFix`/`fixAmt` for its account, and `fromFix2`/`fixAmt2` for a transfer's To side.
+ *
+ * One fix per account per day: a second one that day folds into the first (fixFold), which lists each save in
+ * `steps` ([{ts, amount}], the first the fix's own ts and first amount; stored only from two on). The steps add up to
+ * the fix's first amount (`was`, else `amount`). The array is never changed in place, only replaced, so Undo's shallow
+ * copies stay exact; an older Tally ignores it and shows one ordinary fix.
  */
 "use strict";
 
@@ -32,16 +37,16 @@ function fixEffect(t, id, find = entry) {
     e += a.type === "income" ? a.amount : -a.amount;
   return rnd(e);
 }
-/* The balance fix entry t could explain: the nearest fix dated after it on its account (to: on a transfer's To
-   account), when that fix moved money the same way as t (a fix below 0 for money out, above 0 for money in) and isn't
-   at 0. null otherwise. */
+/* The balance fix entry t could explain: the nearest fix dated on or after its day on its account (to: on a
+   transfer's To account), when that fix moved money the same way as t (a fix below 0 for money out, above 0 for money
+   in) and isn't at 0. null otherwise. */
 function fixFor(t, to) {
   if (!t || (to && t.type !== "transfer")) return null;
   const id = to ? t.to : t.account,
     e = fixEffect(t, id);
   if (!e) return null;
   const f = S.txns
-    .filter(x => x.type === "adjust" && x.account === id && x.date > t.date)
+    .filter(x => x.type === "adjust" && x.account === id && x.date >= t.date)
     .reduce((a, x) => (!a || byOldest(x, a) < 0 ? x : a), null);
   return f && f.amount !== 0 && f.amount < 0 === e < 0 ? f : null;
 }
@@ -86,8 +91,8 @@ function fixUnlinkGone() {
 }
 /* the entries linked to fix id (on either side), oldest first */
 const fixLinked = id => S.txns.filter(t => t.fromFix === id || t.fromFix2 === id).sort(byOldest);
-/* migrate(): keeps a link only where it still holds: to a fix with its `was`, on the side's account and dated after
-   the entry, the fix moving money the same way, for no more than the entry moved; any other link goes (the fix's
+/* migrate(): keeps a link only where it still holds: to a fix with its `was`, on the side's account and dated on or
+   after the entry's day, the fix moving money the same way, for no more than the entry moved; any other link goes (the fix's
    amount stays, so no balance changes). `txns` are migrate()'s own entries. */
 function fixLinksCheck(txns) {
   const all = new Map(txns.map(t => [t.id, t])),
@@ -102,7 +107,7 @@ function fixLinksCheck(txns) {
         !f ||
         f.was == null ||
         f.account !== on ||
-        !(f.date > t.date) ||
+        !(f.date >= t.date) ||
         !e ||
         f.was < 0 !== e < 0 ||
         !(t[amt] > 0) ||
@@ -114,15 +119,76 @@ function fixLinksCheck(txns) {
     })
   );
 }
-/* the opened fix row's receipt (docs/specs/plan-limits-cards.md §6.2): the fix as first set, one line per entry taken
-   out of it (oldest first: its title, its day, what it took, with the fix's own sign), then what is still not found
-   (0: fully explained). null for a fix nothing was taken out of. */
+/* fix f's first amount (all it set, before entries were taken out of it), and the saves it was set in (fixFold) */
+const fixFirst = f => (f.was != null ? f.was : f.amount);
+const fixSteps = f => (f.steps && f.steps.length > 1 ? f.steps : [{ ts: f.ts, amount: fixFirst(f) }]);
+/* a fix entries (or a later save that day) took all the way to 0: it stays, dim, "Fully explained" */
+const fixExplained = f => f.type === "adjust" && f.amount === 0 && (f.was != null || !!f.steps);
+/* Folds fix x into fix f, a fix of the same account and day (x the later one: a new save, or one migrate() finds): the
+   amounts and first amounts add up, x's steps follow f's, x's links move to f. Where the links no longer hold (the
+   first amount 0, or turned to the other side of 0, or less than they took) they end: the fix keeps its amount, so no
+   balance changes, and its first step takes up the difference. txns: the entries holding the links. */
+function fixFold(f, x, txns) {
+  const first = rnd(fixFirst(f) + fixFirst(x)),
+    links = f.was != null || x.was != null,
+    steps = fixSteps(f).concat(fixSteps(x));
+  f.amount = rnd(f.amount + x.amount);
+  if (links) f.was = first;
+  else delete f.was;
+  if (x.note && !autoNote(x.note) && x.note !== f.note)
+    f.note = f.note && !autoNote(f.note) ? f.note + " · " + x.note : x.note;
+  if (!(f.archived && x.archived)) delete f.archived; // a new save shows
+  txns.forEach(t =>
+    FIX_SIDES.forEach(([id]) => {
+      if (t[id] === x.id) t[id] = f.id;
+    })
+  );
+  const w = f.was;
+  if (w != null && (!w || (f.amount !== 0 && (f.amount < 0 !== w < 0 || Math.abs(f.amount) > Math.abs(w) + 0.0005)))) {
+    txns.forEach(t =>
+      FIX_SIDES.forEach(([id, amt]) => {
+        if (t[id] === f.id) {
+          delete t[id];
+          delete t[amt];
+        }
+      })
+    );
+    steps[0] = { ts: steps[0].ts, amount: rnd(steps[0].amount + f.amount - w) };
+    delete f.was;
+  } else if (w != null && w === f.amount) delete f.was;
+  f.steps = steps;
+}
+/* migrate(): a notebook's fixes, one per account per day: the later ones that day fold into the first (its id and
+   time stay). Returns the entries without them. */
+function fixFoldDays(txns) {
+  const first = new Map(),
+    gone = new Set();
+  txns
+    .filter(t => t.type === "adjust")
+    .sort(byOldest)
+    .forEach(t => {
+      const k = t.account + " " + t.date,
+        f = first.get(k);
+      if (!f) first.set(k, t);
+      else {
+        fixFold(f, t, txns);
+        gone.add(t);
+      }
+    });
+  return gone.size ? txns.filter(t => !gone.has(t)) : txns;
+}
+/* the opened fix row's receipt (docs/specs/plan-limits-cards.md §6.2): the fix as first set (each save of the day with
+   its time, when there were several), one line per entry taken out of it (oldest first: its title, its day, what it
+   took, with the fix's own sign), then what is still not found (0: fully explained). null for a fix of one save that
+   nothing was taken out of. */
 function fixReceipt(f) {
-  const links = fixLinked(f.id);
-  if (f.was == null || !links.length) return null;
-  const sign = Math.sign(f.was);
+  const links = fixLinked(f.id),
+    steps = f.steps && f.steps.length > 1 ? f.steps : null;
+  if (!steps && (f.was == null || !links.length)) return null;
+  const sign = Math.sign(fixFirst(f));
   return {
-    was: f.was,
+    was: fixFirst(f),
+    steps: steps ? steps.map(x => ({ ts: x.ts, amount: x.amount })) : null,
     lines: links.map(t => ({
       what:
         t.type === "transfer"

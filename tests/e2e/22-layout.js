@@ -248,7 +248,14 @@ function figureState(t) {
       x("P2", 1, "loan", 30, "c", { dir: "in", loan: "L2", feeId: "P2F" }),
       x("P2F", 1, "income", 5, "c", { cat: "income", feeOf: "P2" }),
       x("H", 4, "expense", 120, "d", { cat: "health", fromFix: "F", fixAmt: 120 }),
-      x("F", 1, "adjust", -443, "d", { was: -563 }),
+      x("F", 1, "adjust", -443, "d", {
+        was: -563,
+        /* set in two saves that day (fixFold): its receipt lists each with its time */
+        steps: [
+          { ts: Date.parse(ago(1) + "T14:06:00"), amount: -500 },
+          { ts: Date.parse(ago(1) + "T18:30:00"), amount: -63 },
+        ],
+      }),
     ],
   };
 }

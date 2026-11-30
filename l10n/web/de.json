@@ -560,6 +560,7 @@
     "both": "Ja · aus beiden Korrekturen",
     "noBoth": "Nein · beide Korrekturen behalten",
     "setBy": "Korrigiert um",
+    "at": "Korrigiert um {{time}}",
     "line": "{{what}} · {{day}}",
     "notFound": "Noch nicht gefunden",
     "explained": "Ganz erklärt",

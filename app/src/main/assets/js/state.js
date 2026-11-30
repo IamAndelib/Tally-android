@@ -283,6 +283,19 @@ function migrate(o) {
            what is left or on the other side of 0) */
         const w = okNum(t0.was) ? rnd(+t0.was) : 0;
         if (w && (t.amount === 0 || (t.amount < 0 === w < 0 && Math.abs(t.amount) <= Math.abs(w)))) t.was = w;
+        /* the saves it was set in that day (fixes.js, fixFold): two or more, each a time and an amount, adding up to
+           its first amount; otherwise none (only these lines of its receipt go) */
+        const st = Array.isArray(t0.steps)
+          ? t0.steps.map(x =>
+              x && stamp(x.ts) && okNum(x.amount) ? { ts: stamp(x.ts), amount: rnd(+x.amount) } : null
+            )
+          : [];
+        if (
+          st.length > 1 &&
+          st.every(Boolean) &&
+          Math.abs(st.reduce((a, x) => a + x.amount, 0) - (t.was != null ? t.was : t.amount)) < 0.0005 * st.length
+        )
+          t.steps = st;
       } else if (t0.type === "loan") {
         if (!t0.loan) return null;
         t.dir = t0.dir === "in" ? "in" : "out";
@@ -375,6 +388,7 @@ function migrate(o) {
     if (h.archived) a.archived = true;
     else delete a.archived;
   });
+  s.txns = fixFoldDays(s.txns); // one balance fix per account per day (a backup from before 1.5.3 may have more)
   fixLinksCheck(s.txns); // once add-ons are linked: what an entry took from a fix includes its charge
   /* v6: a loan's due date used to live on the loan itself; move it onto its (first/only) principal draw */
   if (!(ver >= 6) && Array.isArray(o.loans))

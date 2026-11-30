@@ -12,6 +12,7 @@ const ok = (c, m) => {
   if (!c) fails++;
 };
 const J = JSON.stringify;
+const rnd2 = n => Math.round(n * 1000) / 1000 + 0;
 const x = (id, ts, date, type, amount, account, extra) => ({ id, ts, date, type, amount, account, note: "", ...extra });
 /* today is Wed, Jun 17: Cash was fixed by −$20.00 on Sun, Jun 14 and holds $94.50 */
 const seed = more => ({
@@ -372,8 +373,8 @@ function oldBalances(S) {
   ok(!(await dlg()) && d.bal.c === 89.5, "an expense after the fix's day: no question");
   await load(seed());
   await entryForm({ acc: "c", amount: "5", date: "2026-06-14" });
-  d = await db();
-  ok(!(await dlg()) && d.bal.c === 89.5, "an expense on the fix's own day: no question");
+  ok(!!(await dlg()), "an expense on the fix's own day asks too (the same day counts)");
+  await answer("No");
   await load(seed());
   await entryForm({ acc: "e", amount: "5", date: "2026-06-12" });
   d = await db();
@@ -547,6 +548,180 @@ function oldBalances(S) {
     "migrate() drops a link to no fix, a later entry, a bad or too big amount, another account " + J(m)
   );
   ok(!("was" in mi("w")), "migrate() keeps `was` only on fixes");
+
+  // 11. one balance fix per account per day: a second save that day folds into the first, each save a step
+  const setBal = async (acc, v) => {
+    await page.evaluate(a => accOpen(a), acc);
+    await page.waitForTimeout(200);
+    await page.fill("#sheet #f-actual", v);
+    await tap('#sheet [data-act="fix-save"]');
+  };
+  const fixesOn = (d, acc) => d.txns.filter(t => t.type === "adjust" && t.account === acc && t.date === "2026-06-17");
+  await load(seed());
+  await setBal("c", "90");
+  before = await txnsJson();
+  await setBal("c", "85");
+  d = await db();
+  let fz = fixesOn(d, "c");
+  ok(
+    fz.length === 1 &&
+      fz[0].amount === -9.5 &&
+      !("was" in fz[0]) &&
+      J(fz[0].steps.map(x => x.amount)) === J([-4.5, -5]) &&
+      fz[0].steps[0].ts === fz[0].ts &&
+      fz[0].steps[1].ts >= fz[0].ts &&
+      d.bal.c === 85,
+    "a second fix today folds into the first: −9.50 in two steps, Cash $85.00 " + J(fz)
+  );
+  await tap('#snack [data-act="undo"]');
+  ok((await txnsJson()) === before, "one Undo takes the second step back exactly");
+  // a fix entries were taken out of: its first amount grows too, its links stay
+  const at = (h, m) => page.evaluate(([h, m]) => new Date(2026, 5, 17, h, m).getTime(), [h, m]);
+  const t1406 = await at(14, 6),
+    t1830 = await at(18, 30);
+  const linkedToday = () =>
+    seed([
+      x("fy", t1406, "2026-06-17", "adjust", -7.6, "c", { was: -20 }),
+      x("lk", 50, "2026-06-12", "expense", 12.4, "c", {
+        cat: "groceries",
+        payee: "Farmers market",
+        fromFix: "fy",
+        fixAmt: 12.4,
+      }),
+    ]);
+  await load(linkedToday());
+  let bal = (await db()).bal.c;
+  await setBal("c", String(bal - 3));
+  d = await db();
+  f = byId(d, "fy");
+  ok(
+    fixesOn(d, "c").length === 1 &&
+      f.amount === -10.6 &&
+      f.was === -23 &&
+      J(f.steps.map(x => x.amount)) === J([-20, -3]) &&
+      byId(d, "lk").fromFix === "fy" &&
+      d.bal.c === rnd2(bal - 3),
+    "folded into a fix with a linked entry: −10.60 of −23.00, the link kept " + J({ f, bal: d.bal })
+  );
+  // its receipt: each save with its time, then the entries, then what is not found yet
+  await page.evaluate(ts => {
+    const f = entry("fy");
+    f.steps = [f.steps[0], { ts, amount: -3 }];
+    commit();
+  }, t1830);
+  await toHistory();
+  await tap('.tx.en[data-v="fy"]');
+  rc = await opened("fy");
+  ok(
+    J(rc.lines) ===
+      J([
+        ["top", "Fixed at 14:06", "−$20.00"],
+        ["top", "Fixed at 18:30", "−$3.00"],
+        ["sub", "Farmers market · Jun 12", "−$12.40"],
+        ["rest", "Not found yet", "−$10.60"],
+      ]) && J(rc.items.slice(0, 2)) === J(["LI Fixed at 14:06, −$20.00", "LI Fixed at 18:30, −$3.00"]),
+    "the folded fix's receipt lists each save with its time " + J(rc)
+  );
+  // deleting it deletes the whole day's fix (its entries stay, unlinked); one Undo brings it back
+  before = await txnsJson();
+  await page.evaluate(() => adjSheet("fy"));
+  await page.waitForTimeout(200);
+  await tap('#sheet [data-act="adj-del"]');
+  await answer("Delete");
+  d = await db();
+  ok(
+    fixesOn(d, "c").length === 0 && !("fromFix" in byId(d, "lk")) && !!byId(d, "lk").id,
+    "Delete takes the whole day's fix; its entry stays without its link " + J(d.txns)
+  );
+  await tap('#snack [data-act="undo"]');
+  ok((await txnsJson()) === before, "Undo brings the folded fix back exactly");
+  // a save that takes it the other way: its links end (they no longer explain it), the balance is as typed
+  await load(linkedToday());
+  bal = (await db()).bal.c;
+  await setBal("c", String(bal + 30));
+  d = await db();
+  f = byId(d, "fy");
+  ok(
+    f.amount === 22.4 &&
+      !("was" in f) &&
+      J(f.steps.map(x => x.amount)) === J([-7.6, 30]) &&
+      !("fromFix" in byId(d, "lk")) &&
+      d.bal.c === rnd2(bal + 30),
+    "a fold to the other side of 0 ends the links; the steps still add up " + J({ f, lk: byId(d, "lk") })
+  );
+  // folded back to 0: the fix stays, dim, fully explained
+  await load(seed());
+  await setBal("c", "90");
+  await setBal("c", "94.5");
+  d = await db();
+  fz = fixesOn(d, "c");
+  ok(fz.length === 1 && fz[0].amount === 0 && fz[0].steps.length === 2, "two saves that cancel out leave a fix at 0");
+  await toHistory();
+  const z = await page.evaluate(id => {
+    const r = $('.tx.en[data-v="' + id + '"]');
+    return r ? { cls: r.className, text: r.textContent } : null;
+  }, fz[0].id);
+  ok(!!z && / dim\b/.test(z.cls) && cl(z.text).includes("Fully explained"), "it is dim, Fully explained " + J(z));
+
+  // 12. migrate() folds a day's fixes into the first (its id and time), moving links; no balance changes a cent
+  const many = {
+    ...seed(),
+    txns: [
+      x("fa", 100, "2026-06-14", "adjust", -7.6, "c", { was: -20 }),
+      x("fb", 300, "2026-06-14", "adjust", -5, "c", { was: -8 }),
+      x("fc", 50, "2026-06-15", "adjust", 3, "c"),
+      x("fd", 200, "2026-06-14", "adjust", 10.25, "e"),
+      x("fe", 400, "2026-06-14", "adjust", 0.1, "e", { note: "Coins" }),
+      x("L", 60, "2026-06-12", "expense", 12.4, "c", { cat: "groceries", fromFix: "fa", fixAmt: 12.4 }),
+      x("M", 70, "2026-06-13", "expense", 3, "c", { cat: "groceries", fromFix: "fb", fixAmt: 3 }),
+      x("st", 80, "2026-06-10", "adjust", -9, "e", {
+        steps: [
+          { ts: 1, amount: -4 },
+          { ts: 2, amount: -4 },
+        ],
+      }),
+      x("s1", 90, "2026-06-09", "adjust", -9, "e", { steps: [{ ts: 1, amount: -9 }] }),
+    ],
+  };
+  const mig = await page.evaluate(o => {
+    const s = migrate(JSON.parse(JSON.stringify(o)));
+    const was = S;
+    S = s;
+    const b = balances();
+    S = was;
+    return { txns: s.txns, bal: b };
+  }, many);
+  const mg = id => mig.txns.find(t => t.id === id) || {};
+  ok(
+    J(oldBalances(many)) === J(mig.bal) && J(oldBalances({ ...many, txns: mig.txns })) === J(mig.bal),
+    "folding changes no balance, in 1.5.3 or an older Tally " + J(mig.bal)
+  );
+  ok(
+    !mig.txns.some(t => t.id === "fb" || t.id === "fe") &&
+      mg("fa").amount === -12.6 &&
+      mg("fa").was === -28 &&
+      mg("fa").ts === 100 &&
+      J(mg("fa").steps) ===
+        J([
+          { ts: 100, amount: -20 },
+          { ts: 300, amount: -8 },
+        ]) &&
+      mg("L").fromFix === "fa" &&
+      mg("M").fromFix === "fa" &&
+      mg("M").fixAmt === 3,
+    "Cash's two Jun 14 fixes are one, −12.60 of −28.00, both links on it " + J([mg("fa"), mg("L"), mg("M")])
+  );
+  ok(
+    mg("fc").amount === 3 &&
+      !("steps" in mg("fc")) &&
+      mg("fd").amount === 10.35 &&
+      mg("fd").note === "Coins" &&
+      J(mg("fd").steps.map(x => x.amount)) === J([10.25, 0.1]),
+    "another day's fix stays apart; another account's fold on its own, keeping a note " + J([mg("fc"), mg("fd")])
+  );
+  ok(!("steps" in mg("st")) && !("steps" in mg("s1")), "steps that don't add up, or only one, are dropped");
+  const again = await page.evaluate(o => migrate(JSON.parse(JSON.stringify(o))).txns, { ...many, txns: mig.txns });
+  ok(J(again) === J(mig.txns), "read again (a backup of it), it stays as it is");
 
   ok(errors.length === 0, "no page errors " + J(errors));
 
