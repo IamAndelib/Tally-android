@@ -785,6 +785,52 @@ const ok = (c, m) => {
     await settle();
   }
 
+  // ---- 7h. a balance fix's receipt (fixes.js) is a list TalkBack steps through: one item per line, each read
+  // "words, figure" (a hidden comma between them), nothing hidden from it
+  const rcpt = await page.evaluate(d5 => {
+    S.txns.push(
+      {
+        id: "fzl",
+        ts: 50,
+        date: d5,
+        type: "expense",
+        amount: 12.4,
+        account: "a",
+        cat: "food",
+        note: "",
+        payee: "Market",
+      },
+      { id: "fz", ts: 51, date: today(), type: "adjust", amount: -7.6, was: -20, account: "a", note: "" }
+    );
+    Object.assign(entry("fzl"), { fromFix: "fz", fixAmt: 12.4 });
+    commit();
+    openHistory();
+    rowToggle($('#app .tx[data-v="fz"]'), "fz");
+    const r = $("#app .txo .rcpt"),
+      out = r && {
+        list: r.tagName + " " + r.getAttribute("role"),
+        items: [...r.children].map(l => l.tagName + " " + l.textContent.replace(/\u2060/g, "")),
+        hidden: !!r.closest("[aria-hidden=true]") || !!r.querySelector("[aria-hidden=true], [role=img]"),
+      };
+    S.txns = S.txns.filter(x => x.id !== "fz" && x.id !== "fzl");
+    commit();
+    V.screen = "home";
+    render();
+    return out;
+  }, d5);
+  ok(
+    !!rcpt &&
+      rcpt.list === "UL list" &&
+      JSON.stringify(rcpt.items) ===
+        JSON.stringify([
+          "LI Fixed by, −$20.00",
+          "LI Market · " + (await page.evaluate(d => shortDay(d), d5)) + ", −$12.40",
+          "LI Not found yet, −$7.60",
+        ]) &&
+      !rcpt.hidden,
+    "a balance fix's receipt is a list read line by line " + JSON.stringify(rcpt)
+  );
+
   // ---- 7g. the Charges grey (CHARGES_C) carries meaning as a part of a drawing: Home's ring slice, the Summary pie's
   // slice and the dot on its Charges line each stand out 3:1 against what lies behind them, in light and dark; and
   // never by colour alone: the slice has its label, the line its word

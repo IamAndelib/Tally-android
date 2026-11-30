@@ -162,7 +162,7 @@ function oldBalances(S) {
       histAllTime();
       render();
     });
-  /* the opened fix's receipt as [words, figure] lines, its one label, and its boxes as "label figure" */
+  /* the opened fix's receipt as [words, figure] lines, how TalkBack meets it, and its boxes as "label figure" */
   const opened = id =>
     page
       .evaluate(id => {
@@ -172,12 +172,16 @@ function oldBalances(S) {
           lines: r
             ? [...r.querySelectorAll(".rl")].map(l => [
                 l.className.replace("rl ", ""),
-                l.firstChild.textContent,
+                [...l.firstChild.childNodes]
+                  .filter(n => !(n.classList && n.classList.contains("vh")))
+                  .map(n => n.textContent)
+                  .join(""),
                 l.querySelector("b") ? l.querySelector("b").textContent : "",
               ])
             : null,
-          role: r && r.getAttribute("role"),
-          label: r && r.getAttribute("aria-label"),
+          /* for TalkBack: a list (its tag and role), each line one item read "words, figure" */
+          role: r && r.tagName + " " + r.getAttribute("role"),
+          items: r ? [...r.children].map(l => l.tagName + " " + l.textContent) : null,
           day: r && r.querySelector(".rd") ? getComputedStyle(r.querySelector(".rd")).whiteSpace : "",
           boxes: o ? [...o.querySelectorAll(".fbox")].map(b => b.textContent) : null,
         };
@@ -185,7 +189,7 @@ function oldBalances(S) {
       .then(o => ({
         ...o,
         lines: o.lines && o.lines.map(l => l.map(cl)),
-        label: o.label && cl(o.label),
+        items: o.items && o.items.map(cl),
         boxes: o.boxes && o.boxes.map(cl),
       }));
   await toHistory();
@@ -201,10 +205,10 @@ function oldBalances(S) {
     "the fix's opened row is a receipt: the fix, the entry with what it took, what is not found yet " + J(rc)
   );
   ok(
-    rc.role === "img" &&
-      rc.label === "Fixed by: −$20.00, Farmers market · Jun 12: −$12.40, Not found yet: −$7.60" &&
+    rc.role === "UL list" &&
+      J(rc.items) === J(["LI Fixed by, −$20.00", "LI Farmers market · Jun 12, −$12.40", "LI Not found yet, −$7.60"]) &&
       J(rc.boxes) === J(["Before$102.10", "After$94.50"]),
-    "one label for screen readers, then Before | After " + J(rc)
+    "a list TalkBack reads line by line, then Before | After " + J(rc)
   );
   // hidden balances: the receipt stays (entry amounts), the balance boxes are left out
   await page.evaluate(() => {

@@ -988,48 +988,39 @@ const partChips = (parts, cur) =>
     .join("") +
   "</div>";
 /* A balance fix's receipt (fixReceipt): words on the left, which wrap, figures in one column on the right, which don't;
-   a hairline, then what is still not found. Entry amounts, not balances: shown while balances are hidden too. One
-   label for screen readers, the lines in order. */
+   a hairline, then what is still not found. Entry amounts, not balances: shown while balances are hidden too. A list,
+   so TalkBack steps through it line by line, each read "words, figure" (a hidden comma between the two). */
 function fixReceiptHTML(rc, cur) {
   if (!rc) return "";
-  const line = (cls, words, html, fig) => ({ cls, words, html, fig });
-  const lines = [line("top", T("fix.setBy"), TH("fix.setBy"), signed(rc.was, cur))]
+  const line = (cls, html, fig) => ({ cls, html, fig });
+  const lines = [line("top", TH("fix.setBy"), signed(rc.was, cur))]
     .concat(
       rc.lines.map(l => {
         const day = shortDay(l.date);
         return line(
           "sub",
-          T("fix.line", { what: l.what, day }),
           TH("fix.line", { what: { html: bdi(l.what) }, day: { html: '<span class="rd">' + esc(day) + "</span>" } }),
           signed(l.took, cur)
         );
       })
     )
-    .concat(
-      rc.rest
-        ? line("rest", T("fix.notFound"), TH("fix.notFound"), signed(rc.rest, cur))
-        : line("rest", T("fix.explained"), TH("fix.explained"), "")
-    );
-  const label = new Intl.ListFormat(LOC.ui, { type: "unit", style: "short" }).format(
-    lines.map(l => (l.fig ? T("common.labelValue", { label: l.words, value: l.fig }) : l.words))
-  );
+    .concat(rc.rest ? line("rest", TH("fix.notFound"), signed(rc.rest, cur)) : line("rest", TH("fix.explained"), ""));
   return (
-    '<div class="rcpt" role="img" aria-label="' +
-    esc(label) +
-    '">' +
+    '<ul class="rcpt" role="list">' +
     lines
       .map(
         l =>
-          '<div class="rl ' +
+          '<li class="rl ' +
           l.cls +
           '"><span>' +
           l.html +
+          (l.fig ? '<span class="vh">, </span>' : "") +
           "</span>" +
           (l.fig ? "<b>" + esc(l.fig) + "</b>" : "") +
-          "</div>"
+          "</li>"
       )
       .join("") +
-    "</div>"
+    "</ul>"
   );
 }
 /* What an opened row adds to what the row shows: when it was written down, the balance it left (after its add-on), what a

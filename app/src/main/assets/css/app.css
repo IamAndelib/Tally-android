@@ -2044,6 +2044,8 @@ mark.hl {
   background: var(--surface-low);
   border-radius: 14px;
   padding: 10px 14px;
+  margin: 0;
+  list-style: none;
   display: flex;
   flex-direction: column;
   gap: 6px;
