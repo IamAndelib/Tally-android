@@ -49,7 +49,8 @@ const calcPanelHtml = id =>
   ).join("") +
   "</div>";
 /* a field's amount box: currency label, the input, the calculator toggle, and its (hidden) panel.
-   o: {curId} id for the currency label (so it can follow the chosen account), {label} for screen readers (or {labelledBy}, an id), {placeholder} */
+   o: {curId} id for the currency label (so it can follow the chosen account), {label} for screen readers (or {labelledBy}, an id), {placeholder},
+   {fill} the hint's number (canonical) when the hint is one the field can start from (hintFill) */
 function amtField(id, cur, val, o = {}) {
   return (
     '<div class="amtwrap"><span class="cur"' +
@@ -60,6 +61,7 @@ function amtField(id, cur, val, o = {}) {
     id +
     '" inputmode="decimal" autocomplete="off" placeholder="' +
     esc(o.placeholder ?? "0") +
+    (o.fill ? '" data-fill="' + esc(o.fill) : "") +
     '" value="' +
     esc(val || "") +
     (o.labelledBy ? '" aria-labelledby="' + o.labelledBy : '" aria-label="' + esc(o.label || T("common.amount"))) +
@@ -73,6 +75,31 @@ function amtField(id, cur, val, o = {}) {
     calcPanelHtml(id)
   );
 }
+/* An empty amount field whose grey hint is a number (data-fill, canonical: the account sheet's balance) can start from
+   it: a swipe across the hint fills it in (gestures.js; as Gmail's Smart Compose takes its grey text), and an operator
+   typed first, on the keypad (calcKey) or the keyboard (HINT_OPS), starts the sum from it ("2,443.00−"). Below zero,
+   − typed first stays a minus sign, so a card's balance can still be typed as it is. False when nothing was filled. */
+function hintFill(inp, op = "") {
+  const n = inp && inp.dataset.fill;
+  if (!n || inp.value || (op && /[-−]/.test(op) && n[0] === "-")) return false;
+  if (CALC && CALC.inp === inp) {
+    CALC.expr = n.replace("-", "−").replace(".", NUMSEP.dec) + op;
+    CALC.pos = CALC.expr.length;
+    inp.value = calcShown(CALC.expr);
+    calcMirrorSync(CALC.id);
+  } else {
+    inp.value = groupDigits(n) + op;
+    if (document.activeElement !== inp) inp.focus();
+    const end = inp.value.length;
+    try {
+      inp.setSelectionRange(end, end);
+    } catch (e) {}
+  }
+  inp.dispatchEvent(new Event("input", { bubbles: true }));
+  return true;
+}
+/* the keyboard's operators as an amount field writes them */
+const HINT_OPS = { "+": "+", "-": "-", "−": "−", "×": "×", "÷": "÷", "*": "×", "/": "÷" };
 /* left-to-right with standard × ÷ before + − precedence (no parentheses — this is a phone calculator, not a parser).
    expr is canonical, or the keypad's own text (the phone's decimal separator, no grouping) */
 function calcEval(expr) {
@@ -350,6 +377,7 @@ function calcKey(k) {
     CALC.expr = before.slice(0, -1) + after;
     CALC.pos--;
   } else if (OP.test(k)) {
+    if (!CALC.expr && hintFill(CALC.inp, k)) return; // the sum starts from the field's hint
     if (!before && k !== "−") return;
     if (before && OP.test(before.slice(-1))) {
       if (before.length === 1 && k !== "−") return; // a lone leading − can't become × ÷ +

@@ -954,6 +954,7 @@ function accOpen(id) {
     amtField("f-actual", a.currency, "", {
       label: T("account.actual"),
       placeholder: hidden(own) ? "" : groupDigits(amtPre(bal, a.currency)),
+      fill: hidden(own) ? "" : amtPre(bal, a.currency), // a swipe or an operator starts from it (hintFill)
     }) +
     '<div class="preview" id="fix-prev"></div><div class="gap"></div><button class="btn" data-act="fix-save">' +
     TH("account.update") +

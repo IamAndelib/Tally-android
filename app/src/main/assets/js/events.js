@@ -842,7 +842,13 @@ document.addEventListener(
 document.addEventListener(
   "input",
   /** @param {InputEvent & {target: HTMLInputElement}} ev */ ev => {
-    const id = ev.target.id;
+    const id = ev.target.id,
+      op = ev.inputType === "insertText" && ev.target.dataset.fill && HINT_OPS[ev.data];
+    /* an operator typed first starts from the hint's number (hintFill), else it stays as typed */
+    if (op && ev.target.value === ev.data) {
+      ev.target.value = "";
+      if (!hintFill(ev.target, op)) ev.target.value = ev.data;
+    }
     if (ev.target.matches('input[inputmode="decimal"]') && !ev.target.readOnly) formatAmountInput(ev.target, ev);
     if (F && F.kind === "tr" && ["f-amt", "f-toamt", "f-charge"].includes(id)) trPreview();
     else if (F && F.kind === "tx" && ["f-amt", "f-charge"].includes(id)) txPreview();

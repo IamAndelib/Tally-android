@@ -3145,6 +3145,10 @@ body.hasnav .snack {
   height: 24px;
   background: var(--on-primary);
 }
+/* an amount field that fills from its hint (hintFill): a sideways swipe across it is the page's, not the browser's */
+input[data-fill] {
+  touch-action: pan-y;
+}
 /* the entry form's fix option (sheets.js, fixOptSync): one switch as wide as the card, under the note and the day,
    just above Save; its line says what Save leaves, so the choice is never blind */
 .fxo {
