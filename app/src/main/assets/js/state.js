@@ -283,12 +283,11 @@ function migrate(o) {
            what is left or on the other side of 0) */
         const w = okNum(t0.was) ? rnd(+t0.was) : 0;
         if (w && (t.amount === 0 || (t.amount < 0 === w < 0 && Math.abs(t.amount) <= Math.abs(w)))) t.was = w;
-        /* the saves it was set in that day (fixes.js, fixFold): two or more, each a time and an amount, adding up to
-           its first amount; otherwise none (only these lines of its receipt go) */
+        /* the saves it was set in that day (fixes.js, fixFold): two or more, each a time (0 for a fix saved before
+           entries had one) and an amount, adding up to its first amount; otherwise none (only these lines of its
+           receipt go) */
         const st = Array.isArray(t0.steps)
-          ? t0.steps.map(x =>
-              x && stamp(x.ts) && okNum(x.amount) ? { ts: stamp(x.ts), amount: rnd(+x.amount) } : null
-            )
+          ? t0.steps.map(x => (x && okNum(x.amount) ? { ts: stamp(x.ts), amount: rnd(+x.amount) } : null))
           : [];
         if (
           st.length > 1 &&

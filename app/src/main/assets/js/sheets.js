@@ -307,6 +307,7 @@ function txSheet(id, type, catId, draft) {
     cat: d ? d.cat : t ? t.cat : catId || null, // a new entry, spent or received, starts with its categories to pick from
     account: d ? d.account : t ? t.account : def,
   };
+  if (d && d.fixOpt) F.fixOpt = d.fixOpt;
   const k = F.cat ? cat(F.cat) : null,
     a = acc(F.account),
     fee = inc ? null : addOnOf(t);
@@ -500,6 +501,7 @@ function fixOptSync() {
     el.querySelector(".t").innerHTML = c.title;
     el.querySelector(".s").innerHTML = c.line;
   });
+  fitFigures(box); // a long figure in the line is set smaller, never cut
 }
 /* the card tapped: its switch flips, for that fix (another fix starts again from its own default) */
 function fixOptToggle(el) {
@@ -525,6 +527,7 @@ function txDraft() {
     charge: sc ? addOnTexts(sc).charge : undefined, // as typed while its card is open, else none
     date: dt ? dt.dataset.v : "",
     now: !!(dt && dt.dataset.now),
+    fixOpt: F.fixOpt, // the fix option's switch, as flipped
     back: BACKTO,
   };
 }
@@ -998,7 +1001,7 @@ function saveFix() {
     ts = Date.now(),
     mutate = () => {
       const x = { id: xid, ts, type: "adjust", amount: d, account: id, date: today(), note: "" },
-        f = S.txns.find(t => t.type === "adjust" && t.account === id && t.date === x.date);
+        f = S.txns.find(t => fixFolds(t) && t.account === id && t.date === x.date);
       if (f) fixFold(f, x, S.txns);
       else S.txns.push(x);
     };

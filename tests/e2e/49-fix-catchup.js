@@ -421,6 +421,33 @@ function oldBalances(S) {
   ok(!!c && c.on === "false" && c.line === "Cash becomes $88.50", "an edit of an unlinked entry: off " + J(c));
   await save();
   ok((await db()).bal.c === 88.5, "saved off: the balance moves by the change only");
+  // an edit of its payee once the fix already took in a receipt: still off (catching up starts on for new entries only)
+  {
+    const st = seed([
+      x("rc", 101, "2026-06-12", "expense", 12.4, "c", { cat: "groceries", fromFix: "fx", fixAmt: 12.4 }),
+      x("old", 50, "2026-06-10", "expense", 4, "c", { cat: "groceries" }),
+    ]);
+    st.txns[0] = x("fx", 100, "2026-06-14", "adjust", -7.6, "c", { was: -20 });
+    await load(st);
+  }
+  await entryForm({ id: "old", payee: "Corner shop" });
+  c = await card();
+  ok(!!c && c.on === "false", "an edit of an unlinked entry, the fix holding a receipt: off " + J(c));
+  await save();
+  d = await db();
+  ok(
+    d.bal.c === 90.5 && byId(d, "fx").amount === -7.6 && !("fromFix" in byId(d, "old")),
+    "a payee's edit moves no balance and leaves the fix as it was " + J({ bal: d.bal, f: byId(d, "fx") })
+  );
+  // the switch, flipped, comes back as it was after Add category (closed without saving)
+  await load(seed());
+  await entryForm({ acc: "c", amount: "5", date: "2026-06-12" });
+  await flip();
+  await page.evaluate(() => txQuickAdd("cat"));
+  await page.evaluate(() => goBack());
+  await page.waitForTimeout(100);
+  c = await card();
+  ok(!!c && c.on === "true", "Add category and back: the switch is still on " + J(c));
 
   // 5. bigger than the fix: on, the fix goes to 0 and the rest moves the balance
   await load(seed());
@@ -850,6 +877,63 @@ function oldBalances(S) {
   ok(!("steps" in mg("st")) && !("steps" in mg("s1")), "steps that don't add up, or only one, are dropped");
   const again = await page.evaluate(o => migrate(JSON.parse(JSON.stringify(o))).txns, { ...many, txns: mig.txns });
   ok(J(again) === J(mig.txns), "read again (a backup of it), it stays as it is");
+  // a long balance on the card's line at 320 px and the largest text: set smaller, never cut
+  {
+    const big = seed();
+    big.accounts[0].opening = 123456789012.5;
+    await load(big);
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.evaluate(() => (document.documentElement.style.fontSize = 16 * TEXT_MAX + "px")); // the largest text
+    await entryForm({ acc: "c", amount: "5", date: "2026-06-12" });
+    const fit = await page.evaluate(() => {
+      const s = $('#fx-opts .fxo[data-side="0"] .s');
+      return { w: s.scrollWidth, c: s.clientWidth, f: [...s.querySelectorAll("b")].map(b => b.style.fontSize) };
+    });
+    ok(fit.w <= fit.c + 1 && fit.f.some(Boolean), "a long figure on the card is set smaller to fit " + J(fit));
+    await page.evaluate(() => applyTextScale());
+    await page.setViewportSize({ width: 393, height: 852 });
+  }
+  // a backup's step without a time is kept (its receipt line reads "Fixed by"); version 1's untracked transfers, one
+  // fix row each, stay apart
+  const t1100 = new Date(2026, 5, 11, 11, 0).getTime();
+  const v1 = {
+    ...seed(),
+    txns: [
+      x("u0", t1100, "2026-06-11", "adjust", -5, "c", {
+        steps: [
+          { ts: 0, amount: -4 },
+          { ts: t1100, amount: -1 },
+        ],
+      }),
+      x("tu", t1100 + 1, "2026-06-11", "adjust", 500, "c", { note: "Transfer (not tracked)" }),
+      x("tv", t1100 + 2, "2026-06-11", "adjust", -500, "c", { note: "Transfer (not tracked)" }),
+    ],
+  };
+  const om = await page.evaluate(o => migrate(JSON.parse(JSON.stringify(o))).txns, v1);
+  const oa = await page.evaluate(o => migrate(JSON.parse(JSON.stringify(o))).txns, { ...v1, txns: om });
+  const og = id => om.find(t => t.id === id) || {};
+  ok(
+    J(og("u0").steps) === J(v1.txns[0].steps) &&
+      og("u0").amount === -5 &&
+      og("tu").amount === 500 &&
+      og("tv").amount === -500 &&
+      !("steps" in og("tu")) &&
+      J(oa) === J(om) &&
+      J(oldBalances(v1)) === J(oldBalances({ ...v1, txns: om })),
+    "a step without a time is kept, read again too; untracked transfers stay their own rows " + J(om)
+  );
+  await load({ ...v1, txns: om });
+  await toHistory();
+  await tap('.tx.en[data-v="u0"]');
+  rc = await opened("u0");
+  ok(
+    J(rc.lines.slice(0, 2)) ===
+      J([
+        ["top", "Fixed by", "−$4.00"],
+        ["top", "Fixed at 11:00", "−$1.00"],
+      ]),
+    "its receipt: the step without a time reads Fixed by " + J(rc.lines)
+  );
 
   ok(errors.length === 0, "no page errors " + J(errors));
 

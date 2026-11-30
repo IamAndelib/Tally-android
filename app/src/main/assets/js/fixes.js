@@ -159,13 +159,23 @@ function fixFold(f, x, txns) {
   } else if (w != null && w === f.amount) delete f.was;
   f.steps = steps;
 }
+/* a fix that folds with the others of its account and day: not a one-sided "own transfer" row from version 1, which
+   migrate() keeps as its own fix (state.js, its note in the language of that day) */
+let UNTRACKED = null;
+const fixFolds = t =>
+  t.type === "adjust" &&
+  !(UNTRACKED =
+    UNTRACKED ||
+    new Set(
+      ["Transfer (not tracked)"].concat(Object.keys(window.I18N || {}).map(c => i18nCat(c)["transfer.untracked"]))
+    )).has(t.note);
 /* migrate(): a notebook's fixes, one per account per day: the later ones that day fold into the first (its id and
    time stay). Returns the entries without them. */
 function fixFoldDays(txns) {
   const first = new Map(),
     gone = new Set();
   txns
-    .filter(t => t.type === "adjust")
+    .filter(fixFolds)
     .sort(byOldest)
     .forEach(t => {
       const k = t.account + " " + t.date,
@@ -206,12 +216,14 @@ const partOfFixes = t => FIX_SIDES.map(([id]) => t[id] && entry(t[id])).filter(f
 /* The fix option (docs/specs/plan-limits-cards.md §6.2): a switch in the entry form for each side of its entry (0 its
    account or a transfer's From, 1 a transfer's To) that has a fix it could be part of (fixFor). On when the person
    switched it on for that fix (st: the form's switches, [{id, on}] by side); otherwise on for an edit of an entry
-   linked to that fix (old: the fix ids it was linked to, by side), or for an entry dated before the fix's day when the
-   fix already took in another entry (catching up, receipt after receipt); off for anything else. */
+   linked to that fix (old: the fix ids it was linked to, by side, or null for a new entry), or for a new entry dated
+   before the fix's day when the fix already took in another entry (catching up, receipt after receipt); off for
+   anything else (an edit of an entry that wasn't part of it: the fix's figure already counts it). */
 function fixOptOn(i, f, t, old, st) {
   const s = st && st[i];
   if (s && s.id === f.id) return s.on;
-  return old[i] === f.id || (t.date < f.date && fixLinked(f.id).some(x => x.id !== t.id));
+  if (old) return old[i] === f.id;
+  return t.date < f.date && fixLinked(f.id).some(x => x.id !== t.id);
 }
 /* what each side's switch would do, worked out on copies (nothing changes): null for a side without a fix, else the
    fix as it stands once the edit has given back what it took (f), how the entry moves its account (e), what it would
@@ -226,7 +238,7 @@ function fixOptions(mutate, pick, st) {
   S.loans = L.map(l => ({ ...l }));
   try {
     const was = pick(),
-      old = FIX_SIDES.map(([id]) => (was && was[id]) || null);
+      old = was ? FIX_SIDES.map(([id]) => was[id] || null) : null;
     if (mutate() === false) return out;
     const t = pick(),
       off = balances();
@@ -249,7 +261,7 @@ function fixOptions(mutate, pick, st) {
    "Out of the fix · Cash now $X". The switches are read now: the form is closed before m runs again. */
 function fixSave(mutate, pick, msg) {
   const was = pick(),
-    old = FIX_SIDES.map(([id]) => (was && was[id]) || null),
+    old = was ? FIX_SIDES.map(([id]) => was[id] || null) : null,
     st = ((F && F.fixOpt) || []).slice(),
     m = () => {
       const r = mutate();
@@ -261,7 +273,7 @@ function fixSave(mutate, pick, msg) {
     },
     said = () => {
       const t = pick(),
-        i = old.findIndex((o, j) => o && !(t && t[FIX_SIDES[j][0]])),
+        i = old ? old.findIndex((o, j) => o && !(t && t[FIX_SIDES[j][0]])) : -1,
         f = i >= 0 ? entry(old[i]) : null,
         a = f && acc(f.account);
       if (a) return T("fix.ended", { account: a.name, amount: hideFig(money(balances()[a.id], a.currency)) });

@@ -286,8 +286,10 @@ an open question: the entry form says Spent · Received, which reads oddly for m
   (its amount, and `was`, grow by the new difference) and is kept as a step (`steps: [{ts, amount}]`, stored only from
   two on), so History shows one fix row whose receipt lists each save with its time ("Fixed at 14:06 −BDT 500.00"),
   then the entries taken out of it. A save that turns the fix to the other side of 0 ends its links (the balance is
-  as typed). migrate() folds older notebooks' same-day fixes the same way, without changing a balance; older
-  versions ignore `steps` and see one ordinary fix.
+  as typed). migrate() folds older notebooks' same-day fixes the same way, without changing a balance, but leaves a
+  version 1 "Transfer (not tracked)" row as its own fix; a save from before entries had a time is a step without one
+  ("Fixed by"). Older versions ignore `steps` and see one ordinary fix; they also drop a link between an entry and a
+  fix on the same day (1.5.2 linked only a fix on a later day), which changes no balance.
 - It is presented as the way to catch up after missing days: "Missed a few days? Fix the balance today and add the
   receipts as you find them." Its own line goes in the README.
 
