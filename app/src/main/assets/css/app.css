@@ -1969,15 +1969,15 @@ mark.hl {
   grid-column: 1 / -1;
   grid-row: auto;
 }
-/* the account's colour as a dot before its name: the name says which account, the colour only helps to spot it */
+/* the account's colour as a dot before its name: the name says which account, the colour only helps to spot it. Drawn
+   as a plain inline box (its padding, the dot painted on it), not an inline-block: a line may break after an
+   inline-block, which left the dot at a line's end and its name on the next ("● Everyday → ●" / "Cash"). The padding
+   is the same on both sides, so the dot sits right in either writing direction. */
 .adot {
-  display: inline-block;
-  width: 0.6em;
-  height: 0.6em;
-  margin-right: 0.4em;
-  border-radius: 50%;
-  vertical-align: 0.05em;
-  background: rgb(var(--acr));
+  padding: 0 0.3em;
+  margin-inline-end: 0.4em;
+  background: radial-gradient(circle closest-side, rgb(var(--acr)) 96%, transparent 100%) no-repeat 50% 55% / 0.6em
+    0.6em;
 }
 /* a tight list (fitFigures: under 20rem wide, a small phone or a large text size): the title has the whole width, the
    amount starts the line below it, then the category and account. So does a row of a wider list whose title the amount
@@ -3836,7 +3836,9 @@ body.land.calcopen #snack .snack {
 }
 .hchip > .adot {
   flex: none;
+  height: 0.6em;
   margin: 0 -2px 0 0;
+  background-position: center;
 }
 .hmore {
   height: 1px; /* the marker after the last row drawn (histWatch) */
@@ -4033,7 +4035,9 @@ body.land .hmon .hcol {
 .hfc > .adot,
 .hmi > .adot {
   flex: none;
+  height: 0.6em;
   margin: 0 -2px 0 0;
+  background-position: center;
 }
 .hfc .ic {
   width: 18px;

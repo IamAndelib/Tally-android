@@ -21,6 +21,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 - An opened entry's figures never break across two lines ("BDT 2,443.0 / 0"): a box too narrow moves to a line of its
   own, and a figure too wide for the screen is set a little smaller.
+- An account's colour dot stays on the same line as its name (a transfer's "Everyday → Cash" no longer leaves the
+  dot at the end of the line above).
 - Deleting an entry deep in a long list keeps your place on tablets, on a phone held sideways and in History, and
   Undo puts it back in its spot. Deleting deep in History is faster.
 

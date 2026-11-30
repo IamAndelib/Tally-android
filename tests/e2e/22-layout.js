@@ -227,7 +227,13 @@ function figureState(t) {
       x("TR", 1, "transfer", 300, "b", { to: "c", feeId: "TRF" }),
       x("TRF", 1, "expense", 2.5, "b", { cat: "fees", feeOf: "TR" }),
       x("L1A", 4, "expense", 12.5, "c", { cat: "health", payee: "Sunrise Pharmacy", fromFix: "FX", fixAmt: 12.5 }),
-      x("L1B", 3, "expense", 11.25, "c", { cat: "food", payee: "Noodle Bar", note: "Lunch", fromFix: "FX", fixAmt: 11.25 }),
+      x("L1B", 3, "expense", 11.25, "c", {
+        cat: "food",
+        payee: "Noodle Bar",
+        note: "Lunch",
+        fromFix: "FX",
+        fixAmt: 11.25,
+      }),
       x("FX", 2, "adjust", -36.25, "c", { was: -60 }),
       x("L2A", 6, "expense", 20, "k", { cat: "transport", note: "Taxi", fromFix: "FX0", fixAmt: 20 }),
       x("FX0", 5, "adjust", 0, "k", { was: -20 }),
@@ -2254,19 +2260,38 @@ function inspect() {
                 box = document.querySelector('#app .txo[data-v="' + id + '"]');
               }
               if (!box) return ["not opened"];
-              const re = /[−\-+]?(?:[^\s\d]{1,4}[  ]?)?\d[\d,.  ]*[,.]\d+(?:[  ][^\s\d]{1,4})?/g,
+              const re = /[−\-+]?(?:[^\s\d]{1,4}[\u00a0\u202f]?)?\d[\d,.\u00a0\u202f]*[,.]\d+(?:[\u00a0\u202f][^\s\d]{1,4})?/g,
                 out = [],
                 walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
-              for (let n; (n = walk.nextNode()); ) {
+              for (let n; (n = walk.nextNode());) {
                 if (!n.parentElement || !n.parentElement.getClientRects().length) continue;
                 for (const m of n.data.matchAll(re)) {
                   const g = document.createRange();
                   g.setStart(n, m.index);
                   g.setEnd(n, m.index + m[0].length);
-                  const tops = new Set([...g.getClientRects()].filter(q => q.width > 0).map(q => Math.round(q.top / 3)));
+                  const tops = new Set(
+                    [...g.getClientRects()].filter(q => q.width > 0).map(q => Math.round(q.top / 3))
+                  );
                   if (tops.size > 1) out.push(m[0] + " in ." + n.parentElement.className);
                 }
               }
+              /* an account's dot stays on the line of its name's first letter (a transfer's "● Everyday → ● Cash") */
+              const row = box.previousElementSibling;
+              (row && row.classList.contains("tx") ? [row, box] : [box]).forEach(b =>
+                b.querySelectorAll(".adot").forEach(d => {
+                  const n = d.nextSibling,
+                    g = document.createRange();
+                  if (!n || !n.textContent) return;
+                  const tn = n.nodeType === 3 ? n : document.createTreeWalker(n, NodeFilter.SHOW_TEXT).nextNode();
+                  if (!tn) return;
+                  g.setStart(tn, 0);
+                  g.setEnd(tn, 1);
+                  const a = d.getClientRects()[0],
+                    c = g.getClientRects()[0];
+                  if (a && c && Math.abs(a.top + a.height / 2 - (c.top + c.height / 2)) > c.height / 2)
+                    out.push("dot apart from " + tn.data);
+                })
+              );
               /* a figure set smaller still has to fit its box (never cut) */
               box.querySelectorAll(FIGS).forEach(el => {
                 if (el.parentElement.scrollWidth > el.parentElement.clientWidth + 1)
@@ -2284,7 +2309,8 @@ function inspect() {
       }
     ok(
       !Object.keys(broken).length && !errors.length,
-      "opened rows and the loan sheet never break or cut a figure at 320–412 px and 0.85–1.3× text " +
+      "opened rows and the loan sheet never break or cut a figure, nor part an account's dot from its name, at 320–412 px " +
+        "and 0.85–1.3× text " +
         JSON.stringify({ broken, errors })
     );
     await ctx.close();
