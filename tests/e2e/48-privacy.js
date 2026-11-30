@@ -362,7 +362,8 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     closePop();
     closeSheet();
   });
-  /* a balance fix's question says what each answer leaves without the balance */
+  /* a balance fix's switch in the entry form says what Save leaves without the balance; what the fix covers (a fix's
+     amount, like an entry's) stays */
   await page.evaluate(() => {
     S.txns.push({ id: "fx", ts: 1, type: "adjust", amount: -20, account: "c", date: addDays(today(), -1), note: "" });
     commit();
@@ -371,16 +372,28 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   await page.waitForTimeout(200);
   await tap('#sheet [data-act="f-acc"][data-v="c"]');
   await page.fill("#sheet #f-amt", "5");
-  await page.evaluate(() => setDateField($("#f-date"), addDays(today(), -2)));
-  await tap('#sheet [data-act="tx-save"]');
-  d = await page.evaluate(() => [...document.querySelectorAll("#pop .cd-btns button")].map(b => b.textContent));
+  await page.evaluate(() => {
+    setDateField($("#f-date"), addDays(today(), -2));
+    formPreview();
+  });
+  const fxLine = () =>
+    page.evaluate(() => {
+      const b = $("#fx-opts .fxo");
+      return b ? [b.getAttribute("aria-checked"), b.querySelector(".s").textContent] : null;
+    });
+  const lines = [await fxLine()];
+  await tap("#fx-opts .fxo");
+  lines.push(await fxLine());
+  await page.fill("#sheet #f-amt", "50");
+  lines.push(await fxLine());
   ok(
-    d.length === 3 && d[0].startsWith("Yes") && !/\d/.test(d[0] + d[1]),
-    "the balance fix question hides the balances " + J(d)
-  );
-  ok(
-    d.some(b => b.includes("Cash stays")) && d.some(b => b.includes("Cash becomes")) && d.every(b => !/\d/.test(b)),
-    "its answers (Cash stays …, Cash becomes …) have no digit " + J(d)
+    J(lines) ===
+      J([
+        ["false", "Cash goes down"],
+        ["true", "Cash stays as it is"],
+        ["true", "Fix covers $20.00 · Cash goes down"],
+      ]),
+    "the balance fix switch hides the balances: off, on, and covering only part " + J(lines)
   );
   await page.evaluate(() => {
     closePop();

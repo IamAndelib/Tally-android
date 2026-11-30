@@ -3132,16 +3132,74 @@ body.hasnav .snack {
   transform: translateY(-50%);
   transition: all 0.15s;
 }
-.sw[aria-checked="true"] {
+.sw[aria-checked="true"],
+.fxo[aria-checked="true"] .sw {
   background: var(--primary);
   background-clip: padding-box;
   box-shadow: inset 0 0 0 2px var(--primary);
 }
-.sw[aria-checked="true"]::after {
+.sw[aria-checked="true"]::after,
+.fxo[aria-checked="true"] .sw::after {
   left: 24px;
   width: 24px;
   height: 24px;
   background: var(--on-primary);
+}
+/* the entry form's fix option (sheets.js, fixOptSync): one switch as wide as the card, under the note and the day,
+   just above Save; its line says what Save leaves, so the choice is never blind */
+.fxo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  margin-top: 12px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 16px;
+  background: var(--surface-high);
+  text-align: start;
+}
+.fxo .em {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+.fxo .em .ic {
+  width: 20px;
+  height: 20px;
+}
+.fxo .mid {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.fxo .t,
+.fxo .s {
+  display: block;
+  overflow-wrap: break-word;
+}
+.fxo .t {
+  font-weight: 600;
+}
+.fxo .s {
+  font-size: 0.85rem;
+  line-height: 1.35;
+  margin-top: 2px;
+  color: var(--on-surface-variant);
+}
+.fxo .s:empty {
+  display: none;
+}
+.fxo .s b {
+  color: var(--on-surface);
+  font-weight: 700;
+  white-space: nowrap; /* a figure is one word */
+}
+.fxo .nw {
+  white-space: nowrap; /* a day is one fact: "Jun" / "15" never splits */
+}
+.fxo .sw {
+  display: block;
+  position: relative;
 }
 .sheet.s2 {
   z-index: 12;

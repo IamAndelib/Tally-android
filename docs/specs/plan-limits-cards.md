@@ -254,14 +254,23 @@ an open question: the entry form says Spent · Received, which reads oddly for m
   whether that is the obstacle #54's author meant.
 
 ### 6.2 A backdated entry and a balance fix (#65)
-- On Save, when the entry is on an account that has a balance fix dated after it, and the entry moves money the same
-  way as the fix (so it could explain it), Tally asks: **"Was this part of the balance fix?"**
-  - **"Yes, take it out of the fix"** (Cash stays $94.50; the fix becomes −$7.60);
-  - **"No, keep the fix"** (Cash goes down to $82.10).
-  The nearest later fix is used.
+- The entry form (Spent, Received, and each side of a Transfer) shows a switch card under the note and the day, just
+  above Save, when the side's account has a balance fix dated on or after the entry's day (the same day counts) that
+  moves money the same way and still has something not found: **"Part of the Jun 14 fix"** (or "Part of today's
+  fix"), with a line saying what Save leaves, worked out live: "Cash becomes $82.10" (off), "Cash stays $94.50" (on),
+  "Fix covers $20.00 · Cash becomes $84.50" (on, the entry bigger than what is left). While balances are hidden the
+  line names no balance ("Cash stays as it is", "Cash goes down"; what the fix covers stays). The nearest fix is used.
+  (1.5.3 beta feedback: it replaces the question on Save, so catching up on 30 receipts asks nothing.)
+  - Off for a new entry; on for an entry dated before the fix's day once the fix already took one in (catching up);
+    an entry dated on the fix's own day always starts off; on for an edit of a linked entry. Once switched, it stays
+    as switched for that fix while the form is open.
+  - Saved on, the entry comes out of the fix; an edit saved off, moved after the fix's day or to another account ends
+    the link, and the snackbar says "Out of the fix · Cash now $X". The low-balance question judges the balance as the
+    switch leaves it.
+  - The whole card is one switch for TalkBack, named after the fix, the line its description; 56dp tall.
 - A fix never changes sign. If the entry is bigger than the fix, the fix is removed and the rest changes the balance,
-  and the answer says so. A fix that reaches zero stays as "fully explained" (§10.5), and one Undo covers everything.
-- A transfer touching two fixes asks once and names both.
+  and the line says so. A fix that reaches zero stays as "fully explained" (§10.5), and one Undo covers everything.
+- A transfer has one switch per side, each its own.
 - A changed fix shows a receipt when its row is opened in History (1.5.3 beta feedback): "Fixed by −$20.00", one line
   per entry taken out of it ("Farmers market · Jun 12 −$12.40", every line with the fix's own sign), a hairline, then
   "Not found yet −$7.60" (or "Fully explained"); then the balance Before | After, left out when the fix moved nothing

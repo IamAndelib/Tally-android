@@ -1323,31 +1323,38 @@ function inspect() {
       "choice-delete-loan",
       ev(() => deleteAsk([S.txns.find(t => t.type === "loan").id], () => {}))
     );
-    /* the balance-fix question (fixes.js) over its form: a transfer both accounts' fixes could explain (two
-       sentences), and a purchase bigger than its fix (the longest answer); the notebook is left as it was */
-    const fixQuestion = transfer => () =>
+    /* the entry form's fix option (sheets.js, fixOptSync), under the note and the day: Spent for a receipt bigger than
+       what Cash's fix has left (on, as the fix already took one in: the longest line), and a transfer whose two
+       accounts both have a fix (a card each); the notebook is left as it was */
+    const fixOption = transfer => () =>
       page.evaluate(t => {
         const [a, b] = activeAccounts(),
           was = S.txns,
-          d = addDays(today(), -1),
-          e = addDays(today(), -3),
-          n = t
-            ? { id: "lx3", ts: 3, date: e, type: "transfer", amount: 10, account: a.id, to: b.id, note: "" }
-            : { id: "lx3", ts: 3, date: e, type: "expense", amount: 30, account: a.id, cat: "food", note: "" };
-        t ? trSheet() : txSheet(null, "expense");
-        S.txns = was.concat([
-          { id: "lx1", ts: 1, date: d, type: "adjust", amount: -20, account: a.id, note: "" },
-          { id: "lx2", ts: 2, date: d, type: "adjust", amount: 50, account: b.id, note: "" },
-        ]);
-        fixAsk(
-          () => void S.txns.push(n),
-          () => entry("lx3"),
-          () => {}
-        );
+          d = addDays(today(), -1);
+        if (t)
+          S.txns = was.concat([
+            { id: "lx1", ts: 1, date: d, type: "adjust", amount: -20, account: a.id, note: "" },
+            { id: "lx2", ts: 2, date: d, type: "adjust", amount: 50, account: b.id, note: "" },
+          ]);
+        if (t) {
+          trSheet();
+          trPickFrom(a.id);
+          F.to = b.id;
+          trSync();
+        } else {
+          txSheet(null, "expense", "food");
+          pickAccount("c");
+        }
+        $("#f-amt").value = t ? "10" : "50";
+        setDateField($("#f-date"), addDays(today(), t ? -3 : -6));
+        formPreview();
         S.txns = was;
+        const o = document.querySelectorAll("#fx-opts .fxo");
+        if (o.length !== (t ? 2 : 1)) throw new Error("the fix option shows " + o.length + " cards");
+        o[o.length - 1].scrollIntoView({ block: "nearest" });
       }, transfer);
-    await shot("choice-fix-transfer", fixQuestion(true));
-    await shot("choice-fix-part", fixQuestion(false));
+    await shot("form-fix-option", fixOption(false));
+    await shot("form-fix-transfer", fixOption(true));
     /* paid more than owed (docs/specs/charges.md, "Paid more than owed"), over the loan's sheet: the lending's wording
        (a long name, twice in its text) and the loan's */
     const overpaid = id => async () => {

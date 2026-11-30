@@ -857,18 +857,12 @@ function withUndo(msg, change, fx, after) {
     ]);
   });
 }
-/* a form's save: the balance-fix question when the entry fx.entry() returns after mutate could be part of a later
-   fix (fixAsk), the low-balance question when it applies, then the form closes and the change is made with its Undo */
-function saveChecked(mutate, date, msg, fx) {
-  const { entry: pick, ...rest } = fx || {},
-    go = (m, said) =>
-      guardOverdraw(m, date, () => {
-        closeSheet();
-        withUndo(said || msg, m, rest);
-      });
-  if (pick) fixAsk(mutate, pick, go);
-  else go(mutate);
-}
+/* a form's save: the low-balance question when it applies, then the form closes and the change is made with its Undo */
+const saveChecked = (mutate, date, msg, fx) =>
+  guardOverdraw(mutate, date, () => {
+    closeSheet();
+    withUndo(msg, mutate, fx);
+  });
 /* whether change() would go through (it returns false when it can't): tried on copies of the entries and loans, as
    guardOverdraw() tries one, so nothing is changed */
 function tryChange(change) {

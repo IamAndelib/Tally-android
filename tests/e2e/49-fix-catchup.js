@@ -1,10 +1,12 @@
-// A backdated entry and a balance fix (docs/specs/plan-limits-cards.md §6.2, §10.5; issue #65). Saving an entry dated
-// before a later balance fix on its account, that moves money the same way as the fix, asks whether it was part of
-// it: Yes takes it out of the fix (the fix's amount is lowered, its first amount kept in `was`, the entry linked by
-// `fromFix` and `fixAmt`), so the balance stays as the person set it; No keeps the fix; Go back saves nothing. An
-// entry bigger than the fix takes the fix to 0 and the rest moves the balance. Editing or deleting a linked entry
-// gives the money back first; deleting a fix clears its links. One Undo covers everything, migrate() sanitises the
-// new fields, and an older Tally, which only reads `amount`, shows the same balances.
+// A backdated entry and a balance fix (docs/specs/plan-limits-cards.md §6.2, §10.5; issue #65). The entry form shows a
+// switch, "Part of the Jun 14 fix", when the entry's account has a balance fix dated on or after its day that moves
+// money the same way: on, Save takes the entry out of the fix (the fix's amount is lowered, its first amount kept in
+// `was`, the entry linked by `fromFix` and `fixAmt`), so the balance stays as the person set it; off, the balance
+// moves. Its line says what Save leaves. Off for a new entry, on while catching up on a fix that already took one in
+// (entries dated before its day), on for an edit of a linked entry. An entry bigger than the fix takes the fix to 0
+// and the rest moves the balance. Editing or deleting a linked entry gives the money back first; deleting a fix clears
+// its links. One fix per account per day: a second save folds in as a step. One Undo covers everything, migrate()
+// sanitises and folds, and an older Tally, which only reads `amount`, shows the same balances.
 const { chromium, appUrl, launchOptions } = require("./harness");
 let fails = 0;
 const ok = (c, m) => {
@@ -97,7 +99,7 @@ function oldBalances(S) {
     if (i < 0) throw new Error("no answer " + start);
     await tap('#pop [data-act="cd"][data-v="' + i + '"]');
   };
-  /* the Spent (or Received) form: an amount on an account and day, with a payee; or an edit of entry id */
+  /* the Spent (or Received) form: an amount on an account and day, with a payee; or an edit of entry id (not saved) */
   const entryForm = async (o = {}) => {
     await page.evaluate(
       ([id, type]) => txSheet(id || null, type, type === "income" ? "income" : "groceries"),
@@ -111,36 +113,94 @@ function oldBalances(S) {
       await tap('#sheet [data-act="addon-add"][data-v="charge"]');
       await page.fill("#sheet #f-charge", o.charge);
     }
-    if (o.date) await page.evaluate(d => setDateField($("#f-date"), d), o.date);
-    await tap('#sheet [data-act="tx-save"]');
+    if (o.date) await setDay(o.date);
   };
+  /* the transfer form: From, To, an amount, a day, a transfer charge */
+  const transferForm = async (o = {}) => {
+    await page.evaluate(id => trSheet(id || null), o.id);
+    await page.waitForTimeout(200);
+    if (o.from) await tap('#sheet [data-act="tr-from"][data-v="' + o.from + '"]');
+    if (o.to) await tap('#sheet [data-act="tr-to"][data-v="' + o.to + '"]');
+    if (o.amount != null) await page.fill("#sheet #f-amt", o.amount);
+    if (o.charge) {
+      await tap('#sheet [data-act="addon-add"][data-v="xcharge"]');
+      await page.fill("#sheet #f-charge", o.charge);
+    }
+    if (o.date) await setDay(o.date);
+  };
+  /* the day picked, as the date picker does it */
+  const setDay = d =>
+    page.evaluate(d => {
+      setDateField($("#f-date"), d);
+      formPreview();
+    }, d);
+  const save = () => tap('#sheet [data-act="tx-save"], #sheet [data-act="tr-save"]');
+  /* the form's fix option: one card per side, its state, its name, its line, and what TalkBack hears */
+  const cards = () =>
+    page
+      .evaluate(() =>
+        [...document.querySelectorAll("#fx-opts .fxo")].map(b => ({
+          side: +b.dataset.side,
+          on: b.getAttribute("aria-checked"),
+          role: b.tagName + " " + b.getAttribute("role"),
+          label: b.getAttribute("aria-label"),
+          title: b.querySelector(".t").textContent,
+          line: b.querySelector(".s").textContent,
+          desc: (document.getElementById(b.getAttribute("aria-describedby")) || {}).textContent,
+          h: Math.round(b.getBoundingClientRect().height),
+        }))
+      )
+      .then(l => l.map(c => ({ ...c, title: cl(c.title), line: cl(c.line), desc: cl(c.desc || "") })));
+  const card = async (side = 0) => (await cards()).find(c => c.side === side) || null;
+  const flip = (side = 0) => tap('#fx-opts .fxo[data-side="' + side + '"]');
   const snackText = () => page.evaluate(() => $("#snack").textContent).then(cl);
 
-  // 1. the question, then Yes: the balance stays, the fix is lowered and keeps its first amount, the entry is linked
+  // 1. the switch: shown for an entry dated before the fix (or on its day), off for a new entry, its line live
   await load(seed());
   let before = await txnsJson();
   await entryForm({ acc: "c", amount: "12.40", payee: "Farmers market", date: "2026-06-12" });
-  let q = await dlg();
+  let c = await card();
   ok(
-    !!q &&
-      q.title === "Was this part of the balance fix?" &&
-      q.text === "Cash was fixed by −$20.00 on Sun, Jun 14." &&
-      J(q.btns) ===
-        J([
-          ["Yes · Cash stays $94.50", "cd-main"],
-          ["No · Cash becomes $82.10", "cd-alt"],
-          ["Go back", "cd-out"],
-        ]),
-    "a 12.40 expense dated before the fix asks, with both answers " + J(q)
+    !!c &&
+      c.role === "BUTTON switch" &&
+      c.on === "false" &&
+      c.title === "Part of the Jun 14 fix" &&
+      c.label === "Part of the Jun 14 fix" &&
+      c.line === "Cash becomes $82.10" &&
+      c.desc === c.line &&
+      c.h >= 56,
+    "a 12.40 expense dated before the fix shows the switch, off, saying what Save leaves " + J(c)
   );
-  ok((await txnsJson()) === before, "nothing is saved while the question is open");
-  await answer("Yes");
+  await flip();
+  c = await card();
+  ok(c.on === "true" && c.line === "Cash stays $94.50", "switched on: Cash stays $94.50 " + J(c));
+  ok((await txnsJson()) === before, "nothing is saved while switching");
+  await page.fill("#sheet #f-amt", "5");
+  ok((await card()).line === "Cash stays $94.50", "the line follows the amount, the switch stays on");
+  await page.fill("#sheet #f-amt", "");
+  c = await card();
+  ok(!!c && c.line === "" && c.on === "true", "no amount yet: the name alone " + J(c));
+  await page.fill("#sheet #f-amt", "12.40");
+  // the day and the account decide whether it shows
+  await setDay("2026-06-15");
+  ok(!(await card()), "dated after the fix: no switch");
+  await setDay("2026-06-12");
+  ok((await card()).on === "true", "back before the fix: the switch as it was");
+  await setDay("2026-06-14");
+  c = await card();
+  ok(!!c && c.on === "true", "on the fix's own day too (the same day counts) " + J(c));
+  await setDay("2026-06-12");
+  await tap('#sheet [data-act="f-acc"][data-v="e"]');
+  ok(!(await card()), "another account, with no fix: no switch");
+  await tap('#sheet [data-act="f-acc"][data-v="c"]');
+  ok((await card()).on === "true", "Cash again: the switch as it was for that fix");
+  await save();
   let d = await db(),
     t = newest(d),
     f = byId(d, "fx");
   ok(
     d.bal.c === 94.5 && f.amount === -7.6 && f.was === -20 && t.fromFix === "fx" && t.fixAmt === 12.4 && !d.sheet,
-    "Yes: Cash stays $94.50, the fix is −7.60 (was −20), the entry is linked " + J({ bal: d.bal, f, t })
+    "saved on: Cash stays $94.50, the fix is −7.60 (was −20), the entry is linked " + J({ bal: d.bal, f, t })
   );
   /* an older Tally reads the same balances, from the saved data as it is and without the fields it doesn't know */
   const old = await page.evaluate(() => {
@@ -148,7 +208,7 @@ function oldBalances(S) {
     return { s, now: balances() };
   });
   const bare = JSON.parse(J(old.s), (k, v) =>
-    ["was", "fromFix", "fixAmt", "fromFix2", "fixAmt2"].includes(k) ? undefined : v
+    ["was", "fromFix", "fixAmt", "fromFix2", "fixAmt2", "steps"].includes(k) ? undefined : v
   );
   ok(
     J(oldBalances(old.s)) === J(old.now) && J(oldBalances(bare)) === J(old.now),
@@ -237,36 +297,114 @@ function oldBalances(S) {
     "the linked entry's opened row says it is part of the fix " + J(linked)
   );
   await toHistory();
-  await toHistory();
   // Undo: everything exactly as before the save
   await tap('#snack [data-act="undo"]');
-  ok((await txnsJson()) === before, "Undo after Yes restores the fix to −20 and removes the entry, exactly");
+  ok((await txnsJson()) === before, "Undo after saving on restores the fix to −20 and removes the entry, exactly");
 
-  // 2. No: the fix stays, the balance moves
+  // 2. saved off: the fix stays, the balance moves
   await load(seed());
   await entryForm({ acc: "c", amount: "12.40", date: "2026-06-12" });
-  await answer("No");
+  await save();
   d = await db();
   t = newest(d);
   f = byId(d, "fx");
   ok(
     d.bal.c === 82.1 && f.amount === -20 && !("was" in f) && !("fromFix" in t) && !("fixAmt" in t),
-    "No: Cash becomes $82.10 and the fix is left alone " + J({ bal: d.bal, f, t })
+    "saved off: Cash becomes $82.10 and the fix is left alone " + J({ bal: d.bal, f, t })
   );
 
-  // 3. Go back saves nothing and leaves the form open
+  // 3. catching up: once the fix took one entry in, the next one dated before its day starts on; one on its day off
   await load(seed());
-  before = await txnsJson();
-  await entryForm({ acc: "c", amount: "12.40", date: "2026-06-12" });
-  await answer("Go back");
-  d = await db();
-  ok((await txnsJson()) === before && d.sheet && !(await dlg()), "Go back saves nothing; the form stays open");
+  await entryForm({ acc: "c", amount: "2", date: "2026-06-11" });
+  await flip();
+  await save();
+  await entryForm({ acc: "c", amount: "3", date: "2026-06-13" });
+  c = await card();
+  ok(!!c && c.on === "true" && c.line === "Cash stays $94.50", "the second receipt starts on " + J(c));
+  await setDay("2026-06-14");
+  c = await card();
+  ok(!!c && c.on === "false" && c.line === "Cash becomes $91.50", "dated the fix's own day, it starts off " + J(c));
+  await page.evaluate(() => closeSheet());
+  // a fix set today: same day counts, off by default
+  await load(seed([x("ft", 300, "2026-06-17", "adjust", -4, "c")]));
+  await entryForm({ acc: "c", amount: "1" });
+  c = await card();
+  ok(
+    !!c && c.title === "Part of today’s fix" && c.on === "false" && c.line === "Cash becomes $89.50",
+    "an entry today, with a fix set today: Part of today's fix, off " + J(c)
+  );
+  await page.evaluate(() => closeSheet());
 
-  // 4. deleting a linked entry gives the money back to the fix
+  // 4. editing a linked entry: on; off gives the money back, with a snackbar saying so
   await load(seed());
   await entryForm({ acc: "c", amount: "12.40", date: "2026-06-12" });
-  await answer("Yes");
+  await flip();
+  await save();
   let id = newest(await db()).id;
+  before = await txnsJson();
+  await entryForm({ id, amount: "5" });
+  c = await card();
+  ok(!!c && c.on === "true" && c.line === "Cash stays $94.50", "an edit of a linked entry: on, Cash stays " + J(c));
+  await save();
+  d = await db();
+  t = byId(d, id);
+  f = byId(d, "fx");
+  ok(
+    f.amount === -15 && f.was === -20 && t.fixAmt === 5 && t.fromFix === "fx" && d.bal.c === 94.5,
+    "a new amount: the fix is −15, the entry takes 5, Cash stays $94.50 " + J({ f, t, bal: d.bal })
+  );
+  await tap('#snack [data-act="undo"]');
+  ok((await txnsJson()) === before, "Undo after the edit restores the fix and the entry exactly");
+  // an edit that changes nothing the fix depends on keeps the link
+  await entryForm({ id, payee: "Bakery" });
+  await save();
+  d = await db();
+  t = byId(d, id);
+  f = byId(d, "fx");
+  ok(
+    t.payee === "Bakery" && t.fixAmt === 12.4 && f.amount === -7.6 && f.was === -20,
+    "a new payee keeps the link as it was " + J({ f, t })
+  );
+  // switched off: the money goes back to the fix, the balance moves, the snackbar says so
+  before = await txnsJson();
+  await entryForm({ id });
+  await flip();
+  c = await card();
+  ok(c.on === "false" && c.line === "Cash becomes $82.10", "switched off, it says Cash becomes $82.10 " + J(c));
+  await save();
+  d = await db();
+  t = byId(d, id);
+  f = byId(d, "fx");
+  let said = await snackText();
+  ok(
+    !("fromFix" in t) &&
+      f.amount === -20 &&
+      !("was" in f) &&
+      d.bal.c === 82.1 &&
+      said.startsWith("Out of the fix · Cash now $82.10"),
+    "saved off: out of the fix, the fix −20 again, Cash $82.10, and the snackbar says so " + J({ f, t, said })
+  );
+  await tap('#snack [data-act="undo"]');
+  ok((await txnsJson()) === before, "Undo puts the link back");
+  // moving it after the fix's day: no switch, and saving ends the link
+  await entryForm({ id, date: "2026-06-15" });
+  ok(!(await card()), "dated after the fix: no switch");
+  await save();
+  d = await db();
+  t = byId(d, id);
+  f = byId(d, "fx");
+  said = await snackText();
+  ok(
+    !("fromFix" in t) && f.amount === -20 && !("was" in f) && d.bal.c === 82.1,
+    "dated after the fix: the link ends, the fix is −20 again and Cash $82.10 " + J({ f, t, bal: d.bal })
+  );
+  ok(said.startsWith("Out of the fix · Cash now $82.10"), "the snackbar says so: " + said);
+  // deleting a linked entry gives the money back to the fix
+  await load(seed());
+  await entryForm({ acc: "c", amount: "12.40", date: "2026-06-12" });
+  await flip();
+  await save();
+  id = newest(await db()).id;
   await page.evaluate(id => rowDelete(id), id);
   await page.waitForTimeout(200);
   await answer("Delete");
@@ -276,56 +414,21 @@ function oldBalances(S) {
     !d.txns.some(x => x.id === id) && f.amount === -20 && !("was" in f) && d.bal.c === 94.5,
     "deleting the linked entry brings the fix back to −20; Cash stays $94.50 " + J({ f, bal: d.bal })
   );
+  // an edit of an entry that was never linked: the switch, off (it was in the balance the fix set)
+  await load(seed([x("old", 50, "2026-06-10", "expense", 4, "c", { cat: "groceries" })]));
+  await entryForm({ id: "old", amount: "6" });
+  c = await card();
+  ok(!!c && c.on === "false" && c.line === "Cash becomes $88.50", "an edit of an unlinked entry: off " + J(c));
+  await save();
+  ok((await db()).bal.c === 88.5, "saved off: the balance moves by the change only");
 
-  // 5. editing its amount gives the money back and asks again
-  await load(seed());
-  await entryForm({ acc: "c", amount: "12.40", date: "2026-06-12" });
-  await answer("Yes");
-  id = newest(await db()).id;
-  before = await txnsJson();
-  await entryForm({ id, amount: "5" });
-  q = await dlg();
-  ok(
-    !!q && q.text === "Cash was fixed by −$20.00 on Sun, Jun 14." && q.btns[0][0] === "Yes · Cash stays $94.50",
-    "an edit of a linked entry gives back 12.40 first, then asks again " + J(q)
-  );
-  await answer("Yes");
-  d = await db();
-  t = byId(d, id);
-  f = byId(d, "fx");
-  ok(
-    f.amount === -15 && f.was === -20 && t.fixAmt === 5 && t.fromFix === "fx" && d.bal.c === 94.5,
-    "Yes: the fix is −15, the entry takes 5, Cash stays $94.50 " + J({ f, t, bal: d.bal })
-  );
-  await tap('#snack [data-act="undo"]');
-  ok((await txnsJson()) === before, "Undo after the edit restores the fix and the entry exactly");
-  // an edit that changes nothing the fix depends on keeps the link without asking
-  await entryForm({ id, payee: "Bakery" });
-  d = await db();
-  t = byId(d, id);
-  f = byId(d, "fx");
-  ok(
-    !(await dlg()) && t.payee === "Bakery" && t.fixAmt === 12.4 && f.amount === -7.6 && f.was === -20,
-    "a new payee keeps the link as it was, with no question " + J({ f, t })
-  );
-  // moving it after the fix's day ends the link: the balance moves, the snackbar says so
-  await entryForm({ id, date: "2026-06-15" });
-  d = await db();
-  t = byId(d, id);
-  f = byId(d, "fx");
-  const said = await snackText();
-  ok(
-    !(await dlg()) && !("fromFix" in t) && f.amount === -20 && !("was" in f) && d.bal.c === 82.1,
-    "dated after the fix: the link ends, the fix is −20 again and Cash $82.10 " + J({ f, t, bal: d.bal })
-  );
-  ok(said.startsWith("Out of the fix · Cash now $82.10"), "the snackbar says so: " + said);
-
-  // 6. bigger than the fix: the fix goes to 0 and the rest moves the balance
+  // 5. bigger than the fix: on, the fix goes to 0 and the rest moves the balance
   await load(seed());
   await entryForm({ acc: "c", amount: "30", date: "2026-06-12" });
-  q = await dlg();
-  ok(!!q && q.btns[0][0] === "Yes · fix to 0, Cash −$10.00", "a 30.00 expense offers the fix to 0 " + J(q));
-  await answer("Yes");
+  await flip();
+  c = await card();
+  ok(c.line === "Fix covers $20.00 · Cash becomes $84.50", "a 30.00 expense: the fix covers 20.00 " + J(c));
+  await save();
   d = await db();
   t = newest(d);
   f = byId(d, "fx");
@@ -333,14 +436,8 @@ function oldBalances(S) {
     f.amount === 0 && f.was === -20 && t.fixAmt === 20 && d.bal.c === 84.5,
     "the fix is 0 (was −20), the entry takes 20, Cash moves by −10.00 " + J({ f, t, bal: d.bal })
   );
-  // a fully explained fix: dim in History, saying so
-  await page.evaluate(() => {
-    V.screen = "history";
-    V.open = "";
-    HF = histBlank();
-    histAllTime();
-    render();
-  });
+  // a fully explained fix: dim in History, saying so; no switch for it any more
+  await toHistory();
   const row = await page.evaluate(() => {
     const r = $('.tx.en[data-v="fx"]');
     return r ? { cls: r.className, text: r.textContent } : null;
@@ -361,48 +458,52 @@ function oldBalances(S) {
     "a fully explained fix: its receipt ends in Fully explained, with no Before | After (the same balance twice) " +
       J(rc)
   );
+  await entryForm({ acc: "c", amount: "1", date: "2026-06-11" });
+  ok(!(await card()), "nothing left to find: no switch");
+  await page.evaluate(() => closeSheet());
 
-  // 7. no question when the entry can't explain the fix
+  // 6. no switch when the entry can't explain the fix
   await load(seed());
   await entryForm({ type: "income", acc: "c", amount: "5", date: "2026-06-12" });
-  d = await db();
-  ok(!(await dlg()) && d.bal.c === 99.5 && !d.sheet, "income before a fix that took money off: no question");
-  await load(seed());
-  await entryForm({ acc: "c", amount: "5", date: "2026-06-15" });
-  d = await db();
-  ok(!(await dlg()) && d.bal.c === 89.5, "an expense after the fix's day: no question");
-  await load(seed());
-  await entryForm({ acc: "c", amount: "5", date: "2026-06-14" });
-  ok(!!(await dlg()), "an expense on the fix's own day asks too (the same day counts)");
-  await answer("No");
-  await load(seed());
-  await entryForm({ acc: "e", amount: "5", date: "2026-06-12" });
-  d = await db();
-  ok(!(await dlg()) && d.bal.e === 4115, "an expense on another account: no question");
-  await load(seed([x("old", 50, "2026-06-10", "expense", 4, "c", { cat: "groceries" })]));
-  await entryForm({ id: "old", amount: "6" });
-  d = await db();
-  ok(!(await dlg()) && d.bal.c === 88.5, "an edit of an entry that was never linked: no question " + J(d.bal));
+  ok(!(await card()), "income before a fix that took money off: no switch");
+  await page.evaluate(() => closeSheet());
+  // income against a fix that raised the balance
+  await load(seed([x("fp", 101, "2026-06-15", "adjust", 30, "e")]));
+  await entryForm({ type: "income", acc: "e", amount: "10", date: "2026-06-12" });
+  c = await card();
+  ok(
+    !!c && c.title === "Part of the Jun 15 fix" && c.line === "Everyday becomes $4,160.00",
+    "money in: its own fix " + J(c)
+  );
+  await flip();
+  ok((await card()).line === "Everyday stays $4,150.00", "on: Everyday stays " + J(await card()));
+  await page.evaluate(() => closeSheet());
 
-  // 8. a transfer touching two fixes asks once, naming both
+  // 7. a transfer: one switch per side, each its own
   const two = () =>
     seed([x("fx2", 101, "2026-06-15", "adjust", 50, "e")]); /* Everyday was fixed by +$50.00 on Mon, Jun 15 */
   await load(two());
   before = await txnsJson();
   const bal0 = (await db()).bal;
-  await page.evaluate(() => trSheet());
-  await page.waitForTimeout(200);
-  await page.fill("#sheet #f-amt", "10");
-  await page.evaluate(d => setDateField($("#f-date"), d), "2026-06-10");
-  await tap('#sheet [data-act="tr-save"]');
-  q = await dlg();
+  await transferForm({ from: "c", to: "e", amount: "10", date: "2026-06-10" });
+  let cs = await cards();
   ok(
-    !!q &&
-      q.text === "Cash was fixed by −$20.00 on Sun, Jun 14. Everyday was fixed by +$50.00 on Mon, Jun 15." &&
-      J(q.btns.map(b => b[0])) === J(["Yes · from both fixes", "No · keep both fixes", "Go back"]),
-    "a transfer Cash → Everyday asks once and names both fixes " + J(q)
+    cs.length === 2 &&
+      cs[0].title === "Part of the Jun 14 fix" &&
+      cs[0].line === "Cash becomes $84.50" &&
+      cs[1].title === "Part of the Jun 15 fix" &&
+      cs[1].line === "Everyday becomes $4,180.00" &&
+      cs.every(c => c.on === "false"),
+    "a transfer Cash → Everyday: one switch for each side's fix, both off " + J(cs)
   );
-  await answer("Yes");
+  await flip(1);
+  cs = await cards();
+  ok(
+    cs[0].on === "false" && cs[1].on === "true" && cs[1].line === "Everyday stays $4,170.00",
+    "To's switch alone " + J(cs)
+  );
+  await flip(0);
+  await save();
   d = await db();
   t = newest(d);
   ok(
@@ -413,7 +514,7 @@ function oldBalances(S) {
       t.fromFix2 === "fx2" &&
       t.fixAmt2 === 10 &&
       J(d.bal) === J(bal0),
-    "Yes: both fixes give 10, both balances stay " + J({ t, bal: d.bal })
+    "both on: both fixes give 10, both balances stay " + J({ t, bal: d.bal })
   );
   const both = await page.evaluate(id => {
     V.screen = "history";
@@ -438,28 +539,38 @@ function oldBalances(S) {
     "deleting the transfer gives both fixes their money back " + J(d.txns)
   );
   ok((await txnsJson()) === before, "the notebook is exactly as before the transfer");
+  // only To's side on
+  await transferForm({ from: "c", to: "e", amount: "10", date: "2026-06-10" });
+  await flip(1);
+  await save();
+  d = await db();
+  t = newest(d);
+  ok(
+    !("fromFix" in t) && t.fromFix2 === "fx2" && byId(d, "fx").amount === -20 && d.bal.c === 84.5 && d.bal.e === bal0.e,
+    "To's switch alone: only Everyday's fix gives, Cash moves " + J({ t, bal: d.bal })
+  );
 
-  // 8b. an add-on's charge was missing too: it comes out of the fix with its entry, so the balance really stays
+  // 8. an add-on's charge was missing too: it comes out of the fix with its entry, so the balance really stays
   await load(seed());
   before = await txnsJson();
   await entryForm({ acc: "c", amount: "12.40", charge: "0.50", date: "2026-06-12" });
-  q = await dlg();
-  ok(
-    !!q && q.btns[0][0] === "Yes · Cash stays $94.50" && q.btns[1][0] === "No · Cash becomes $81.60",
-    "a 12.40 purchase with a 0.50 charge: Yes keeps Cash at $94.50 " + J(q)
-  );
-  await answer("Yes");
+  c = await card();
+  ok(c.line === "Cash becomes $81.60", "a 12.40 purchase with a 0.50 charge: off, Cash becomes $81.60 " + J(c));
+  await flip();
+  ok((await card()).line === "Cash stays $94.50", "on: Cash stays $94.50");
+  await save();
   d = await db();
   t = d.txns.find(x => x.type === "expense" && !x.feeOf) || {};
   f = byId(d, "fx");
   ok(
     d.bal.c === 94.5 && f.amount === -7.1 && f.was === -20 && t.fixAmt === 12.9 && !!t.feeId,
-    "Yes: the fix takes 12.90 (purchase and charge), Cash stays exactly " + J({ f, t, bal: d.bal })
+    "the fix takes 12.90 (purchase and charge), Cash stays exactly " + J({ f, t, bal: d.bal })
   );
   await tap('#snack [data-act="undo"]');
   ok((await txnsJson()) === before, "Undo after a purchase with its charge restores everything exactly");
   await entryForm({ acc: "c", amount: "12.40", charge: "0.50", date: "2026-06-12" });
-  await answer("Yes");
+  await flip();
+  await save();
   t = (await db()).txns.find(x => x.type === "expense" && !x.feeOf) || {};
   await page.evaluate(id => rowDelete(id), t.id);
   await page.waitForTimeout(200);
@@ -472,14 +583,10 @@ function oldBalances(S) {
   // a transfer's charge on From comes out of From's fix
   await load(two());
   before = await txnsJson();
-  await page.evaluate(() => trSheet());
-  await page.waitForTimeout(200);
-  await page.fill("#sheet #f-amt", "10");
-  await tap('#sheet [data-act="addon-add"][data-v="xcharge"]');
-  await page.fill("#sheet #f-charge", "1");
-  await page.evaluate(d => setDateField($("#f-date"), d), "2026-06-10");
-  await tap('#sheet [data-act="tr-save"]');
-  await answer("Yes");
+  await transferForm({ from: "c", to: "e", amount: "10", charge: "1", date: "2026-06-10" });
+  await flip(0);
+  await flip(1);
+  await save();
   d = await db();
   t = d.txns.find(x => x.type === "transfer") || {};
   ok(
@@ -493,12 +600,31 @@ function oldBalances(S) {
   await tap('#snack [data-act="undo"]');
   ok((await txnsJson()) === before, "Undo after the transfer with its charge restores everything exactly");
 
+  // 8b. the overdraw question judges the balance as the switch leaves it
+  await load(seed());
+  await entryForm({ acc: "c", amount: "100", date: "2026-06-12" });
+  await save();
+  let q = await dlg();
+  ok(
+    !!q && q.text === "Cash has $94.50. This would make it −$5.50.",
+    "off: 100.00 takes Cash below zero, so Tally asks " + J(q)
+  );
+  await page.evaluate(() => closePop()); // Go back
+  await flip();
+  await save();
+  d = await db();
+  ok(
+    !(await dlg()) && d.bal.c === 14.5 && !d.sheet,
+    "on: the fix covers 20.00, Cash stays above zero, no question " + J(d.bal)
+  );
+
   // 9. deleting a fix with linked entries warns, and clears their links
   await load(seed());
   await entryForm({ acc: "c", amount: "12.40", date: "2026-06-12" });
-  await answer("Yes");
+  await flip();
+  await save();
   await entryForm({ acc: "c", amount: "3", date: "2026-06-13" });
-  await answer("Yes");
+  await save(); // on already: catching up
   await page.evaluate(() => adjSheet("fx"));
   await page.waitForTimeout(200);
   await tap('#sheet [data-act="adj-del"]');
@@ -525,6 +651,7 @@ function oldBalances(S) {
           x("ok", 101, "2026-06-12", "expense", 12.4, "c", { cat: "groceries", fromFix: "fx", fixAmt: 12.4 }),
           x("gone", 102, "2026-06-12", "expense", 5, "c", { cat: "groceries", fromFix: "nope", fixAmt: 5 }),
           x("late", 103, "2026-06-15", "expense", 5, "c", { cat: "groceries", fromFix: "fx", fixAmt: 5 }),
+          x("same", 110, "2026-06-14", "expense", 1, "c", { cat: "groceries", fromFix: "fx", fixAmt: 1 }),
           x("bad", 104, "2026-06-12", "expense", 5, "c", { cat: "groceries", fromFix: "fx", fixAmt: "x" }),
           x("big", 105, "2026-06-12", "expense", 5, "c", { cat: "groceries", fromFix: "fx", fixAmt: 9 }),
           x("w", 106, "2026-06-12", "expense", 1, "c", { cat: "groceries", was: 3 }),
@@ -542,6 +669,7 @@ function oldBalances(S) {
   );
   const mi = id => m.find(t => t.id === id) || {};
   ok(mi("fx").was === -20 && mi("ok").fromFix === "fx" && mi("ok").fixAmt === 12.4, "migrate() keeps a valid link");
+  ok(mi("same").fromFix === "fx", "migrate() keeps a link to a fix on the entry's own day (the same day counts)");
   ok(mi("chg").fixAmt === 1.5, "migrate() counts a purchase's charge in what it may take from its fix " + J(mi("chg")));
   ok(
     ["gone", "late", "bad", "big", "other"].every(k => !("fromFix" in mi(k)) && !("fixAmt" in mi(k))),

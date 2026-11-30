@@ -1,8 +1,9 @@
 /*
  * fixes.js — A backdated entry taken out of a later balance fix (docs/specs/plan-limits-cards.md §6.2, §10.5; #65):
- * the fix an entry could explain (fixFor), the question on Save (fixAsk), moving money between an entry and its fix
- * (fixApply, fixGiveBack, fixUnlinkGone), the links migrate() keeps (fixLinksCheck), and what opened rows show: a
- * fix's receipt (fixReceipt) and, on an entry, the fixes it is part of (partOfFixes).
+ * the fix an entry could explain (fixFor), the entry form's switch for it (fixOptOn, fixOptions, fixSave), moving
+ * money between an entry and its fix (fixApply, fixGiveBack, fixUnlinkGone), one fix per account per day (fixFold),
+ * the links migrate() keeps (fixLinksCheck), and what opened rows show: a fix's receipt (fixReceipt) and, on an
+ * entry, the fixes it is part of (partOfFixes).
  *
  * Stored so that an older Tally shows the same balances: the fix's `amount` is lowered (towards 0, never past it) and
  * its first amount kept in `was`; the entry keeps a link to the fix and what it took, as flat fields (Undo copies
@@ -202,78 +203,69 @@ function fixReceipt(f) {
 }
 /* the fixes entry t was taken out of (a transfer can be part of one on each side) */
 const partOfFixes = t => FIX_SIDES.map(([id]) => t[id] && entry(t[id])).filter(f => f && f.type === "adjust");
-/* A form's save asks first when its entry could explain a later balance fix (§6.2): pick() returns the entry once
-   mutate has run, and go(m, said) saves with m: mutate itself, or mutate that also takes the entry out of its fix(es)
-   (one change, so one Undo). Asked for a new entry, and for an edit of a linked one (mutate gives its money back
-   first): an edit that leaves the link as it was keeps it without asking, and one that ends it says so (said, the
-   snackbar's words). An edit of an entry that was never linked doesn't ask: it was in the balance the fix set. Go back
-   (or Back) saves nothing. */
-function fixAsk(mutate, pick, go) {
-  const was = pick(),
-    old = was ? FIX_SIDES.map(([id, amt]) => (was[id] ? { id: was[id], k: was[amt] } : null)) : null;
-  if (old && !old.some(Boolean)) {
-    go(mutate);
-    return;
+/* The fix option (docs/specs/plan-limits-cards.md §6.2): a switch in the entry form for each side of its entry (0 its
+   account or a transfer's From, 1 a transfer's To) that has a fix it could be part of (fixFor). On when the person
+   switched it on for that fix (st: the form's switches, [{id, on}] by side); otherwise on for an edit of an entry
+   linked to that fix (old: the fix ids it was linked to, by side), or for an entry dated before the fix's day when the
+   fix already took in another entry (catching up, receipt after receipt); off for anything else. */
+function fixOptOn(i, f, t, old, st) {
+  const s = st && st[i];
+  if (s && s.id === f.id) return s.on;
+  return old[i] === f.id || (t.date < f.date && fixLinked(f.id).some(x => x.id !== t.id));
+}
+/* what each side's switch would do, worked out on copies (nothing changes): null for a side without a fix, else the
+   fix as it stands once the edit has given back what it took (f), how the entry moves its account (e), what it would
+   take out of the fix (k), whether the switch is on, and the account's balance now, after Save with the switch off and
+   after Save with it on. mutate: the form's change; pick(): its entry */
+function fixOptions(mutate, pick, st) {
+  const out = [null, null],
+    b0 = balances(),
+    txs = S.txns,
+    L = S.loans;
+  S.txns = txs.map(t => ({ ...t }));
+  S.loans = L.map(l => ({ ...l }));
+  try {
+    const was = pick(),
+      old = FIX_SIDES.map(([id]) => (was && was[id]) || null);
+    if (mutate() === false) return out;
+    const t = pick(),
+      off = balances();
+    [fixFor(t), fixFor(t, true)].forEach((f, i) => {
+      if (!f) return;
+      const id = f.account,
+        o = { f: { ...f }, e: fixEffect(t, id), k: fixTake(t, f), on: fixOptOn(i, f, t, old, st), now: b0[id] };
+      fixApply(t, f);
+      out[i] = { ...o, off: off[id], yes: balances()[id] };
+    });
+  } finally {
+    S.txns = txs;
+    S.loans = L;
   }
-  const fixesOf = t => [fixFor(t), fixFor(t, true)],
-    yes = () => {
+  return out;
+}
+/* A form's save with its fix option: m runs mutate, then takes the entry (pick()) out of each fix whose switch is on
+   (one change, so one Undo; and what guardOverdraw() judges). said(): the snackbar's words once saved, msg (text, or a
+   function giving it), or, when an edit ended a link (switched off, moved after its fix's day or to another account),
+   "Out of the fix · Cash now $X". The switches are read now: the form is closed before m runs again. */
+function fixSave(mutate, pick, msg) {
+  const was = pick(),
+    old = FIX_SIDES.map(([id]) => (was && was[id]) || null),
+    st = ((F && F.fixOpt) || []).slice(),
+    m = () => {
       const r = mutate();
       if (r !== false) {
         const t = pick();
-        fixesOf(t).forEach(f => f && fixApply(t, f));
+        [fixFor(t), fixFor(t, true)].forEach((f, i) => f && fixOptOn(i, f, t, old, st) && fixApply(t, f));
       }
       return r;
+    },
+    said = () => {
+      const t = pick(),
+        i = old.findIndex((o, j) => o && !(t && t[FIX_SIDES[j][0]])),
+        f = i >= 0 ? entry(old[i]) : null,
+        a = f && acc(f.account);
+      if (a) return T("fix.ended", { account: a.name, amount: hideFig(money(balances()[a.id], a.currency)) });
+      return typeof msg === "function" ? msg() : msg;
     };
-  const b0 = balances();
-  let sides = [],
-    bNo = b0,
-    bYes = b0;
-  tryChange(() => {
-    const r = mutate(),
-      t = pick();
-    sides = fixesOf(t).map(f => f && { f: { ...f }, k: fixTake(t, f), e: Math.abs(fixEffect(t, f.account)) });
-    bNo = balances();
-    fixesOf(t).forEach(f => f && fixApply(t, f));
-    bYes = balances();
-    return r;
-  });
-  const on = sides.filter(Boolean),
-    accOf = f => acc(f.account) || { name: "?", currency: S.settings.cur };
-  if (!on.length) {
-    /* an edit moved it off its fix (another account, a later day, another amount's way) */
-    const f = old && old.map(o => o && entry(o.id)).find(Boolean),
-      a = f && accOf(f);
-    go(mutate, a ? T("fix.ended", { account: a.name, amount: hideFig(money(bNo[f.account], a.currency)) }) : undefined);
-    return;
-  }
-  if (old && sides.every((s, i) => (s ? s.f.id : null) === (old[i] ? old[i].id : null) && (!s || s.k === old[i].k))) {
-    go(yes); // nothing the link depends on changed
-    return;
-  }
-  const text = on
-    .map(s =>
-      T("fix.askText", {
-        account: accOf(s.f).name,
-        fix: signed(s.f.amount, accOf(s.f).currency),
-        day: dayLabel(s.f.date),
-      })
-    )
-    .join(" ");
-  let yesL = T("fix.both"),
-    noL = T("fix.noBoth");
-  if (on.length === 1) {
-    const s = on[0],
-      a = accOf(s.f),
-      id = s.f.account;
-    yesL =
-      s.k < s.e - 0.0005
-        ? T("fix.yesPart", { account: a.name, rest: signed(rnd(bYes[id] - b0[id]), a.currency) })
-        : T("fix.yes", { account: a.name, amount: hideFig(money(bYes[id], a.currency)) });
-    noL = T("fix.no", { account: a.name, amount: hideFig(money(bNo[id], a.currency)) });
-  }
-  choiceDialog(T("fix.askTitle"), text, [
-    { role: "main", label: yesL, run: () => go(yes) },
-    { role: "alt", label: noL, run: () => go(mutate) },
-    { role: "out", label: T("common.goBack") },
-  ]);
+  return { m, said };
 }

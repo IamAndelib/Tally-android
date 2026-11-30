@@ -831,6 +831,55 @@ const ok = (c, m) => {
     "a balance fix's receipt is a list read line by line " + JSON.stringify(rcpt)
   );
 
+  // ---- 7i. the entry form's fix option (sheets.js): the whole card is one switch named after the fix, its line read as
+  // its description; 56px tall; Space flips it and the focus stays on it
+  await page.evaluate(d5 => {
+    S.txns.push({ id: "fz", ts: 51, date: today(), type: "adjust", amount: -20, account: "a", note: "" });
+    commit();
+    txSheet(null, "expense", "food");
+    pickAccount("a");
+    $("#f-amt").value = "5";
+    setDateField($("#f-date"), d5);
+    formPreview();
+  }, d5);
+  await settle(); // the form has put the focus in its amount (focusAmt)
+  await page.focus("#fx-opts .fxo");
+  const fxo = () =>
+    page.evaluate(() => {
+      const b = $("#fx-opts .fxo");
+      return {
+        tag: b.tagName + " " + b.getAttribute("role"),
+        on: b.getAttribute("aria-checked"),
+        name: b.getAttribute("aria-label"),
+        desc: (document.getElementById(b.getAttribute("aria-describedby")) || {}).textContent,
+        h: b.getBoundingClientRect().height,
+        focus: document.activeElement === b,
+        sw: b.querySelector(".sw").getAttribute("aria-hidden"),
+      };
+    });
+  const fo1 = await fxo();
+  await page.keyboard.press("Space");
+  await settle();
+  const fo2 = await fxo();
+  ok(
+    fo1.tag === "BUTTON switch" &&
+      fo1.on === "false" &&
+      fo1.name === "Part of today’s fix" &&
+      /^Bank becomes \$[\d,.]+$/.test(fo1.desc) &&
+      fo1.h >= 56 &&
+      fo1.sw === "true" &&
+      fo2.on === "true" &&
+      /^Bank stays \$[\d,.]+$/.test(fo2.desc) &&
+      fo2.focus,
+    "the fix option is one switch, named and described, 56px, flipped by Space " + JSON.stringify([fo1, fo2])
+  );
+  await page.evaluate(() => {
+    closeSheet();
+    S.txns = S.txns.filter(x => x.id !== "fz");
+    commit();
+  });
+  await settle();
+
   // ---- 7g. the Charges grey (CHARGES_C) carries meaning as a part of a drawing: Home's ring slice, the Summary pie's
   // slice and the dot on its Charges line each stand out 3:1 against what lies behind them, in light and dark; and
   // never by colour alone: the slice has its label, the line its word

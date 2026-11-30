@@ -453,6 +453,9 @@ document.addEventListener(
       case "fix-save":
         saveFix();
         break;
+      case "fix-opt":
+        fixOptToggle(el);
+        break;
       case "hist-acc":
         closeSheet();
         openHistory({ acc: v });

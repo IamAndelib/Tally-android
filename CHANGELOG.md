@@ -13,8 +13,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
   that shows them until you leave Tally, and a ⋮ menu holding History and Settings. Tapping an account, loan or
   asset shows its own figures. The widget hides its balance (Spent today stays), notifications carry no balances,
   and screen readers say "balance hidden".
-- A backdated entry can be taken out of a later balance fix: on Save, Tally asks. Yes keeps the balance and lowers the
-  fix (with its charge). The fix, opened, lists what each entry took and what is not found yet, or "Fully
+- A backdated entry can be taken out of a later balance fix: the entry form shows "Part of the Jun 15 fix", a switch
+  that says what Save leaves ("Cash stays $431.75"). On keeps the balance and lowers the fix (with its charge); while
+  you catch up on a fix it starts on. The fix, opened, lists what each entry took and what is not found yet, or "Fully
   explained"; the entry says which fix it is part of. Editing or deleting such an entry gives the money back, and Undo
   covers it.
 

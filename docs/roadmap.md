@@ -37,8 +37,8 @@ people ask for once they use it, and small additions that fit it.
        visit;
      - the widget hides its balance; TalkBack says "balance hidden".
    - **Catch up with a balance fix** (#65) · spec §6.2:
-     - a backdated entry can be taken out of a later fix ("Was this part of the balance fix?"), with a one-line note on
-       the changed fix (no other app offers this);
+     - a backdated entry can be taken out of a later fix (a switch in the entry form, "Part of the Jun 15 fix"), with
+       a one-line note on the changed fix (no other app offers this);
      - the README line: "Missed a few days? Fix the balance today and add the receipts as you find them."
    - **Fixes:**
      - the place kept after a delete in two panes and in History;
