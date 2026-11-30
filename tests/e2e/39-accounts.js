@@ -52,7 +52,10 @@ const ok = (c, m) => {
       [...document.querySelectorAll("#app .tx[data-v]")].map(r => ({
         id: r.dataset.v,
         accs: [...r.querySelectorAll(".s bdi")].map(p => p.textContent),
-        dots: [...r.querySelectorAll(".s .adot")].map(d => getComputedStyle(d).backgroundColor),
+        /* the dot is painted as a gradient on the dot's box (css .adot): its colour is the gradient's first */
+        dots: [...r.querySelectorAll(".s .adot")].map(
+          d => getComputedStyle(d).backgroundImage.match(/rgba?\([^)]*\)/)[0]
+        ),
         bals: [...r.querySelectorAll(".rb, .ac")].length,
       }))
     );
@@ -381,7 +384,7 @@ const ok = (c, m) => {
           who: r.querySelector(".d").textContent.trim(),
           amt: r.querySelector(".a").childNodes[0].textContent.trim(),
           line: s.textContent.trim(),
-          dot: dot ? getComputedStyle(dot).backgroundColor : "",
+          dot: dot ? (getComputedStyle(dot).backgroundImage.match(/rgba?\([^)]*\)/) || [""])[0] : "",
           chip: (r.querySelector(".a .st") || {}).textContent,
           want: "rgb(" + hexRgb(accEmb(acc(loan(id).account)).c).join(", ") + ")",
           due: dayLabel(loanInfo(loan(id)).nextDue),
