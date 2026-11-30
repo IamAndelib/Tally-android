@@ -2052,9 +2052,11 @@ mark.hl {
   border-radius: 14px;
   padding: 12px 14px;
 }
+/* a box is at least as wide as its figure (min-width: auto) and at most the row: two that can't share a line stack, and
+   a figure too wide for a whole line is set smaller (fitFigures) */
 .txo .fbox {
   flex: 1 1 8rem;
-  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -2066,11 +2068,12 @@ mark.hl {
   color: var(--on-surface-variant);
   overflow-wrap: break-word;
 }
+/* a figure is one word: it never breaks across lines */
 .txo .bval {
   font-weight: 700;
   font-size: 1.15rem;
   line-height: 1.2;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 .txo .lhead {
   display: flex;
@@ -2082,6 +2085,7 @@ mark.hl {
 .txo .lhead b {
   font-size: 1.05rem;
   color: var(--on-surface);
+  white-space: nowrap;
 }
 .txo .ltrack {
   height: 8px;
@@ -2132,7 +2136,7 @@ mark.hl {
   font-size: 0.9rem;
   font-weight: 700;
   color: var(--on-surface);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 .txo .lbox .lfoot + .lfoot {
   margin-top: 4px;

@@ -193,6 +193,60 @@ function sampleState(t, nCats) {
   };
 }
 
+/* a notebook with one entry of each kind whose opened row shows long figures (the figure check): a purchase and a
+   transfer with charges, a cross-currency transfer, a borrow with charges on top and a payment, a lend paid back with
+   an extra, a fix two receipts were taken out of, a fully explained fix, a plain fix, and a fix in taka (BDT 2,443.00
+   before, BDT 2,000.00 after) */
+function figureState(t) {
+  const ago = n => {
+    const d = new Date(t + "T12:00:00");
+    d.setDate(d.getDate() - n);
+    return d.toISOString().slice(0, 10);
+  };
+  let n = 0;
+  const x = (id, days, type, amount, account, extra) =>
+    Object.assign({ id, ts: 1000 + ++n, date: ago(days), type, amount, account, note: "" }, extra);
+  return {
+    v: 8,
+    settings: { cur: "USD", week: 1, clock: "24", lastCheck: t },
+    accounts: [
+      { id: "b", name: "Everyday", type: "bank", currency: "USD", opening: 1890.4 },
+      { id: "c", name: "Cash", type: "cash", currency: "USD", opening: 196.5 },
+      { id: "k", name: "Credit card", type: "card", currency: "USD", opening: -1100.6 },
+      { id: "s", name: "Savings", type: "savings", currency: "EUR", opening: 4200 },
+      { id: "d", name: "Wallet", type: "cash", currency: "BDT", opening: 2563 },
+    ],
+    loans: [
+      { id: "L1", kind: "borrow", person: "Maya", account: "b", date: ago(20), note: "", status: "open" },
+      { id: "L2", kind: "lend", person: "Sam", account: "c", date: ago(5), note: "", status: "open" },
+    ],
+    assets: [],
+    txns: [
+      x("XP", 0, "expense", 120, "b", { cat: "shopping", payee: "Electronics Hub", feeId: "XPF" }),
+      x("XPF", 0, "expense", 3.5, "b", { cat: "fees", feeOf: "XP" }),
+      x("TR", 1, "transfer", 300, "b", { to: "c", feeId: "TRF" }),
+      x("TRF", 1, "expense", 2.5, "b", { cat: "fees", feeOf: "TR" }),
+      x("L1A", 4, "expense", 12.5, "c", { cat: "health", payee: "Sunrise Pharmacy", fromFix: "FX", fixAmt: 12.5 }),
+      x("L1B", 3, "expense", 11.25, "c", { cat: "food", payee: "Noodle Bar", note: "Lunch", fromFix: "FX", fixAmt: 11.25 }),
+      x("FX", 2, "adjust", -36.25, "c", { was: -60 }),
+      x("L2A", 6, "expense", 20, "k", { cat: "transport", note: "Taxi", fromFix: "FX0", fixAmt: 20 }),
+      x("FX0", 5, "adjust", 0, "k", { was: -20 }),
+      x("FXP", 9, "adjust", 42.1, "b"),
+      x("INC", 16, "income", 3250, "b", { cat: "income", payee: "Northwind Ltd" }),
+      x("TRX", 12, "transfer", 650, "k", { to: "s", toAmount: 600 }),
+      x("D1", 20, "loan", 400, "b", { dir: "in", loan: "L1", principal: true, due: ago(-13), onTop: 30 }),
+      x("D2", 9, "loan", 200, "b", { dir: "in", loan: "L1", principal: true, due: ago(-44) }),
+      x("P1", 3, "loan", 250, "b", { dir: "out", loan: "L1", feeId: "P1F" }),
+      x("P1F", 3, "expense", 1.5, "b", { cat: "fees", feeOf: "P1" }),
+      x("D3", 5, "loan", 50, "c", { dir: "out", loan: "L2", principal: true, due: ago(-11) }),
+      x("P2", 1, "loan", 30, "c", { dir: "in", loan: "L2", feeId: "P2F" }),
+      x("P2F", 1, "income", 5, "c", { cat: "income", feeOf: "P2" }),
+      x("H", 4, "expense", 120, "d", { cat: "health", fromFix: "F", fixAmt: 120 }),
+      x("F", 1, "adjust", -443, "d", { was: -563 }),
+    ],
+  };
+}
+
 /* runs in the page: Home's ring names (ringHTML). Every tile shows its name or none does; a name shown is whole (no
    "…", nothing clipped), inside its tile and clear of every other tile's icon and name; every tile's label names its
    category either way */
@@ -2138,6 +2192,103 @@ function inspect() {
         JSON.stringify(Object.fromEntries(Object.entries(rowSeen).filter(([, v]) => v.length)))
     );
 
+  /* figures never break across lines (audit 2026-11-30: "BDT 2,443.0 / 0" in a fix's boxes): one row of each kind is
+     opened (by the tap's own path, rowToggle) at the widths and text sizes where they used to break, and the loan
+     sheet's figures checked too. A money figure (digits with a separator, its currency joined to it) whose characters
+     sit on two lines fails; a box too narrow moves to its own line, and a figure too wide is set smaller (fitFigures) */
+  {
+    const ctx = await browser.newContext({
+      viewport: { width: 360, height: 800 },
+      deviceScaleFactor: 1,
+      isMobile: true,
+      reducedMotion: "reduce",
+      hasTouch: true,
+      locale: "en-US",
+    });
+    await ctx.addInitScript(() => {
+      window.__fontScale = 1;
+      window.Android = {
+        getColors: () => null,
+        setBars() {},
+        setReminders() {},
+        takeActions: () => "[]",
+        requestNotifications() {},
+        saveFile() {},
+        fontScale: () => window.__fontScale,
+      };
+    });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    await page.goto(appUrl);
+    const t = await page.evaluate(() => today());
+    await page.evaluate(st => localStorage.setItem("tally:v1", JSON.stringify(st)), figureState(t));
+    await page.reload();
+    await page.evaluate(() => document.fonts.ready);
+    const ROWS = ["XP", "INC", "TR", "TRX", "D1", "P1", "D3", "P2", "FX", "FX0", "FXP", "L1A", "F", "H"];
+    const broken = {};
+    for (const w of [320, 360, 375, 384, 390, 412])
+      for (const s of [0.85, 1, 1.1, 1.15, 1.2, 1.3]) {
+        await page.setViewportSize({ width: w, height: 800 });
+        const tag = w + "@" + s;
+        for (const id of ROWS.concat("loan:L1", "loan:L2")) {
+          const r = await page.evaluate(
+            async ([s, id]) => {
+              const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+              window.__fontScale = s;
+              applyTextScale();
+              closeSheet();
+              let box;
+              if (id.startsWith("loan:")) {
+                loanOpen(id.slice(5));
+                await frame();
+                box = document.querySelector("#sheet .hero");
+              } else {
+                V.open = "";
+                openHistory();
+                const row = document.querySelector('#app .tx[data-v="' + id + '"]');
+                if (!row) return ["no row"];
+                row.scrollIntoView({ block: "center" });
+                rowToggle(row, id);
+                await frame();
+                box = document.querySelector('#app .txo[data-v="' + id + '"]');
+              }
+              if (!box) return ["not opened"];
+              const re = /[−\-+]?(?:[^\s\d]{1,4}[  ]?)?\d[\d,.  ]*[,.]\d+(?:[  ][^\s\d]{1,4})?/g,
+                out = [],
+                walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+              for (let n; (n = walk.nextNode()); ) {
+                if (!n.parentElement || !n.parentElement.getClientRects().length) continue;
+                for (const m of n.data.matchAll(re)) {
+                  const g = document.createRange();
+                  g.setStart(n, m.index);
+                  g.setEnd(n, m.index + m[0].length);
+                  const tops = new Set([...g.getClientRects()].filter(q => q.width > 0).map(q => Math.round(q.top / 3)));
+                  if (tops.size > 1) out.push(m[0] + " in ." + n.parentElement.className);
+                }
+              }
+              /* a figure set smaller still has to fit its box (never cut) */
+              box.querySelectorAll(FIGS).forEach(el => {
+                if (el.parentElement.scrollWidth > el.parentElement.clientWidth + 1)
+                  out.push(el.textContent + " cut in ." + el.parentElement.className);
+              });
+              return out;
+            },
+            [s, id]
+          );
+          if (r.length) {
+            broken[tag + " " + id] = r;
+            await page.screenshot({ path: OUT + "/figures-" + tag + "-" + id.replace(":", "-") + ".png" });
+          }
+        }
+      }
+    ok(
+      !Object.keys(broken).length && !errors.length,
+      "opened rows and the loan sheet never break or cut a figure at 320–412 px and 0.85–1.3× text " +
+        JSON.stringify({ broken, errors })
+    );
+    await ctx.close();
+  }
   /* an upright phone with its keyboard open (a short window on a tall screen) keeps the upright layout */
   {
     const ctx = await browser.newContext({

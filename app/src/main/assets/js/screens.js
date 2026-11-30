@@ -499,14 +499,17 @@ function perCur(add) {
 }
 /* Text wraps rather than shrinks or loses letters (a label, a name, a tile, a tab); only a figure too wide for its
    place (a long balance at a large text size on a small phone) is set smaller, a tenth at a time down to 60%: the
-   summary cards' totals (still too wide: they wrap), and a row's amount where the row can't hold it. Also, measured
+   summary cards' totals (still too wide: they wrap), a row's amount where the row can't hold it, and an opened row's
+   or the loan sheet's figures (they never break: FIGS, fitted again when a row opens). Also, measured
    here (again once the font has loaded): a list narrower than 20rem is tight (its rows stack, .list.tight); Home's
    period loses its ‹ › where the date doesn't fit beside them; Lend and Borrow put their icon above the word when a
    word doesn't fit beside it; a name that wrapped gets a box as wide as its longest line (fitWrapped). */
+const FIGS = ".txo .bval, .txo .lpv, .txo .lhead b, .txo .rl b, .hero .lpv";
 function fitFigures(root) {
   root
     .querySelectorAll(".sumcard .big[style], .tx .a[style], .hcol[style], .balbar b[style]")
     .forEach(el => el.removeAttribute("style"));
+  root.querySelectorAll(FIGS).forEach(el => (el.style.fontSize = ""));
   root.querySelectorAll(".tx.en.stacked").forEach(el => el.classList.remove("stacked")); // measured side by side again
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   /* a list under 20rem is tight; one already set in from the side (data-tight: Summary's opened part) at its own width */
@@ -538,6 +541,10 @@ function fitFigures(root) {
     shrink(el, over);
     if (over()) el.style.overflowWrap = "anywhere";
   });
+  /* an opened row's figures, and the chips under the loan sheet's figure: one word each, set smaller where the figure
+     is wider than its box (or pushes its line past the edge), never broken or cut */
+  const over = el => el.scrollWidth > el.clientWidth + 1;
+  root.querySelectorAll(FIGS).forEach(el => shrink(el, () => over(el) || over(el.parentElement)));
   /* a month's or day's figures (History's heading column): the whole column is set smaller, never cut */
   root.querySelectorAll(".hcol").forEach(el => shrink(el, () => el.scrollWidth > el.clientWidth + 1));
   /* Home's account chips fade at the edge the row still scrolls toward (not at its end, nor when it all fits) */
@@ -1146,7 +1153,9 @@ function rowToggle(row, id) {
   row.setAttribute("aria-expanded", "true");
   row.insertAdjacentHTML("afterend", txOpenView(t));
   const o = row.nextElementSibling;
-  if (o && o.scrollIntoView) o.scrollIntoView({ block: "nearest" });
+  if (!o) return;
+  fitFigures(o);
+  if (o.scrollIntoView) o.scrollIntoView({ block: "nearest" });
 }
 function loanPill(t) {
   const r = t.type === "loan" && runBal()[t.id];
