@@ -2,7 +2,8 @@
 // figure that tells what someone has or owes as "••••": Home's chips and totals, Assets' and Liabilities' totals and
 // rows, the account and loan sheets, the balance an opened entry left, the overdraw question, the balance check's
 // notification and the widget's balance. Entry amounts and "Spent today" stay. Screen readers hear "balance hidden".
-// The eye in the top bar shows them until Tally leaves the screen; History and Settings move into a ⋮ menu while the
+// Tapping an account, a loan or an asset shows its own figures in its sheet until it closes or Tally leaves the
+// screen. The eye in the top bar shows them until Tally leaves the screen; History and Settings move into a ⋮ menu while the
 // setting is on, and with it off everything is as before. migrate() keeps the setting only when exactly true.
 const fs = require("fs");
 const path = require("path");
@@ -71,6 +72,12 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     page.evaluate(() =>
       [...document.querySelectorAll("#app .appbar > button, #app .appbar > .pnav ~ button")].map(b => b.dataset.act)
     );
+  const leave = () =>
+    page.evaluate(() => {
+      Object.defineProperty(document, "hidden", { value: true, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+      delete document.hidden;
+    });
   const lastWidget = () => page.evaluate(() => window.__w[window.__w.length - 1] || null);
   const lastRem = () => page.evaluate(() => window.__r[window.__r.length - 1] || null);
 
@@ -272,6 +279,46 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   ok(d && !/\d/.test(d), "marking a loan paid asks without the amount left: " + d);
   await page.evaluate(() => closePop());
 
+  // 5b. tapping an account, a loan or an asset shows its own figures in its sheet (hiding is for a glance); the screen
+  //     behind stays hidden, and closing the sheet or leaving Tally hides them again
+  await go("home");
+  await tap('#app .acc[data-act="acc-open"][data-v="b"]');
+  s = await page.evaluate(() => ({
+    hero: $("#sheet .hero").textContent,
+    hint: $("#sheet #f-actual").placeholder,
+  }));
+  ok(/\d/.test(s.hero) && !s.hero.includes(DOTS) && /\d/.test(s.hint), "a tapped account shows its balance " + J(s));
+  f = await figs();
+  ok(!/\d/.test(f.text), "the screen behind stays hidden " + f.text.slice(0, 60));
+  await page.evaluate(() => closeSheet());
+  await page.evaluate(() => accOpen("b"));
+  ok(
+    await page.evaluate(() => !/\d/.test($("#sheet .hero").textContent)),
+    "closed and opened another way (a notification): hidden again"
+  );
+  await page.evaluate(() => closeSheet());
+  await tap('#app .acc[data-act="acc-open"][data-v="b"]');
+  await leave();
+  ok(
+    await page.evaluate(() => !!$("#sheet .hero") && !/\d/.test($("#sheet .hero").textContent) && PEEK === ""),
+    "leaving Tally hides the tapped account's balance"
+  );
+  await page.evaluate(() => closeSheet());
+  await go("liabs");
+  await tap('#app [data-act="loan-open"][data-v="L1"]');
+  s = await page.evaluate(() => ({
+    hero: $("#sheet .hero .v").textContent,
+    pay: $("#sheet #f-amt").value,
+  }));
+  ok(/\d/.test(s.hero) && /\d/.test(s.pay), "a tapped loan shows what is left " + J(s));
+  await page.evaluate(() => closeSheet());
+  await go("assets");
+  await tap('#app [data-act="asset-edit"][data-v="a1"]');
+  s = await page.evaluate(() => $("#f-aval").value);
+  ok(/\d/.test(s), "a tapped asset shows its value " + s);
+  await page.evaluate(() => closeSheet());
+  ok(await page.evaluate(() => PEEK === "" && hidden()), "closed: hidden again");
+
   // 6. History: entry amounts stay; an opened entry hides the balance it left
   await page.evaluate(() => openHistory());
   await page.waitForTimeout(200);
@@ -379,12 +426,6 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     "leaving Tally hides the open sheet's balance too"
   );
   await page.evaluate(() => closeSheet());
-  const leave = () =>
-    page.evaluate(() => {
-      Object.defineProperty(document, "hidden", { value: true, configurable: true });
-      document.dispatchEvent(new Event("visibilitychange"));
-      delete document.hidden;
-    });
   /* a row opened in the entries sheet (the balance it left) closes */
   await go("home");
   await tap('#app [data-act="eye"]');

@@ -176,7 +176,7 @@ function loanChips(l, i) {
    balances are hidden */
 function dueHead(l, i) {
   if (!i.nextDue) return T("loan.noDueYet");
-  return T("tx.due") + (i.dueAmt < i.left && !hidden() ? " · " + money(i.dueAmt, i.cur) : "");
+  return T("tx.due") + (i.dueAmt < i.left && !hidden("loan:" + l.id) ? " · " + money(i.dueAmt, i.cur) : "");
 }
 function stLabel(l, st) {
   return T("loan.st." + (st === "writeoff" ? (l.kind === "lend" ? "writtenOff" : "forgiven") : st));
@@ -417,7 +417,8 @@ function loanOpen(id, focusPay) {
   }
   const i = loanInfo(l),
     lend = l.kind === "lend",
-    pct = i.total ? Math.min(100, Math.round((i.paid / i.total) * 100)) : 0;
+    pct = i.total ? Math.min(100, Math.round((i.paid / i.total) * 100)) : 0,
+    own = "loan:" + id; // its own sheet: its figures show (PEEK, core.js)
   F = {
     kind: "loan",
     id,
@@ -434,12 +435,12 @@ function loanOpen(id, focusPay) {
     '<div class="hero"><div class="t">' +
     heroLine +
     '</div><div class="v">' +
-    figHTML(money(i.open || i.st === "writeoff" ? i.left : i.total, i.cur)) +
+    figHTML(money(i.open || i.st === "writeoff" ? i.left : i.total, i.cur), own) +
     "</div>" +
     loanChips(l, i) +
     '<div class="t">' +
     (i.open || i.st === "writeoff"
-      ? i.left === i.total || hidden()
+      ? i.left === i.total || hidden(own)
         ? "" // nothing paid back yet: "left of $X" would repeat the figure above it
         : TH(i.open ? "loan.leftOf" : "loan.ofTotal", { total: money(i.total, i.cur) }) + " · "
       : "") +
@@ -482,7 +483,11 @@ function loanOpen(id, focusPay) {
       '</h3><p class="muted small" style="margin:0">' +
       TH("loan.partOk") +
       "</p>" +
-      amtField("f-amt", i.cur, hidden() ? "" : amtPre(i.nextDue && i.nextDue <= today() ? i.dueAmt : i.left, i.cur)) +
+      amtField(
+        "f-amt",
+        i.cur,
+        hidden(own) ? "" : amtPre(i.nextDue && i.nextDue <= today() ? i.dueAmt : i.left, i.cur)
+      ) +
       '<div class="lbl">' +
       TH("common.account") +
       "</div>" +
@@ -525,7 +530,7 @@ function loanOpen(id, focusPay) {
                   t.due && TH("loan.dueOn", { date: dayLabel(t.due) }),
                   i.open &&
                     (i.rem[t.id] > 0
-                      ? !hidden() && TH("loan.leftAmt", { amount: money(i.rem[t.id], i.cur) })
+                      ? !hidden(own) && TH("loan.leftAmt", { amount: money(i.rem[t.id], i.cur) })
                       : TH("loan.paidOff")),
                   t.note && esc(t.note),
                 ]
@@ -537,7 +542,7 @@ function loanOpen(id, focusPay) {
                   f && f.type === "income" && TH("loan.tipAmt", amt(f.amount)),
                   r.ls === "cleared"
                     ? TH(lend ? "loan.clearedLend" : "loan.clearedBorrow")
-                    : !hidden() && TH("loan.leftAfter", { amount: money(r.left || 0, i.cur) }),
+                    : !hidden(own) && TH("loan.leftAfter", { amount: money(r.left || 0, i.cur) }),
                 ]
           )
             .filter(Boolean)

@@ -240,6 +240,9 @@ an open question: the entry form says Spent · Received, which reads oddly for m
 - Entry amounts in History stay visible, because #54 asks about balances.
 - An **eye** in the top bar (Home, Assets, Liabilities, Plan) shows them until Tally leaves the screen. They are hidden
   again every time Tally opens.
+- **Hiding is for a glance** (maintainer, beta feedback 2026-11-30): tapping an account, a loan or an asset opens its
+  own sheet with its figures shown; the screen behind stays hidden, and closing the sheet or leaving Tally hides them
+  again. A sheet opened any other way (a notification, an entry) keeps hiding.
 - **Making room for the eye** (maintainer, Q13): while Hide balances is on, History and Settings move into a ⋮ menu
   at the bar's end, so the bar fits a 360 px phone at the largest text without cutting a word. With the setting off,
   the bar is as it is today. (The lead's call: the menu appears only while hiding is on, so people who don't hide

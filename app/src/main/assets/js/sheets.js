@@ -20,7 +20,9 @@ function setArchived(id, on) {
   if (!on || Math.abs(bal) < 0.0005) return go();
   askDialog(
     T("account.archiveQ", { name: a.name }),
-    T(bal > 0 ? "account.archiveHas" : "account.archiveOwes", { amount: hideFig(money(Math.abs(bal), a.currency)) }),
+    T(bal > 0 ? "account.archiveHas" : "account.archiveOwes", {
+      amount: hideFig(money(Math.abs(bal), a.currency), "acc:" + id),
+    }),
     T("account.archive"),
     go
   );
@@ -33,7 +35,7 @@ function assetForm(id) {
     : { name: "", e: "", i: "diamond", c: "#a646c9", value: "", currency: S.settings.cur };
   if (!x) return;
   /* balances hidden: an asset's value starts empty, and kept as it is unless one is typed (saveAsset) */
-  const keep = !!id && hidden();
+  const keep = !!id && hidden("asset:" + id);
   F = { kind: "assetf", id, cur: x.currency, i: x.i || "", e: x.e || "", col: x.c || "#a646c9", keep };
   let h =
     emblemEditor({ i: F.i, e: F.e, c: F.col }) +
@@ -814,7 +816,8 @@ function accOpen(id) {
   const a = acc(id);
   if (!a) return;
   const bal = balances()[id],
-    start = balances(today())[id];
+    start = balances(today())[id],
+    own = "acc:" + id; // its own sheet: its figures show (PEEK, core.js)
   F = { kind: "acc", id };
   let h =
     '<div class="hero">' +
@@ -825,9 +828,9 @@ function accOpen(id) {
     esc(a.currency) +
     (a.archived ? " · " + TH("account.archivedTag") : "") +
     '</div><div class="v">' +
-    figHTML(money(bal, a.currency)) +
+    figHTML(money(bal, a.currency), own) +
     "</div>" +
-    (start !== bal && !hidden() // hidden: what it started the day with would show what it holds
+    (start !== bal && !hidden(own) // hidden: what it started the day with would show what it holds
       ? '<div class="t">' + TH("account.startedWith", { amount: money(start, a.currency) }) + "</div>"
       : "") +
     "</div>";
@@ -839,7 +842,7 @@ function accOpen(id) {
     "</p>" +
     amtField("f-actual", a.currency, "", {
       label: T("account.actual"),
-      placeholder: hidden() ? "" : groupDigits(amtPre(bal, a.currency)),
+      placeholder: hidden(own) ? "" : groupDigits(amtPre(bal, a.currency)),
     }) +
     '<div class="preview" id="fix-prev"></div><div class="gap"></div><button class="btn" data-act="fix-save">' +
     TH("account.update") +
@@ -922,7 +925,7 @@ function accForm(id, then) {
   const a = id ? acc(id) : { name: "", type: firstType(), currency: S.settings.cur, opening: "" };
   const used = id && S.txns.some(t => t.account === id || t.to === id);
   /* balances hidden: an account's starting balance starts empty, and kept as it is unless one is typed (saveAccount) */
-  const keep = !!id && hidden();
+  const keep = !!id && hidden("acc:" + id);
   F = {
     kind: "accf",
     id,

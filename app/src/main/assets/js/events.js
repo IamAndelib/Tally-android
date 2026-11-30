@@ -93,6 +93,7 @@ document.addEventListener(
         saveLoan();
         break;
       case "loan-open":
+        PEEK = "loan:" + v; // tapped: its own figures show (core.js)
         loanOpen(v);
         break;
       case "loan-pay":
@@ -119,6 +120,7 @@ document.addEventListener(
         deleteLoan();
         break;
       case "asset-edit":
+        PEEK = v ? "asset:" + v : "";
         assetForm(v);
         break;
       case "pick-assetcur":
@@ -445,6 +447,7 @@ document.addEventListener(
         break;
       }
       case "acc-open":
+        PEEK = "acc:" + v;
         accOpen(v);
         break;
       case "fix-save":
@@ -1004,12 +1007,13 @@ addEventListener("resize", () => {
       if (CALC && CALC.inp.isConnected) calcKeepFieldVisible(CALC.inp, $("#calc-" + CALC.id));
     }, 0);
 });
-/* Tally left the screen: balances the eye showed are hidden again: on the screen, in an open account's or loan's sheet
-   (drawn anew) and in a row opened in a sheet (the entries list: closed); a dialog or the ⋮ menu closes (nothing
+/* Tally left the screen: balances the eye showed, or a tapped account, loan or asset showed in its own sheet (PEEK), are
+   hidden again: on the screen, in an open account's or loan's sheet (drawn anew; an asset's form keeps what is typed) and in a row opened in a sheet (the entries list: closed); a dialog or the ⋮ menu closes (nothing
    saved is lost: a question is asked again by doing it again) */
 function hideAgain() {
-  if (!SHOW_HIDDEN) return;
+  if (!SHOW_HIDDEN && !PEEK) return;
   SHOW_HIDDEN = false;
+  PEEK = "";
   closePop();
   if ($("#sheet .txo")) {
     V.open = "";

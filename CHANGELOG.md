@@ -10,8 +10,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Hide balances (Settings → Privacy): every balance and total shows "••••". While it is on, the top bar has an eye
-  that shows them until you leave Tally, and a ⋮ menu holding History and Settings. The widget hides its balance
-  (Spent today stays), notifications carry no balances, and screen readers say "balance hidden".
+  that shows them until you leave Tally, and a ⋮ menu holding History and Settings. Tapping an account, loan or
+  asset shows its own figures. The widget hides its balance (Spent today stays), notifications carry no balances,
+  and screen readers say "balance hidden".
 - A backdated entry can be taken out of a later balance fix: on Save, Tally asks. Yes keeps the balance and lowers the
   fix (with its charge); a fix fully explained shows as "Fully explained". Editing or deleting such an entry gives the
   money back, and Undo covers it.

@@ -251,16 +251,19 @@ function money(n, cur, short) {
    every figure that tells what someone has or owes (balances, totals, net worth, asset values, what is left on a loan)
    shows as dots; entry amounts and spending stay. The eye in the top bar shows them (SHOW_HIDDEN) until Tally leaves
    the screen (visibilitychange, events.js) or starts again. What reaches outside Tally (the widget, notifications)
-   follows the setting alone: the eye never shows a figure there. */
+   follows the setting alone: the eye never shows a figure there. Hiding is for a glance: tapping an account, a loan or
+   an asset opens its own sheet with its figures shown (PEEK, "acc:ID" / "loan:ID" / "asset:ID", set by that tap in
+   events.js; the sheet's code passes its key as k), until the sheet closes or Tally leaves the screen. */
 const HIDE_DOTS = "••••";
 let SHOW_HIDDEN = false;
-const hidden = () => !!S.settings.hide && !SHOW_HIDDEN;
-const hideFig = text => (hidden() ? HIDE_DOTS : text);
+let PEEK = "";
+const hidden = k => !!S.settings.hide && !SHOW_HIDDEN && !(k && k === PEEK);
+const hideFig = (text, k) => (hidden(k) ? HIDE_DOTS : text);
 /* a screen reader's words for a figure (an aria-label's part) */
 const hideLabel = text => (hidden() ? T("privacy.hiddenLabel") : text);
 /* a figure as HTML: while hidden, the dots on screen and "balance hidden" for screen readers */
-const figHTML = text =>
-  hidden()
+const figHTML = (text, k) =>
+  hidden(k)
     ? '<span aria-hidden="true">' + HIDE_DOTS + '</span><span class="vh">' + TH("privacy.hiddenLabel") + "</span>"
     : esc(text);
 /* a whole percentage the phone's way: 12%, 12 %, %12 */

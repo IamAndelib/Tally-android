@@ -633,6 +633,7 @@ function closeSheet() {
   }
   $("#sheet").innerHTML = "";
   F = null;
+  PEEK = ""; // an account's, loan's or asset's own figures hide again with its sheet (core.js)
   HFD = null; // History's Filters sheet: leaving it any way but Show drops its choices
   if (dayPending) {
     dayPending = false; // the day changed under the sheet: Home catches up now
