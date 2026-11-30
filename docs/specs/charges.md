@@ -360,14 +360,14 @@ its add-on), as today.
 | Lent | the loan's box ("Rafi owes you ৳1,250.00", its bar, "৳0.00 of ৳1,250.00 back") with three chips inside it: Lent ৳1,000.00 · Transfer charge ৳100.00 · Extra ৳150.00; then Left after ৳33,100.00 in ● Bkash |
 | Borrowed | the loan's box with two chips inside it: Borrowed ৳1,000.00 · Charges ৳100.00; then Left after |
 | A lending paid back, covering its extra | the loan's box; Extra +৳150.00 (green) with "counted as income" under it; Left after |
-| A lending paid back in part | the loan's box ("Rafi owes you ৳750.00", "৳500.00 of ৳1,250.00 back") and under its bar one quiet line, "Left: ৳600.00 of the money, then the ৳150.00 extra"; Left after |
+| A lending paid back in part | the loan's box ("Rafi owes you ৳750.00", "৳500.00 of ৳1,250.00 back") and under its bar two chips, what is left in the order it is paid: Money left ৳600.00 · Then extra ৳150.00; Left after |
 | A lending paid back with a tip on top | the loan's box; Got back ৳3,000.00 · Extra +৳150.00 (green) with "counted as income" under it; Left after |
 | A lending paid back, older paid fee | the loan's box; Got back ৳3,000.00 · Charge ৳10.00; Left after |
 
 - A chip is a small outlined box, a label over a bold figure; the chips wrap (at 360 px with 1.3× text "Extra" goes to
   a second line). A chip is shown only when its amount isn't 0. The lend's chips show the draw's own parts.
-- The quiet line on a part payback of a loan reads the same way with charges: "Left: ৳600.00 of the money, then the
-  ৳100.00 charges".
+- The chips on a part payback of a loan read the same way with charges: Money left ৳600.00 · Then charges ৳100.00
+  (1.5.3; until then one quiet line, "Left: ৳600.00 of the money, then the ৳100.00 charges").
 - A payment that covers both an extra and has a tip shows one Extra box with their sum.
 
 ### History headings and filters
@@ -553,8 +553,8 @@ loan messages are one key per case, not pieces joined in code.
   extra" · `tx.chargeOff` "− {{amount}} charge" · `tx.sent` "Sent" · `tx.paidBack` "Paid back" · `tx.gotBack` "Got
   back" · `tx.lent` "Lent" · `tx.borrowed` "Borrowed" · `tx.charge` "Charge" · `tx.xcharge` "Transfer charge" ·
   `tx.charges` "Charges" · `tx.extra` "Extra" · `tx.asIncome` "counted as income" · `tx.asSpending` "counted as
-  spending" · `tx.leftExtra` "Left: {{money}} of the money, then the {{extra}} extra" · `tx.leftCharges` "Left:
-  {{money}} of the money, then the {{charges}} charges"
+  spending" · `tx.moneyLeft` "Money left" · `tx.thenCharges` "Then charges" · `tx.thenExtra` "Then extra" (1.5.3;
+  they replace `tx.leftExtra` and `tx.leftCharges`)
 - Home, Summary, History: `ring.charges` "Charges" · `summary.charges` "Charges" · `summary.say` "{{name}},
   {{amount}}" · `summary.sayShare` "{{name}}, {{amount}}, {{share}}" · `summary.under` "less than {{pct}}" (TalkBack)
   · `history.words.charges` "Charges {{amount}}" · `history.words.extras` "Extras {{amount}}"
@@ -654,7 +654,7 @@ because `autoNote()` recognises the notes 1.4.1 and earlier wrote by their value
 - **Opened rows:** no "Paid in all" (or any total beside one of its parts): "Sent | Transfer charge", "Paid back |
   Transfer charge", chips "Lent · Transfer charge · Extra" inside the loan's box (also under the lending sheet's
   figure); a payback that covers the extra reads "+৳1,250.00 / incl. ৳150.00 extra", opened "Extra +৳150.00 · counted
-  as income"; a part payback has the quiet line "Left: ৳600.00 of the money, then the ৳150.00 extra". The Lent filter's
+  as income"; a part payback has the chips "Money left ৳600.00 · Then extra ৳150.00". The Lent filter's
   heading reads "+৳1,250.00 / −৳1,100.00 / Extras ৳150.00".
 - **D5** A lending payment's new add-on is an extra; older paid fees stay paid and editable.
 - **D6** The preview is a line under the last field that changes it and moves into the card once one opens.

@@ -1037,7 +1037,8 @@ function fixReceiptHTML(rc, cur) {
    two balances apart. Never a total beside one of its parts (docs/specs/charges.md, "History rows"): the first box may
    repeat the row's figure, so the boxes read "this, plus that" ("Sent | Transfer charge"); a part a payment covered
    (an extra, charges) is a box of its own with what it counted as. A loan's box says what is owed, with a draw's own
-   parts as chips inside it (lend-refine) or, on a payment while both are left, what is left of the money and on top.
+   parts as chips inside it (lend-refine) or, on a payment while both are left, chips for what is left of the money
+   and then on top.
    Built on demand: the tap that opens a row puts it after the row (rowToggle). */
 function txOpenView(t) {
   const a = acc(t.account),
@@ -1121,14 +1122,15 @@ function txOpenView(t) {
       if (parts.length > 1) inBox = partChips(parts, cur);
       if (t.due && i.rem[t.id] > 0) boxes.push(box(TH("tx.due"), esc(shortDay(t.due))));
     } else {
+      /* what is left, in the order it is paid: the money, then what is on top (the draw's chips, read the same way) */
       if (i.open && i.moneyLeft > 0 && i.topLeft > 0 && !hidden())
-        inBox =
-          '<div class="lfoot">' +
-          TH(lend ? "tx.leftExtra" : "tx.leftCharges", {
-            money: money(i.moneyLeft, i.cur),
-            [lend ? "extra" : "charges"]: money(i.topLeft, i.cur),
-          }) +
-          "</div>";
+        inBox = partChips(
+          [
+            ["tx.moneyLeft", i.moneyLeft],
+            [lend ? "tx.thenExtra" : "tx.thenCharges", i.topLeft],
+          ],
+          i.cur
+        );
       const top = topPaidOf(t.id),
         tip = f && f.type === "income" ? f.amount : 0;
       /* what the payment covered on top (with a tip, one Extra box with their sum), then its charge; the amount itself

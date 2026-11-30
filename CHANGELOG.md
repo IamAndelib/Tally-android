@@ -18,6 +18,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
   explained"; the entry says which fix it is part of. Editing or deleting such an entry gives the money back, and Undo
   covers it.
 
+### Changed
+
+- A loan payment, opened, shows what is left as two chips, "Money left" and "Then charges" (or "Then extra"), instead
+  of a sentence.
+
 ### Fixed
 
 - An opened entry's figures never break across two lines ("BDT 2,443.0 / 0"): a box too narrow moves to a line of its

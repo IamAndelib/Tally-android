@@ -2653,21 +2653,27 @@ function variedV7() {
         bx(op("tP"), "Extra").green,
       "… opened: Got back ৳3,000.00 · Extra +৳150.00 counted as income · Left after " + J(op("tP").boxes)
     );
-    // a lending paid back in part, before the extra: +৳500.00, no small line; the quiet line in the loan's box
+    // a lending paid back in part, before the extra: +৳500.00, no small line; what is left as two chips in the box
     ok(row("nP").amt === tk(500, "+") && !row("nP").small.length, "part payback: +৳500.00 alone " + J(row("nP")));
     ok(
       op("nP").head === "Nila owes you " + tk(750) &&
-        J(op("nP").foot) ===
+        J(op("nP").foot) === J([tk(500) + " of " + tk(1250) + " back"]) &&
+        J(op("nP").chips) ===
           J([
-            tk(500) + " of " + tk(1250) + " back",
-            "Left: " + tk(600) + " of the money, then the " + tk(150) + " extra",
+            ["Money left", tk(600)],
+            ["Then extra", tk(150)],
           ]),
-      "… opened: Nila owes you ৳750.00, ৳500.00 of ৳1,250.00 back, Left: ৳600.00 of the money, then the ৳150.00 extra " +
+      "… opened: Nila owes you ৳750.00, ৳500.00 of ৳1,250.00 back, chips Money left ৳600.00 | Then extra ৳150.00 " +
         J(op("nP"))
     );
     ok(
-      J(op("lP").foot.slice(1)) === J(["Left: " + tk(600) + " of the money, then the " + tk(100) + " charges"]),
-      "a loan paid back in part: Left: ৳600.00 of the money, then the ৳100.00 charges " + J(op("lP").foot)
+      op("lP").foot.length === 1 &&
+        J(op("lP").chips) ===
+          J([
+            ["Money left", tk(600)],
+            ["Then charges", tk(100)],
+          ]),
+      "a loan paid back in part: chips Money left ৳600.00 | Then charges ৳100.00 " + J(op("lP"))
     );
     // a lending paid back, older paid fee: +৳3,000.00 / − ৳10.00 charge; opened Got back | Charge
     ok(
