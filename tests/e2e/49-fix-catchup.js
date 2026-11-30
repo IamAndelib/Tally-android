@@ -219,6 +219,19 @@ function oldBalances(S) {
     V.open = "";
     render();
   });
+  // the entry says which fix it is part of
+  const linked = await page.evaluate(() => {
+    const t = S.txns.find(x => x.fromFix === "fx");
+    V.open = t.id;
+    render();
+    const o = $('.txo[data-v="' + t.id + '"]');
+    return o ? [...o.querySelectorAll(".added")].map(a => a.textContent) : null;
+  });
+  ok(
+    !!linked && linked.map(cl).includes("Part of the fix on Jun 14"),
+    "the linked entry's opened row says it is part of the fix " + J(linked)
+  );
+  await toHistory();
   await toHistory();
   // Undo: everything exactly as before the save
   await tap('#snack [data-act="undo"]');
@@ -396,6 +409,20 @@ function oldBalances(S) {
       t.fixAmt2 === 10 &&
       J(d.bal) === J(bal0),
     "Yes: both fixes give 10, both balances stay " + J({ t, bal: d.bal })
+  );
+  const both = await page.evaluate(id => {
+    V.screen = "history";
+    HF = histBlank();
+    histAllTime();
+    render();
+    V.open = id;
+    render();
+    const o = $('.txo[data-v="' + id + '"]');
+    return o ? [...o.querySelectorAll(".added")].map(a => a.textContent).slice(1) : null;
+  }, t.id);
+  ok(
+    J((both || []).map(cl)) === J(["Part of the fix on Jun 14", "Part of the fix on Jun 15"]),
+    "the transfer's opened row names each fix it is part of, one line each " + J(both)
   );
   await page.evaluate(id => rowDelete(id), t.id);
   await page.waitForTimeout(200);

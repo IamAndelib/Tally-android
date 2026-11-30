@@ -582,6 +582,10 @@ function shortDay(d) {
   if (d === t) return T("day.today");
   if (d === addDays(t, -1)) return T("day.yesterday");
   if (d === addDays(t, 1)) return T("day.tomorrow");
+  return monthDay(d);
+}
+/* a day as a date, never Today or Yesterday (for "on {{date}}"): 22 Sep, the year only if not this year */
+function monthDay(d) {
   const x = parseISO(d),
     o = /** @type {Intl.DateTimeFormatOptions} */ ({ day: "numeric", month: "short" });
   if (x.getFullYear() !== new Date().getFullYear()) o.year = "numeric";

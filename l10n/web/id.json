@@ -558,6 +558,7 @@
     "line": "{{what}} · {{day}}",
     "notFound": "Belum ditemukan",
     "explained": "Sudah terjelaskan",
+    "partOf": "Bagian dari koreksi {{date}}",
     "ended": "Keluar dari koreksi · {{account}} sekarang {{amount}}",
     "deleteLinked_other": "{{count}} transaksi yang tertaut tetap ada."
   },

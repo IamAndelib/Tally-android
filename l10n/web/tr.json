@@ -563,6 +563,7 @@
     "line": "{{what}} · {{day}}",
     "notFound": "Henüz bulunmadı",
     "explained": "Tamamen açıklandı",
+    "partOf": "{{date}} tarihli düzeltmenin parçası",
     "ended": "Düzeltmeden çıktı · {{account}} şimdi {{amount}}",
     "deleteLinked_one": "Bağlı {{count}} kayıt kalır.",
     "deleteLinked_other": "Bağlı {{count}} kayıt kalır."

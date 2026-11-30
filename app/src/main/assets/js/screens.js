@@ -1085,6 +1085,15 @@ function txOpenView(t) {
         : TH("tx.addedAt", { time: { html: time } })) +
       "</span></div>";
   }
+  /* an entry taken out of a balance fix says so, one line per fix (a transfer can be part of one on each side) */
+  partOfFixes(t).forEach(x => {
+    h +=
+      '<div class="added">' +
+      icSym(ICONS.balance[0]) +
+      "<span>" +
+      TH("fix.partOf", { date: { html: "<b>" + esc(monthDay(x.date)) + "</b>" } }) +
+      "</span></div>";
+  });
   /* a loan's or fix's note lives here only; an expense's, income's and transfer's is their title */
   if (t.note && !autoNote(t.note) && (t.type === "loan" || t.type === "adjust"))
     h += '<div class="onote" dir="auto">' + bdi(t.note) + "</div>";

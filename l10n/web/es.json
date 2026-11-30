@@ -568,6 +568,7 @@
     "line": "{{what}} · {{day}}",
     "notFound": "Aún sin encontrar",
     "explained": "Explicado del todo",
+    "partOf": "Parte del ajuste del {{date}}",
     "ended": "Fuera del ajuste · {{account}} ahora {{amount}}",
     "deleteLinked_one": "Su {{count}} movimiento vinculado se queda.",
     "deleteLinked_many": "Sus {{count}} movimientos vinculados se quedan.",

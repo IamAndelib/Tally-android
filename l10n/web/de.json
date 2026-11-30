@@ -563,6 +563,7 @@
     "line": "{{what}} · {{day}}",
     "notFound": "Noch nicht gefunden",
     "explained": "Ganz erklärt",
+    "partOf": "Teil der Korrektur vom {{date}}",
     "ended": "Nicht mehr in der Korrektur · {{account}} jetzt {{amount}}",
     "deleteLinked_one": "Ihr {{count}} verknüpfter Eintrag bleibt.",
     "deleteLinked_other": "Ihre {{count}} verknüpften Einträge bleiben."

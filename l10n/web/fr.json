@@ -568,6 +568,7 @@
     "line": "{{what}} · {{day}}",
     "notFound": "Pas encore trouvé",
     "explained": "Entièrement expliquée",
+    "partOf": "Fait partie de la correction du {{date}}",
     "ended": "Hors de la correction · {{account}} à {{amount}}",
     "deleteLinked_one": "Son {{count}} opération liée reste.",
     "deleteLinked_many": "Ses {{count}} d’opérations liées restent.",

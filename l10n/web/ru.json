@@ -573,6 +573,7 @@
     "line": "{{what}} · {{day}}",
     "notFound": "Ещё не найдено",
     "explained": "Полностью объяснена",
+    "partOf": "Часть корректировки от {{date}}",
     "ended": "Вне корректировки · {{account}} теперь {{amount}}",
     "deleteLinked_one": "Её {{count}} связанная запись останется.",
     "deleteLinked_few": "Её {{count}} связанные записи останутся.",

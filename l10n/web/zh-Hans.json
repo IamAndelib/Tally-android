@@ -558,6 +558,7 @@
     "line": "{{what}} · {{day}}",
     "notFound": "尚未找到",
     "explained": "已全部说明",
+    "partOf": "属于{{date}}的校正",
     "ended": "已移出校正 · {{account}}现为{{amount}}",
     "deleteLinked_other": "与它关联的{{count}}条记录会保留。"
   },

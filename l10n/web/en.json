@@ -563,6 +563,7 @@
     "line": "{{what}} · {{day}}",
     "notFound": "Not found yet",
     "explained": "Fully explained",
+    "partOf": "Part of the fix on {{date}}",
     "ended": "Out of the fix · {{account}} now {{amount}}",
     "deleteLinked_one": "Its {{count}} linked entry stays.",
     "deleteLinked_other": "Its {{count}} linked entries stay."

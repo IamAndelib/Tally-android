@@ -2032,6 +2032,7 @@ mark.hl {
 }
 .txo .added b {
   font-weight: 600;
+  white-space: nowrap; /* a time or a day is one fact: it never splits */
 }
 .txo .onote {
   color: var(--on-surface);

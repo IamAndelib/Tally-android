@@ -1,8 +1,8 @@
 /*
  * fixes.js — A backdated entry taken out of a later balance fix (docs/specs/plan-limits-cards.md §6.2, §10.5; #65):
  * the fix an entry could explain (fixFor), the question on Save (fixAsk), moving money between an entry and its fix
- * (fixApply, fixGiveBack, fixUnlinkGone), the links migrate() keeps (fixLinksCheck), and the fix's receipt in its
- * opened row (fixReceipt).
+ * (fixApply, fixGiveBack, fixUnlinkGone), the links migrate() keeps (fixLinksCheck), and what opened rows show: a
+ * fix's receipt (fixReceipt) and, on an entry, the fixes it is part of (partOfFixes).
  *
  * Stored so that an older Tally shows the same balances: the fix's `amount` is lowered (towards 0, never past it) and
  * its first amount kept in `was`; the entry keeps a link to the fix and what it took, as flat fields (Undo copies
@@ -134,6 +134,8 @@ function fixReceipt(f) {
     rest: f.amount,
   };
 }
+/* the fixes entry t was taken out of (a transfer can be part of one on each side) */
+const partOfFixes = t => FIX_SIDES.map(([id]) => t[id] && entry(t[id])).filter(f => f && f.type === "adjust");
 /* A form's save asks first when its entry could explain a later balance fix (§6.2): pick() returns the entry once
    mutate has run, and go(m, said) saves with m: mutate itself, or mutate that also takes the entry out of its fix(es)
    (one change, so one Undo). Asked for a new entry, and for an edit of a linked one (mutate gives its money back
