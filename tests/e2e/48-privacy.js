@@ -7,12 +7,8 @@
 // setting is on, and with it off everything is as before. migrate() keeps the setting only when exactly true.
 const fs = require("fs");
 const path = require("path");
-const { chromium, appUrl, launchOptions } = require("./harness");
-let fails = 0;
-const ok = (c, m) => {
-  console.log((c ? "PASS " : "FAIL ") + m);
-  if (!c) fails++;
-};
+const H = require("./harness");
+const { ok } = H;
 const J = JSON.stringify;
 const DOTS = "••••";
 /* the notebook of the store pictures (media.js demo()): accounts in two currencies, a card, a loan and a lending */
@@ -20,31 +16,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   demo = new Function(src.slice(src.indexOf("const pad"), src.indexOf("/* each picture")) + "; return demo();")();
 
 (async () => {
-  const browser = await chromium.launch(launchOptions);
-  const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, locale: "en-US" });
-  await ctx.addInitScript(s => {
-    window.__w = [];
-    window.__r = [];
-    window.Android = {
-      getColors: () => null,
-      setBars() {},
-      setWidget(j) {
-        window.__w.push(JSON.parse(j));
-      },
-      setReminders(j) {
-        window.__r.push(JSON.parse(j));
-      },
-    };
-    if (!localStorage.getItem("tally:v1")) localStorage.setItem("tally:v1", s);
-  }, J(demo));
-  const page = await ctx.newPage();
-  const errors = [];
-  page.on("pageerror", e => errors.push(e.message));
-  await page.goto(appUrl);
-  const tap = async sel => {
-    await page.click(sel);
-    await page.waitForTimeout(250);
-  };
+  const { browser, page, errors, tap, leave } = await H.launch({ state: demo });
   const go = screen =>
     page.evaluate(s => {
       closePop();
@@ -72,12 +44,6 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     page.evaluate(() =>
       [...document.querySelectorAll("#app .appbar > button, #app .appbar > .pnav ~ button")].map(b => b.dataset.act)
     );
-  const leave = () =>
-    page.evaluate(() => {
-      Object.defineProperty(document, "hidden", { value: true, configurable: true });
-      document.dispatchEvent(new Event("visibilitychange"));
-      delete document.hidden;
-    });
   const lastWidget = () => page.evaluate(() => window.__w[window.__w.length - 1] || null);
   const lastRem = () => page.evaluate(() => window.__r[window.__r.length - 1] || null);
 
@@ -666,5 +632,5 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
 
   ok(errors.length === 0, "no page errors " + J(errors));
   await browser.close();
-  process.exit(fails ? 1 : 0);
+  process.exit(H.failures() ? 1 : 0);
 })();

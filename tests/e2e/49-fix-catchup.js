@@ -7,12 +7,8 @@
 // and the rest moves the balance. Editing or deleting a linked entry gives the money back first; deleting a fix clears
 // its links. One fix per account per day: a second save folds in as a step. One Undo covers everything, migrate()
 // sanitises and folds, and an older Tally, which only reads `amount`, shows the same balances.
-const { chromium, appUrl, launchOptions } = require("./harness");
-let fails = 0;
-const ok = (c, m) => {
-  console.log((c ? "PASS " : "FAIL ") + m);
-  if (!c) fails++;
-};
+const H = require("./harness");
+const { ok } = H;
 const J = JSON.stringify;
 const rnd2 = n => Math.round(n * 1000) / 1000 + 0;
 const x = (id, ts, date, type, amount, account, extra) => ({ id, ts, date, type, amount, account, note: "", ...extra });
@@ -47,32 +43,9 @@ function oldBalances(S) {
 }
 
 (async () => {
-  const browser = await chromium.launch(launchOptions);
-  const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, locale: "en-US" });
-  await ctx.addInitScript(() => {
-    window.Android = { getColors: () => null, setBars() {}, setWidget() {}, setReminders() {} };
-  });
-  const page = await ctx.newPage();
-  const errors = [];
-  page.on("pageerror", e => errors.push(e.message));
-  await page.goto(appUrl);
+  const { browser, page, errors, load } = await H.launch();
   const cl = s => String(s).replace(/⁠/g, "").replace(/\s+/g, " ").trim();
-  const tap = async sel => {
-    await page.click(sel);
-    await page.waitForTimeout(320);
-  };
-  const load = o =>
-    page.evaluate(o => {
-      closeSheet2();
-      closeSheet();
-      closePop();
-      S = migrate(o);
-      RBC = LPC = null;
-      commit();
-      V.screen = "home";
-      V.open = "";
-      render();
-    }, o);
+  const tap = sel => H.tap(page, sel, 320);
   const db = () =>
     page.evaluate(() => JSON.parse(JSON.stringify({ txns: S.txns, bal: balances(), sheet: !!$("#sheet").innerHTML })));
   const txnsJson = () => page.evaluate(() => JSON.stringify(S.txns));
@@ -1018,8 +991,7 @@ function oldBalances(S) {
   ok(errors.length === 0, "no page errors " + J(errors));
 
   await browser.close();
-  console.log(fails ? fails + " FAILED" : "ALL PASSED");
-  process.exitCode = fails ? 1 : 0;
+  console.log(H.failures() ? H.failures() + " FAILED" : "ALL PASSED");
 })().catch(e => {
   console.error(e);
   process.exit(1);
