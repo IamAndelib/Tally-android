@@ -552,6 +552,7 @@
     "line": "{{what}} · {{day}}",
     "notFound": "Belum ditemukan",
     "explained": "Sudah terjelaskan",
+    "deleteStays": "Saldo tetap: jumlahnya kembali ke koreksi.",
     "partOf": "Bagian dari koreksi {{date}}",
     "opt": "Bagian dari koreksi {{day}}",
     "optToday": "Bagian dari koreksi hari ini",

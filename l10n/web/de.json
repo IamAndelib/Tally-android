@@ -556,7 +556,8 @@
     "at": "Korrigiert um {{time}}",
     "line": "{{what}} · {{day}}",
     "notFound": "Noch nicht gefunden",
-    "explained": "Ganz erklärt",
+    "explained": "Vollständig geklärt",
+    "deleteStays": "Der Kontostand bleibt: Der Betrag geht an die Korrektur zurück.",
     "partOf": "Teil der Korrektur vom {{date}}",
     "opt": "Teil der Korrektur vom {{day}}",
     "optToday": "Teil der Korrektur von heute",
@@ -568,8 +569,8 @@
     "optUp": "{{account}} steigt",
     "optCoversHidden": "Korrektur deckt {{amount}}",
     "ended": "Nicht mehr in der Korrektur · {{account}} jetzt {{amount}}",
-    "deleteLinked_one": "Ihr {{count}} verknüpfter Eintrag bleibt.",
-    "deleteLinked_other": "Ihre {{count}} verknüpften Einträge bleiben."
+    "deleteLinked_one": "{{count}} verknüpfter Eintrag bleibt.",
+    "deleteLinked_other": "{{count}} verknüpfte Einträge bleiben."
   },
   "settings": {
     "mainCur": "Hauptwährung",

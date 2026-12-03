@@ -656,7 +656,7 @@ function oldBalances(S) {
   await page.waitForTimeout(200);
   await tap('#sheet [data-act="adj-del"]');
   q = await dlg();
-  ok(!!q && q.text.endsWith("Its 2 linked entries stay."), "deleting the fix warns about its linked entries " + J(q));
+  ok(!!q && q.text.endsWith("2 linked entries stay."), "deleting the fix warns about its linked entries " + J(q));
   await answer("Delete");
   d = await db();
   ok(
@@ -852,7 +852,7 @@ function oldBalances(S) {
     "folding changes no balance, in 1.5.3 or an older Tally " + J(mig.bal)
   );
   ok(
-    !mig.txns.some(t => t.id === "fb" || t.id === "fe") &&
+    !mig.txns.some(t => t.id === "fb") &&
       mg("fa").amount === -12.6 &&
       mg("fa").was === -28 &&
       mg("fa").ts === 100 &&
@@ -869,10 +869,12 @@ function oldBalances(S) {
   ok(
     mg("fc").amount === 3 &&
       !("steps" in mg("fc")) &&
-      mg("fd").amount === 10.35 &&
-      mg("fd").note === "Coins" &&
-      J(mg("fd").steps.map(x => x.amount)) === J([10.25, 0.1]),
-    "another day's fix stays apart; another account's fold on its own, keeping a note " + J([mg("fc"), mg("fd")])
+      mg("fd").amount === 10.25 &&
+      !("steps" in mg("fd")) &&
+      mg("fe").amount === 0.1 &&
+      mg("fe").note === "Coins",
+    "another day's fix stays apart; a row with a note Tally never writes on a fix (a version 1 transfer's) stays its own " +
+      J([mg("fc"), mg("fd"), mg("fe")])
   );
   ok(!("steps" in mg("st")) && !("steps" in mg("s1")), "steps that don't add up, or only one, are dropped");
   const again = await page.evaluate(o => migrate(JSON.parse(JSON.stringify(o))).txns, { ...many, txns: mig.txns });
@@ -934,6 +936,84 @@ function oldBalances(S) {
       ]),
     "its receipt: the step without a time reads Fixed by " + J(rc.lines)
   );
+
+  // pre-release review: migrate() folds only fixes Tally saved, each with others archived alike; a version 1 one-sided
+  // transfer with its own note stays its own row
+  const mf = await page.evaluate(
+    o => migrate(o).txns.map(t => [t.id, t.amount, t.note, !!t.archived, (t.steps || []).length]),
+    {
+      ...seed([
+        x("v1n", 101, "2026-06-14", "expense", 30, "c", { cat: "transfer", note: "To savings" }),
+        x("a1", 102, "2026-06-13", "adjust", -20, "e", { archived: true }),
+        x("a2", 103, "2026-06-13", "adjust", -5, "e"),
+        x("a3", 104, "2026-06-13", "adjust", -1, "e", { archived: true }),
+      ]),
+    }
+  );
+  ok(
+    J(mf) ===
+      J([
+        ["fx", -20, "", false, 0],
+        ["v1n", -30, "To savings", false, 0],
+        ["a1", -21, "", true, 2],
+        ["a2", -5, "", false, 0],
+      ]),
+    "a noted version 1 transfer stays apart; archived fixes fold only with archived ones " + J(mf)
+  );
+  // a fix its entries fully explained, then set again that day: the receipt leaves out the step at 0
+  const now = Date.now();
+  await load({
+    ...seed(),
+    settings: { cur: "USD", lastCheck: "2026-06-17", week: 1, clock: "24" },
+    txns: [
+      x("fx", now - 3600e3, "2026-06-17", "adjust", 0, "c", { was: -20 }),
+      x("r1", 10, "2026-06-12", "expense", 12.4, "c", { cat: "groceries", fromFix: "fx", fixAmt: 12.4 }),
+      x("r2", 11, "2026-06-13", "expense", 7.6, "c", { cat: "groceries", fromFix: "fx", fixAmt: 7.6 }),
+    ],
+  });
+  const st = await page.evaluate(() => {
+    accOpen("c");
+    $("#f-actual").value = String(balances().c + 5);
+    saveFix();
+    const f = entry("fx");
+    return { amount: f.amount, rc: fixReceipt(f), bal: balances().c };
+  });
+  ok(st.amount === 5 && st.rc === null, "the fully explained step at 0 is left out: one plain fix of +5 " + J(st));
+  // deleting an entry its fix fully covers: the balance stays, and the question says so
+  await load(seed());
+  await entryForm({ acc: "c", amount: "12.40", date: "2026-06-12" });
+  await flip();
+  await save();
+  await entryForm({ acc: "c", amount: "30", date: "2026-06-13" });
+  await save(); // on: the fix takes the 7.60 left
+  const asks = await page.evaluate(() => {
+    const ids = S.txns.filter(t => t.type === "expense").map(t => t.id),
+      say = sel => {
+        deleteAsk(sel, () => {});
+        const x = $("#pop .dlg-x").textContent;
+        closePop();
+        return x;
+      };
+    return [say([ids[0]]), say([ids[1]]), say(ids)];
+  });
+  ok(
+    J(asks) ===
+      J([
+        "The balance stays: it goes back to the fix.",
+        "Deleting changes the account balance.",
+        "Deleting changes the account balances.",
+      ]),
+    "the delete question: the balance stays for an entry the fix covers, else it changes " + J(asks)
+  );
+  // a transfer with a fix on each side and no amount yet: each card names its account
+  await load(two());
+  await transferForm({ from: "c", to: "e", date: "2026-06-10" });
+  cs = await cards();
+  ok(
+    cs.length === 2 && cs[0].line === "Cash" && cs[1].line === "Everyday",
+    "no amount yet: each card names its account " + J(cs)
+  );
+  await page.evaluate(() => closeSheet());
 
   ok(errors.length === 0, "no page errors " + J(errors));
 

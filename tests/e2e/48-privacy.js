@@ -185,14 +185,12 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     hint: $("#sheet #f-actual").placeholder,
   }));
   ok(!/\d/.test(s.hero) && s.hero.includes(DOTS) && !/\d/.test(s.hint), "the account sheet hides its balance " + J(s));
-  ok(
-    await page.evaluate(() => {
-      document.querySelector("#sheet #f-actual").value = "100";
-      fixPreview();
-      return true;
-    }),
-    "typing an actual balance still works"
-  );
+  s = await page.evaluate(() => {
+    document.querySelector("#sheet #f-actual").value = "100";
+    fixPreview();
+    return $("#fix-prev").textContent;
+  });
+  ok(s === "Everyday goes down", "typing an actual balance says which way the fix goes, not by how much " + J(s));
   await page.evaluate(() => closeSheet());
   /* archiving an account that holds money asks without saying how much */
   await page.evaluate(() => setArchived("c", true));
@@ -534,6 +532,90 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     await tap('#snack [data-act="undo"]');
   }
   ok(await page.evaluate(() => S.settings.hide === true), "and Undo leaves it on");
+  /* leaving Tally hides what was shown, but keeps what was typed: an actual balance, a payment */
+  await go("home");
+  await tap('#app .acc[data-act="acc-open"][data-v="b"]');
+  await page.fill("#sheet #f-actual", "100");
+  await leave();
+  s = await page.evaluate(() => ({
+    hero: $("#sheet .hero").textContent,
+    typed: $("#sheet #f-actual").value,
+    prev: $("#fix-prev").textContent,
+  }));
+  ok(
+    !/\d/.test(s.hero) && s.typed === "100" && !/\d/.test(s.prev),
+    "the typed actual balance stays, hidden again " + J(s)
+  );
+  await page.evaluate(() => closeSheet());
+  await go("liabs");
+  await tap('#app [data-act="loan-open"][data-v="L1"]');
+  await page.fill("#sheet #f-amt", "75");
+  await leave();
+  s = await page.evaluate(() => [$("#sheet .hero .v").textContent, $("#sheet #f-amt").value]);
+  ok(!/\d/.test(s[0]) && s[1] === "75", "the typed payment stays, the loan hidden again " + J(s));
+  await page.evaluate(() => closeSheet());
+  /* an asset's or account's form opened with its figure shown: the figure empties again, and Save keeps it */
+  const aWas = await asset();
+  await go("assets");
+  await tap('#app [data-act="asset-edit"][data-v="a1"]');
+  await leave();
+  s = await page.evaluate(() => [$("#f-aval").value, $("#f-aval").placeholder]);
+  ok(s[0] === "" && s[1] === DOTS, "the asset's value hides again " + J(s));
+  await tap('#sheet [data-act="asset-save"]');
+  ok((await asset()) === aWas, "saved untouched, it stays " + (await asset()));
+  const bWas = await account();
+  await page.evaluate(() => {
+    PEEK = "acc:b";
+    accForm("b");
+  });
+  await page.waitForTimeout(150);
+  ok(await page.evaluate(() => /\d/.test($("#f-open").value)), "shown: the account form has its starting balance");
+  await leave();
+  s = await page.evaluate(() => [$("#f-open").value, $("#f-open").placeholder]);
+  ok(s[0] === "" && s[1] === DOTS, "the account's starting balance hides again " + J(s));
+  await tap('#sheet [data-act="acc-save"]');
+  ok((await account()) === bWas, "saved untouched, it stays " + (await account()));
+  await page.evaluate(() => closeSheet());
+  /* the entry form's fix switch says the balance while shown, and only which way once Tally has left the screen */
+  await go("home");
+  await tap('#app [data-act="eye"]');
+  await page.evaluate(() => {
+    S.txns.push({ id: "fx", ts: 1, type: "adjust", amount: -20, account: "c", date: addDays(today(), -1), note: "" });
+    commit();
+    txSheet(null, "expense", "groceries");
+  });
+  await page.waitForTimeout(200);
+  await tap('#sheet [data-act="f-acc"][data-v="c"]');
+  await page.fill("#sheet #f-amt", "5");
+  await page.evaluate(() => {
+    setDateField($("#f-date"), addDays(today(), -2));
+    formPreview();
+  });
+  await tap("#fx-opts .fxo");
+  const fxShown = (await fxLine())[1];
+  await leave();
+  const fxHidden = (await fxLine())[1];
+  ok(
+    /\d/.test(fxShown) && fxHidden === "Cash stays as it is",
+    "the fix switch's line hides again " + J([fxShown, fxHidden])
+  );
+  await page.evaluate(() => {
+    closeSheet();
+    S.txns = S.txns.filter(t => t.id !== "fx");
+    commit();
+  });
+  /* paying more than is left on a hidden loan: the question doesn't tell what was left */
+  await page.evaluate(() => txSheet(S.txns.find(x => x.loan === "L1" && x.principal).id));
+  await page.waitForTimeout(150);
+  await page.fill("#sheet #f-amt", "5000");
+  await tap('#sheet [data-act="loan-pay"]');
+  d = await page.evaluate(() => ($("#pop").innerText || "").replace(/5,000/g, ""));
+  ok(d.includes("more") && !/\d/.test(d), "the overpay question hides what is paid over " + J(d));
+  await page.evaluate(() => {
+    closePop();
+    closeSheet();
+  });
+  ok((await lastWidget()).said === "balance hidden", 'the widget\'s balance is read as "balance hidden"');
   await go("settings");
 
   // 11. off again: as before
@@ -545,6 +627,25 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   );
   ok(/\d/.test((await figs()).text) && /\d/.test((await lastWidget()).balance), "off: figures everywhere again");
   ok(await page.evaluate(() => /\d/.test(checkText())), "off: the balance check names balances again");
+  ok(!("said" in (await lastWidget())), "off: the widget's balance is read as it is");
+  /* off: leaving Tally changes nothing (a sheet left open to check the bank app keeps what is typed and its question) */
+  await tap('#app .acc[data-act="acc-open"][data-v="c"]');
+  await page.fill("#sheet #f-actual", "77");
+  await leave();
+  ok((await page.evaluate(() => $("#sheet #f-actual").value)) === "77", "off: a typed actual balance survives leaving");
+  await page.evaluate(() => setArchived("c", true));
+  await leave();
+  ok(await page.evaluate(() => !!$("#pop").innerHTML), "off: an open question stays");
+  await page.evaluate(() => {
+    closePop();
+    closeSheet();
+  });
+  await go("liabs");
+  await tap('#app [data-act="loan-open"][data-v="L1"]');
+  await page.fill("#sheet #f-amt", "12");
+  await leave();
+  ok((await page.evaluate(() => $("#sheet #f-amt").value)) === "12", "off: a typed payment survives leaving");
+  await page.evaluate(() => closeSheet());
 
   // 12. migrate() keeps the setting only when exactly true; Delete all data keeps it
   const mig = await page.evaluate(() => {

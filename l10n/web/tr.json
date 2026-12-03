@@ -557,6 +557,7 @@
     "line": "{{what}} · {{day}}",
     "notFound": "Henüz bulunmadı",
     "explained": "Tamamen açıklandı",
+    "deleteStays": "Bakiye değişmez: tutar düzeltmeye geri döner.",
     "partOf": "{{date}} tarihli düzeltmenin parçası",
     "opt": "{{day}} düzeltmesinin parçası",
     "optToday": "Bugünkü düzeltmenin parçası",

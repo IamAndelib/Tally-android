@@ -5,7 +5,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [1.5.3] — not released yet
+## [1.5.3] — 2026-12-03
 
 ### Added
 
@@ -14,12 +14,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
   asset shows its own figures. The widget hides its balance (Spent today stays), notifications carry no balances,
   and screen readers say "balance hidden".
 - A backdated entry can be taken out of a later balance fix: the entry form shows "Part of the Jun 15 fix", a switch
-  that says what Save leaves ("Cash stays $431.75"). On keeps the balance and lowers the fix (with its charge); while
-  you catch up on a fix it starts on.
+  that says what Save leaves ("Cash stays $431.75"). Switched on, the balance stays and the fix shrinks (with the
+  entry's charge); once a fix has taken one in, the switch starts on for the next. The fix, opened, lists what each
+  entry took and what is not found yet, or "Fully explained"; the entry says which fix it is part of. Editing or
+  deleting such an entry gives the money back, and Undo covers it.
 - An account's "Doesn't match?" field can start from the balance shown in grey: swipe across it to fill it in, or
-  type + − × ÷ first to work from it ("2,443.00 − 43"). The fix, opened, lists what each entry took and what is not found yet, or "Fully
-  explained"; the entry says which fix it is part of. Editing or deleting such an entry gives the money back, and Undo
-  covers it.
+  type + − × ÷ first to work from it ("2,443.00 − 43").
 
 ### Changed
 

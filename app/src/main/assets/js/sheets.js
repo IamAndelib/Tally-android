@@ -454,7 +454,8 @@ function fixOptCard(i, o, none) {
     way = T(bal < o.now ? "fix.optDown" : "fix.optUp", { account: a.name }),
     h = hidden();
   let line = "";
-  if (none) line = "";
+  if (none)
+    line = F.kind === "tr" ? bdi(a.name) : ""; // no amount yet: a transfer's two cards say which side is which
   else if (part)
     line = h
       ? TH("fix.optCoversHidden", { amount: b(o.k) }) + " · " + esc(way)
@@ -1022,7 +1023,9 @@ function fixPreview() {
   el.textContent =
     shown(d, a.currency) === 0
       ? T("account.matchesFull")
-      : T(d > 0 ? "account.fixAdds" : "account.fixRemoves", { amount: money(Math.abs(d), a.currency) });
+      : hidden("acc:" + F.id) // the fix's size would give the balance away: only which way it goes
+        ? T(d > 0 ? "fix.optUp" : "fix.optDown", { account: a.name })
+        : T(d > 0 ? "account.fixAdds" : "account.fixRemoves", { amount: money(Math.abs(d), a.currency) });
 }
 /* the main currency: from Settings and the welcome card, and asked first when a new notebook's first account or
    asset is added before one was chosen */
@@ -1425,13 +1428,15 @@ function deleteAsk(ids, go, o = {}) {
             ? "entries.warnBorrow"
             : "entries.warnOne";
   /* a balance fix's linked entries stay, without their links (deleteEntries) */
-  const sel = new Set(ids),
+  const stays =
+      (warn === "entries.warnOne" || warn === "entries.warnMany") && ids.every(id => fixCovers(entry(id) || {})),
+    sel = new Set(ids),
     linked = S.txns.filter(
       x => !sel.has(x.id) && ((x.fromFix && sel.has(x.fromFix)) || (x.fromFix2 && sel.has(x.fromFix2)))
     ).length;
   choiceDialog(
     count === 1 ? T("entries.delThis") : T("entries.delTitle", { count }),
-    T(warn) + (linked ? " " + T("fix.deleteLinked", { count: linked }) : ""),
+    T(stays ? "fix.deleteStays" : warn) + (linked ? " " + T("fix.deleteLinked", { count: linked }) : ""),
     [
       { role: "destroy", label: T("common.delete"), run: () => go(false) },
       o.archive !== false && { role: "alt", label: T("entries.archiveInstead"), run: () => go(true) },

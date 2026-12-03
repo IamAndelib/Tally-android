@@ -119,15 +119,17 @@ public class TallyWidget extends AppWidgetProvider {
             v.setTextViewTextSize(R.id.w_spent_label, TypedValue.COMPLEX_UNIT_DIP, Math.max(0.85f * T_SPENT, spent * k));
             v.setTextViewTextSize(R.id.w_spent, TypedValue.COMPLEX_UNIT_DIP, Math.max(0.85f * T_SPENT, spent * k));
         }
-        String balance = ctx.getString(R.string.w_open), spent = "";
+        String balance = ctx.getString(R.string.w_open), spent = "", said = null;
         try {
             JSONObject o = new JSONObject(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("data", "{}"));
             if (o.has("balance")) {
                 balance = o.optString("balance");
+                said = o.has("said") ? o.optString("said") : null; // hidden: TalkBack says "balance hidden", not the dots
                 spent = ReminderReceiver.today().equals(o.optString("date")) ? o.optString("spent") : o.optString("zero");
             }
         } catch (JSONException ignored) { }
         v.setTextViewText(R.id.w_balance, balance);
+        v.setContentDescription(R.id.w_balance, said);
         v.setTextViewText(R.id.w_spent, spent);
         // the labels in the app's language: the layout's own would follow the home screen's (no per-app language)
         v.setTextViewText(R.id.w_title, ctx.getString(R.string.w_label));

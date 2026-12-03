@@ -19,6 +19,7 @@ function syncWidget() {
     o = {
       date: t,
       balance: S.settings.hide ? HIDE_DOTS : money(balanceIn(cur, b), cur),
+      ...(S.settings.hide ? { said: T("privacy.hiddenLabel") } : {}), // what TalkBack reads for the dots
       spent: money(spentOn(t, cur), cur),
       zero: money(0, cur),
     };

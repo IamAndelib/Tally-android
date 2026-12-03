@@ -19,6 +19,12 @@ demo. Each milestone gets its own plan in docs/plans/ when it starts.
   - one recent-search slot per search;
   - Undo for an asset's value, and the place kept after a deep delete;
   - TypeScript's checker in lint and CI, and a five-way pre-release review.
+- **1.5.3** · Your balances, private and right (2026-12-03) · docs/plans/2026-11-29-release-1.5.3.md
+  - Hide balances (#54), with the eye, the ⋮ menu, a tapped item's own figures and the widget;
+  - a backdated entry taken out of a later balance fix (#65): the switch in the entry form, one fix a day, the
+    receipt;
+  - the balance field fills from its grey hint; a new account can start with no balance typed;
+  - the place kept after a delete in two panes and in History, and a five-way pre-release review.
 
 ## How releases are cut
 
@@ -30,21 +36,7 @@ people ask for once they use it, and small additions that fit it.
 
 ## Next, in order
 
-1. **1.5.3 · Your balances, private and right** · patch: two small additions to balances, plus the 1.5.2 review's
-   leftovers · **built; the public beta is next**
-   - **Hide balances** (#54, promised to its author) · spec §6.1:
-     - Settings → Privacy shows every balance and total as "••••", with an eye on the total that shows them for this
-       visit;
-     - the widget hides its balance; TalkBack says "balance hidden".
-   - **Catch up with a balance fix** (#65) · spec §6.2:
-     - a backdated entry can be taken out of a later fix (a switch in the entry form, "Part of the Jun 15 fix"), with
-       a one-line note on the changed fix (no other app offers this);
-     - the README line: "Missed a few days? Fix the balance today and add the receipts as you find them."
-   - **Fixes:**
-     - the place kept after a delete in two panes and in History;
-     - a deep History delete draws a window;
-     - the test clock pins Chromium's time zone.
-2. **1.6.0 · Plan: what's coming** (#26, #44, #57, #63, #64) · minor: a new tab, data v9, a new habit · spec §4.1–4.7
+1. **1.6.0 · Plan: what's coming** (#26, #44, #57, #63, #64) · minor: a new tab, data v9, a new habit · spec §4.1–4.7
    - First, under the hood:
      - the file splits (`rows.js`, `addons.js`, `settings.js`), the near-copies merged, shared test scaffolding in
        `harness.js`;
@@ -58,15 +50,18 @@ people ask for once they use it, and small additions that fit it.
      - an empty state with an example.
    - **The entry form:** a future day turns the button into Add to Plan; the "This is the Rent due today" chip.
    - **Home:** the quiet due line.
+   - **Sheets close with a swipe down** from their top, as Android's own bottom sheets do (maintainer, 2026-12-03:
+     an account's sheet, the entry forms and every other sheet; the demo first, then built for every sheet at once,
+     with Back and the ✕ unchanged).
    - **Reminders** for planned items (#57):
      - one a day for everything due, private on the lock screen, gone once ticked off;
      - a reminder missed while the phone was off comes when it's back on (JUnit).
    - CONTRIBUTING's and CLAUDE.md's "no budgets" lines are rewritten.
-3. **1.6.x · Plan, polished** · patches
+2. **1.6.x · Plan, polished** · patches
    - 1.6.1, **suggestions from your entries** (spec §4.8): "Oak Street Rentals · −$1,200 · every month · Add"; one
      at a time, never added by itself.
    - Then fixes and what people ask for once they use Plan.
-4. **1.7.0 · Budgeting: limits and your own month** (#58, #24, #56) · minor: new things to keep (data v10), months
+3. **1.7.0 · Budgeting: limits and your own month** (#58, #24, #56) · minor: new things to keep (data v10), months
    that move · spec §5
    - **Limits** on a category or an account, by week, month or year:
      - rows with "left", a pace mark and On track / A bit fast / Over;
@@ -76,11 +71,11 @@ people ask for once they use it, and small additions that fit it.
    - **Month starts on** the 1st, payday (1–31) or the last day, followed by Home, History, the Summary and limits.
      The "last 30 days" Range shortcut (#41's open part) comes with it.
    - **Free to spend** subtracts what's kept for limits.
-5. **1.7.x · Budgeting, polished** · patches
+4. **1.7.x · Budgeting, polished** · patches
    - an account filter in the Summary (#33);
    - weekly or fortnightly pay periods;
    - fixes and feedback.
-6. **1.8.0 · Credit cards** (#52) · minor: new card settings (data v11), bills, instalments · spec §7, checked
+5. **1.8.0 · Credit cards** (#52) · minor: new card settings (data v11), bills, instalments · spec §7, checked
    against the credit-card research first
    - Optional setup: limit, closing and due days, "Not sure? 1st and 21st".
    - The card's sheet: what you owe, the limit, the bill to pay, the next bills.
@@ -88,13 +83,13 @@ people ask for once they use it, and small additions that fit it.
    - Liabilities and Plan rows, and a reminder 2 days before the due day.
    - **Instalments:** full spending today, the whole price off the limit, one part per bill.
    - "Move to the bill due …".
-7. **1.8.x · Cards, polished** · patches: fixes, and what card users ask for.
-8. **1.9.0 · Privacy and backups** (#42) · minor: a new backup format and the app lock · docs/specs/42-protected-backups.md
+6. **1.8.x · Cards, polished** · patches: fixes, and what card users ask for.
+7. **1.9.0 · Privacy and backups** (#42) · minor: a new backup format and the app lock · docs/specs/42-protected-backups.md
    - Password-protected backups.
    - Several dated backups kept.
    - App lock with the phone's own screen lock.
    - A security review before release.
-9. **1.9.x · Small additions** · patches
+8. **1.9.x · Small additions** · patches
    - assets by quantity (#60: gold by weight × a price typed in);
    - "I paid for the group" (one entry that writes the spending and the lendings).
 

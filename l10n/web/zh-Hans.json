@@ -552,6 +552,7 @@
     "line": "{{what}} · {{day}}",
     "notFound": "尚未找到",
     "explained": "已全部说明",
+    "deleteStays": "余额不变：金额退回余额校正。",
     "partOf": "属于{{date}}的校正",
     "opt": "属于{{day}}的校正",
     "optToday": "属于今天的校正",

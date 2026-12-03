@@ -1,3 +1,3 @@
 - Sembunyikan saldo: Pengaturan → Privasi.
-- Struk lama bisa dikeluarkan dari koreksi saldo.
-- Posisi Anda tetap terjaga saat menghapus, di tablet dan Riwayat.
+- Transaksi yang dicatat belakangan bisa dikeluarkan dari koreksi saldo.
+- Posisimu tetap terjaga saat menghapus, di tablet dan Riwayat.

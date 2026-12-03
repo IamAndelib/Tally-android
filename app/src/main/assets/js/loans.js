@@ -209,7 +209,7 @@ function loanBlock(ids) {
       first = pays.map(t => t.date).sort()[0],
       owes = rnd(keep.reduce((s, t) => s + i.owes[t.id] - (gone(t) ? i.fee[t.id].amount : 0), 0));
     if (rnd(pays.reduce((s, t) => s + t.amount, 0)) - owes > Math.max(0, i.paid - i.total) + 0.0005)
-      return T("loan.blockPaid", { who: loanWho(l), amount: money(i.paid, i.cur) });
+      return T("loan.blockPaid", { who: loanWho(l), amount: hideFig(money(i.paid, i.cur), "loan:" + l.id) });
     if (first && first < keep[0].date) return T("loan.blockOrder", { who: loanWho(l), date: dayLabel(first) });
   }
   return "";
@@ -731,7 +731,7 @@ function saveLoanDraw() {
   if (after.paid - after.total > Math.max(0, i.paid - i.total) + 0.0005) {
     snack(
       t0.principal
-        ? T("loan.alreadyPaid", { amount: money(i.paid, i.cur) })
+        ? T("loan.alreadyPaid", { amount: hideFig(money(i.paid, i.cur), "loan:" + l.id) })
         : T("loan.onlyLeft", { amount: hideFig(money(rnd(i.unpaid + t0.amount), i.cur)) })
     );
     return;
@@ -1074,17 +1074,24 @@ function overpay(l, i, amt, account, date, add) {
           note: "",
         });
       },
-      T(lend ? "loan.over.lendToLoan" : "loan.over.loanToLend", { who, amount: money(extra, cur) }),
+      T(lend ? "loan.over.lendToLoan" : "loan.over.loanToLend", {
+        who,
+        amount: hideFig(money(extra, cur), "loan:" + l.id),
+      }),
       nid
     );
   /* the message names the whole add-on, the one typed included, as saved */
   const onIt = () =>
     book(
       () => clear(extra),
-      T(lend ? "loan.over.asExtraMsg" : "loan.over.asChargeMsg", { who, amount: money(rnd(add + extra), cur) }),
+      T(lend ? "loan.over.asExtraMsg" : "loan.over.asChargeMsg", {
+        who,
+        amount: hideFig(money(rnd(add + extra), cur), "loan:" + l.id),
+      }),
       l.id
     );
-  const v = { who, amount: money(extra, cur), owed: hideFig(money(i.left, cur)) };
+  const k = "loan:" + l.id, // hidden: what is paid over would tell what was left
+    v = { who, amount: hideFig(money(extra, cur), k), owed: hideFig(money(i.left, cur), k) };
   choiceDialog(
     T(lend ? "loan.over.theyPaid" : "loan.over.youPaid", v),
     T(lend ? "loan.over.askLendOr" : "loan.over.askBorrowOr", v),

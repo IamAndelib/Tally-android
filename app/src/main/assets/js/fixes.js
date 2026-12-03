@@ -136,8 +136,6 @@ function fixFold(f, x, txns) {
   f.amount = rnd(f.amount + x.amount);
   if (links) f.was = first;
   else delete f.was;
-  if (x.note && !autoNote(x.note) && x.note !== f.note)
-    f.note = f.note && !autoNote(f.note) ? f.note + " · " + x.note : x.note;
   if (!(f.archived && x.archived)) delete f.archived; // a new save shows
   txns.forEach(t =>
     FIX_SIDES.forEach(([id]) => {
@@ -159,16 +157,10 @@ function fixFold(f, x, txns) {
   } else if (w != null && w === f.amount) delete f.was;
   f.steps = steps;
 }
-/* a fix that folds with the others of its account and day: not a one-sided "own transfer" row from version 1, which
-   migrate() keeps as its own fix (state.js, its note in the language of that day) */
-let UNTRACKED = null;
-const fixFolds = t =>
-  t.type === "adjust" &&
-  !(UNTRACKED =
-    UNTRACKED ||
-    new Set(
-      ["Transfer (not tracked)"].concat(Object.keys(window.I18N || {}).map(c => i18nCat(c)["transfer.untracked"]))
-    )).has(t.note);
+/* a fix that folds with the others of its account and day: one Tally saved, which has no note or one Tally wrote
+   (autoNote). A one-sided "own transfer" row from version 1 keeps its note (the user's, or "Transfer (not tracked)"),
+   so migrate() keeps it as its own row (state.js). */
+const fixFolds = t => t.type === "adjust" && (!t.note || autoNote(t.note));
 /* migrate(): a notebook's fixes, one per account per day: the later ones that day fold into the first (its id and
    time stay). Returns the entries without them. */
 function fixFoldDays(txns) {
@@ -178,7 +170,7 @@ function fixFoldDays(txns) {
     .filter(fixFolds)
     .sort(byOldest)
     .forEach(t => {
-      const k = t.account + " " + t.date,
+      const k = t.account + " " + t.date + (t.archived ? " a" : ""), // an archived fix folds only with archived ones
         f = first.get(k);
       if (!f) first.set(k, t);
       else {
@@ -193,8 +185,11 @@ function fixFoldDays(txns) {
    took, with the fix's own sign), then what is still not found (0: fully explained). null for a fix of one save that
    nothing was taken out of. */
 function fixReceipt(f) {
+  /* a step at 0 is a save its entries had fully explained before a later save that day ended their links (fixFold):
+     nothing to show */
   const links = fixLinked(f.id),
-    steps = f.steps && f.steps.length > 1 ? f.steps : null;
+    kept = (f.steps || []).filter(x => x.amount !== 0),
+    steps = kept.length > 1 ? kept : null;
   if (!steps && (f.was == null || !links.length)) return null;
   const sign = Math.sign(fixFirst(f));
   return {
@@ -211,6 +206,15 @@ function fixReceipt(f) {
     rest: f.amount,
   };
 }
+/* entry t (not an add-on alone) is all taken out of fixes: on each side it moves money, its fix took all of it, so
+   deleting it leaves the balances as they are (the money goes back to the fix) */
+const fixCovers = t =>
+  FIX_SIDES.some(([id]) => t[id]) &&
+  [t.account, t.type === "transfer" ? t.to : null].every(a => {
+    const e = a ? fixEffect(t, a) : 0,
+      [id, amt] = a ? fixKeys(t, a) : FIX_SIDES[0];
+    return !e || (!!t[id] && Math.abs(Math.abs(e) - (+t[amt] || 0)) < 0.0005);
+  });
 /* the fixes entry t was taken out of (a transfer can be part of one on each side) */
 const partOfFixes = t => FIX_SIDES.map(([id]) => t[id] && entry(t[id])).filter(f => f && f.type === "adjust");
 /* The fix option (docs/specs/plan-limits-cards.md §6.2): a switch in the entry form for each side of its entry (0 its

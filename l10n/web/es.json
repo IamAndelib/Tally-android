@@ -562,6 +562,7 @@
     "line": "{{what}} · {{day}}",
     "notFound": "Aún sin encontrar",
     "explained": "Explicado del todo",
+    "deleteStays": "El saldo no cambia: el importe vuelve al ajuste.",
     "partOf": "Parte del ajuste del {{date}}",
     "opt": "Parte del ajuste del {{day}}",
     "optToday": "Parte del ajuste de hoy",
@@ -573,9 +574,9 @@
     "optUp": "{{account}} sube",
     "optCoversHidden": "El ajuste cubre {{amount}}",
     "ended": "Fuera del ajuste · {{account}} ahora {{amount}}",
-    "deleteLinked_one": "Su {{count}} movimiento vinculado se queda.",
-    "deleteLinked_many": "Sus {{count}} movimientos vinculados se quedan.",
-    "deleteLinked_other": "Sus {{count}} movimientos vinculados se quedan."
+    "deleteLinked_one": "{{count}} movimiento vinculado se conserva.",
+    "deleteLinked_many": "{{count}} movimientos vinculados se conservan.",
+    "deleteLinked_other": "{{count}} movimientos vinculados se conservan."
   },
   "settings": {
     "mainCur": "Moneda principal",

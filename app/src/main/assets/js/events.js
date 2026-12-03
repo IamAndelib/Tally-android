@@ -1017,9 +1017,17 @@ addEventListener("resize", () => {
     }, 0);
 });
 /* Tally left the screen: balances the eye showed, or a tapped account, loan or asset showed in its own sheet (PEEK), are
-   hidden again: on the screen, in an open account's or loan's sheet (drawn anew; an asset's form keeps what is typed) and in a row opened in a sheet (the entries list: closed); a dialog or the ⋮ menu closes (nothing
-   saved is lost: a question is asked again by doing it again) */
+   hidden again: on the screen, in an open account's or loan's sheet (drawn anew, with what was typed in it put back),
+   in an account's or asset's form (a stored figure not changed yet is emptied: Save keeps it), in the entry and lend
+   forms' lines, and in a row opened in a sheet (the entries list: closed); a dialog or the ⋮ menu closes (nothing
+   saved is lost: a question is asked again by doing it again). With Hide balances off nothing is hidden: nothing
+   changes (a sheet left open to check the bank app keeps what is typed). */
 function hideAgain() {
+  if (!S.settings.hide) {
+    SHOW_HIDDEN = false;
+    PEEK = "";
+    return;
+  }
   if (!SHOW_HIDDEN && !PEEK) return;
   SHOW_HIDDEN = false;
   PEEK = "";
@@ -1030,8 +1038,30 @@ function hideAgain() {
   }
   render();
   if (!$("#sheet").innerHTML || !F) return;
-  if (F.kind === "acc") accOpen(F.id);
-  else if (F.kind === "loan") loanOpen(F.id);
+  if (F.kind === "acc" || F.kind === "loan") {
+    const typed = [...$("#sheet").querySelectorAll("input[id]")]
+      .filter(el => el.value !== el.defaultValue)
+      .map(el => ({ id: el.id, v: el.value, open: !!el.closest(".aorow:not([hidden])") }));
+    if (F.kind === "acc") accOpen(F.id);
+    else loanOpen(F.id);
+    typed.forEach(({ id, v, open }) => {
+      const now = $("#sheet #" + id),
+        row = now && now.closest(".aorow");
+      if (!now || (row && row.hidden && !open)) return;
+      if (row && row.hidden) addOnShow(row.closest(".aocard").parentElement, row.dataset.k, true); // a charge's row
+      now.value = v;
+      now.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  } else if (F.kind === "accf" || F.kind === "assetf") {
+    const el = $(F.kind === "accf" ? "#f-open" : "#f-aval"),
+      kept = F.id && (F.kind === "accf" ? acc(F.id).opening : (S.assets.find(x => x.id === F.id) || {}).value);
+    if (el && el.value.trim() && typeof kept === "number" && evalAmt(el.value) === kept) {
+      el.value = "";
+      el.placeholder = HIDE_DOTS;
+      F.keep = true;
+    }
+  } else if (F.kind === "tx" || F.kind === "tr") fixOptSync();
+  else formPreview();
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) hideAgain();

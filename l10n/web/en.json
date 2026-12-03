@@ -557,6 +557,7 @@
     "line": "{{what}} · {{day}}",
     "notFound": "Not found yet",
     "explained": "Fully explained",
+    "deleteStays": "The balance stays: it goes back to the fix.",
     "partOf": "Part of the fix on {{date}}",
     "opt": "Part of the {{day}} fix",
     "optToday": "Part of today’s fix",
@@ -568,8 +569,8 @@
     "optUp": "{{account}} goes up",
     "optCoversHidden": "Fix covers {{amount}}",
     "ended": "Out of the fix · {{account}} now {{amount}}",
-    "deleteLinked_one": "Its {{count}} linked entry stays.",
-    "deleteLinked_other": "Its {{count}} linked entries stay."
+    "deleteLinked_one": "{{count}} linked entry stays.",
+    "deleteLinked_other": "{{count}} linked entries stay."
   },
   "settings": {
     "mainCur": "Main currency",

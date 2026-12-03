@@ -562,6 +562,7 @@
     "line": "{{what}} · {{day}}",
     "notFound": "Pas encore trouvé",
     "explained": "Entièrement expliquée",
+    "deleteStays": "Le solde ne change pas : le montant retourne à la correction.",
     "partOf": "Fait partie de la correction du {{date}}",
     "opt": "Dans la correction du {{day}}",
     "optToday": "Dans la correction du jour",
@@ -573,9 +574,9 @@
     "optUp": "{{account}} augmente",
     "optCoversHidden": "La correction couvre {{amount}}",
     "ended": "Hors de la correction · {{account}} à {{amount}}",
-    "deleteLinked_one": "Son {{count}} opération liée reste.",
-    "deleteLinked_many": "Ses {{count}} d’opérations liées restent.",
-    "deleteLinked_other": "Ses {{count}} opérations liées restent."
+    "deleteLinked_one": "{{count}} opération liée reste.",
+    "deleteLinked_many": "{{count}} d’opérations liées restent.",
+    "deleteLinked_other": "{{count}} opérations liées restent."
   },
   "settings": {
     "mainCur": "Devise principale",
