@@ -395,11 +395,7 @@ function loanForm(kind) {
     '" aria-label="' +
     TH("common.note") +
     '" maxlength="80"></label>';
-  h +=
-    '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="loan-save">' +
-    ic("check") +
-    TH(lend ? "loan.saveLend" : "loan.saveBorrow") +
-    "</button>";
+  h += formEnd("loan-save", ic("check") + TH(lend ? "loan.saveLend" : "loan.saveBorrow"));
   openSheet(T(lend ? "loan.newLend" : "loan.newBorrow"), h);
   personSuggest("");
   loanFormPreview();

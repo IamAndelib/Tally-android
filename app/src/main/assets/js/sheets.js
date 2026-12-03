@@ -61,12 +61,7 @@ function assetForm(id) {
     '" placeholder="' +
     (keep ? HIDE_DOTS : "0") +
     '"></label></div>';
-  h +=
-    '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="asset-save">' +
-    TH(id ? "common.save" : "asset.add") +
-    "</button>";
-  if (id)
-    h += '<div class="gap"></div><button class="btn danger" data-act="asset-del">' + TH("common.delete") + "</button>";
+  h += formEnd("asset-save", TH(id ? "common.save" : "asset.add"), id && "asset-del", TH("common.delete"));
   openSheet(T(id ? "asset.edit" : "asset.new"), h);
 }
 function saveAsset() {
@@ -367,13 +362,12 @@ function txSheet(id, type, catId, draft) {
     }) +
     "</div></div>" +
     FIXOPT_BOX;
-  h +=
-    '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="tx-save">' +
-    ic("check") +
-    TH(id ? "common.saveChanges" : "common.save") +
-    "</button>";
-  if (id)
-    h += '<div class="gap"></div><button class="btn danger" data-act="tx-del">' + TH("common.delete") + "</button>";
+  h += formEnd(
+    "tx-save",
+    ic("check") + TH(id ? "common.saveChanges" : "common.save"),
+    id && "tx-del",
+    TH("common.delete")
+  );
   openSheet(T(id ? (inc ? "entry.editIn" : "entry.editOut") : inc ? "entry.newIn" : "entry.newOut"), h);
   if (d) $("#f-amt").value = d.amt; // as it was shown (grouped the phone's way, or a sum like 12+3)
   txPreview();
@@ -670,13 +664,12 @@ function trSheet(id) {
     dateField("f-date", t ? t.date : entryDate(), { max: today(), now: !t }) +
     "</div></div>" +
     FIXOPT_BOX;
-  h +=
-    '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="tr-save">' +
-    ic("check") +
-    TH(id ? "common.saveChanges" : "transfer.ok") +
-    "</button>";
-  if (id)
-    h += '<div class="gap"></div><button class="btn danger" data-act="tr-del">' + TH("common.delete") + "</button>";
+  h += formEnd(
+    "tr-save",
+    ic("check") + TH(id ? "common.saveChanges" : "transfer.ok"),
+    id && "tr-del",
+    TH("common.delete")
+  );
   openSheet(T(id ? "transfer.edit" : "transfer.title"), h);
   trSync();
   if (!id) focusAmt();
@@ -926,14 +919,7 @@ function accForm(id, then) {
     (keep ? HIDE_DOTS : "0") +
     '"></label></div>';
   h += '<p class="hint">' + TH(id ? "account.openingHint" : "account.cardHint") + "</p>";
-  h +=
-    '<div class="gap"></div><button class="btn" data-act="acc-save">' +
-    TH(id ? "common.save" : "account.add") +
-    "</button>";
-  if (id) {
-    if (!used)
-      h += '<div class="gap"></div><button class="btn danger" data-act="acc-del">' + TH("account.delete") + "</button>";
-  }
+  h += formEnd("acc-save", TH(id ? "common.save" : "account.add"), id && !used && "acc-del", TH("account.delete"), 1);
   openSheet(T(id ? "account.edit" : "account.new"), h);
 }
 function saveAccount() {
@@ -1022,12 +1008,7 @@ function catForm(id, kind, then) {
     '" maxlength="16" placeholder="' +
     TH(c.kind === "in" ? "category.exampleIn" : "category.exampleOut") +
     '"></label>';
-  h +=
-    '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="cat-save">' +
-    TH(id ? "common.save" : "category.add") +
-    "</button>";
-  if (id)
-    h += '<div class="gap"></div><button class="btn danger" data-act="cat-del">' + TH("common.remove") + "</button>";
+  h += formEnd("cat-save", TH(id ? "common.save" : "category.add"), id && "cat-del", TH("common.remove"));
   openSheet(T(id ? "category.edit" : c.kind === "in" ? "category.newIn" : "category.newOut"), h);
 }
 function saveCat() {

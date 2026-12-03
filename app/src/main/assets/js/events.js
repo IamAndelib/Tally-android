@@ -123,14 +123,17 @@ document.addEventListener(
         PEEK = v ? "asset:" + v : "";
         assetForm(v);
         break;
-      case "pick-assetcur":
+      case "pick-assetcur": // an asset's or an account's form: its currency, while that form is still open
+      case "pick-acccur": {
+        const kind = act === "pick-acccur" ? "accf" : "assetf";
         curPicker(F.cur, c => {
-          if (F && F.kind === "assetf") {
+          if (F && F.kind === kind) {
             F.cur = c;
             $("#f-cur span").textContent = c;
           }
         });
         break;
+      }
       case "asset-save":
         saveAsset();
         break;
@@ -533,14 +536,6 @@ document.addEventListener(
         break;
       case "tp-ok":
         timeOk();
-        break;
-      case "pick-acccur":
-        curPicker(F.cur, c => {
-          if (F && F.kind === "accf") {
-            F.cur = c;
-            $("#f-cur span").textContent = c;
-          }
-        });
         break;
       case "pick-maincur":
         pickMainCur();
