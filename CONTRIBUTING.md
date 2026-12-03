@@ -91,9 +91,12 @@ tools/gen_i18n.py         regenerates js/i18n/ from l10n/web/
 | `js/calculator.js` | the calculator under amount fields |
 | `js/ring.js` | the category ring and donut on Home (and its Settings preview) |
 | `js/loans.js` | loans and lendings |
-| `js/sheets.js` | entry, transfer, balance-fix, account, category and asset forms, the entries sheet, the charge and extra card, name suggestions |
+| `js/addons.js` | the charge and extra card the entry, transfer and loan forms share (`addOnCard()`), and where a form's preview sits |
+| `js/sheets.js` | entry, transfer, balance-fix, account, category and asset forms, the entries sheet, name suggestions |
 | `js/summary.js` | the spending summary |
-| `js/screens.js` | `render()`; the Home, Assets, Liabilities and Settings screens; the rows they share (`txLine`, `txOpenView`, `dayList`, `dayGroups`); the fitting helpers (`fitFigures`, `fitWrapped`) |
+| `js/screens.js` | `render()`; the Home, Assets and Liabilities screens and the top bar; the fitting helpers (`fitFigures`, `fitWrapped`) |
+| `js/rows.js` | the entry rows every list shares (`txLine`, `txOpenView` with a fix's receipt, `rowToggle`, `dayList`, `dayGroups`) |
+| `js/settings.js` | the Settings screen (`settingsView()`), its category grids, slider, language row and backup rows |
 | `js/history.js` | History: its filters and kinds, the screen (period chip, Filters, months in chunks), the Filters sheet, the Archived screen, selection, and the pinned headings (Settings' too) |
 | `js/search.js` | Search, a mode of History: word, payee and amount filters, the field, suggestions, marks, recents |
 | `js/bridge.js` | talking to the Android shell; `goBack()` |
