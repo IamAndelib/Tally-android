@@ -81,7 +81,8 @@
     "deleteQ": "Excluir esta conta?",
     "deleteBody": "Ela não tem lançamentos, então nada mais muda.",
     "deleted": "Conta excluída",
-    "archivedSt": "Arquivada"
+    "archivedSt": "Arquivada",
+    "usedByPlan": "Um item do Plano usa esta conta: exclua-o lá primeiro."
   },
   "asset": {
     "fallbackName": "Bem",
@@ -752,7 +753,8 @@
   "nav": {
     "home": "Início",
     "assets": "Ativos",
-    "liabs": "Passivos"
+    "liabs": "Passivos",
+    "plan": "Plano"
   },
   "assets": {
     "dragTip": "Dica: segure uma linha e arraste até o espaço vazio para trazê-la de volta.",

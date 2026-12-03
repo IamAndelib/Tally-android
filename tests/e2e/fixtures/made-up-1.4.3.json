@@ -1,0 +1,524 @@
+{
+  "v": 7,
+  "settings": {
+    "cur": "USD",
+    "week": 1,
+    "clock": "24",
+    "theme": "system",
+    "haptics": true,
+    "hapticLevel": 3,
+    "donut": "both",
+    "remind": { "daily": true, "time": "21:00", "dues": true, "dueTime": "09:00", "check": true, "checkTime": "08:00" },
+    "backup": { "on": false, "time": "23:00" },
+    "lastCheck": "2026-06-09",
+    "customCols": [],
+    "hiddenCols": [],
+    "hiddenTypes": []
+  },
+  "accounts": [
+    {
+      "id": "a1",
+      "name": "Wallet",
+      "type": "cash",
+      "currency": "USD",
+      "opening": 120,
+      "archived": false,
+      "i": "",
+      "e": "",
+      "c": ""
+    },
+    {
+      "id": "a2",
+      "name": "Main bank",
+      "type": "bank",
+      "currency": "USD",
+      "opening": 2400,
+      "archived": false,
+      "i": "",
+      "e": "",
+      "c": ""
+    },
+    {
+      "id": "a3",
+      "name": "Travel card",
+      "type": "card",
+      "currency": "EUR",
+      "opening": -35.5,
+      "archived": false,
+      "i": "",
+      "e": "",
+      "c": ""
+    },
+    {
+      "id": "a4",
+      "name": "Old savings",
+      "type": "savings",
+      "currency": "USD",
+      "opening": 0,
+      "archived": true,
+      "i": "",
+      "e": "",
+      "c": ""
+    }
+  ],
+  "types": [],
+  "cats": [
+    {
+      "id": "groceries",
+      "name": "Groceries",
+      "e": "🛒",
+      "c": "#15a06f",
+      "i": "shopping_cart",
+      "kind": "out",
+      "hidden": false
+    },
+    {
+      "id": "food",
+      "name": "Eating out",
+      "e": "🍔",
+      "c": "#c98500",
+      "i": "restaurant",
+      "kind": "out",
+      "hidden": false
+    },
+    {
+      "id": "transport",
+      "name": "Transport",
+      "e": "🚌",
+      "c": "#0a91b8",
+      "i": "directions_bus",
+      "kind": "out",
+      "hidden": false
+    },
+    { "id": "housing", "name": "Rent", "e": "🏠", "c": "#7c9a0d", "i": "home", "kind": "out", "hidden": false },
+    { "id": "bills", "name": "Bills", "e": "📱", "c": "#a646c9", "i": "receipt_long", "kind": "out", "hidden": false },
+    {
+      "id": "shopping",
+      "name": "Shopping",
+      "e": "🛍️",
+      "c": "#e0578c",
+      "i": "shopping_bag",
+      "kind": "out",
+      "hidden": false
+    },
+    { "id": "education", "name": "Study", "e": "📚", "c": "#4b5fd6", "i": "school", "kind": "out", "hidden": false },
+    { "id": "health", "name": "Health", "e": "💊", "c": "#e0504f", "i": "medication", "kind": "out", "hidden": false },
+    { "id": "fun", "name": "Fun", "e": "🎬", "c": "#2a78d6", "i": "movie", "kind": "out", "hidden": false },
+    {
+      "id": "family",
+      "name": "Family",
+      "e": "🎁",
+      "c": "#df5f2b",
+      "i": "family_restroom",
+      "kind": "out",
+      "hidden": false
+    },
+    { "id": "fees", "name": "Fees", "e": "🏦", "c": "#00897b", "i": "account_balance", "kind": "out", "hidden": false },
+    { "id": "other", "name": "Other", "e": "🧾", "c": "#b0671f", "i": "category", "kind": "out", "hidden": false },
+    { "id": "income", "name": "Income", "e": "💰", "c": "#15a06f", "i": "payments", "kind": "in", "hidden": false },
+    { "id": "gift", "name": "Gift", "e": "🎁", "c": "#e0578c", "i": "redeem", "kind": "in", "hidden": false },
+    { "id": "otherin", "name": "Other", "e": "➕", "c": "#5f7389", "i": "add_circle", "kind": "in", "hidden": false }
+  ],
+  "txns": [
+    {
+      "id": "t1",
+      "ts": 1777629600000,
+      "date": "2026-04-30",
+      "type": "expense",
+      "amount": 4.5,
+      "account": "a2",
+      "note": "",
+      "cat": "food"
+    },
+    {
+      "id": "t2",
+      "ts": 1777633200000,
+      "date": "2026-04-30",
+      "type": "income",
+      "amount": 1500,
+      "account": "a2",
+      "note": "Pay",
+      "cat": "income"
+    },
+    {
+      "id": "t3",
+      "ts": 1777636800000,
+      "date": "2026-05-01",
+      "type": "expense",
+      "amount": 5.5,
+      "account": "a1",
+      "note": "",
+      "cat": "transport"
+    },
+    {
+      "id": "t4",
+      "ts": 1777640400000,
+      "date": "2026-05-02",
+      "type": "expense",
+      "amount": 6.5,
+      "account": "a1",
+      "note": "",
+      "cat": "groceries"
+    },
+    {
+      "id": "t5",
+      "ts": 1777644000000,
+      "date": "2026-05-03",
+      "type": "expense",
+      "amount": 7.5,
+      "account": "a2",
+      "note": "",
+      "cat": "food"
+    },
+    {
+      "id": "t6",
+      "ts": 1777647600000,
+      "date": "2026-05-04",
+      "type": "expense",
+      "amount": 8.5,
+      "account": "a1",
+      "note": "",
+      "cat": "transport"
+    },
+    {
+      "id": "t7",
+      "ts": 1777651200000,
+      "date": "2026-05-05",
+      "type": "expense",
+      "amount": 4.5,
+      "account": "a1",
+      "note": "",
+      "cat": "groceries"
+    },
+    {
+      "id": "t8",
+      "ts": 1777654800000,
+      "date": "2026-05-06",
+      "type": "expense",
+      "amount": 5.5,
+      "account": "a2",
+      "note": "",
+      "cat": "food"
+    },
+    {
+      "id": "t9",
+      "ts": 1777658400000,
+      "date": "2026-05-07",
+      "type": "expense",
+      "amount": 6.5,
+      "account": "a1",
+      "note": "",
+      "cat": "transport"
+    },
+    {
+      "id": "t10",
+      "ts": 1777662000000,
+      "date": "2026-05-08",
+      "type": "expense",
+      "amount": 7.5,
+      "account": "a1",
+      "note": "",
+      "cat": "groceries"
+    },
+    {
+      "id": "t11",
+      "ts": 1777665600000,
+      "date": "2026-05-09",
+      "type": "expense",
+      "amount": 8.5,
+      "account": "a2",
+      "note": "",
+      "cat": "food"
+    },
+    {
+      "id": "t12",
+      "ts": 1777669200000,
+      "date": "2026-05-10",
+      "type": "expense",
+      "amount": 4.5,
+      "account": "a1",
+      "note": "",
+      "cat": "transport"
+    },
+    {
+      "id": "t13",
+      "ts": 1777672800000,
+      "date": "2026-05-10",
+      "type": "income",
+      "amount": 1500,
+      "account": "a2",
+      "note": "Pay",
+      "cat": "income"
+    },
+    {
+      "id": "t14",
+      "ts": 1777676400000,
+      "date": "2026-05-11",
+      "type": "expense",
+      "amount": 5.5,
+      "account": "a1",
+      "note": "",
+      "cat": "groceries"
+    },
+    {
+      "id": "t15",
+      "ts": 1777680000000,
+      "date": "2026-05-12",
+      "type": "expense",
+      "amount": 6.5,
+      "account": "a2",
+      "note": "",
+      "cat": "food"
+    },
+    {
+      "id": "t16",
+      "ts": 1777683600000,
+      "date": "2026-05-13",
+      "type": "expense",
+      "amount": 7.5,
+      "account": "a1",
+      "note": "",
+      "cat": "transport"
+    },
+    {
+      "id": "t17",
+      "ts": 1777687200000,
+      "date": "2026-05-14",
+      "type": "expense",
+      "amount": 8.5,
+      "account": "a1",
+      "note": "",
+      "cat": "groceries"
+    },
+    {
+      "id": "t18",
+      "ts": 1777690800000,
+      "date": "2026-05-15",
+      "type": "expense",
+      "amount": 4.5,
+      "account": "a2",
+      "note": "",
+      "cat": "food"
+    },
+    {
+      "id": "t19",
+      "ts": 1777694400000,
+      "date": "2026-05-16",
+      "type": "expense",
+      "amount": 5.5,
+      "account": "a1",
+      "note": "",
+      "cat": "transport"
+    },
+    {
+      "id": "t20",
+      "ts": 1777698000000,
+      "date": "2026-05-17",
+      "type": "expense",
+      "amount": 6.5,
+      "account": "a1",
+      "note": "",
+      "cat": "groceries"
+    },
+    {
+      "id": "t21",
+      "ts": 1777701600000,
+      "date": "2026-05-18",
+      "type": "expense",
+      "amount": 7.5,
+      "account": "a2",
+      "note": "",
+      "cat": "food"
+    },
+    {
+      "id": "t22",
+      "ts": 1777705200000,
+      "date": "2026-05-19",
+      "type": "expense",
+      "amount": 8.5,
+      "account": "a1",
+      "note": "",
+      "cat": "transport"
+    },
+    {
+      "id": "t23",
+      "ts": 1777708800000,
+      "date": "2026-05-20",
+      "type": "expense",
+      "amount": 4.5,
+      "account": "a1",
+      "note": "",
+      "cat": "groceries"
+    },
+    {
+      "id": "t24",
+      "ts": 1777712400000,
+      "date": "2026-05-20",
+      "type": "income",
+      "amount": 1500,
+      "account": "a2",
+      "note": "Pay",
+      "cat": "income"
+    },
+    {
+      "id": "t25",
+      "ts": 1777716000000,
+      "date": "2026-05-21",
+      "type": "expense",
+      "amount": 5.5,
+      "account": "a2",
+      "note": "",
+      "cat": "food"
+    },
+    {
+      "id": "t26",
+      "ts": 1777719600000,
+      "date": "2026-05-22",
+      "type": "expense",
+      "amount": 6.5,
+      "account": "a1",
+      "note": "",
+      "cat": "transport"
+    },
+    {
+      "id": "t27",
+      "ts": 1777723200000,
+      "date": "2026-05-23",
+      "type": "expense",
+      "amount": 7.5,
+      "account": "a1",
+      "note": "",
+      "cat": "groceries"
+    },
+    {
+      "id": "t28",
+      "ts": 1777726800000,
+      "date": "2026-05-24",
+      "type": "expense",
+      "amount": 8.5,
+      "account": "a2",
+      "note": "",
+      "cat": "food"
+    },
+    {
+      "id": "t29",
+      "ts": 1777730400000,
+      "date": "2026-05-25",
+      "type": "expense",
+      "amount": 4.5,
+      "account": "a1",
+      "note": "",
+      "cat": "transport"
+    },
+    {
+      "id": "t30",
+      "ts": 1777734000000,
+      "date": "2026-05-26",
+      "type": "expense",
+      "amount": 5.5,
+      "account": "a1",
+      "note": "",
+      "cat": "groceries"
+    },
+    {
+      "id": "t31",
+      "ts": 1777737600000,
+      "date": "2026-05-27",
+      "type": "expense",
+      "amount": 6.5,
+      "account": "a2",
+      "note": "",
+      "cat": "food"
+    },
+    {
+      "id": "t32",
+      "ts": 1777741200000,
+      "date": "2026-05-28",
+      "type": "expense",
+      "amount": 7.5,
+      "account": "a1",
+      "note": "",
+      "cat": "transport"
+    },
+    {
+      "id": "t33",
+      "ts": 1777744800000,
+      "date": "2026-05-29",
+      "type": "expense",
+      "amount": 8.5,
+      "account": "a1",
+      "note": "",
+      "cat": "groceries"
+    },
+    {
+      "id": "t34",
+      "ts": 1777748400000,
+      "date": "2026-05-05",
+      "type": "transfer",
+      "amount": 200,
+      "account": "a2",
+      "note": "Cash out",
+      "to": "a1"
+    },
+    {
+      "id": "t35",
+      "ts": 1777752000000,
+      "date": "2026-05-12",
+      "type": "transfer",
+      "amount": 100,
+      "account": "a2",
+      "note": "",
+      "to": "a3",
+      "toAmount": 92.3
+    },
+    {
+      "id": "t36",
+      "ts": 1777755600000,
+      "date": "2026-05-20",
+      "type": "adjust",
+      "amount": -12.25,
+      "account": "a1",
+      "note": "Balance fix"
+    },
+    {
+      "id": "t37",
+      "ts": 1777759200000,
+      "date": "2026-05-03",
+      "type": "loan",
+      "amount": 300,
+      "account": "a2",
+      "note": "",
+      "dir": "out",
+      "loan": "L1",
+      "principal": true,
+      "due": "2026-06-29"
+    },
+    {
+      "id": "t38",
+      "ts": 1777762800000,
+      "date": "2026-05-25",
+      "type": "loan",
+      "amount": 120,
+      "account": "a2",
+      "note": "",
+      "dir": "in",
+      "loan": "L1"
+    },
+    {
+      "id": "t39",
+      "ts": 1777766400000,
+      "date": "2026-05-08",
+      "type": "loan",
+      "amount": 80,
+      "account": "a1",
+      "note": "",
+      "dir": "in",
+      "loan": "L2",
+      "principal": true
+    }
+  ],
+  "loans": [],
+  "assets": [
+    { "id": "s1", "name": "Bike", "e": "", "i": "pedal_bike", "c": "#5b6cff", "value": 640, "currency": "USD" }
+  ]
+}

@@ -81,7 +81,8 @@
     "deleteQ": "Hapus akun ini?",
     "deleteBody": "Akun ini belum punya transaksi, jadi tidak ada yang berubah.",
     "deleted": "Akun dihapus",
-    "archivedSt": "Diarsipkan"
+    "archivedSt": "Diarsipkan",
+    "usedByPlan": "Item di Rencana memakai akun ini: hapus dulu di sana."
   },
   "asset": {
     "fallbackName": "Aset",
@@ -730,7 +731,8 @@
   "nav": {
     "home": "Beranda",
     "assets": "Aset",
-    "liabs": "Utang"
+    "liabs": "Utang",
+    "plan": "Rencana"
   },
   "assets": {
     "dragTip": "Tips: tahan satu baris lalu geser ke slot kosong untuk membatalkan pengarsipannya.",

@@ -37,6 +37,7 @@ people ask for once they use it, and small additions that fit it.
 ## Next, in order
 
 1. **1.6.0 · Plan: what's coming** (#26, #44, #57, #63, #64) · minor: a new tab, data v9, a new habit · spec §4.1–4.7
+   · docs/plans/2026-12-03-release-1.6.0.md · **under the hood done; the demo is with the maintainer**
    - First, under the hood:
      - the file splits (`rows.js`, `addons.js`, `settings.js`), the near-copies merged, shared test scaffolding in
        `harness.js`;

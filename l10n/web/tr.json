@@ -81,7 +81,8 @@
     "deleteQ": "Bu hesap silinsin mi?",
     "deleteBody": "Hiç kaydı yok, yani başka hiçbir şey değişmez.",
     "deleted": "Hesap silindi",
-    "archivedSt": "Arşivde"
+    "archivedSt": "Arşivde",
+    "usedByPlan": "Plan’daki bir öğe bu hesabı kullanıyor: önce onu orada sil."
   },
   "asset": {
     "fallbackName": "Varlık",
@@ -741,7 +742,8 @@
   "nav": {
     "home": "Ana sayfa",
     "assets": "Varlıklar",
-    "liabs": "Borçlar"
+    "liabs": "Borçlar",
+    "plan": "Plan"
   },
   "assets": {
     "dragTip": "İpucu: geri getirmek için bir satırı basılı tutup yukarıdaki boş yere sürükle.",

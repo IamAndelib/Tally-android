@@ -81,7 +81,8 @@
     "deleteQ": "¿Eliminar esta cuenta?",
     "deleteBody": "No tiene movimientos, así que no cambia nada más.",
     "deleted": "Cuenta eliminada",
-    "archivedSt": "Archivada"
+    "archivedSt": "Archivada",
+    "usedByPlan": "Un elemento de Plan usa esta cuenta: elimínalo allí primero."
   },
   "asset": {
     "fallbackName": "Bien",
@@ -752,7 +753,8 @@
   "nav": {
     "home": "Inicio",
     "assets": "Activos",
-    "liabs": "Pasivos"
+    "liabs": "Pasivos",
+    "plan": "Plan"
   },
   "assets": {
     "dragTip": "Consejo: mantén presionada una fila y arrástrala hasta el hueco vacío para recuperarla.",

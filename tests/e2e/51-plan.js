@@ -62,11 +62,15 @@ const ok = (c, m) => {
 
   // ---- 1. dates: from the first one every time
   const dates = await page.evaluate(() => {
-    const r = (first, unit, o) => Object.assign({ first, unit, every: 1, last: false }, o);
+    const r = (first, unit, o) => Object.assign({ first, unit, every: 1 }, o);
     const ks = (x, n) => [...Array(n)].map((_, k) => repDate(x, k));
     return {
       monthEnd: ks(r("2026-01-31", "m"), 4),
-      lastDay: ks(r("2026-02-28", "m", { last: true }), 3),
+      lastDay: ks(r("2026-02-28", "m", { on: "last" }), 3),
+      lastWork: ks(r("2026-01-30", "m", { on: "lastwork" }), 3),
+      twice: ks(r("2026-01-10", "m", { twice: [1, 15] }), 4),
+      twiceEnd: ks(r("2026-02-01", "m", { twice: [15, 31] }), 4),
+      someday: ks(r("", "m"), 2),
       leap: ks(r("2024-02-29", "y"), 5),
       twoWeeks: ks(r("2026-06-01", "w", { every: 2 }), 3),
       daily: ks(r("2026-12-30", "d"), 3),
@@ -78,6 +82,19 @@ const ok = (c, m) => {
     "the 31st stays the 31st: " + dates.monthEnd
   );
   ok(dates.lastDay.join() === "2026-02-28,2026-03-31,2026-04-30", "last day of the month: " + dates.lastDay);
+  ok(
+    dates.lastWork.join() === "2026-01-30,2026-02-27,2026-03-31",
+    "the last working day (Sat Jan 31 and Sat Feb 28 move back to Friday): " + dates.lastWork
+  );
+  ok(
+    dates.twice.join() === "2026-01-15,2026-02-01,2026-02-15,2026-03-01",
+    "twice a month, the 1st and 15th: " + dates.twice
+  );
+  ok(
+    dates.twiceEnd.join() === "2026-02-15,2026-02-28,2026-03-15,2026-03-31",
+    "twice a month, the 15th and 31st (February's last day): " + dates.twiceEnd
+  );
+  ok(dates.someday.join() === ",", "no date yet: no dates " + JSON.stringify(dates.someday));
   ok(dates.leap.join() === "2024-02-29,2025-02-28,2026-02-28,2027-02-28,2028-02-29", "a yearly Feb 29: " + dates.leap);
   ok(dates.twoWeeks.join() === "2026-06-01,2026-06-15,2026-06-29", "every 2 weeks: " + dates.twoWeeks);
   ok(dates.daily.join() === "2026-12-30,2026-12-31,2027-01-01", "daily over the new year: " + dates.daily);
@@ -312,7 +329,8 @@ const ok = (c, m) => {
   await page.evaluate(() => accForm("s"));
   await settle();
   ok(
-    !(await page.$("#sheet [data-act=acc-del]")) && (await page.textContent("#sheet")).includes("repeating item uses"),
+    !(await page.$("#sheet [data-act=acc-del]")) &&
+      (await page.textContent("#sheet")).includes(await page.evaluate(() => T("account.usedByPlan"))),
     "an account a repeating item uses has no Delete, and says why"
   );
   await page.evaluate(() => {
@@ -371,6 +389,120 @@ const ok = (c, m) => {
     s.repeats.some(r => r.payee === "Spotify" && r.amount === 10.99),
     "Repeat on a new expense saves subscription payee on the series"
   );
+
+  // ---- 14. data v9 (docs/specs/plan-limits-cards.md §4.9): every field checked; real backups of 1.4.3 and 1.5.3
+  //      (made by those versions' own pages, with a made-up notebook) restore with every balance as they had it
+  const v9 = await page.evaluate(() => {
+    const base = {
+        v: 9,
+        settings: { cur: "USD" },
+        accounts: [
+          { id: "a", name: "A", type: "bank", currency: "USD", opening: 10 },
+          { id: "s", name: "S", type: "savings", currency: "USD", opening: 0 },
+        ],
+        txns: [],
+        loans: [],
+        assets: [],
+      },
+      q = (id, o) =>
+        Object.assign(
+          { id, type: "expense", account: "a", amount: 5, cat: "food", first: "2026-06-01", unit: "m", every: 1 },
+          o
+        );
+    const m = migrate({
+      ...base,
+      settings: { cur: "USD", noSuggest: [" Gym ", "Gym", "", 7], freeSkip: ["s", "gone", "s"] },
+      repeats: [
+        q("r1", { last: true }), // a PR #55 build's month end
+        q("r2", { on: "lastwork", about: true, remind: true }),
+        q("r3", { twice: [15, 1, 15, 40] }),
+        q("r4", { first: "" }), // no date yet
+        q("r5", { on: "first", about: "yes", remind: 1, twice: [3] }),
+        q("r6", { first: "soon" }),
+        q("r7", { unit: "w", on: "last" }),
+      ],
+    });
+    const by = id => m.repeats.find(r => r.id === id) || null;
+    return {
+      r1: by("r1"),
+      r2: by("r2"),
+      r3: by("r3"),
+      r4: by("r4"),
+      r5: by("r5"),
+      r6: by("r6"),
+      r7: by("r7"),
+      set: m.settings,
+      again: JSON.stringify(migrate(JSON.parse(JSON.stringify(m)))) === JSON.stringify(m),
+      none: JSON.stringify(migrate({ ...base, settings: { cur: "USD", freeSkip: "s" } }).settings.freeSkip),
+    };
+  });
+  ok(
+    v9.r1.on === "last" && !("last" in v9.r1),
+    "a PR #55 save's last: true reads as on: last " + JSON.stringify(v9.r1)
+  );
+  ok(
+    v9.r2.on === "lastwork" && v9.r2.about === true && v9.r2.remind === true,
+    "lastwork, about and remind kept " + JSON.stringify(v9.r2)
+  );
+  ok(JSON.stringify(v9.r3.twice) === "[1,15]", "twice: two days of the month, in order " + JSON.stringify(v9.r3));
+  ok(v9.r4 && v9.r4.first === "", "no date yet is kept " + JSON.stringify(v9.r4));
+  ok(
+    !("on" in v9.r5) && !("about" in v9.r5) && !("remind" in v9.r5) && !("twice" in v9.r5),
+    "anything else is dropped " + JSON.stringify(v9.r5)
+  );
+  ok(v9.r6 === null, "a date that isn't one: left out");
+  ok(!("on" in v9.r7), "a month end only on a monthly item " + JSON.stringify(v9.r7));
+  ok(
+    JSON.stringify(v9.set.noSuggest) === '["Gym"]' &&
+      JSON.stringify(v9.set.freeSkip) === '["s"]' &&
+      v9.none === undefined,
+    "noSuggest: payees once each; freeSkip: accounts kept, else left out (every savings account) " +
+      JSON.stringify(v9.set)
+  );
+  ok(v9.again, "read twice, nothing changes");
+  const fs = require("fs"),
+    path = require("path");
+  for (const ver of ["1.4.3", "1.5.3"]) {
+    const o = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "made-up-" + ver + ".json"), "utf8"));
+    /* each account's balance as that version had it: its starting balance and every entry's money */
+    const want = {};
+    o.accounts.forEach(a => (want[a.id] = a.opening));
+    o.txns.forEach(t => {
+      if (t.type === "expense") want[t.account] -= t.amount;
+      else if (t.type === "income" || t.type === "adjust") want[t.account] += t.amount;
+      else if (t.type === "transfer") {
+        want[t.account] -= t.amount;
+        want[t.to] += t.toAmount != null ? t.toAmount : t.amount;
+      } else if (t.type === "loan") want[t.account] += t.dir === "in" ? t.amount : -t.amount;
+    });
+    for (const k in want) want[k] = Math.round(want[k] * 1000) / 1000;
+    const got = await page.evaluate(o => {
+      const was = S;
+      S = migrate(o);
+      const r = {
+        v: S.v,
+        bal: balances(),
+        n: S.txns.length,
+        repeats: S.repeats.length,
+        hide: S.settings.hide,
+        linked: S.txns.filter(t => t.fromFix).length,
+        again: JSON.stringify(migrate(JSON.parse(JSON.stringify(S)))) === JSON.stringify(S),
+      };
+      S = was;
+      return r;
+    }, o);
+    ok(
+      got.v === 9 &&
+        JSON.stringify(got.bal) === JSON.stringify(want) &&
+        got.n === o.txns.length &&
+        got.repeats === 0 &&
+        got.again,
+      ver +
+        "'s backup: version 9, every balance and entry as it was, no plan, read twice the same " +
+        JSON.stringify(got)
+    );
+    if (ver === "1.5.3") ok(got.hide === true && got.linked === 1, "1.5.3's hidden balances and its fix's link kept");
+  }
 
   ok(errors.length === 0, "no page errors " + JSON.stringify(errors));
   await browser.close();

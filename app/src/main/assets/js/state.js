@@ -8,7 +8,18 @@
 const LS = "tally:v1";
 function blank() {
   return {
-    /* 7: entries may have a payee. 8: charges and extras (docs/specs/charges.md). 9: repeating items (S.repeats, txn.rep/due). */
+    /* 7: entries may have a payee. 8: charges and extras (docs/specs/charges.md): an add-on that moves money is an
+       entry linked both ways to its entry (feeOf on it, feeId on the entry: a charge on a transfer, a loan payment or a
+       purchase, a tip on a lending's payment, a lend's transfer charge), what only changes what is owed is a draw's
+       onTop; a new notebook has no Fees category; an entry may be archived (`archived: true`: hidden from History,
+       nothing else, docs/specs/history-archive.md), and search may find archived entries (`settings.searchArch`,
+       set only when true). 9: what's coming (docs/specs/plan-limits-cards.md §4.9): repeating and planned items
+       (`repeats`), the entries written for one (`rep`, `due`), payees never suggested again (`settings.noSuggest`)
+       and the accounts Free to spend leaves out (`settings.freeSkip`, missing: every savings account). An older Tally
+       restoring a backup warns it's newer (restoreText) and drops what it doesn't know: saved again there, the file
+       comes back without onTop, a purchase's charge as a plain expense in its category, a lend's transfer charge as a
+       second draw, with Fees and every entry shown, and without the plan; every balance (and what is owed, apart from
+       onTop) stays right. */
     v: 9,
     settings: {
       /* the main currency, chosen when the notebook starts ("" until then); weeks start on Monday (0 = Sunday) and
@@ -317,7 +328,7 @@ function migrate(o) {
           fixLinkRead(t, t0);
         }
       } else return null;
-      /* v7: an entry written for a repeating item names it and the due date it settles (checked once repeats are read) */
+      /* v9: an entry written for a repeating item names it and the due date it settles (checked once repeats are read) */
       if (t0.rep && isDay(t0.due) && (t.type === "expense" || t.type === "income" || t.type === "transfer")) {
         t.rep = sid(t0.rep);
         t.due = day(t0.due);
@@ -406,13 +417,15 @@ function migrate(o) {
       currency: curOf(x.currency),
     }));
   uniq(s.assets);
-  /* v7: repeating items (plan.js): what each occurrence prefills and when they fall; one on a missing account, or a
-     transfer to itself, is left out, and an entry pointing at a series that's gone keeps its money but not the link */
+  /* v9: repeating and planned items (plan.js; a one-off is one with times: 1): what each occurrence prefills and when
+     they fall (first "": no date yet). One on a missing account, or a transfer to itself, is left out, and an entry
+     pointing at a series that's gone keeps its money but not the link. Saves of PR #55's builds wrote `last: true`
+     for the month's last day: it reads as `on: "last"`. */
   const okCat = new Set(s.cats.map(c => c.id)),
     int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
   s.repeats = (Array.isArray(o.repeats) ? o.repeats : [])
     .filter(q => q && q.id && ["expense", "income", "transfer"].includes(q.type) && okAcc.has(sid(q.account)))
-    .filter(q => okNum(q.amount) && +q.amount > 0 && isDay(q.first))
+    .filter(q => okNum(q.amount) && +q.amount > 0 && (isDay(q.first) || q.first === ""))
     .map(q => {
       const x = {
         id: sid(q.id),
@@ -424,11 +437,17 @@ function migrate(o) {
         name: str(q.name).slice(0, 40),
         every: int(q.every, 1, 99) ? q.every : 1,
         unit: ["d", "w", "m", "y"].includes(q.unit) ? q.unit : "m",
-        first: day(q.first),
-        last: q.last === true,
+        first: q.first === "" ? "" : day(q.first),
         skip: [...new Set((Array.isArray(q.skip) ? q.skip : []).filter(isDay).map(day))],
         off: q.off === true,
       };
+      const on = q.on === "last" || q.on === "lastwork" ? q.on : q.last === true ? "last" : "";
+      if (on && x.unit === "m") x.on = on; // the month's last day, or its last working day
+      /* twice a month: two different days of it, in order (each month's last day where it is shorter) */
+      const tw = Array.isArray(q.twice) ? [...new Set(q.twice.filter(d => int(d, 1, 31)))].sort((a, b) => a - b) : [];
+      if (tw.length === 2 && x.unit === "m" && x.every === 1 && !x.on) x.twice = tw;
+      if (q.about === true) x.about = true; // the amount changes each time: ✓ opens the form
+      if (q.remind === true) x.remind = true;
       if (isDay(q.until)) x.until = day(q.until);
       if (isDay(q.from)) x.from = day(q.from); // resumed after a pause: what fell due before isn't owed
       if (int(q.times, 1, 9999)) x.times = q.times;
@@ -446,6 +465,14 @@ function migrate(o) {
     })
     .filter(Boolean);
   uniq(s.repeats);
+  /* v9, set last so a save read again keeps its settings in the same order: the payees whose suggestion was answered
+     No thanks (as typed, each once; none: left out), and the accounts Free to spend leaves out, as chosen (each an
+     account kept; missing: every savings account) */
+  const ns = Array.isArray(os.noSuggest)
+    ? [...new Set(os.noSuggest.filter(p => typeof p === "string" && p.trim()).map(p => p.trim().slice(0, 40)))]
+    : [];
+  if (ns.length) s.settings.noSuggest = ns;
+  if (Array.isArray(os.freeSkip)) s.settings.freeSkip = [...new Set(os.freeSkip.map(sid))].filter(id => okAcc.has(id));
   const okRep = new Set(s.repeats.map(q => q.id));
   s.txns.forEach(t => {
     if (t.rep && !okRep.has(t.rep)) {

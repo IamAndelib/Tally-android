@@ -81,7 +81,8 @@
     "deleteQ": "Dieses Konto löschen?",
     "deleteBody": "Es hat keine Einträge, also ändert sich sonst nichts.",
     "deleted": "Konto gelöscht",
-    "archivedSt": "Archiviert"
+    "archivedSt": "Archiviert",
+    "usedByPlan": "Ein Eintrag in Plan nutzt dieses Konto: lösche ihn zuerst dort."
   },
   "asset": {
     "fallbackName": "Sachwert",
@@ -741,7 +742,8 @@
   "nav": {
     "home": "Start",
     "assets": "Vermögen",
-    "liabs": "Schulden"
+    "liabs": "Schulden",
+    "plan": "Plan"
   },
   "assets": {
     "dragTip": "Tipp: Halte eine Zeile und zieh sie nach oben auf den leeren Platz, um sie zurückzuholen.",

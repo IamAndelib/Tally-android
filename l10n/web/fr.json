@@ -81,7 +81,8 @@
     "deleteQ": "Supprimer ce compte ?",
     "deleteBody": "Il n’a aucune opération, donc rien d’autre ne change.",
     "deleted": "Compte supprimé",
-    "archivedSt": "Archivé"
+    "archivedSt": "Archivé",
+    "usedByPlan": "Un élément de Prévu utilise ce compte : supprimez-le d’abord là."
   },
   "asset": {
     "fallbackName": "Bien",
@@ -562,7 +563,7 @@
     "line": "{{what}} · {{day}}",
     "notFound": "Pas encore trouvé",
     "explained": "Entièrement expliquée",
-    "deleteStays": "Le solde ne change pas : le montant retourne à la correction.",
+    "deleteStays": "Le solde ne change pas : le montant retourne à la correction.",
     "partOf": "Fait partie de la correction du {{date}}",
     "opt": "Dans la correction du {{day}}",
     "optToday": "Dans la correction du jour",
@@ -752,7 +753,8 @@
   "nav": {
     "home": "Accueil",
     "assets": "Avoirs",
-    "liabs": "Dettes"
+    "liabs": "Dettes",
+    "plan": "Prévu"
   },
   "assets": {
     "dragTip": "Astuce : maintenez une ligne et faites-la glisser vers l’emplacement vide pour la désarchiver.",
