@@ -95,4 +95,87 @@ function outDir(name) {
   return dir;
 }
 
-module.exports = { chromium, appUrl, launchOptions, outDir };
+/* ---- what most suites share (new suites use these; older ones move over when they are next changed) */
+
+/* a check: PASS or FAIL with its message; any FAIL fails the suite when it ends */
+let fails = 0;
+function ok(c, m) {
+  console.log((c ? "PASS " : "FAIL ") + m);
+  if (!c) fails++;
+  return !!c;
+}
+const failures = () => fails;
+process.on("exit", () => {
+  if (fails) process.exitCode = 1;
+});
+
+/* the native shell, stubbed in the page: what Tally sends the widget and the reminders is kept, newest last, in
+   window.__w and window.__r */
+function androidStub() {
+  window.__w = [];
+  window.__r = [];
+  window.Android = {
+    getColors: () => null,
+    setBars() {},
+    setWidget(j) {
+      window.__w.push(JSON.parse(j));
+    },
+    setReminders(j) {
+      window.__r.push(JSON.parse(j));
+    },
+  };
+}
+
+/* A browser with one page of Tally (a 393 × 852 phone in en-US unless o says otherwise: viewport, locale, uiLang,
+   and any other context option), the shell stubbed; o.state, a notebook, is what the page finds saved on its first
+   start. Returns the page, its errors (page errors, collected) and the helpers below bound to it. */
+async function launch(o = {}) {
+  const { state, ...ctxOpts } = o;
+  const browser = await chromium.launch(launchOptions);
+  const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, locale: "en-US", ...ctxOpts });
+  await ctx.addInitScript(androidStub);
+  if (state)
+    await ctx.addInitScript(s => {
+      if (!localStorage.getItem("tally:v1")) localStorage.setItem("tally:v1", s);
+    }, JSON.stringify(state));
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  await page.goto(appUrl);
+  return {
+    browser,
+    ctx,
+    page,
+    errors,
+    load: st => load(page, st),
+    tap: (sel, ms) => tap(page, sel, ms),
+    leave: () => leave(page),
+  };
+}
+/* a notebook put in place as a restore would (migrate()), on Home with nothing open */
+const load = (page, st) =>
+  page.evaluate(o => {
+    closeSheet2();
+    closeSheet();
+    closePop();
+    S = migrate(o);
+    RBC = LPC = null;
+    commit();
+    V.screen = "home";
+    V.open = "";
+    render();
+  }, st);
+/* a tap, then the time its answer takes to draw */
+async function tap(page, sel, ms = 250) {
+  await page.click(sel);
+  await page.waitForTimeout(ms);
+}
+/* Tally leaves the screen (another app, the home screen, the phone locked) */
+const leave = page =>
+  page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { value: true, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    delete document.hidden;
+  });
+
+module.exports = { chromium, appUrl, launchOptions, outDir, ok, failures, androidStub, launch, load, tap, leave };
