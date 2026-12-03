@@ -5,6 +5,21 @@
  */
 "use strict";
 
+/* a small menu (.hmenu) by the button that opened it: under it, or above it where there is more room there */
+function placeMenu(m, btn) {
+  const r = btn.getBoundingClientRect(),
+    h = m.offsetHeight,
+    below = innerHeight - r.bottom - 8,
+    up = r.top - 8;
+  m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + "px";
+  if (h <= below || below >= up) {
+    m.style.top = r.bottom + 4 + "px";
+    m.style.maxHeight = Math.max(120, below - 4) + "px";
+  } else {
+    m.style.bottom = innerHeight - r.top + 4 + "px";
+    m.style.maxHeight = Math.max(120, up - 4) + "px";
+  }
+}
 /* a short window (a 16:9 phone, split screen): the day rows give up height, down to 36px, so the month and the
    dialog's buttons fit without scrolling (a phone held sideways sizes them in CSS: body.land .dd) */
 function fitCal(el) {
@@ -618,6 +633,7 @@ function closeSheet() {
   }
   $("#sheet").innerHTML = "";
   F = null;
+  PEEK = ""; // an account's, loan's or asset's own figures hide again with its sheet (core.js)
   HFD = null; // History's Filters sheet: leaving it any way but Show drops its choices
   if (dayPending) {
     dayPending = false; // the day changed under the sheet: Home catches up now

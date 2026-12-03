@@ -1,0 +1,3 @@
+- Sembunyikan saldo: Pengaturan → Privasi.
+- Transaksi yang dicatat belakangan bisa dikeluarkan dari koreksi saldo.
+- Posisimu tetap terjaga saat menghapus, di tablet dan Riwayat.

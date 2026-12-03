@@ -20,7 +20,9 @@ function setArchived(id, on) {
   if (!on || Math.abs(bal) < 0.0005) return go();
   askDialog(
     T("account.archiveQ", { name: a.name }),
-    T(bal > 0 ? "account.archiveHas" : "account.archiveOwes", { amount: money(Math.abs(bal), a.currency) }),
+    T(bal > 0 ? "account.archiveHas" : "account.archiveOwes", {
+      amount: hideFig(money(Math.abs(bal), a.currency), "acc:" + id),
+    }),
     T("account.archive"),
     go
   );
@@ -32,7 +34,9 @@ function assetForm(id) {
     ? S.assets.find(a => a.id === id)
     : { name: "", e: "", i: "diamond", c: "#a646c9", value: "", currency: S.settings.cur };
   if (!x) return;
-  F = { kind: "assetf", id, cur: x.currency, i: x.i || "", e: x.e || "", col: x.c || "#a646c9" };
+  /* balances hidden: an asset's value starts empty, and kept as it is unless one is typed (saveAsset) */
+  const keep = !!id && hidden("asset:" + id);
+  F = { kind: "assetf", id, cur: x.currency, i: x.i || "", e: x.e || "", col: x.c || "#a646c9", keep };
   let h =
     emblemEditor({ i: F.i, e: F.e, c: F.col }) +
     '<label class="field"><span>' +
@@ -53,8 +57,10 @@ function assetForm(id) {
     '<label class="field"><span>' +
     TH("asset.worth") +
     '</span><input id="f-aval" inputmode="decimal" autocomplete="off" value="' +
-    esc(x.value) +
-    '" placeholder="0"></label></div>';
+    esc(keep ? "" : x.value) +
+    '" placeholder="' +
+    (keep ? HIDE_DOTS : "0") +
+    '"></label></div>';
   h +=
     '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="asset-save">' +
     TH(id ? "common.save" : "asset.add") +
@@ -75,7 +81,8 @@ function saveAsset() {
     snack(T("asset.notNumber"));
     return;
   }
-  const data = { name, i: F.i, e: F.e, c: F.col, value: val, currency: F.cur },
+  /* its value was hidden and nothing typed: it stays as it was, never 0 */
+  const data = { name, i: F.i, e: F.e, c: F.col, ...(F.keep && !raw ? {} : { value: val }), currency: F.cur },
     id = F.id;
   closeSheet();
   /* "Saved" with Undo, as every other change: a new value typed over the old one can be taken back */
@@ -300,6 +307,7 @@ function txSheet(id, type, catId, draft) {
     cat: d ? d.cat : t ? t.cat : catId || null, // a new entry, spent or received, starts with its categories to pick from
     account: d ? d.account : t ? t.account : def,
   };
+  if (d && d.fixOpt) F.fixOpt = d.fixOpt;
   const k = F.cat ? cat(F.cat) : null,
     a = acc(F.account),
     fee = inc ? null : addOnOf(t);
@@ -357,7 +365,8 @@ function txSheet(id, type, catId, draft) {
       max: today(),
       now: d ? d.now : !t,
     }) +
-    "</div></div>";
+    "</div></div>" +
+    FIXOPT_BOX;
   h +=
     '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="tx-save">' +
     ic("check") +
@@ -373,6 +382,7 @@ function txSheet(id, type, catId, draft) {
 /* Spent's preview, at the bottom of its charge's card, the figures in bold: "● Credit card −৳1,150.00 · ৳1,000.00 +
    charge ৳150.00"; none until the amount and the charge are figures a save keeps (keptAmt()) */
 function txPreview() {
+  fixOptSync();
   const sc = $("#sheet .p");
   if (!sc || !F || F.kind !== "tx" || F.type === "income") return;
   const a = acc(F.account),
@@ -390,6 +400,115 @@ function txPreview() {
       " · " +
       TH("prev.spend", { amount: { html: b(money(amt, cur)) }, charge: { html: b(money(fee, cur)) } })
   );
+}
+/* The fix option (fixes.js, docs/specs/plan-limits-cards.md §6.2): under the note and the day, just above Save, one
+   card per side of the entry that could be part of a balance fix (a transfer can have one on each side). The whole
+   card is the switch: the fix's day as its name, and what Save will leave as its description, worked out again as the
+   form changes (no amount yet: the name alone). */
+const FIXOPT_BOX = '<div id="fx-opts"></div>';
+const FIX_EMB = { i: "balance", c: "#7a8190" }; // a balance fix's emblem, as its rows show it
+/* the open form's change as it stands, for its fix option: {mutate, pick, none} (none: the sides with no amount yet,
+   worked out with 1 for their direction), or null while it can't be one */
+function fixOptDraft() {
+  const v = readVals(),
+    sc = $("#sheet .p"),
+    draft = "fx-draft";
+  if (!v.date || !sc || (F.id && !entry(F.id))) return null;
+  let mutate, ids, none;
+  if (F.kind === "tx") {
+    const a = acc(F.account);
+    if (!a) return null;
+    const inc = F.type === "income",
+      amt = keptAmt(evalAmt(v.amount), a.currency),
+      fee = inc ? 0 : addOnKept(sc, a.currency).charge || 0,
+      t = { type: F.type, amount: amt || 1, account: a.id, cat: F.cat || (inc ? "income" : "other"), date: v.date };
+    mutate = txMutate(F.id, t, fee, draft, Date.now());
+    ids = [a.id];
+    none = [!amt, false];
+  } else {
+    const fa = acc(F.from),
+      ta = acc(F.to);
+    if (!fa || !ta || fa === ta) return null;
+    const amt = keptAmt(evalAmt(v.amount), fa.currency),
+      diff = fa.currency !== ta.currency,
+      got = diff ? keptAmt(evalAmt(v.toAmount), ta.currency) : amt,
+      x = { amount: amt || 1, account: fa.id, to: ta.id, date: v.date, note: "" };
+    if (diff) x.toAmount = got || 1;
+    mutate = trMutate(F.id, x, addOnKept(sc, fa.currency).xcharge || 0, draft, Date.now());
+    ids = [fa.id, ta.id];
+    none = [!amt, !amt || !got];
+  }
+  /* most entries have no fix on or after their day: nothing to work out */
+  if (!S.txns.some(x => x.type === "adjust" && ids.includes(x.account) && x.date >= v.date)) return null;
+  return { mutate, pick: () => entry(F.id || draft), none };
+}
+/* side i's card: what Save leaves with the switch as it stands (o: fixOptions()), its figures hidden with the
+   balances (only what the fix covers shows: a fix's amount, like an entry's) */
+function fixOptCard(i, o, none) {
+  const a = acc(o.f.account) || { name: "?", currency: S.settings.cur },
+    cur = a.currency,
+    b = n => ({ html: "<b>" + esc(money(n, cur)) + "</b>" }),
+    account = { html: bdi(a.name) },
+    bal = o.on ? o.yes : o.off,
+    part = o.on && o.k < Math.abs(o.e) - 0.0005,
+    way = T(bal < o.now ? "fix.optDown" : "fix.optUp", { account: a.name }),
+    h = hidden();
+  let line = "";
+  if (none)
+    line = F.kind === "tr" ? bdi(a.name) : ""; // no amount yet: a transfer's two cards say which side is which
+  else if (part)
+    line = h
+      ? TH("fix.optCoversHidden", { amount: b(o.k) }) + " · " + esc(way)
+      : TH("fix.optCovers", { amount: b(o.k), account, balance: b(bal) });
+  else if (shown(bal - o.now, cur) === 0)
+    line = h ? TH("fix.optStaysHidden", { account }) : TH("fix.optStays", { account, amount: b(bal) });
+  else line = h ? esc(way) : TH("fix.optBecomes", { account, amount: b(bal) });
+  const day = o.f.date === today() ? null : monthDay(o.f.date);
+  return {
+    label: day ? T("fix.opt", { day }) : T("fix.optToday"),
+    title: day ? TH("fix.opt", { day: { html: '<span class="nw">' + esc(day) + "</span>" } }) : TH("fix.optToday"),
+    line,
+  };
+}
+/* draws the open form's fix option again: a card that stays is updated in place (the focus stays on it) */
+function fixOptSync() {
+  const box = $("#fx-opts");
+  if (!box || !F || (F.kind !== "tx" && F.kind !== "tr")) return;
+  const d = fixOptDraft(),
+    opts = d ? fixOptions(d.mutate, d.pick, F.fixOpt) : [null, null],
+    cards = opts.map((o, i) => o && { ...fixOptCard(i, o, d.none[i]), on: o.on, id: o.f.id });
+  if (cards.some((c, i) => !!c !== !!box.querySelector('[data-side="' + i + '"]')))
+    box.innerHTML = cards
+      .map((c, i) =>
+        c
+          ? '<button class="fxo" role="switch" data-act="fix-opt" data-side="' +
+            i +
+            '" aria-describedby="fxo-s' +
+            i +
+            '">' +
+            emblem(FIX_EMB, "em") +
+            '<span class="mid"><span class="t"></span><span class="s" id="fxo-s' +
+            i +
+            '"></span></span><span class="sw" aria-hidden="true"></span></button>'
+          : ""
+      )
+      .join("");
+  cards.forEach((c, i) => {
+    const el = c && box.querySelector('[data-side="' + i + '"]');
+    if (!el) return;
+    el.dataset.v = c.id;
+    el.setAttribute("aria-checked", c.on);
+    el.setAttribute("aria-label", c.label);
+    el.querySelector(".t").innerHTML = c.title;
+    el.querySelector(".s").innerHTML = c.line;
+  });
+  fitFigures(box); // a long figure in the line is set smaller, never cut
+}
+/* the card tapped: its switch flips, for that fix (another fix starts again from its own default) */
+function fixOptToggle(el) {
+  F.fixOpt = (F.fixOpt || []).slice();
+  F.fixOpt[+el.dataset.side] = { id: el.dataset.v, on: el.getAttribute("aria-checked") !== "true" };
+  fixOptSync();
 }
 /* Add category / Add account from the entry form: the same form as in Settings, then back to the entry with all of it
    as it was and the new one picked; closed without saving, back to the entry as it was */
@@ -409,6 +528,7 @@ function txDraft() {
     charge: sc ? addOnTexts(sc).charge : undefined, // as typed while its card is open, else none
     date: dt ? dt.dataset.v : "",
     now: !!(dt && dt.dataset.now),
+    fixOpt: F.fixOpt, // the fix option's switch, as flipped
     back: BACKTO,
   };
 }
@@ -722,7 +842,8 @@ function trSheet(id) {
     TH("common.note") +
     '"><div class="nd-date">' +
     dateField("f-date", t ? t.date : entryDate(), { max: today(), now: !t }) +
-    "</div></div>";
+    "</div></div>" +
+    FIXOPT_BOX;
   h +=
     '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="tr-save">' +
     ic("check") +
@@ -761,6 +882,7 @@ function trSync() {
 /* "● Bkash −৳1,010.00 · ● Bank +৳1,000.00": what leaves From (the transfer charge counted) and what arrives in To
    ("+ ?" until it is typed, between two currencies); empty until the amount is a number */
 function trPreview() {
+  fixOptSync();
   const sc = $("#sheet"),
     fa = acc(F.from),
     ta = acc(F.to),
@@ -809,7 +931,8 @@ function accOpen(id) {
   const a = acc(id);
   if (!a) return;
   const bal = balances()[id],
-    start = balances(today())[id];
+    start = balances(today())[id],
+    own = "acc:" + id; // its own sheet: its figures show (PEEK, core.js)
   F = { kind: "acc", id };
   let h =
     '<div class="hero">' +
@@ -820,9 +943,9 @@ function accOpen(id) {
     esc(a.currency) +
     (a.archived ? " · " + TH("account.archivedTag") : "") +
     '</div><div class="v">' +
-    esc(money(bal, a.currency)) +
+    figHTML(money(bal, a.currency), own) +
     "</div>" +
-    (start !== bal
+    (start !== bal && !hidden(own) // hidden: what it started the day with would show what it holds
       ? '<div class="t">' + TH("account.startedWith", { amount: money(start, a.currency) }) + "</div>"
       : "") +
     "</div>";
@@ -834,7 +957,8 @@ function accOpen(id) {
     "</p>" +
     amtField("f-actual", a.currency, "", {
       label: T("account.actual"),
-      placeholder: groupDigits(amtPre(bal, a.currency)),
+      placeholder: hidden(own) ? "" : groupDigits(amtPre(bal, a.currency)),
+      fill: hidden(own) ? "" : amtPre(bal, a.currency), // a swipe or an operator starts from it (hintFill)
     }) +
     '<div class="preview" id="fix-prev"></div><div class="gap"></div><button class="btn" data-act="fix-save">' +
     TH("account.update") +
@@ -859,7 +983,8 @@ function accOpen(id) {
     "</button>";
   openSheet(a.name, h);
 }
-/* "Set actual balance": records the difference as a balance fix dated today */
+/* "Set actual balance": records the difference as a balance fix dated today; one already set today takes it as one
+   more step (fixFold: one fix per account per day) */
 function saveFix() {
   const a = acc(F.id),
     val = evalAmt($("#f-actual").value);
@@ -876,9 +1001,14 @@ function saveFix() {
     xid = newId(),
     ts = Date.now(),
     mutate = () => {
-      S.txns.push({ id: xid, ts, type: "adjust", amount: d, account: id, date: today(), note: "" });
+      const x = { id: xid, ts, type: "adjust", amount: d, account: id, date: today(), note: "" },
+        f = S.txns.find(t => fixFolds(t) && t.account === id && t.date === x.date);
+      if (f) fixFold(f, x, S.txns);
+      else S.txns.push(x);
     };
-  saveChecked(mutate, today(), T("account.setTo", { name: a.name, amount: money(val, a.currency) }), { row: id });
+  saveChecked(mutate, today(), T("account.setTo", { name: a.name, amount: hideFig(money(val, a.currency)) }), {
+    row: id,
+  });
 }
 function fixPreview() {
   const el = $("#fix-prev");
@@ -893,7 +1023,9 @@ function fixPreview() {
   el.textContent =
     shown(d, a.currency) === 0
       ? T("account.matchesFull")
-      : T(d > 0 ? "account.fixAdds" : "account.fixRemoves", { amount: money(Math.abs(d), a.currency) });
+      : hidden("acc:" + F.id) // the fix's size would give the balance away: only which way it goes
+        ? T(d > 0 ? "fix.optUp" : "fix.optDown", { account: a.name })
+        : T(d > 0 ? "account.fixAdds" : "account.fixRemoves", { amount: money(Math.abs(d), a.currency) });
 }
 /* the main currency: from Settings and the welcome card, and asked first when a new notebook's first account or
    asset is added before one was chosen */
@@ -914,6 +1046,8 @@ function accForm(id, then) {
   if (!id && !S.settings.cur) return pickMainCur(() => accForm(id, then));
   const a = id ? acc(id) : { name: "", type: firstType(), currency: S.settings.cur, opening: "" };
   const used = id && S.txns.some(t => t.account === id || t.to === id);
+  /* balances hidden: an account's starting balance starts empty, and kept as it is unless one is typed (saveAccount) */
+  const keep = !!id && hidden("acc:" + id);
   F = {
     kind: "accf",
     id,
@@ -925,6 +1059,7 @@ function accForm(id, then) {
     iSet: !!(a.i || a.e),
     cSet: !!a.c,
     then,
+    keep,
   };
   if (!F.i && !F.e) F.i = typeIcon(a.type);
   let h =
@@ -960,8 +1095,10 @@ function accForm(id, then) {
     '<label class="field"><span>' +
     TH(id ? "account.opening" : "account.balanceNow") +
     '</span><input id="f-open" inputmode="decimal" autocomplete="off" value="' +
-    esc(a.opening === "" ? "" : a.opening) +
-    '" placeholder="0"></label></div>';
+    esc(keep || a.opening === "" ? "" : a.opening) +
+    '" placeholder="' +
+    (keep ? HIDE_DOTS : "0") +
+    '"></label></div>';
   h += '<p class="hint">' + TH(id ? "account.openingHint" : "account.cardHint") + "</p>";
   h +=
     '<div class="gap"></div><button class="btn" data-act="acc-save">' +
@@ -979,8 +1116,9 @@ function saveAccount() {
     snack(T("account.nameIt"));
     return;
   }
+  /* its starting balance was hidden and nothing typed: it stays as it was, never 0 (every balance would move) */
   const raw = $("#f-open").value.trim(),
-    o = raw ? evalAmt(raw) : 0;
+    o = raw ? evalAmt(raw) : F.keep ? acc(F.id).opening : 0;
   if (o == null) {
     snack(T("account.notNumber"));
     return;
@@ -997,16 +1135,21 @@ function saveAccount() {
     was = F.id,
     then = F.then;
   const go = () => {
+    /* an edit: "Saved" with Undo, as an asset's (a starting balance typed over the old one can be taken back) */
+    if (was) {
+      closeSheet();
+      withUndo(T("account.saved"), () => Object.assign(acc(was), data));
+      return;
+    }
     const first = !activeAccounts().length;
     const nid = newId();
-    if (was) Object.assign(acc(was), data);
-    else S.accounts.push(Object.assign({ id: nid, archived: false }, data));
+    S.accounts.push(Object.assign({ id: nid, archived: false }, data));
     if (first) S.settings.lastCheck = today(); // its balance was just typed: no "do they still match?" today
     closeSheet();
     commit();
     if (first) scrollTo(0, 0); // the welcome page was scrolled: Home starts at its top
-    snack(was ? T("account.saved") : T("account.added", { name }));
-    if (!was && then) then(nid);
+    snack(T("account.added", { name }));
+    if (then) then(nid);
   };
   if (o < 0 && data.type !== "card" && !(was && acc(was).opening === o))
     askDialog(
@@ -1161,41 +1304,47 @@ function saveTx() {
   if (payee) t.payee = payee;
   const id = F.id,
     nid = newId(),
-    ts = Date.now();
-  /* the entry, then a purchase's charge (its account, day and category; false when it is refused) */
-  const mutate = id
-    ? () => {
-        const old = entry(id);
-        Object.assign(old, t);
-        if (!payee) delete old.payee; // cleared
-        return inc || setAddOn(old, "charge", fee);
-      }
-    : () => {
-        const n = Object.assign({ id: nid, ts }, t);
-        S.txns.push(n);
-        return inc || setAddOn(n, "charge", fee);
-      };
+    mutate = txMutate(id, t, fee, nid, Date.now());
   if (!inc && !tryChange(mutate)) {
     snack(T("charge.notNumber")); // never saved without the charge it was given
     return;
   }
-  guardOverdraw(mutate, t.date, () => {
-    // the account to offer next time, once saved (not when Go back answers the overdraw question)
+  /* the entry, and taken out of a balance fix where its switch is on (fixSave) */
+  const { m, said } = fixSave(
+    mutate,
+    () => entry(id || nid),
+    id
+      ? T("common.saved")
+      : signed(inc ? amt : -rnd(amt + fee), acc(t.account).currency) + // the total, as the row shows it
+          " · " +
+          catName(cat(t.cat))
+  );
+  guardOverdraw(m, t.date, () => {
+    // the account to offer next time, once saved (not when Go back answers a question)
     if (t.type === "income") S.settings.lastAccIn = t.account;
     else S.settings.lastAcc = t.account;
     closeSheet();
     buzz("confirm");
-    withUndo(
-      id
-        ? T("common.saved")
-        : signed(inc ? amt : -rnd(amt + fee), acc(t.account).currency) + // the total, as the row shows it
-            " · " +
-            catName(cat(t.cat)),
-      mutate,
-      { row: id || nid, cat: t.cat }
-    );
+    withUndo(said, m, { row: id || nid, cat: t.cat });
   });
 }
+/* Spent's or Received's change: entry t (an edit of entry id gives what it took out of a balance fix back first, as its
+   switch may take it out again; a new one gets nid and ts), then a purchase's charge fee (its account, day and
+   category; false when it is refused) */
+const txMutate = (id, t, fee, nid, ts) =>
+  id
+    ? () => {
+        const old = entry(id);
+        fixGiveBack(old);
+        Object.assign(old, t);
+        if (!t.payee) delete old.payee; // cleared
+        return t.type === "income" || setAddOn(old, "charge", fee);
+      }
+    : () => {
+        const n = Object.assign({ id: nid, ts }, t);
+        S.txns.push(n);
+        return t.type === "income" || setAddOn(n, "charge", fee);
+      };
 function saveTr() {
   const v = readVals(),
     fa = acc(F.from),
@@ -1231,34 +1380,36 @@ function saveTr() {
     return;
   }
   const id = F.id,
-    from = F.from,
-    to = F.to,
-    date = v.date,
-    note = (v.note || "").trim(),
     nid = newId(),
-    ts = Date.now();
-  const mutate = () => {
-    let t = id ? entry(id) : null;
-    if (!t) {
-      t = { id: nid, ts };
-      S.txns.push(t);
-    }
-    Object.assign(t, { type: "transfer", amount: amt, account: from, to, date, note });
-    if (diff) t.toAmount = got;
-    else delete t.toAmount;
-    return setAddOn(t, "charge", fee); // its transfer charge: from From, on its day, just after it; none when 0
-  };
+    x = { amount: amt, account: F.from, to: F.to, date: v.date, note: (v.note || "").trim() };
+  if (diff) x.toAmount = got;
+  const mutate = trMutate(id, x, fee, nid, Date.now());
   if (!tryChange(mutate)) {
     snack(T("charge.notNumber")); // never saved without the charge it was given
     return;
   }
-  saveChecked(
+  /* the transfer, and taken out of a balance fix on each side whose switch is on (fixSave) */
+  const { m, said } = fixSave(
     mutate,
-    date,
-    id ? T("common.saved") : T("transfer.done", { amount: money(amt, fa.currency), account: ta.name }),
-    { row: id || nid }
+    () => entry(id || nid),
+    id ? T("common.saved") : T("transfer.done", { amount: money(amt, fa.currency), account: ta.name })
   );
+  saveChecked(m, x.date, said, { row: id || nid });
 }
+/* a transfer's change: x ({amount, account, to, date, note, toAmount between two currencies}) as entry id (an edit
+   gives what it took out of balance fixes back first, as its switches may take it out again) or as a new one (nid, ts),
+   then its transfer charge fee: from From, on its day, just after it; none when 0 (false when it is refused) */
+const trMutate = (id, x, fee, nid, ts) => () => {
+  let t = id ? entry(id) : null;
+  if (t) fixGiveBack(t);
+  else {
+    t = { id: nid, ts };
+    S.txns.push(t);
+  }
+  Object.assign(t, { type: "transfer" }, x);
+  if (x.toAmount == null) delete t.toAmount;
+  return setAddOn(t, "charge", fee);
+};
 /* Deleting asks first, once for a whole selection (ids: History's rows, so its count is theirs; an add-on goes with its
    entry): the title, one line warning what Delete changes (an account's balance, and the loan for a loan or lending
    entry), then Delete (go(false)), Archive instead (go(true): the entries leave History and nothing else changes,
@@ -1276,9 +1427,16 @@ function deleteAsk(ids, go, o = {}) {
           : t && t.type === "loan"
             ? "entries.warnBorrow"
             : "entries.warnOne";
+  /* a balance fix's linked entries stay, without their links (deleteEntries) */
+  const stays =
+      (warn === "entries.warnOne" || warn === "entries.warnMany") && ids.every(id => fixCovers(entry(id) || {})),
+    sel = new Set(ids),
+    linked = S.txns.filter(
+      x => !sel.has(x.id) && ((x.fromFix && sel.has(x.fromFix)) || (x.fromFix2 && sel.has(x.fromFix2)))
+    ).length;
   choiceDialog(
     count === 1 ? T("entries.delThis") : T("entries.delTitle", { count }),
-    T(warn),
+    T(stays ? "fix.deleteStays" : warn) + (linked ? " " + T("fix.deleteLinked", { count: linked }) : ""),
     [
       { role: "destroy", label: T("common.delete"), run: () => go(false) },
       o.archive !== false && { role: "alt", label: T("entries.archiveInstead"), run: () => go(true) },
@@ -1288,30 +1446,33 @@ function deleteAsk(ids, go, o = {}) {
 }
 /* Delete in an opened row: the entry goes with its fee (and a loan's only draw takes its loan), with an Undo, as in
    History's selection, unless loanBlock() refuses it (Archive instead is always offered, but not for an entry already
-   archived: the Archived screen); the entries sheet is drawn again where it was */
+   archived: the Archived screen); the list is drawn again where it was */
 function rowDelete(id) {
   const t = entry(id);
   if (!t) return;
   /* the entries sheet drawn again, where it was scrolled to: after the delete, and after its Undo, which closes the
      layers first (events.js), so it opens the sheet again only if it was open when Undo was tapped (not when it was
-     closed meanwhile) and the screen is the same */
+     closed meanwhile) and the screen is the same. The screen's list (History, the Archived screen, Home's pane) is
+     drawn again by the change itself (render) */
   const p = $("#sheet #ent-list") && $("#sheet .p"),
     scroll = p ? p.scrollTop : 0,
     a = p && rowAnchor(p, p),
     was = dayDrawn("#sheet"),
     screen = V.screen,
-    /* where the row sat in the panel: after the delete, the row that follows takes that spot, as in History (a
-       scroll offset alone doesn't hold in a list drawn anew, deep in a year) */
-    own = p && p.querySelector('.tx.en[data-v="' + CSS.escape(id) + '"]'),
-    at = own ? own.getBoundingClientRect().top - p.getBoundingClientRect().top : null,
-    redraw = (undone, listed, next) => {
-      if (!p || (undone && (!listed || V.screen !== screen || $("#sheet").innerHTML))) return;
-      entriesSheet([a && a.v, id, next], was);
-      const q = $("#sheet .p");
-      if (!q) return;
-      q.scrollTop = scroll;
-      const r = next && at != null && q.querySelector('.tx.en[data-v="' + CSS.escape(next) + '"]');
-      if (r) q.scrollTop += r.getBoundingClientRect().top - q.getBoundingClientRect().top - at;
+    /* where the row sat in the sheet's panel, else in the window (the page scrolls): after the delete, the row that
+       follows takes that spot, and after its Undo the row itself (a scroll offset alone doesn't hold in a list drawn
+       anew, deep in a year; nor does render()'s rowAnchor, when the row in view is the one deleted) */
+    own = (p || $("#app")).querySelector('.tx.en[data-v="' + CSS.escape(id) + '"]'),
+    at = own ? own.getBoundingClientRect().top - (p ? p.getBoundingClientRect().top : 0) : null,
+    redraw = (undone, listed, row) => {
+      if (undone && ((p && !listed) || V.screen !== screen || $("#sheet").innerHTML)) return;
+      if (p) entriesSheet([a && a.v, id, row], was);
+      const q = p ? $("#sheet .p") : null;
+      if (p && !q) return;
+      if (q) q.scrollTop = scroll;
+      if (!row || at == null || !drawThrough(q ? $("#sheet") : $("#app"), row)) return;
+      if (!q) HOLDS.forEach(stop => stop()); // the row render() held in the window goes: this one takes the spot
+      toAnchor({ v: row, top: at }, q || $("#app"), q || undefined);
     };
   deleteAsk(
     [id],

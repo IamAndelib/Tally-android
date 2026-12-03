@@ -1,0 +1,3 @@
+- Hide balances: Settings → Privacy.
+- Entries added late can come out of a balance fix.
+- Deleting keeps your place on tablets and in History.

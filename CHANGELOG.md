@@ -5,6 +5,41 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.3] — 2026-12-03
+
+### Added
+
+- Hide balances (Settings → Privacy): every balance and total shows "••••". While it is on, the top bar has an eye
+  that shows them until you leave Tally, and a ⋮ menu holding History and Settings. Tapping an account, loan or
+  asset shows its own figures. The widget hides its balance (Spent today stays), notifications carry no balances,
+  and screen readers say "balance hidden".
+- A backdated entry can be taken out of a later balance fix: the entry form shows "Part of the Jun 15 fix", a switch
+  that says what Save leaves ("Cash stays $431.75"). Switched on, the balance stays and the fix shrinks (with the
+  entry's charge); once a fix has taken one in, the switch starts on for the next. The fix, opened, lists what each
+  entry took and what is not found yet, or "Fully explained"; the entry says which fix it is part of. Editing or
+  deleting such an entry gives the money back, and Undo covers it.
+- An account's "Doesn't match?" field can start from the balance shown in grey: swipe across it to fill it in, or
+  type + − × ÷ first to work from it ("2,443.00 − 43").
+
+### Changed
+
+- A loan payment, opened, shows what is left as two chips, "Money left" and "Then charges" (or "Then extra"), instead
+  of a sentence.
+- The loan sheet says what its figure is right under it ("left of $630.00 · Partly paid"), then its parts. While
+  balances are hidden it leaves out the paid-back bar, as an opened entry does.
+- A new notebook's welcome card is one short line: "Add each account with what it has now."
+- Fixing an account's balance again the same day adds to that day's balance fix instead of making a second one.
+  Opened, the fix lists each time it was set.
+
+### Fixed
+
+- An opened entry's figures never break across two lines ("BDT 2,443.0 / 0"): a box too narrow moves to a line of its
+  own, and a figure too wide for the screen is set a little smaller.
+- An account's colour dot stays on the same line as its name (a transfer's "Everyday → Cash" no longer leaves the
+  dot at the end of the line above).
+- Deleting an entry deep in a long list keeps your place on tablets, on a phone held sideways and in History, and
+  Undo puts it back in its spot. Deleting deep in History is faster.
+
 ## [1.5.2] — 2026-11-29
 
 ### Fixed

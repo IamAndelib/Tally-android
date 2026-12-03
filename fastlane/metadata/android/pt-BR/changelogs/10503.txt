@@ -1,0 +1,3 @@
+- Ocultar saldos: Configurações → Privacidade.
+- Lançamentos feitos depois podem sair de um ajuste de saldo.
+- Excluir mantém seu lugar em tablets e no Histórico.

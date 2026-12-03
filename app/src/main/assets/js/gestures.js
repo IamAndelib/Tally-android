@@ -1,6 +1,7 @@
 /*
  * gestures.js — Touch and mouse: the pressed look, swipes on the ring and the summary chart, long-press to select History
- * rows, hold-and-drag of category tiles and of rows between sections, and drag-to-pick a calendar range.
+ * rows, hold-and-drag of category tiles and of rows between sections, drag-to-pick a calendar range, and the swipe that
+ * fills an amount from its hint.
  */
 "use strict";
 
@@ -47,6 +48,14 @@ function pressStart(x, y, target) {
   const bs = CALC && target.closest('.calc [data-act="calc-key"][data-v="⌫"]');
   if (bs) {
     startRepeat(bs);
+    return;
+  }
+  /* a press on an empty amount field with a number as its hint: a swipe to the right across it fills it in (hintFill);
+     empty, the keypad's caret has nowhere to go */
+  const hb = target.closest(".amtbox"),
+    hint = hb && /** @type {HTMLInputElement} */ (hb.querySelector("input[data-fill]"));
+  if (hint && !hint.value) {
+    LP = { kind: "fill", inp: hint, x, y, w: hb.getBoundingClientRect().width };
     return;
   }
   /* a press on the calculator's caret grabs it (elsewhere on the display, a swipe scrolls and a tap places it) */
@@ -127,6 +136,23 @@ function pressMove(x, y, ev) {
     if (!LP.moved && Math.abs(x - LP.x) < 4) return;
     LP.moved = true;
     calcDragCaret(LP.mirror, x);
+    return;
+  }
+  if (LP.kind === "fill") {
+    /* decided by the direction: up or down is the sheet's scroll (let go), to the left nothing; to the right is the
+       swipe, which the sheet doesn't scroll for, and fills once it has crossed 40% of the field */
+    const dx = x - LP.x,
+      dy = y - LP.y;
+    if ((Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) || dx < -10) {
+      LP = null;
+      return;
+    }
+    if (dx > 10 && ev.cancelable) ev.preventDefault();
+    if (dx >= LP.w * 0.4) {
+      const inp = LP.inp;
+      LP = null;
+      if (hintFill(inp)) buzz("tick");
+    }
     return;
   }
   if (LP.kind === "range") {

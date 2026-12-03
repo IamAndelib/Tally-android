@@ -175,7 +175,9 @@
   "overdraw": {
     "title": "{{account}}余额不足",
     "now": "{{account}}现有{{had}}，记下这笔后将变为{{will}}。",
-    "thatDay": "{{account}}在{{day}}结束时有{{had}}，记下这笔后当天将变为{{will}}。"
+    "thatDay": "{{account}}在{{day}}结束时有{{had}}，记下这笔后当天将变为{{will}}。",
+    "nowHidden": "记下这笔后，{{account}}将低于零。",
+    "thatDayHidden": "记下这笔后，{{account}}在{{day}}将低于零。"
   },
   "period": {
     "title": "选择显示范围",
@@ -544,7 +546,25 @@
     "title": "余额校正",
     "about": "让 Tally 和你实际有的金额保持一致的更正，不计入支出或收入。",
     "delete": "删除这笔校正",
-    "deleted": "校正已删除"
+    "deleted": "校正已删除",
+    "setBy": "校正金额",
+    "at": "{{time}}校正",
+    "line": "{{what}} · {{day}}",
+    "notFound": "尚未找到",
+    "explained": "已全部说明",
+    "deleteStays": "余额不变：金额退回余额校正。",
+    "partOf": "属于{{date}}的校正",
+    "opt": "属于{{day}}的校正",
+    "optToday": "属于今天的校正",
+    "optStays": "{{account}}仍为{{amount}}",
+    "optBecomes": "{{account}}变为{{amount}}",
+    "optCovers": "校正抵消{{amount}} · {{account}}变为{{balance}}",
+    "optStaysHidden": "{{account}}保持不变",
+    "optDown": "{{account}}会减少",
+    "optUp": "{{account}}会增加",
+    "optCoversHidden": "校正抵消{{amount}}",
+    "ended": "已移出校正 · {{account}}现为{{amount}}",
+    "deleteLinked_other": "与它关联的{{count}}条记录会保留。"
   },
   "settings": {
     "mainCur": "主货币",
@@ -594,10 +614,20 @@
     "source": "GitHub 上的源代码",
     "language": "语言"
   },
+  "privacy": {
+    "title": "隐私",
+    "hide": "隐藏余额",
+    "hideHint": "用圆点代替余额。点按眼睛即可查看。",
+    "show": "显示余额",
+    "hideAgain": "隐藏余额",
+    "hiddenLabel": "余额已隐藏",
+    "checkHidden": "点按即可核对。",
+    "more": "更多选项"
+  },
   "welcome": {
     "yourCur": "你的货币",
     "title": "开始你的账本",
-    "body": "先选择货币，再添加你放钱的地方，比如银行卡、电子钱包、现金，并填上各自现在有多少。",
+    "body": "添加每个账户，并填上它现在有多少。",
     "notChosen": "尚未选择",
     "chooseCur": "选择你的货币",
     "addFirst": "添加第一个账户"
@@ -755,11 +785,12 @@
     "extra": "额外款",
     "asIncome": "计为收入",
     "asSpending": "计为支出",
-    "leftExtra": "剩余：本金{{money}}，然后是额外款{{extra}}",
-    "leftCharges": "剩余：本金{{money}}，然后是费用{{charges}}",
+    "moneyLeft": "剩余本金",
+    "thenCharges": "然后是费用",
+    "thenExtra": "然后是额外款",
+    "before": "之前",
+    "after": "之后",
     "due": "到期",
-    "was": "原来",
-    "now": "现在",
     "youOwe": "你欠{{who}}",
     "owesYou": "{{who}}欠你",
     "cleared": "已结清",

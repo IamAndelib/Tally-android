@@ -175,7 +175,9 @@
   "overdraw": {
     "title": "{{account}} hesabında yeterli para yok",
     "now": "{{account}} hesabında {{had}} var. Bununla {{will}} olur.",
-    "thatDay": "Gün sonunda ({{day}}) {{account}} hesabında {{had}} vardı. Bununla o gün {{will}} olurdu."
+    "thatDay": "Gün sonunda ({{day}}) {{account}} hesabında {{had}} vardı. Bununla o gün {{will}} olurdu.",
+    "nowHidden": "Bununla {{account}} hesabı sıfırın altına düşer.",
+    "thatDayHidden": "Bununla {{account}} hesabı o gün ({{day}}) sıfırın altına düşer."
   },
   "period": {
     "title": "Ne gösterilsin?",
@@ -549,7 +551,26 @@
     "title": "Bakiye düzeltme",
     "about": "Tally gerçekte elinde olanla tutsun diye yapılan bir düzeltme. Harcama ya da gelir sayılmaz.",
     "delete": "Bu düzeltmeyi sil",
-    "deleted": "Düzeltme silindi"
+    "deleted": "Düzeltme silindi",
+    "setBy": "Düzeltme",
+    "at": "{{time}} düzeltmesi",
+    "line": "{{what}} · {{day}}",
+    "notFound": "Henüz bulunmadı",
+    "explained": "Tamamen açıklandı",
+    "deleteStays": "Bakiye değişmez: tutar düzeltmeye geri döner.",
+    "partOf": "{{date}} tarihli düzeltmenin parçası",
+    "opt": "{{day}} düzeltmesinin parçası",
+    "optToday": "Bugünkü düzeltmenin parçası",
+    "optStays": "{{account}} {{amount}} kalır",
+    "optBecomes": "{{account}} {{amount}} olur",
+    "optCovers": "Düzeltme {{amount}} karşılar · {{account}} {{balance}} olur",
+    "optStaysHidden": "{{account}} değişmez",
+    "optDown": "{{account}} azalır",
+    "optUp": "{{account}} artar",
+    "optCoversHidden": "Düzeltme {{amount}} karşılar",
+    "ended": "Düzeltmeden çıktı · {{account}} şimdi {{amount}}",
+    "deleteLinked_one": "Bağlı {{count}} kayıt kalır.",
+    "deleteLinked_other": "Bağlı {{count}} kayıt kalır."
   },
   "settings": {
     "mainCur": "Ana para birimi",
@@ -599,10 +620,20 @@
     "source": "GitHub’da kaynak kodu",
     "language": "Dil"
   },
+  "privacy": {
+    "title": "Gizlilik",
+    "hide": "Bakiyeleri gizle",
+    "hideHint": "Bakiyeler yerine noktalar. Görmek için göze dokun.",
+    "show": "Bakiyeleri göster",
+    "hideAgain": "Bakiyeleri gizle",
+    "hiddenLabel": "bakiye gizli",
+    "checkHidden": "Kontrol etmek için dokun.",
+    "more": "Diğer seçenekler"
+  },
   "welcome": {
     "yourCur": "Para birimin",
     "title": "Defterine başla",
-    "body": "Para birimini seç, sonra paranın durduğu yerleri ekle — banka, mobil cüzdan, nakit — her birinde şu an ne kadar varsa onunla.",
+    "body": "Her hesabı şu an içindeki tutarla ekle.",
     "notChosen": "henüz seçilmedi",
     "chooseCur": "Para birimini seç",
     "addFirst": "İlk hesabı ekle"
@@ -765,11 +796,12 @@
     "extra": "Ekstra",
     "asIncome": "gelir sayıldı",
     "asSpending": "harcama sayıldı",
-    "leftExtra": "Kalan: paranın {{money}} kısmı, sonra {{extra}} ekstra",
-    "leftCharges": "Kalan: paranın {{money}} kısmı, sonra {{charges}} masraf",
+    "moneyLeft": "Kalan para",
+    "thenCharges": "Sonra masraflar",
+    "thenExtra": "Sonra ekstra",
+    "before": "Önce",
+    "after": "Sonra",
     "due": "Vade",
-    "was": "Önce",
-    "now": "Şimdi",
     "youOwe": "Borcun: {{who}}",
     "owesYou": "{{who}} sana borçlu",
     "cleared": "Kapandı",

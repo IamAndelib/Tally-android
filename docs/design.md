@@ -196,8 +196,11 @@ links that would need the internet.
 - **A loan or lending row says each thing once:** person | what's left, then the account (dot and name) and "Due"
   date | status chip (Active, Partly paid). The part-paid due amount lives on the sheet's due card, not on the row.
 - **Tap opens the row in place** (one at a time) to show only what the row couldn't: "Added at 7:03 AM", figure boxes
-  (Left after, a part beside its charge or extra, Was / Now, the loan's bar), then Edit and Delete, centred (Edit opens
-  a loan's own sheet).
+  (Left after, a part beside its charge or extra, Before / After, the loan's bar), then Edit and Delete, centred (Edit
+  opens a loan's own sheet). A figure is one word: it never breaks across lines; a box too narrow for it moves to its
+  own line. A balance fix entries were taken out of shows a small receipt: "Fixed by" and its first amount, one line
+  per entry (its name and day, and what it took), a hairline, then "Not found yet" and what is left, or "Fully
+  explained".
 - **Grouped by day under month headings**, newest first. The month and day headings carry a stacked column: "+"
   received (green) over "−" spent (red), one line per currency, the notebook's own first. The Transfers filter says
   "Transferred" and "Charges" in words instead, and the Lent filter adds "Extras".
@@ -286,6 +289,9 @@ links that would need the internet.
 
 - **Short, plain, everyday words.** "Paid to", "Received from", "Doesn't match?", "Left after". No accounting jargon
   where a plain word exists.
+- **Read at a glance** (maintainer, 2026-11-29: "long texts confuse people. Not everyone will read"). Hints, sub-lines,
+  empty states and dialog answers are one short line, usually under 8 words. Lead with the figure or the verb. A longer
+  explanation goes behind a tap (a receipt, a help sheet), never inline.
 - **Whole sentences in the catalogue** with `{{values}}` and plural keys, so they survive translation; never words
   glued together in English order.
 - **One name per thing, everywhere.** The same concept keeps the same word on Home, in forms, in History, in

@@ -1,0 +1,3 @@
+- Masquer les soldes : Paramètres → Confidentialité.
+- Une opération ajoutée après coup peut sortir d’une correction de solde.
+- Supprimer garde votre place sur tablette et dans l’Historique.

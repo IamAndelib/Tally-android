@@ -1969,15 +1969,15 @@ mark.hl {
   grid-column: 1 / -1;
   grid-row: auto;
 }
-/* the account's colour as a dot before its name: the name says which account, the colour only helps to spot it */
+/* the account's colour as a dot before its name: the name says which account, the colour only helps to spot it. Drawn
+   as a plain inline box (its padding, the dot painted on it), not an inline-block: a line may break after an
+   inline-block, which left the dot at a line's end and its name on the next ("● Everyday → ●" / "Cash"). The padding
+   is the same on both sides, so the dot sits right in either writing direction. */
 .adot {
-  display: inline-block;
-  width: 0.6em;
-  height: 0.6em;
-  margin-right: 0.4em;
-  border-radius: 50%;
-  vertical-align: 0.05em;
-  background: rgb(var(--acr));
+  padding: 0 0.3em;
+  margin-inline-end: 0.4em;
+  background: radial-gradient(circle closest-side, rgb(var(--acr)) 96%, transparent 100%) no-repeat 50% 55% / 0.6em
+    0.6em;
 }
 /* a tight list (fitFigures: under 20rem wide, a small phone or a large text size): the title has the whole width, the
    amount starts the line below it, then the category and account. So does a row of a wider list whose title the amount
@@ -2032,10 +2032,60 @@ mark.hl {
 }
 .txo .added b {
   font-weight: 600;
+  white-space: nowrap; /* a time or a day is one fact: it never splits */
 }
 .txo .onote {
   color: var(--on-surface);
   overflow-wrap: anywhere;
+}
+/* a balance fix's receipt (fixReceiptHTML): the fix, the entries taken out of it, a hairline, what is still not found;
+   words on the left wrap, figures in one column on the right never do (fitFigures sets one too wide smaller) */
+.txo .rcpt {
+  background: var(--surface-low);
+  border-radius: 14px;
+  padding: 10px 14px;
+  margin: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.txo .rl {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.txo .rl > span {
+  min-width: 0;
+  overflow-wrap: break-word;
+  color: var(--on-surface);
+}
+.txo .rl > b {
+  flex: none;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.txo .rl.top > span {
+  font-weight: 600;
+}
+.txo .rl.top > b {
+  font-size: 1.05rem;
+}
+.txo .rl.sub {
+  padding-inline-start: 12px;
+  font-size: 0.9rem;
+}
+.txo .rl.sub > span {
+  color: var(--on-surface-variant);
+}
+.txo .rl.rest {
+  border-top: 1px solid var(--outline-variant);
+  padding-top: 6px;
+}
+/* a day is one fact: it never splits ("Jun" / "13") */
+.txo .rl .rd {
+  white-space: nowrap;
 }
 .txo .frow {
   display: flex;
@@ -2048,9 +2098,11 @@ mark.hl {
   border-radius: 14px;
   padding: 12px 14px;
 }
+/* a box is at least as wide as its figure (min-width: auto) and at most the row: two that can't share a line stack, and
+   a figure too wide for a whole line is set smaller (fitFigures) */
 .txo .fbox {
   flex: 1 1 8rem;
-  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -2062,11 +2114,12 @@ mark.hl {
   color: var(--on-surface-variant);
   overflow-wrap: break-word;
 }
+/* a figure is one word: it never breaks across lines */
 .txo .bval {
   font-weight: 700;
   font-size: 1.15rem;
   line-height: 1.2;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 .txo .lhead {
   display: flex;
@@ -2078,6 +2131,7 @@ mark.hl {
 .txo .lhead b {
   font-size: 1.05rem;
   color: var(--on-surface);
+  white-space: nowrap;
 }
 .txo .ltrack {
   height: 8px;
@@ -2128,7 +2182,7 @@ mark.hl {
   font-size: 0.9rem;
   font-weight: 700;
   color: var(--on-surface);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 .txo .lbox .lfoot + .lfoot {
   margin-top: 4px;
@@ -2238,6 +2292,15 @@ mark.hl {
    aria-disabled), never hidden, so no row moves under the finger */
 .tx.unsel {
   opacity: 0.5;
+}
+/* a balance fix fully explained by the entries taken out of it (fixes.js): at 0, its title and amount in the quieter
+   colour of its second line, which says "Fully explained" */
+.tx.dim .d,
+.tx.dim .a {
+  color: var(--on-surface-variant);
+}
+.tx.dim .em {
+  opacity: 0.6;
 }
 /* alone on its line (a loan card's payment rows): in a narrow row it ends in "…" rather than lose letters */
 .tx.exp .s .st {
@@ -3069,16 +3132,78 @@ body.hasnav .snack {
   transform: translateY(-50%);
   transition: all 0.15s;
 }
-.sw[aria-checked="true"] {
+.sw[aria-checked="true"],
+.fxo[aria-checked="true"] .sw {
   background: var(--primary);
   background-clip: padding-box;
   box-shadow: inset 0 0 0 2px var(--primary);
 }
-.sw[aria-checked="true"]::after {
+.sw[aria-checked="true"]::after,
+.fxo[aria-checked="true"] .sw::after {
   left: 24px;
   width: 24px;
   height: 24px;
   background: var(--on-primary);
+}
+/* an amount field that fills from its hint (hintFill): a sideways swipe across it is the page's, not the browser's */
+input[data-fill] {
+  touch-action: pan-y;
+}
+/* the entry form's fix option (sheets.js, fixOptSync): one switch as wide as the card, under the note and the day,
+   just above Save; its line says what Save leaves, so the choice is never blind */
+.fxo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  margin-top: 12px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 16px;
+  background: var(--surface-high);
+  text-align: start;
+}
+.fxo .em {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+.fxo .em .ic {
+  width: 20px;
+  height: 20px;
+}
+.fxo .mid {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.fxo .t,
+.fxo .s {
+  display: block;
+  overflow-wrap: break-word;
+}
+.fxo .t {
+  font-weight: 600;
+}
+.fxo .s {
+  font-size: 0.85rem;
+  line-height: 1.35;
+  margin-top: 2px;
+  color: var(--on-surface-variant);
+}
+.fxo .s:empty {
+  display: none;
+}
+.fxo .s b {
+  color: var(--on-surface);
+  font-weight: 700;
+  white-space: nowrap; /* a figure is one word */
+}
+.fxo .nw {
+  white-space: nowrap; /* a day is one fact: "Jun" / "15" never splits */
+}
+.fxo .sw {
+  display: block;
+  position: relative;
 }
 .sheet.s2 {
   z-index: 12;
@@ -3819,7 +3944,9 @@ body.land.calcopen #snack .snack {
 }
 .hchip > .adot {
   flex: none;
+  height: 0.6em;
   margin: 0 -2px 0 0;
+  background-position: center;
 }
 .hmore {
   height: 1px; /* the marker after the last row drawn (histWatch) */
@@ -4016,7 +4143,9 @@ body.land .hmon .hcol {
 .hfc > .adot,
 .hmi > .adot {
   flex: none;
+  height: 0.6em;
   margin: 0 -2px 0 0;
+  background-position: center;
 }
 .hfc .ic {
   width: 18px;

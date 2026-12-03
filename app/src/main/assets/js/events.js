@@ -67,6 +67,7 @@ document.addEventListener(
         scrollTo(0, 0);
         break;
       case "go":
+        closePop(); // the ⋮ menu (moreMenu)
         closeSheet();
         if (v === "history") openHistory();
         else {
@@ -92,6 +93,7 @@ document.addEventListener(
         saveLoan();
         break;
       case "loan-open":
+        PEEK = "loan:" + v; // tapped: its own figures show (core.js)
         loanOpen(v);
         break;
       case "loan-pay":
@@ -118,6 +120,7 @@ document.addEventListener(
         deleteLoan();
         break;
       case "asset-edit":
+        PEEK = v ? "asset:" + v : "";
         assetForm(v);
         break;
       case "pick-assetcur":
@@ -160,6 +163,20 @@ document.addEventListener(
         break;
       case "haptics":
         toggleHaptics();
+        break;
+      /* Settings → Privacy → Hide balances: on or off, the balances start hidden; the widget follows at once */
+      case "hide-bal":
+        S.settings.hide = S.settings.hide !== true;
+        SHOW_HIDDEN = false;
+        commit();
+        break;
+      /* the eye in the top bar: the balances shown until Tally leaves the screen, or hidden again */
+      case "eye":
+        SHOW_HIDDEN = !SHOW_HIDDEN;
+        render();
+        break;
+      case "more":
+        moreMenu(el);
         break;
       /* Settings → History: search finds archived entries too (stored only when on) */
       case "search-arch":
@@ -430,10 +447,14 @@ document.addEventListener(
         break;
       }
       case "acc-open":
+        PEEK = "acc:" + v;
         accOpen(v);
         break;
       case "fix-save":
         saveFix();
+        break;
+      case "fix-opt":
+        fixOptToggle(el);
         break;
       case "hist-acc":
         closeSheet();
@@ -821,7 +842,13 @@ document.addEventListener(
 document.addEventListener(
   "input",
   /** @param {InputEvent & {target: HTMLInputElement}} ev */ ev => {
-    const id = ev.target.id;
+    const id = ev.target.id,
+      op = ev.inputType === "insertText" && ev.target.dataset.fill && HINT_OPS[ev.data];
+    /* an operator typed first starts from the hint's number (hintFill), else it stays as typed */
+    if (op && ev.target.value === ev.data) {
+      ev.target.value = "";
+      if (!hintFill(ev.target, op)) ev.target.value = ev.data;
+    }
     if (ev.target.matches('input[inputmode="decimal"]') && !ev.target.readOnly) formatAmountInput(ev.target, ev);
     if (F && F.kind === "tr" && ["f-amt", "f-toamt", "f-charge"].includes(id)) trPreview();
     else if (F && F.kind === "tx" && ["f-amt", "f-charge"].includes(id)) txPreview();
@@ -989,6 +1016,54 @@ addEventListener("resize", () => {
       if (CALC && CALC.inp.isConnected) calcKeepFieldVisible(CALC.inp, $("#calc-" + CALC.id));
     }, 0);
 });
+/* Tally left the screen: balances the eye showed, or a tapped account, loan or asset showed in its own sheet (PEEK), are
+   hidden again: on the screen, in an open account's or loan's sheet (drawn anew, with what was typed in it put back),
+   in an account's or asset's form (a stored figure not changed yet is emptied: Save keeps it), in the entry and lend
+   forms' lines, and in a row opened in a sheet (the entries list: closed); a dialog or the ⋮ menu closes (nothing
+   saved is lost: a question is asked again by doing it again). With Hide balances off nothing is hidden: nothing
+   changes (a sheet left open to check the bank app keeps what is typed). */
+function hideAgain() {
+  if (!S.settings.hide) {
+    SHOW_HIDDEN = false;
+    PEEK = "";
+    return;
+  }
+  if (!SHOW_HIDDEN && !PEEK) return;
+  SHOW_HIDDEN = false;
+  PEEK = "";
+  closePop();
+  if ($("#sheet .txo")) {
+    V.open = "";
+    rowsClose($("#sheet"));
+  }
+  render();
+  if (!$("#sheet").innerHTML || !F) return;
+  if (F.kind === "acc" || F.kind === "loan") {
+    const typed = [...$("#sheet").querySelectorAll("input[id]")]
+      .filter(el => el.value !== el.defaultValue)
+      .map(el => ({ id: el.id, v: el.value, open: !!el.closest(".aorow:not([hidden])") }));
+    if (F.kind === "acc") accOpen(F.id);
+    else loanOpen(F.id);
+    typed.forEach(({ id, v, open }) => {
+      const now = $("#sheet #" + id),
+        row = now && now.closest(".aorow");
+      if (!now || (row && row.hidden && !open)) return;
+      if (row && row.hidden) addOnShow(row.closest(".aocard").parentElement, row.dataset.k, true); // a charge's row
+      now.value = v;
+      now.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  } else if (F.kind === "accf" || F.kind === "assetf") {
+    const el = $(F.kind === "accf" ? "#f-open" : "#f-aval"),
+      kept = F.id && (F.kind === "accf" ? acc(F.id).opening : (S.assets.find(x => x.id === F.id) || {}).value);
+    if (el && el.value.trim() && typeof kept === "number" && evalAmt(el.value) === kept) {
+      el.value = "";
+      el.placeholder = HIDE_DOTS;
+      F.keep = true;
+    }
+  } else if (F.kind === "tx" || F.kind === "tr") fixOptSync();
+  else formPreview();
+}
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") catchUpToday();
+  if (document.hidden) hideAgain();
+  else catchUpToday();
 });

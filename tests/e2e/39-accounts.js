@@ -52,7 +52,10 @@ const ok = (c, m) => {
       [...document.querySelectorAll("#app .tx[data-v]")].map(r => ({
         id: r.dataset.v,
         accs: [...r.querySelectorAll(".s bdi")].map(p => p.textContent),
-        dots: [...r.querySelectorAll(".s .adot")].map(d => getComputedStyle(d).backgroundColor),
+        /* the dot is painted as a gradient on the dot's box (css .adot): its colour is the gradient's first */
+        dots: [...r.querySelectorAll(".s .adot")].map(
+          d => getComputedStyle(d).backgroundImage.match(/rgba?\([^)]*\)/)[0]
+        ),
         bals: [...r.querySelectorAll(".rb, .ac")].length,
       }))
     );
@@ -381,7 +384,7 @@ const ok = (c, m) => {
           who: r.querySelector(".d").textContent.trim(),
           amt: r.querySelector(".a").childNodes[0].textContent.trim(),
           line: s.textContent.trim(),
-          dot: dot ? getComputedStyle(dot).backgroundColor : "",
+          dot: dot ? (getComputedStyle(dot).backgroundImage.match(/rgba?\([^)]*\)/) || [""])[0] : "",
           chip: (r.querySelector(".a .st") || {}).textContent,
           want: "rgb(" + hexRgb(accEmb(acc(loan(id).account)).c).join(", ") + ")",
           due: dayLabel(loanInfo(loan(id)).nextDue),
@@ -510,6 +513,45 @@ const ok = (c, m) => {
     ok(r.bal === 18900, "Bkash −৳1,100.00: the amount and its transfer charge " + r.bal);
     ok(r.after.BDT - r.before.BDT === 150, "net worth on the lend's day: +৳150.00, the extra " + JSON.stringify(r));
     ok(r.row === r.want, "Assets: Rafi's row says ৳1,250.00 " + r.row);
+    await ctx.close();
+  }
+
+  /* 1.5.3 (#54): a new account can be saved with no balance typed: it starts at 0, no question, no error */
+  for (const fresh of [false, true]) {
+    const { ctx, page } = await open();
+    if (fresh)
+      await page.evaluate(() => {
+        S = blank();
+        S.settings.cur = "USD";
+        save();
+        V.screen = "home";
+        render();
+      });
+    const before = await page.evaluate(() => S.accounts.length);
+    await page.evaluate(() => accForm());
+    await page.fill("#f-name", "Wallet");
+    await page.fill("#f-open", "");
+    await page.click('#sheet [data-act="acc-save"]');
+    const r = await page.evaluate(() => ({
+      n: S.accounts.length,
+      a: S.accounts.find(a => a.name === "Wallet"),
+      dialog: !!document.querySelector("#pop .dialog"),
+      lastCheck: S.settings.lastCheck,
+    }));
+    const tag = fresh ? "first account" : "new account";
+    ok(r.n === before + 1 && r.a && r.a.opening === 0, tag + ": empty balance saves as 0 " + JSON.stringify(r.a));
+    ok(!r.dialog, tag + ": no question for an empty balance");
+    if (fresh) ok(r.lastCheck === (await page.evaluate(() => today())), "first account: lastCheck set");
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open();
+    const before = await page.evaluate(() => S.accounts.length);
+    await page.evaluate(() => accForm());
+    await page.fill("#f-name", "Junk");
+    await page.fill("#f-open", "1+");
+    await page.click('#sheet [data-act="acc-save"]');
+    ok((await page.evaluate(() => S.accounts.length)) === before, "unreadable balance text is still refused");
     await ctx.close();
   }
 

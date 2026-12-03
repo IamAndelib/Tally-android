@@ -83,6 +83,7 @@ tools/gen_i18n.py         regenerates js/i18n/ from l10n/web/
 | `js/core.js` | built-in categories and account types, icons, DOM/date/number helpers, money formatting, snackbar |
 | `js/currencies.js` | every currency's English name and its countries (Unicode CLDR), for the currency picker |
 | `js/state.js` | the data `S`, `migrate()`, load/save, balances, `withUndo()`, `guardOverdraw()`, `deleteEntries()` |
+| `js/fixes.js` | a backdated entry taken out of a later balance fix: `fixFor()`, the entry form's switch for it (`fixOptions()`, `fixSave()`; the card is `fixOptSync()` in `js/sheets.js`), `fixApply()` / `fixGiveBack()`, one fix per day (`fixFold()`), the opened row's receipt (`fixReceipt()`) |
 | `js/theme.js` | Material 3 colour roles from the phone's palette |
 | `js/period.js` | what Home (`V`) and History (`HP`) show: day / range / month / year and the period dialog |
 | `js/layers.js` | bottom sheets, dialogs (`askDialog`, `choiceDialog`), date/time and currency pickers |
@@ -122,6 +123,16 @@ the Android shell (`SavedCopy.java`); start-up loads whichever copy is newer (se
   counts it. `migrate()` keeps the mark only when it is exactly `true`, and an add-on always takes its entry's mark.
   `settings.searchArch` (Settings → History → Archived entries in search) lets search list archived entries; it is
   stored only when exactly `true`. See docs/specs/history-archive.md.
+  `settings.hide` (Settings → Privacy) hides every balance and total behind "••••"; it is stored only when exactly
+  `true`, and the eye's "show for now" is never saved.
+- A balance fix that entries were taken out of (`js/fixes.js`; docs/specs/plan-limits-cards.md §6.2) has its `amount`
+  lowered towards 0 (never past it) and keeps its first amount in `was`; each such entry links to it with flat fields,
+  `fromFix` (the fix's id) and `fixAmt` (what it took), and a transfer's To side with `fromFix2` / `fixAmt2`. So an
+  older Tally, which reads only `amount`, shows the same balances. Editing, re-dating or deleting a linked entry gives
+  `fixAmt` back first; deleting a fix clears its links. `migrate()` keeps `was` only on fixes and a link only while it
+  holds (`fixLinksCheck()`). An account has at most one fix per day: a later save that day folds into it
+  (`fixFold()`), listed in `steps` (`[{ts, amount}]`, from two on, adding up to `was` or else `amount`; the array is
+  replaced, never changed in place, so Undo's shallow copies stay exact), and `migrate()` folds older same-day fixes.
 - A **loan** is a person tab, `{id, kind: "borrow" | "lend", person, account, date, note, status}`. Its amounts, what's
   left and its status are always derived from its entries by `loanInfo()`, never stored. That covers what each draw owes
   (with its transfer charge and `onTop`), how payments are shared out, `topPaid` (the part of a payment that covered an
@@ -212,17 +223,26 @@ Never commit a signing key. CI signs test builds with the key in the `DEBUG_KEYS
 
 ## Releasing
 
+Every milestone goes **beta first, then release** (maintainer, 2026-11-29). The milestones and their order are in
+docs/roadmap.md.
+
 1. In a pull request, bump `tallyVersion` and `tallyVersionCode` in `gradle.properties`, add the version's section to
    `CHANGELOG.md` and its short notes to `fastlane/metadata/android/<locale>/changelogs/<tallyVersionCode>.txt`
-   (English, and each translated listing). A small release (fixes and small touches) bumps the patch number
-   (1.4.0 → 1.4.1); only a feature update bumps the minor (→ 1.5.0), and a major change the major. If the interface
-   changed, remake the store images too (see *Stores*).
-2. Try it as users will get it. On the pull request's branch, CI makes a **preview**: a draft release
-   `preview-X.Y.Z` (only people with write access see drafts) whose APK, signed with the release key, installs over
-   the current release and keeps its data. The release itself updates over it later.
-3. Merge it into `main`. When `main` carries a version that has no release yet, CI builds and signs the release (key
-   from the `RELEASE_KEYSTORE_BASE64` and `RELEASE_KEYSTORE_PASSWORD` repository secrets), verifies the signature,
-   and publishes the GitHub Release `vX.Y.Z` — tag, APK, `.aab`, SHA-256 and the changelog section as notes.
+   (English, and each translated listing). A release with a new screen, new saved data or a new habit bumps the minor
+   (1.5.x → 1.6.0); fixes, polish and small additions bump the patch (1.6.0 → 1.6.1). If the interface changed, remake
+   the store images too (see *Stores*).
+2. **Preview.** On every push to the pull request's branch, CI makes a draft release `preview-X.Y.Z` (only people with
+   write access see drafts). Its APK, signed with the release key, installs over the current release and keeps its
+   data, for a first check on a phone.
+3. **Public beta.** When the milestone is complete and CI is green, run the workflow by hand on the branch with
+   `beta` ticked (`gh workflow run build-apk.yml --ref <branch> -f beta=true`). It publishes a GitHub pre-release
+   `beta-X.Y.Z` that anyone can install over their Tally; Obtainium users get it with "include pre-releases". F-Droid
+   ignores it (its tag pattern is `^v`). Fixes from beta feedback are pushed and published as a beta again.
+4. **Release.** Only after the maintainer's go-ahead on the beta: a final QA round (independent reviews of everything
+   the milestone changed, as for 1.5.2), its fixes, the changelog section dated. Then merge it into `main`. When `main`
+   carries a version that has no release yet, CI builds and signs the release (key from the `RELEASE_KEYSTORE_BASE64`
+   and `RELEASE_KEYSTORE_PASSWORD` repository secrets), verifies the signature, and publishes the GitHub Release
+   `vX.Y.Z`: tag, APK, `.aab`, SHA-256 and the changelog section as notes. The beta and its tag are removed.
 
 Pushing a tag `vX.Y.Z` that matches the version does the same.
 

@@ -25,6 +25,7 @@
     "../app/src/main/assets/js/core.js",
     "../app/src/main/assets/js/currencies.js",
     "../app/src/main/assets/js/state.js",
+    "../app/src/main/assets/js/fixes.js",
     "../app/src/main/assets/js/theme.js",
     "../app/src/main/assets/js/period.js",
     "../app/src/main/assets/js/layers.js",

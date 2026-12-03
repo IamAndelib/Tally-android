@@ -175,7 +175,9 @@
   "overdraw": {
     "title": "Saldo {{account}} tidak cukup",
     "now": "Saldo {{account}} {{had}}. Ini akan membuatnya jadi {{will}}.",
-    "thatDay": "Saldo {{account}} {{had}} di akhir {{day}}. Ini akan membuatnya jadi {{will}} pada hari itu."
+    "thatDay": "Saldo {{account}} {{had}} di akhir {{day}}. Ini akan membuatnya jadi {{will}} pada hari itu.",
+    "nowHidden": "Ini membuat saldo {{account}} di bawah nol.",
+    "thatDayHidden": "Ini membuat saldo {{account}} di bawah nol pada {{day}}."
   },
   "period": {
     "title": "Pilih yang ditampilkan",
@@ -544,7 +546,25 @@
     "title": "Koreksi saldo",
     "about": "Koreksi agar Tally sesuai dengan yang benar-benar kamu punya. Tidak dihitung sebagai pengeluaran atau pemasukan.",
     "delete": "Hapus koreksi ini",
-    "deleted": "Koreksi dihapus"
+    "deleted": "Koreksi dihapus",
+    "setBy": "Dikoreksi",
+    "at": "Dikoreksi pukul {{time}}",
+    "line": "{{what}} · {{day}}",
+    "notFound": "Belum ditemukan",
+    "explained": "Sudah terjelaskan",
+    "deleteStays": "Saldo tetap: jumlahnya kembali ke koreksi.",
+    "partOf": "Bagian dari koreksi {{date}}",
+    "opt": "Bagian dari koreksi {{day}}",
+    "optToday": "Bagian dari koreksi hari ini",
+    "optStays": "{{account}} tetap {{amount}}",
+    "optBecomes": "{{account}} jadi {{amount}}",
+    "optCovers": "Koreksi menutup {{amount}} · {{account}} jadi {{balance}}",
+    "optStaysHidden": "{{account}} tetap sama",
+    "optDown": "{{account}} berkurang",
+    "optUp": "{{account}} bertambah",
+    "optCoversHidden": "Koreksi menutup {{amount}}",
+    "ended": "Keluar dari koreksi · {{account}} sekarang {{amount}}",
+    "deleteLinked_other": "{{count}} transaksi yang tertaut tetap ada."
   },
   "settings": {
     "mainCur": "Mata uang utama",
@@ -594,10 +614,20 @@
     "source": "Kode sumber di GitHub",
     "language": "Bahasa"
   },
+  "privacy": {
+    "title": "Privasi",
+    "hide": "Sembunyikan saldo",
+    "hideHint": "Titik sebagai ganti saldo. Ketuk ikon mata untuk melihat.",
+    "show": "Tampilkan saldo",
+    "hideAgain": "Sembunyikan saldo",
+    "hiddenLabel": "saldo disembunyikan",
+    "checkHidden": "Ketuk untuk mengecek.",
+    "more": "Opsi lainnya"
+  },
   "welcome": {
     "yourCur": "Mata uangmu",
     "title": "Mulai buku catatanmu",
-    "body": "Pilih mata uangmu, lalu tambahkan tempat uangmu berada — bank, dompet digital, tunai — beserta isinya saat ini.",
+    "body": "Tambahkan setiap akun beserta isinya saat ini.",
     "notChosen": "belum dipilih",
     "chooseCur": "Pilih mata uangmu",
     "addFirst": "Tambah akun pertama"
@@ -755,11 +785,12 @@
     "extra": "Tambahan",
     "asIncome": "dihitung sebagai pemasukan",
     "asSpending": "dihitung sebagai pengeluaran",
-    "leftExtra": "Sisa: {{money}} dari uangnya, lalu tambahan {{extra}}",
-    "leftCharges": "Sisa: {{money}} dari uangnya, lalu biaya {{charges}}",
+    "moneyLeft": "Sisa uang",
+    "thenCharges": "Lalu biaya",
+    "thenExtra": "Lalu tambahan",
+    "before": "Sebelum",
+    "after": "Sesudah",
     "due": "Jatuh tempo",
-    "was": "Sebelum",
-    "now": "Sekarang",
     "youOwe": "Utang ke {{who}}",
     "owesYou": "{{who}} berutang padamu",
     "cleared": "Lunas",

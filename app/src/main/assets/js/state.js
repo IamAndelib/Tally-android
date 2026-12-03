@@ -29,6 +29,7 @@ function blank() {
       haptics: true,
       hapticLevel: 3,
       donut: "both",
+      hide: false, // Settings → Privacy → Hide balances (core.js, hidden())
       remind: { daily: true, time: "21:00", dues: true, dueTime: "09:00", check: true, checkTime: "08:00" },
       backup: { on: false, time: "23:00" },
       hiddenPeople: [], // folded names taken out of the people suggestions (Lend, Borrow)
@@ -109,6 +110,15 @@ function migrate(o) {
       if (!ids.has(v)) ids.set(v, "x" + newId());
       return ids.get(v);
     };
+  /* an entry's links to the balance fixes it was taken out of (fixes.js), as saved: an id and an amount above 0 (a
+     transfer's To side too); fixLinksCheck() keeps only those that still hold, once every entry is read */
+  const fixLinkRead = (t, t0) =>
+    FIX_SIDES.forEach(([id, amt], side) => {
+      if (t0[id] && okNum(t0[amt]) && +t0[amt] > 0 && (!side || t.type === "transfer")) {
+        t[id] = sid(t0[id]);
+        t[amt] = rnd(+t0[amt]);
+      }
+    });
   const ver = typeof o.v === "number" ? o.v : 0,
     os = o.settings && typeof o.settings === "object" ? o.settings : {};
   /* only the settings Tally knows, each checked below */
@@ -148,6 +158,7 @@ function migrate(o) {
   if (s.settings.dragTip !== true) delete s.settings.dragTip;
   /* Settings → History → Archived entries in search (docs/specs/history-archive.md, C): on only when exactly true */
   if (s.settings.searchArch !== true) delete s.settings.searchArch;
+  s.settings.hide = s.settings.hide === true;
   s.settings.haptics = s.settings.haptics !== false;
   s.settings.hapticLevel = Math.min(5, Math.max(1, Math.round(num(s.settings.hapticLevel)) || 3));
   if (!DONUT_MODES.includes(s.settings.donut)) s.settings.donut = "both";
@@ -266,8 +277,24 @@ function migrate(o) {
         t.to = sid(t0.to);
         if (t0.toAmount !== "" && okNum(t0.toAmount)) t.toAmount = +t0.toAmount;
         if (t0.feeId) t.feeId = sid(t0.feeId);
+        fixLinkRead(t, t0);
       } else if (t0.type === "adjust") {
-        /* signed amount, nothing else */
+        /* signed amount; one that entries were taken out of keeps its first amount (`was`: never 0, nor smaller than
+           what is left or on the other side of 0) */
+        const w = okNum(t0.was) ? rnd(+t0.was) : 0;
+        if (w && (t.amount === 0 || (t.amount < 0 === w < 0 && Math.abs(t.amount) <= Math.abs(w)))) t.was = w;
+        /* the saves it was set in that day (fixes.js, fixFold): two or more, each a time (0 for a fix saved before
+           entries had one) and an amount, adding up to its first amount; otherwise none (only these lines of its
+           receipt go) */
+        const st = Array.isArray(t0.steps)
+          ? t0.steps.map(x => (x && okNum(x.amount) ? { ts: stamp(x.ts), amount: rnd(+x.amount) } : null))
+          : [];
+        if (
+          st.length > 1 &&
+          st.every(Boolean) &&
+          Math.abs(st.reduce((a, x) => a + x.amount, 0) - (t.was != null ? t.was : t.amount)) < 0.0005 * st.length
+        )
+          t.steps = st;
       } else if (t0.type === "loan") {
         if (!t0.loan) return null;
         t.dir = t0.dir === "in" ? "in" : "out";
@@ -294,6 +321,7 @@ function migrate(o) {
           if (t0.type === "expense" && t0.feeId) t.feeId = sid(t0.feeId); // a purchase's charge
           const p = str(t0.payee); // who was paid, or who paid: kept as written, only when there is one (not an add-on)
           if (p.trim()) t.payee = p;
+          fixLinkRead(t, t0);
         }
       } else return null;
       return t;
@@ -359,6 +387,8 @@ function migrate(o) {
     if (h.archived) a.archived = true;
     else delete a.archived;
   });
+  s.txns = fixFoldDays(s.txns); // one balance fix per account per day (a backup from before 1.5.3 may have more)
+  fixLinksCheck(s.txns); // once add-ons are linked: what an entry took from a fix includes its charge
   /* v6: a loan's due date used to live on the loan itself; move it onto its (first/only) principal draw */
   if (!(ver >= 6) && Array.isArray(o.loans))
     o.loans.forEach(ol => {
@@ -874,10 +904,11 @@ function guardOverdraw(mutate, date, proceed) {
   const now = low(b1[bad.id], b0[bad.id]),
     had = now ? b0[bad.id] : d0[bad.id],
     will = now ? b1[bad.id] : d1[bad.id];
-  const v = { account: bad.name, had: money(had, bad.currency), will: signed(will, bad.currency), day: dayLabel(date) };
+  const v = { account: bad.name, had: money(had, bad.currency), will: signed(will, bad.currency), day: dayLabel(date) },
+    h = hidden(); // balances hidden: "below zero", without figures
   askDialog(
     T("overdraw.title", v),
-    now ? T("overdraw.now", v) : T("overdraw.thatDay", v),
+    now ? T(h ? "overdraw.nowHidden" : "overdraw.now", v) : T(h ? "overdraw.thatDayHidden" : "overdraw.thatDay", v),
     T("common.saveAnyway"),
     proceed,
     { cancel: T("common.goBack") }
@@ -900,10 +931,14 @@ function deleteEntries(ids) {
   S.txns.forEach(t => {
     if (ids.has(t.id) && t.feeId) ids.add(t.feeId);
   });
+  const out = S.txns.filter(t => ids.has(t.id));
   S.txns = S.txns.filter(t => !ids.has(t.id));
   S.txns.forEach(t => {
     if (t.feeId && ids.has(t.feeId)) delete t.feeId;
   });
+  /* a balance fix gets back what a deleted entry took out of it; entries of a deleted fix lose their links */
+  out.forEach(fixGiveBack);
+  fixUnlinkGone();
   hit.forEach(lid => {
     if (!gone.has(lid)) relinkLoan(lid);
   });

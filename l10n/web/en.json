@@ -175,7 +175,9 @@
   "overdraw": {
     "title": "Not enough in {{account}}",
     "now": "{{account}} has {{had}}. This would make it {{will}}.",
-    "thatDay": "{{account}} had {{had}} at the end of {{day}}. This would make it {{will}} that day."
+    "thatDay": "{{account}} had {{had}} at the end of {{day}}. This would make it {{will}} that day.",
+    "nowHidden": "This takes {{account}} below zero.",
+    "thatDayHidden": "This takes {{account}} below zero on {{day}}."
   },
   "period": {
     "title": "Choose what to show",
@@ -549,7 +551,26 @@
     "title": "Balance fix",
     "about": "A correction so Tally matches what you really had. It isn’t counted as spending or income.",
     "delete": "Delete this fix",
-    "deleted": "Fix deleted"
+    "deleted": "Fix deleted",
+    "setBy": "Fixed by",
+    "at": "Fixed at {{time}}",
+    "line": "{{what}} · {{day}}",
+    "notFound": "Not found yet",
+    "explained": "Fully explained",
+    "deleteStays": "The balance stays: it goes back to the fix.",
+    "partOf": "Part of the fix on {{date}}",
+    "opt": "Part of the {{day}} fix",
+    "optToday": "Part of today’s fix",
+    "optStays": "{{account}} stays {{amount}}",
+    "optBecomes": "{{account}} becomes {{amount}}",
+    "optCovers": "Fix covers {{amount}} · {{account}} becomes {{balance}}",
+    "optStaysHidden": "{{account}} stays as it is",
+    "optDown": "{{account}} goes down",
+    "optUp": "{{account}} goes up",
+    "optCoversHidden": "Fix covers {{amount}}",
+    "ended": "Out of the fix · {{account}} now {{amount}}",
+    "deleteLinked_one": "{{count}} linked entry stays.",
+    "deleteLinked_other": "{{count}} linked entries stay."
   },
   "settings": {
     "mainCur": "Main currency",
@@ -599,10 +620,20 @@
     "source": "Source on GitHub",
     "language": "Language"
   },
+  "privacy": {
+    "title": "Privacy",
+    "hide": "Hide balances",
+    "hideHint": "Dots instead of balances. Tap the eye to see.",
+    "show": "Show balances",
+    "hideAgain": "Hide balances",
+    "hiddenLabel": "balance hidden",
+    "checkHidden": "Tap to check.",
+    "more": "More options"
+  },
   "welcome": {
     "yourCur": "Your currency",
     "title": "Start your notebook",
-    "body": "Choose your currency, then add the places your money lives — bank, mobile wallet, cash — with what each has right now.",
+    "body": "Add each account with what it has now.",
     "notChosen": "not chosen yet",
     "chooseCur": "Choose your currency",
     "addFirst": "Add first account"
@@ -765,11 +796,12 @@
     "extra": "Extra",
     "asIncome": "counted as income",
     "asSpending": "counted as spending",
-    "leftExtra": "Left: {{money}} of the money, then the {{extra}} extra",
-    "leftCharges": "Left: {{money}} of the money, then the {{charges}} charges",
+    "moneyLeft": "Money left",
+    "thenCharges": "Then charges",
+    "thenExtra": "Then extra",
+    "before": "Before",
+    "after": "After",
     "due": "Due",
-    "was": "Was",
-    "now": "Now",
     "youOwe": "You owe {{who}}",
     "owesYou": "{{who}} owes you",
     "cleared": "Cleared",

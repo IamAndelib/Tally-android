@@ -23,6 +23,9 @@ const canon = v =>
         "}"
       : JSON.stringify(v);
 const same = (a, b) => canon(a) === canon(b);
+/* a save as Tally reads it back: exactly as saved, plus the settings added since these saves were written, at their
+   defaults (1.5.3: Hide balances, off) */
+const asRead = o => ({ ...o, settings: { ...o.settings, hide: false } });
 const copy = o => JSON.parse(JSON.stringify(o));
 const J = JSON.stringify;
 /* balances worked out here, independently of the app: each account's opening balance and what every entry (dated
@@ -512,7 +515,10 @@ function variedV7() {
     ok(sameMoney(v7, r.m), "v7: every entry's amount, account, date and kind unchanged");
     const { v: _a, ...was } = v7,
       { v: _b, ...now } = r.m;
-    ok(same(was, now), "v7: everything else exactly as saved, links kept " + (same(was, now) ? "" : J(r.m.txns)));
+    ok(
+      same(asRead(was), now),
+      "v7: everything else exactly as saved, links kept " + (same(asRead(was), now) ? "" : J(r.m.txns))
+    );
     sameBalances(v7, r, "v7");
     const fees = r.m.cats.find(c => c.id === "fees");
     ok(fees && fees.name === "Food" && !fees.hidden, "v7: Fees kept, still named Food " + J(fees));
@@ -600,7 +606,10 @@ function variedV7() {
   // ---- 3. a v8 save with every add-on round-trips unchanged
   {
     const r = await read(v8, daysOf(v8));
-    ok(same(r.m, v8), "v8 with every add-on: read back exactly as saved " + (same(r.m, v8) ? "" : J(r.m.txns)));
+    ok(
+      same(r.m, asRead(v8)),
+      "v8 with every add-on: read back exactly as saved " + (same(r.m, asRead(v8)) ? "" : J(r.m.txns))
+    );
     ok(same(r.m, r.m2), "v8: migrating twice changes nothing more");
     sameBalances(v8, r, "v8");
     const plan = await page.evaluate(t => restorePlan(t).notes.filter(Boolean), JSON.stringify(v8));
@@ -2644,21 +2653,27 @@ function variedV7() {
         bx(op("tP"), "Extra").green,
       "… opened: Got back ৳3,000.00 · Extra +৳150.00 counted as income · Left after " + J(op("tP").boxes)
     );
-    // a lending paid back in part, before the extra: +৳500.00, no small line; the quiet line in the loan's box
+    // a lending paid back in part, before the extra: +৳500.00, no small line; what is left as two chips in the box
     ok(row("nP").amt === tk(500, "+") && !row("nP").small.length, "part payback: +৳500.00 alone " + J(row("nP")));
     ok(
       op("nP").head === "Nila owes you " + tk(750) &&
-        J(op("nP").foot) ===
+        J(op("nP").foot) === J([tk(500) + " of " + tk(1250) + " back"]) &&
+        J(op("nP").chips) ===
           J([
-            tk(500) + " of " + tk(1250) + " back",
-            "Left: " + tk(600) + " of the money, then the " + tk(150) + " extra",
+            ["Money left", tk(600)],
+            ["Then extra", tk(150)],
           ]),
-      "… opened: Nila owes you ৳750.00, ৳500.00 of ৳1,250.00 back, Left: ৳600.00 of the money, then the ৳150.00 extra " +
+      "… opened: Nila owes you ৳750.00, ৳500.00 of ৳1,250.00 back, chips Money left ৳600.00 | Then extra ৳150.00 " +
         J(op("nP"))
     );
     ok(
-      J(op("lP").foot.slice(1)) === J(["Left: " + tk(600) + " of the money, then the " + tk(100) + " charges"]),
-      "a loan paid back in part: Left: ৳600.00 of the money, then the ৳100.00 charges " + J(op("lP").foot)
+      op("lP").foot.length === 1 &&
+        J(op("lP").chips) ===
+          J([
+            ["Money left", tk(600)],
+            ["Then charges", tk(100)],
+          ]),
+      "a loan paid back in part: chips Money left ৳600.00 | Then charges ৳100.00 " + J(op("lP"))
     );
     // a lending paid back, older paid fee: +৳3,000.00 / − ৳10.00 charge; opened Got back | Charge
     ok(
@@ -3274,6 +3289,12 @@ function variedV7() {
     ok(
       J(sChips.map(cl)) === J(["Borrowed | " + tk(1000), "Charges | " + tk(100)]),
       "Sam's chips: Borrowed · Charges " + J(sChips)
+    );
+    /* the figure, then what it is ("left of … · status"), then its parts */
+    const heroOrder = await page.evaluate(() => [...$("#sheet .hero").children].map(c => c.className));
+    ok(
+      J(heroOrder) === J(["t", "v", "t", "lparts"]),
+      "the loan sheet: figure, its meaning, then the chips " + J(heroOrder)
     );
     ok(
       (await page.inputValue("#sheet #f-amt")) === "1,100.00" &&

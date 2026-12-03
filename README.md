@@ -49,6 +49,8 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
   that arrived; a transfer charge (an ATM or cash-out fee) can be added: it comes off the From account, shows with the
   transfer in History and counts as spending, in Charges.
 - **Balance fixes.** When an account doesn't match reality, type what it really holds and Tally records the difference.
+  Missed a few days? Fix the balance today and add the receipts as you find them.
+- **Hide balances.** Settings → Privacy shows dots instead of balances and totals; the eye shows them until you leave.
 - **Built-in calculator** on amount fields (`12+4.50`, `3×2.75`), grouping numbers as you type, with a cursor you can
   move.
 - **Overdraw warning.** Accounts other than credit cards warn before a save takes them below zero.

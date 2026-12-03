@@ -6,12 +6,19 @@ Guidance for Claude Code working in this repository. Read [README.md](README.md)
 this file only adds the rules and the easy-to-break details they don't cover. Each JS file starts with a comment saying
 what lives in it, and the code comments explain the rest: keep facts in one place and update that place.
 
-Current work: [the 1.5.2 plan](docs/plans/2026-11-22-release-1.5.2.md) (next: the first unticked box), then
-[the roadmap](docs/roadmap.md). Notes per feature are in `docs/specs/`, decisions and their reasons in
-[docs/decisions.md](docs/decisions.md); add to them as you go.
+Current work: [the roadmap](docs/roadmap.md), top to bottom (each milestone gets its plan in `docs/plans/` when it
+starts); the design behind 1.5.3–1.8.0 is [docs/specs/plan-limits-cards.md](docs/specs/plan-limits-cards.md).
+Notes per feature are in `docs/specs/`, decisions and their reasons in [docs/decisions.md](docs/decisions.md); add to
+them as you go.
 
 ## Working rules
 
+- **Steal like an artist, keep it simple** (maintainer, 2026-11-29). Before designing a feature, look at how the
+  best apps do it and reuse that: their design, and their code when the license allows. Invent only for the gaps and
+  pain points nobody solves well. Tally is MIT. Code may be copied only from MIT, BSD, Apache-2.0 or ISC sources,
+  keeping their copyright line in the file header and naming them in CONTRIBUTING. From GPL/AGPL apps (Cashew,
+  My Expenses, Ivy Wallet, GnuCash, Firefly III…) take ideas only, rewritten in our own code. Name the source in the
+  spec or commit.
 - **Ask first, in plain words.** Before anything that shows up publicly or that the maintainer didn't ask for (links,
   names, extra lines in commits or PRs, new services, anything posted online), ask in simple everyday language, no
   jargon, and wait for a yes.
@@ -30,6 +37,10 @@ Current work: [the 1.5.2 plan](docs/plans/2026-11-22-release-1.5.2.md) (next: th
 - **Never rewrite `main`'s history**: release tags and the F-Droid recipe pin exact commit hashes.
 - **Never commit a signing key, a backup file or anyone's personal data.** Keep the repository professional: no
   personal details, chat-style notes or duplicated documentation.
+- **Beta first, then release** (maintainer, 2026-11-29): every milestone is published as a public beta
+  (CONTRIBUTING → Releasing, step 3) for the maintainer and interested users. It is released only after the
+  maintainer's green light and a final QA round. **One milestone at a time:** after a milestone's beta, ask for
+  feedback and stop; the next milestone (or the release) starts only on the maintainer's go.
 - **Releases only after the maintainer has confirmed the test build on a phone.** After every push, wait for CI,
   then send the test APK: `git fetch origin builds && git show origin/builds:Tally-<branch>.apk > Tally-<branch>.apk`
   (it installs as "Tally Dev", next to the release, with separate data). A release PR's branch also gets a preview

@@ -291,7 +291,16 @@ const ok = (c, m) => {
     const { ctx, page } = await open({ uiLang: "de", locale: "de-DE" });
     await seed(page);
     const r = await page.evaluate(() => {
-      S.txns.push({ id: "f", ts: 1, type: "adjust", amount: -5, account: "a", date: today(), note: "Balance fix" });
+      /* an older fix (one per account per day: today's save would fold into one of today's) */
+      S.txns.push({
+        id: "f",
+        ts: 1,
+        type: "adjust",
+        amount: -5,
+        account: "a",
+        date: addDays(today(), -1),
+        note: "Balance fix",
+      });
       F = { kind: "acc", id: "a" };
       document.body.insertAdjacentHTML("beforeend", '<input id="f-actual" value="900">');
       saveFix();

@@ -175,7 +175,9 @@
   "overdraw": {
     "title": "Nicht genug auf {{account}}",
     "now": "{{account}} hat {{had}}. Danach wären es {{will}}.",
-    "thatDay": "Am Ende des Tages ({{day}}) hatte {{account}} {{had}}. Danach wären es an dem Tag {{will}}."
+    "thatDay": "Am Ende des Tages ({{day}}) hatte {{account}} {{had}}. Danach wären es an dem Tag {{will}}.",
+    "nowHidden": "Damit fällt {{account}} unter null.",
+    "thatDayHidden": "Damit fällt {{account}} an dem Tag ({{day}}) unter null."
   },
   "period": {
     "title": "Zeitraum wählen",
@@ -549,7 +551,26 @@
     "title": "Korrektur",
     "about": "Eine Korrektur, damit Tally zu dem passt, was du wirklich hattest. Sie zählt nicht als Ausgabe oder Einnahme.",
     "delete": "Diese Korrektur löschen",
-    "deleted": "Korrektur gelöscht"
+    "deleted": "Korrektur gelöscht",
+    "setBy": "Korrigiert um",
+    "at": "Korrigiert um {{time}}",
+    "line": "{{what}} · {{day}}",
+    "notFound": "Noch nicht gefunden",
+    "explained": "Vollständig geklärt",
+    "deleteStays": "Der Kontostand bleibt: Der Betrag geht an die Korrektur zurück.",
+    "partOf": "Teil der Korrektur vom {{date}}",
+    "opt": "Teil der Korrektur vom {{day}}",
+    "optToday": "Teil der Korrektur von heute",
+    "optStays": "{{account}} bleibt bei {{amount}}",
+    "optBecomes": "{{account}} wird {{amount}}",
+    "optCovers": "Korrektur deckt {{amount}} · {{account}} wird {{balance}}",
+    "optStaysHidden": "{{account}} bleibt unverändert",
+    "optDown": "{{account}} sinkt",
+    "optUp": "{{account}} steigt",
+    "optCoversHidden": "Korrektur deckt {{amount}}",
+    "ended": "Nicht mehr in der Korrektur · {{account}} jetzt {{amount}}",
+    "deleteLinked_one": "{{count}} verknüpfter Eintrag bleibt.",
+    "deleteLinked_other": "{{count}} verknüpfte Einträge bleiben."
   },
   "settings": {
     "mainCur": "Hauptwährung",
@@ -599,10 +620,20 @@
     "source": "Quellcode auf GitHub",
     "language": "Sprache"
   },
+  "privacy": {
+    "title": "Datenschutz",
+    "hide": "Kontostände ausblenden",
+    "hideHint": "Punkte statt Kontoständen. Zum Ansehen aufs Auge tippen.",
+    "show": "Kontostände zeigen",
+    "hideAgain": "Kontostände ausblenden",
+    "hiddenLabel": "Kontostand ausgeblendet",
+    "checkHidden": "Zum Prüfen tippen.",
+    "more": "Weitere Optionen"
+  },
   "welcome": {
     "yourCur": "Deine Währung",
     "title": "Starte dein Notizbuch",
-    "body": "Wähle deine Währung und füg dann die Orte hinzu, an denen dein Geld liegt – Bank, E-Wallet, Bargeld –, jeweils mit dem, was gerade drauf ist.",
+    "body": "Füg jedes Konto mit dem hinzu, was gerade drauf ist.",
     "notChosen": "noch nicht gewählt",
     "chooseCur": "Wähle deine Währung",
     "addFirst": "Erstes Konto hinzufügen"
@@ -765,11 +796,12 @@
     "extra": "Extra",
     "asIncome": "als Einnahme gezählt",
     "asSpending": "als Ausgabe gezählt",
-    "leftExtra": "Offen: {{money}} vom Geld, danach {{extra}} Extra",
-    "leftCharges": "Offen: {{money}} vom Geld, danach {{charges}} Gebühren",
+    "moneyLeft": "Geld offen",
+    "thenCharges": "Danach Gebühren",
+    "thenExtra": "Danach Extra",
+    "before": "Vorher",
+    "after": "Nachher",
     "due": "Fällig",
-    "was": "Vorher",
-    "now": "Jetzt",
     "youOwe": "Du schuldest {{who}}",
     "owesYou": "{{who}} schuldet dir",
     "cleared": "Beglichen",

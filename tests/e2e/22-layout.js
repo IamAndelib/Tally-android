@@ -127,6 +127,22 @@ function sampleState(t, nCats) {
   add(ago(4), "adjust", -12.5, "c", { note: "Counted the drawer again and found the coins from the jar missing" });
   add(ago(3), "loan", 1000, "c", { dir: "out", loan: "L1", principal: true, due: ahead(5) });
   add(ago(8), "loan", 2500, "s", { dir: "in", loan: "L2", principal: true, due: ahead(20) });
+  /* balance fixes entries were taken out of (fixes.js), every balance as it was: the noted fix above started at
+     −31.00 and the day before's 18.50 lunch came out of it (its opened row's line), and one at 0 that a 24.00 outing
+     fully explains (dim, "Fully explained") */
+  const link = (fix, date, cat, was) => {
+    const e = tx.find(x => x.date === date && x.cat === cat && x.account === "c");
+    Object.assign(fix, { was });
+    Object.assign(e, { fromFix: fix.id, fixAmt: e.amount });
+  };
+  link(
+    tx.find(x => x.type === "adjust"),
+    ago(5),
+    "food",
+    -31
+  );
+  add(ago(7), "adjust", 0, "c");
+  link(tx[tx.length - 1], ago(10), "fun", -24);
   const cats = [];
   for (let i = 0; i < nCats - 12; i++)
     cats.push({
@@ -174,6 +190,73 @@ function sampleState(t, nCats) {
       { id: "L2", kind: "borrow", person: "Sam", account: "s", date: ago(8), note: "", status: "open" },
     ],
     assets: [{ id: "a1", name: "Laptop", i: "laptop", c: "#5b6cff", value: 1400, currency: "USD" }],
+  };
+}
+
+/* a notebook with one entry of each kind whose opened row shows long figures (the figure check): a purchase and a
+   transfer with charges, a cross-currency transfer, a borrow with charges on top and a payment, a lend paid back with
+   an extra, a fix two receipts were taken out of, a fully explained fix, a plain fix, and a fix in taka (BDT 2,443.00
+   before, BDT 2,000.00 after) */
+function figureState(t) {
+  const ago = n => {
+    const d = new Date(t + "T12:00:00");
+    d.setDate(d.getDate() - n);
+    return d.toISOString().slice(0, 10);
+  };
+  let n = 0;
+  const x = (id, days, type, amount, account, extra) =>
+    Object.assign({ id, ts: 1000 + ++n, date: ago(days), type, amount, account, note: "" }, extra);
+  return {
+    v: 8,
+    settings: { cur: "USD", week: 1, clock: "24", lastCheck: t },
+    accounts: [
+      { id: "b", name: "Everyday", type: "bank", currency: "USD", opening: 1890.4 },
+      { id: "c", name: "Cash", type: "cash", currency: "USD", opening: 196.5 },
+      { id: "k", name: "Credit card", type: "card", currency: "USD", opening: -1100.6 },
+      { id: "s", name: "Savings", type: "savings", currency: "EUR", opening: 4200 },
+      { id: "d", name: "Wallet", type: "cash", currency: "BDT", opening: 2563 },
+    ],
+    loans: [
+      { id: "L1", kind: "borrow", person: "Maya", account: "b", date: ago(20), note: "", status: "open" },
+      { id: "L2", kind: "lend", person: "Sam", account: "c", date: ago(5), note: "", status: "open" },
+    ],
+    assets: [],
+    txns: [
+      x("XP", 0, "expense", 120, "b", { cat: "shopping", payee: "Electronics Hub", feeId: "XPF" }),
+      x("XPF", 0, "expense", 3.5, "b", { cat: "fees", feeOf: "XP" }),
+      x("TR", 1, "transfer", 300, "b", { to: "c", feeId: "TRF" }),
+      x("TRF", 1, "expense", 2.5, "b", { cat: "fees", feeOf: "TR" }),
+      x("L1A", 4, "expense", 12.5, "c", { cat: "health", payee: "Sunrise Pharmacy", fromFix: "FX", fixAmt: 12.5 }),
+      x("L1B", 3, "expense", 11.25, "c", {
+        cat: "food",
+        payee: "Noodle Bar",
+        note: "Lunch",
+        fromFix: "FX",
+        fixAmt: 11.25,
+      }),
+      x("FX", 2, "adjust", -36.25, "c", { was: -60 }),
+      x("L2A", 6, "expense", 20, "k", { cat: "transport", note: "Taxi", fromFix: "FX0", fixAmt: 20 }),
+      x("FX0", 5, "adjust", 0, "k", { was: -20 }),
+      x("FXP", 9, "adjust", 42.1, "b"),
+      x("INC", 16, "income", 3250, "b", { cat: "income", payee: "Northwind Ltd" }),
+      x("TRX", 12, "transfer", 650, "k", { to: "s", toAmount: 600 }),
+      x("D1", 20, "loan", 400, "b", { dir: "in", loan: "L1", principal: true, due: ago(-13), onTop: 30 }),
+      x("D2", 9, "loan", 200, "b", { dir: "in", loan: "L1", principal: true, due: ago(-44) }),
+      x("P1", 3, "loan", 250, "b", { dir: "out", loan: "L1", feeId: "P1F" }),
+      x("P1F", 3, "expense", 1.5, "b", { cat: "fees", feeOf: "P1" }),
+      x("D3", 5, "loan", 50, "c", { dir: "out", loan: "L2", principal: true, due: ago(-11) }),
+      x("P2", 1, "loan", 30, "c", { dir: "in", loan: "L2", feeId: "P2F" }),
+      x("P2F", 1, "income", 5, "c", { cat: "income", feeOf: "P2" }),
+      x("H", 4, "expense", 120, "d", { cat: "health", fromFix: "F", fixAmt: 120 }),
+      x("F", 1, "adjust", -443, "d", {
+        was: -563,
+        /* set in two saves that day (fixFold): its receipt lists each with its time */
+        steps: [
+          { ts: Date.parse(ago(1) + "T14:06:00"), amount: -500 },
+          { ts: Date.parse(ago(1) + "T18:30:00"), amount: -63 },
+        ],
+      }),
+    ],
   };
 }
 
@@ -800,6 +883,75 @@ function inspect() {
         render();
       })
     );
+    /* Hide balances (docs/specs/plan-limits-cards.md §6.1): the dots, and the eye, Search and ⋮ in the top bar (the
+       menu open too); Settings at its Privacy switch */
+    const hideOn = (screen, then) => () =>
+      page.evaluate(
+        ([screen, then]) => {
+          S.settings.hide = true;
+          V.screen = screen;
+          render();
+          if (then === "menu") document.querySelector('#app [data-act="more"]').click();
+          if (then === "privacy") {
+            const p = [...document.querySelectorAll("#app .sec")].find(x => x.textContent === T("privacy.title"));
+            scrollTo(0, p.getBoundingClientRect().top + scrollY - innerHeight / 3);
+          }
+        },
+        [screen, then]
+      );
+    await shot("home-hidden", hideOn("home"));
+    await shot("home-hidden-menu", hideOn("home", "menu"));
+    await shot("assets-hidden", hideOn("assets"));
+    await shot("liabilities-hidden", hideOn("liabs"));
+    await shot("settings-privacy", hideOn("settings", "privacy"));
+    /* the bar with it on: the eye and ⋮ keep 48dp; every kind of period label keeps its ‹ › and stays whole wherever it
+       does with the setting off, and on an upright phone from 360px those Home opens on (today, this month, this
+       year) and a range within a month always keep both, at every text size */
+    {
+      const bar = await page.evaluate(() => {
+        const P = {
+          today: { period: "day", anchor: today() },
+          "another day": { period: "day", anchor: addDays(today(), -2) },
+          "this month": { period: "month", anchor: today() },
+          "a month last year": { period: "month", anchor: addDays(today(), -400) },
+          "this year": { period: "year", anchor: today() },
+          "a range in a month": { period: "range", rs: today().slice(0, 8) + "01", re: today(), anchor: today() },
+          "a range over a new year": { period: "range", rs: "2025-12-15", re: "2026-01-14", anchor: "2026-01-14" },
+        };
+        const out = {};
+        let targets = [];
+        V.screen = "home";
+        for (const hide of [false, true]) {
+          S.settings.hide = hide;
+          for (const k in P) {
+            Object.assign(V, { rs: null, re: null }, P[k]);
+            render();
+            const sp = document.querySelector("#app .pnav .plabel > span");
+            out[k] = (out[k] || []).concat(
+              (document.querySelector("#app .pnav").classList.contains("noarr") ? "no ‹ ›" : "‹ ›") +
+                (sp.scrollWidth > sp.clientWidth + 1 ? ", cut" : "")
+            );
+          }
+          if (hide)
+            targets = ["eye", "more"].map(a => {
+              const r = document.querySelector('#app [data-act="' + a + '"]').getBoundingClientRect();
+              return [a, Math.round(r.width), Math.round(r.height)];
+            });
+        }
+        S.settings.hide = false;
+        homePeriod();
+        render();
+        return { out, targets };
+      });
+      const probs = [];
+      for (const [k, [off, on]] of Object.entries(bar.out)) {
+        if (on !== off) probs.push(k + ": " + on + " with balances hidden, " + off + " without");
+        const must = ["today", "this month", "this year", "a range in a month"].includes(k);
+        if (must && dev.w >= 360 && dev.w < 600 && dev.h > dev.w && on !== "‹ ›") probs.push(k + ": " + on);
+      }
+      bar.targets.forEach(([a, w, h]) => (w < 48 || h < 48) && probs.push(a + " button " + w + "x" + h));
+      if (probs.length) summary[tag + " bar with balances hidden"] = probs;
+    }
     await shot(
       "history",
       ev(() => {
@@ -878,6 +1030,21 @@ function inspect() {
       );
     await openNote("history-open-loan-note", "loan");
     await openNote("history-open-fix-note", "adjust");
+    /* a fix entries were taken out of: its receipt in the opened row; one at 0: dim, "Fully explained" (fixes.js) */
+    await shot("history-open-fix-explained", () =>
+      page.evaluate(() => {
+        histClear();
+        V.screen = "history";
+        render();
+        const z = S.txns.find(x => x.type === "adjust" && x.amount === 0);
+        V.open = z.id;
+        render();
+        const o = document.querySelector(".txo");
+        if (o) o.scrollIntoView({ block: "center" });
+        if (!document.querySelector('.tx.dim[data-v="' + z.id + '"]') || !document.querySelector(".txo .rcpt"))
+          throw new Error("the fully explained fix isn't drawn dim with its receipt");
+      })
+    );
     /* an opened row: a transfer with its fee (two balance boxes), a loan payment (the bar box) */
     const opened = () =>
       ev(() => {
@@ -990,7 +1157,7 @@ function inspect() {
       })
     );
     /* Settings scrolled (docs/specs/history-archive.md, D): halfway through Region, its bar and Region's heading
-       pinned; then Reminders' heading pushing it up */
+       pinned; then the next heading (Privacy) pushing it up */
     const setAt = how => async () => {
       await page.evaluate(async how => {
         V.screen = "settings";
@@ -1156,6 +1323,38 @@ function inspect() {
       "choice-delete-loan",
       ev(() => deleteAsk([S.txns.find(t => t.type === "loan").id], () => {}))
     );
+    /* the entry form's fix option (sheets.js, fixOptSync), under the note and the day: Spent for a receipt bigger than
+       what Cash's fix has left (on, as the fix already took one in: the longest line), and a transfer whose two
+       accounts both have a fix (a card each); the notebook is left as it was */
+    const fixOption = transfer => () =>
+      page.evaluate(t => {
+        const [a, b] = activeAccounts(),
+          was = S.txns,
+          d = addDays(today(), -1);
+        if (t)
+          S.txns = was.concat([
+            { id: "lx1", ts: 1, date: d, type: "adjust", amount: -20, account: a.id, note: "" },
+            { id: "lx2", ts: 2, date: d, type: "adjust", amount: 50, account: b.id, note: "" },
+          ]);
+        if (t) {
+          trSheet();
+          trPickFrom(a.id);
+          F.to = b.id;
+          trSync();
+        } else {
+          txSheet(null, "expense", "food");
+          pickAccount("c");
+        }
+        $("#f-amt").value = t ? "10" : "50";
+        setDateField($("#f-date"), addDays(today(), t ? -3 : -6));
+        formPreview();
+        S.txns = was;
+        const o = document.querySelectorAll("#fx-opts .fxo");
+        if (o.length !== (t ? 2 : 1)) throw new Error("the fix option shows " + o.length + " cards");
+        o[o.length - 1].scrollIntoView({ block: "nearest" });
+      }, transfer);
+    await shot("form-fix-option", fixOption(false));
+    await shot("form-fix-transfer", fixOption(true));
     /* paid more than owed (docs/specs/charges.md, "Paid more than owed"), over the loan's sheet: the lending's wording
        (a long name, twice in its text) and the loan's */
     const overpaid = id => async () => {
@@ -2013,6 +2212,124 @@ function inspect() {
         JSON.stringify(Object.fromEntries(Object.entries(rowSeen).filter(([, v]) => v.length)))
     );
 
+  /* figures never break across lines ("BDT 2,443.0 / 0" in a fix's boxes, 1.5.3 beta): one row of each kind is
+     opened (by the tap's own path, rowToggle) at the widths and text sizes where they used to break, and the loan
+     sheet's figures checked too. A money figure (digits with a separator, its currency joined to it) whose characters
+     sit on two lines fails; a box too narrow moves to its own line, and a figure too wide is set smaller (fitFigures) */
+  {
+    const ctx = await browser.newContext({
+      viewport: { width: 360, height: 800 },
+      deviceScaleFactor: 1,
+      isMobile: true,
+      reducedMotion: "reduce",
+      hasTouch: true,
+      locale: "en-US",
+    });
+    await ctx.addInitScript(() => {
+      window.__fontScale = 1;
+      window.Android = {
+        getColors: () => null,
+        setBars() {},
+        setReminders() {},
+        takeActions: () => "[]",
+        requestNotifications() {},
+        saveFile() {},
+        fontScale: () => window.__fontScale,
+      };
+    });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    await page.goto(appUrl);
+    const t = await page.evaluate(() => today());
+    await page.evaluate(st => localStorage.setItem("tally:v1", JSON.stringify(st)), figureState(t));
+    await page.reload();
+    await page.evaluate(() => document.fonts.ready);
+    const ROWS = ["XP", "INC", "TR", "TRX", "D1", "P1", "D3", "P2", "FX", "FX0", "FXP", "L1A", "F", "H"];
+    const broken = {};
+    for (const w of [320, 360, 375, 384, 390, 412])
+      for (const s of [0.85, 1, 1.1, 1.15, 1.2, 1.3]) {
+        await page.setViewportSize({ width: w, height: 800 });
+        const tag = w + "@" + s;
+        for (const id of ROWS.concat("loan:L1", "loan:L2")) {
+          const r = await page.evaluate(
+            async ([s, id]) => {
+              const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+              window.__fontScale = s;
+              applyTextScale();
+              closeSheet();
+              let box;
+              if (id.startsWith("loan:")) {
+                loanOpen(id.slice(5));
+                await frame();
+                box = document.querySelector("#sheet .hero");
+              } else {
+                V.open = "";
+                openHistory();
+                const row = document.querySelector('#app .tx[data-v="' + id + '"]');
+                if (!row) return ["no row"];
+                row.scrollIntoView({ block: "center" });
+                rowToggle(row, id);
+                await frame();
+                box = document.querySelector('#app .txo[data-v="' + id + '"]');
+              }
+              if (!box) return ["not opened"];
+              const re =
+                  /[−\-+]?(?:[^\s\d]{1,4}[\u00a0\u202f]?)?\d[\d,.\u00a0\u202f]*[,.]\d+(?:[\u00a0\u202f][^\s\d]{1,4})?/g,
+                out = [],
+                walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+              for (let n; (n = walk.nextNode());) {
+                if (!n.parentElement || !n.parentElement.getClientRects().length) continue;
+                for (const m of n.data.matchAll(re)) {
+                  const g = document.createRange();
+                  g.setStart(n, m.index);
+                  g.setEnd(n, m.index + m[0].length);
+                  const tops = new Set(
+                    [...g.getClientRects()].filter(q => q.width > 0).map(q => Math.round(q.top / 3))
+                  );
+                  if (tops.size > 1) out.push(m[0] + " in ." + n.parentElement.className);
+                }
+              }
+              /* an account's dot stays on the line of its name's first letter (a transfer's "● Everyday → ● Cash") */
+              const row = box.previousElementSibling;
+              (row && row.classList.contains("tx") ? [row, box] : [box]).forEach(b =>
+                b.querySelectorAll(".adot").forEach(d => {
+                  const n = d.nextSibling,
+                    g = document.createRange();
+                  if (!n || !n.textContent) return;
+                  const tn = n.nodeType === 3 ? n : document.createTreeWalker(n, NodeFilter.SHOW_TEXT).nextNode();
+                  if (!tn) return;
+                  g.setStart(tn, 0);
+                  g.setEnd(tn, 1);
+                  const a = d.getClientRects()[0],
+                    c = g.getClientRects()[0];
+                  if (a && c && Math.abs(a.top + a.height / 2 - (c.top + c.height / 2)) > c.height / 2)
+                    out.push("dot apart from " + tn.data);
+                })
+              );
+              /* a figure set smaller still has to fit its box (never cut) */
+              box.querySelectorAll(FIGS).forEach(el => {
+                if (el.parentElement.scrollWidth > el.parentElement.clientWidth + 1)
+                  out.push(el.textContent + " cut in ." + el.parentElement.className);
+              });
+              return out;
+            },
+            [s, id]
+          );
+          if (r.length) {
+            broken[tag + " " + id] = r;
+            await page.screenshot({ path: OUT + "/figures-" + tag + "-" + id.replace(":", "-") + ".png" });
+          }
+        }
+      }
+    ok(
+      !Object.keys(broken).length && !errors.length,
+      "opened rows and the loan sheet never break or cut a figure, nor part an account's dot from its name, at 320–412 px " +
+        "and 0.85–1.3× text " +
+        JSON.stringify({ broken, errors })
+    );
+    await ctx.close();
+  }
   /* an upright phone with its keyboard open (a short window on a tall screen) keeps the upright layout */
   {
     const ctx = await browser.newContext({

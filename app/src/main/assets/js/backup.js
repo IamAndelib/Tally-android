@@ -131,11 +131,13 @@ function restorePlan(t) {
     run: after => {
       /* this phone's own set-up stays: its auto backup (the folder lives in the shell), a copy so Undo gets back what
          was here; while the saved data couldn't be read, the stand-in's setting means nothing: the backup's own is kept,
-         but an auto backup the shell still runs is never switched off by it */
+         but an auto backup the shell still runs is never switched off by it. Hidden balances stay hidden: a backup
+         saved with Hide balances off (or from before it) never shows them. */
       const old = S,
         was = unreadable;
       if (!unreadable) n.settings.backup = { ...S.settings.backup };
       else if ((backupStatus() || {}).on) n.settings.backup.on = true;
+      if (S.settings.hide) n.settings.hide = true;
       unreadable = null; // a real notebook again: auto backup may follow it
       S = n;
       commit();
@@ -274,7 +276,8 @@ function wipeConfirm() {
   );
 }
 /* the wipe itself; keeps the preferences: main currency, week start, time format, theme, reminders, haptics, the
-   donut's middle, archived entries in search and auto backup (which never overwrites its file with an empty notebook) */
+   donut's middle, archived entries in search, Hide balances and auto backup (which never overwrites its file with an
+   empty notebook) */
 function wipeNow() {
   const keep = {
     cur: S.settings.cur,
@@ -285,6 +288,7 @@ function wipeNow() {
     haptics: S.settings.haptics,
     hapticLevel: S.settings.hapticLevel,
     donut: S.settings.donut,
+    hide: S.settings.hide,
     backup: S.settings.backup,
   };
   if (S.settings.searchArch === true) keep.searchArch = true;

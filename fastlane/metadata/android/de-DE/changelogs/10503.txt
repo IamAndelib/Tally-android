@@ -1,0 +1,3 @@
+- Kontostände ausblenden: Einstellungen → Datenschutz.
+- Nachgetragene Einträge lassen sich aus einer Korrektur nehmen.
+- Löschen behält deine Stelle, auf Tablets und im Verlauf.

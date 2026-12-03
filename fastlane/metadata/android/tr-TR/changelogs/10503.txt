@@ -1,0 +1,3 @@
+- Bakiyeleri gizle: Ayarlar → Gizlilik.
+- Sonradan eklenen kayıtlar bakiye düzeltmesinden çıkarılabilir.
+- Silince yeriniz tablette ve Geçmiş’te korunur.

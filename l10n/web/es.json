@@ -175,7 +175,9 @@
   "overdraw": {
     "title": "No hay suficiente en {{account}}",
     "now": "{{account}} tiene {{had}}. Con esto quedaría en {{will}}.",
-    "thatDay": "{{day}}: {{account}} tenía {{had}} al final del día. Con esto quedaría en {{will}} ese día."
+    "thatDay": "{{day}}: {{account}} tenía {{had}} al final del día. Con esto quedaría en {{will}} ese día.",
+    "nowHidden": "Con esto {{account}} queda por debajo de cero.",
+    "thatDayHidden": "{{day}}: con esto {{account}} queda por debajo de cero ese día."
   },
   "period": {
     "title": "Elige qué mostrar",
@@ -554,7 +556,27 @@
     "title": "Ajuste de saldo",
     "about": "Una corrección para que Tally coincida con lo que tenías de verdad. No cuenta como gasto ni como ingreso.",
     "delete": "Eliminar este ajuste",
-    "deleted": "Ajuste eliminado"
+    "deleted": "Ajuste eliminado",
+    "setBy": "Ajustado en",
+    "at": "Ajustado a las {{time}}",
+    "line": "{{what}} · {{day}}",
+    "notFound": "Aún sin encontrar",
+    "explained": "Explicado del todo",
+    "deleteStays": "El saldo no cambia: el importe vuelve al ajuste.",
+    "partOf": "Parte del ajuste del {{date}}",
+    "opt": "Parte del ajuste del {{day}}",
+    "optToday": "Parte del ajuste de hoy",
+    "optStays": "{{account}} sigue en {{amount}}",
+    "optBecomes": "{{account}} pasa a {{amount}}",
+    "optCovers": "El ajuste cubre {{amount}} · {{account}} pasa a {{balance}}",
+    "optStaysHidden": "{{account}} sigue igual",
+    "optDown": "{{account}} baja",
+    "optUp": "{{account}} sube",
+    "optCoversHidden": "El ajuste cubre {{amount}}",
+    "ended": "Fuera del ajuste · {{account}} ahora {{amount}}",
+    "deleteLinked_one": "{{count}} movimiento vinculado se conserva.",
+    "deleteLinked_many": "{{count}} movimientos vinculados se conservan.",
+    "deleteLinked_other": "{{count}} movimientos vinculados se conservan."
   },
   "settings": {
     "mainCur": "Moneda principal",
@@ -604,10 +626,20 @@
     "source": "Código en GitHub",
     "language": "Idioma"
   },
+  "privacy": {
+    "title": "Privacidad",
+    "hide": "Ocultar saldos",
+    "hideHint": "Puntos en lugar de saldos. Toca el ojo para verlos.",
+    "show": "Mostrar saldos",
+    "hideAgain": "Ocultar saldos",
+    "hiddenLabel": "saldo oculto",
+    "checkHidden": "Toca para revisar.",
+    "more": "Más opciones"
+  },
   "welcome": {
     "yourCur": "Tu moneda",
     "title": "Empieza tu cuaderno",
-    "body": "Elige tu moneda y añade los sitios donde está tu dinero (banco, billetera móvil, efectivo) con lo que tiene cada uno ahora mismo.",
+    "body": "Añade cada cuenta con lo que tiene ahora.",
     "notChosen": "aún sin elegir",
     "chooseCur": "Elige tu moneda",
     "addFirst": "Añadir primera cuenta"
@@ -775,11 +807,12 @@
     "extra": "Extra",
     "asIncome": "contado como ingreso",
     "asSpending": "contado como gasto",
-    "leftExtra": "Falta: {{money}} del dinero y luego {{extra}} de extra",
-    "leftCharges": "Falta: {{money}} del dinero y luego {{charges}} de cargos",
+    "moneyLeft": "Dinero pendiente",
+    "thenCharges": "Luego cargos",
+    "thenExtra": "Luego extra",
+    "before": "Antes",
+    "after": "Después",
     "due": "Vencimiento",
-    "was": "Antes",
-    "now": "Ahora",
     "youOwe": "Debes a {{who}}",
     "owesYou": "{{who}} te debe",
     "cleared": "Saldado",

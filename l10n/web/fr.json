@@ -175,7 +175,9 @@
   "overdraw": {
     "title": "Pas assez sur {{account}}",
     "now": "{{account}} : {{had}}. Après cette opération : {{will}}.",
-    "thatDay": "{{account}} avait {{had}} en fin de journée ({{day}}). Après cette opération, ce serait {{will}} ce jour-là."
+    "thatDay": "{{account}} avait {{had}} en fin de journée ({{day}}). Après cette opération, ce serait {{will}} ce jour-là.",
+    "nowHidden": "Avec cette opération, {{account}} passe sous zéro.",
+    "thatDayHidden": "Avec cette opération, {{account}} passe sous zéro ce jour-là ({{day}})."
   },
   "period": {
     "title": "Choisir l’affichage",
@@ -554,7 +556,27 @@
     "title": "Correction de solde",
     "about": "Une correction pour que Tally corresponde à ce que vous aviez vraiment. Elle ne compte ni comme dépense ni comme rentrée.",
     "delete": "Supprimer cette correction",
-    "deleted": "Correction supprimée"
+    "deleted": "Correction supprimée",
+    "setBy": "Corrigé de",
+    "at": "Corrigé à {{time}}",
+    "line": "{{what}} · {{day}}",
+    "notFound": "Pas encore trouvé",
+    "explained": "Entièrement expliquée",
+    "deleteStays": "Le solde ne change pas : le montant retourne à la correction.",
+    "partOf": "Fait partie de la correction du {{date}}",
+    "opt": "Dans la correction du {{day}}",
+    "optToday": "Dans la correction du jour",
+    "optStays": "{{account}} reste à {{amount}}",
+    "optBecomes": "{{account}} passe à {{amount}}",
+    "optCovers": "La correction couvre {{amount}} · {{account}} passe à {{balance}}",
+    "optStaysHidden": "{{account}} ne change pas",
+    "optDown": "{{account}} baisse",
+    "optUp": "{{account}} augmente",
+    "optCoversHidden": "La correction couvre {{amount}}",
+    "ended": "Hors de la correction · {{account}} à {{amount}}",
+    "deleteLinked_one": "{{count}} opération liée reste.",
+    "deleteLinked_many": "{{count}} d’opérations liées restent.",
+    "deleteLinked_other": "{{count}} opérations liées restent."
   },
   "settings": {
     "mainCur": "Devise principale",
@@ -604,10 +626,20 @@
     "source": "Code source sur GitHub",
     "language": "Langue"
   },
+  "privacy": {
+    "title": "Confidentialité",
+    "hide": "Masquer les soldes",
+    "hideHint": "Des points au lieu des soldes. Touchez l’œil pour les voir.",
+    "show": "Afficher les soldes",
+    "hideAgain": "Masquer les soldes",
+    "hiddenLabel": "solde masqué",
+    "checkHidden": "Touchez pour vérifier.",
+    "more": "Plus d’options"
+  },
   "welcome": {
     "yourCur": "Votre devise",
     "title": "Commencez votre carnet",
-    "body": "Choisissez votre devise, puis ajoutez les endroits où se trouve votre argent — banque, portefeuille mobile, espèces — avec ce que chacun contient en ce moment.",
+    "body": "Ajoutez chaque compte avec ce qu’il contient maintenant.",
     "notChosen": "pas encore choisie",
     "chooseCur": "Choisir votre devise",
     "addFirst": "Ajouter un premier compte"
@@ -775,11 +807,12 @@
     "extra": "Supplément",
     "asIncome": "compté comme revenu",
     "asSpending": "compté comme dépense",
-    "leftExtra": "Reste : {{money}} de l’argent, puis {{extra}} de supplément",
-    "leftCharges": "Reste : {{money}} de l’argent, puis {{charges}} de frais",
+    "moneyLeft": "Argent restant",
+    "thenCharges": "Puis frais",
+    "thenExtra": "Puis supplément",
+    "before": "Avant",
+    "after": "Après",
     "due": "Échéance",
-    "was": "Avant",
-    "now": "Maintenant",
     "youOwe": "Vous devez à {{who}}",
     "owesYou": "{{who}} vous doit",
     "cleared": "Soldé",

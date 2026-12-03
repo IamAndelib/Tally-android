@@ -1,51 +1,113 @@
 # Tally roadmap
 
-- **1.4.4** · the calculator closes when another field takes the focus (a fix release, 2026-11-06)
-- **1.5.0** · fixes, Year view, search, account colours and order, History's filters, all time and archive, charges
-  and extras (data version 8), Summary's day pie and opened rows, polish (released 2026-11-14) ·
-  docs/plans/2026-11-01-release-1.5.0.md, docs/plans/2026-11-13-release-review-fixes.md
+Work straight down this list: each milestone is small enough to build, try on a phone and release on its own.
+**Version numbers** (maintainer, 2026-11-29): a big addition is the next minor (1.6.0, 1.7.0, …); fixes and small
+additions are patches (1.6.1, 1.6.2, …). Every release needs the maintainer's phone test first. The design behind
+1.5.3–1.8.0 is docs/specs/plan-limits-cards.md, and its open questions go to the maintainer before each milestone's
+demo. Each milestone gets its own plan in docs/plans/ when it starts.
+
+## Released
+
+- **1.4.4** · the calculator closes when another field takes the focus (2026-11-06)
+- **1.5.0** · Year view, search, account colours and order, History's filters, all time and archive, charges and
+  extras (data v8), the Summary's day pie and opened rows (2026-11-14) · docs/plans/2026-11-01-release-1.5.0.md
 - **1.5.1** · Received opens on its categories as Spent does; the transfer's swap icon centred (2026-11-14)
-- **1.5.2**, a point release from what the 1.5.0 reviews found (fixes and under the hood; no new screens) · exit:
-  maintainer-tested on a phone · docs/plans/2026-11-22-release-1.5.2.md
-  - Built: a monthly loan reminder missed while the phone was off comes as soon as it is back on (once), and a loan
-    written down after its reminder time isn't reminded at once (`MonthlyDue.java`, JUnit); one "due" wording in every
-    language; History edits as quick far down as at the top; search's first keystroke prepared while the field waits;
-    one recent-search slot per search; Undo for an asset's value; the place kept after a delete deep in a long list;
-    TypeScript's checker over the JavaScript in lint and CI.
-  - Left: the native-speaker check of the 1.5.0 texts and the maintainer's phone test. Item 10's file splits, near-copies
-    and shared test scaffolding move to the start of 1.6.0 (with PR #55).
-- **1.6.0**, budgeting and security (later) · exit: maintainer-tested on a phone
-  - First, under the hood (from 1.5.2): the file splits (`rows.js`, `addons.js`, `settings.js`), the near-copies
-    merged and shared test scaffolding in `harness.js`, done while carrying PR #55 in.
-  - Budgeting / planning: the Plan tab with repeating items and what's due. Starts from PR #55 (kur0gir1, 2026-11-18:
-    `claude/plan-wip` rebased on 1.5.1 as data format v9, with payees on repeating items), kept with its author's name,
-    then the design round (mock-ups) and the fixes its review found: every text in the catalogue in nine languages,
-    Home's layout, the v8 notes and a test restoring a real older backup. Covers #26 recurring and future-dated
-    entries, #24 budget account, #44 money owed for a bill or a service (no loan behind it), #57 reminders that repeat
-    (rent, pocket money: a repeating item's reminder) and #58 a budget per category and period. #57's and #58's
-    authors were asked to wait for this rather than send PRs of their own (2026-11-22).
-  - Unmerged and probably related: `claude/clever-shannon-1and6w`, credit card bills and extra loan repayments as
-    income or spending (1 commit, 846 lines, 2026-10-09). Maintainer to decide whether it joins 1.6.0. Its "extra loan
-    repayments" part is superseded: main already handles extras as intended (docs/decisions.md); take only the
-    credit card bills, if anything. #52 asks for the same and more: a card's limit, its bill paid from another
-    account, the statement day and payment day, and instalments (the maintainer is researching how people use cards).
-  - Security and privacy: password-protected backups (#42, notes: docs/specs/42-protected-backups.md), keeping
-    several backups instead of one (asked in #42), app lock (fingerprint / screen lock), and hiding balances in the
-    app and the widget (#54; promised to its author for the next feature release).
-  - **Format clash (P1 when merging):** plan-wip uses saved-data format v7 for `repeats`, but main already shipped
-    v7 for payees (1.4.2+). Rebasing must renumber the Plan format (v9 or later (main's v8 = charges, 1.5.0)) and migrate
-    from main's v7, with a test restoring a real 1.4.3 backup.
-  - Needs: the "Budgets and statement import are left out on purpose" lines in CONTRIBUTING.md (Design principles) and
-    CLAUDE.md (Scope) updated in that release.
-- **Asked for, not decided yet** (from the issues):
-  - #33: a chart per account, and holding a category to see its total (1.5.0 did the reordering; Summary's rows now
-    open to their entries).
-  - #56 (and #41's open part): a month that starts on a chosen day (payday), and a "last 30 days" period.
-  - #60: gold, silver and other commodities as assets, by weight; with no network, the price is typed in by hand.
-  - #53: Arabic, offered by a translator. Needs right-to-left layout first: the manifest's `supportsRtl`, `dir` on
-    the page, the CSS's left/right margins and positions, and the swipes, ring and ‹ › arrows.
-  - #59: an analysis page for monthly and yearly trends (overlaps the Summary and #33's charts).
-  - #36 CSV import (and Beancount, asked there) · #31 spending from two accounts at once (likely not planned).
-  - Dropped: #47's holding a category on Home to open its History (its author: tapping the donut is enough).
-  - #49 a web server to use Tally from a laptop: not as asked, because Tally has no internet permission and promises
-    none; a larger-screen or desktop way in, without a network, could be looked at.
+- **1.5.2** · fixes and under the hood from the 1.5.0 reviews (2026-11-29) · docs/plans/2026-11-22-release-1.5.2.md
+  - a missed monthly loan reminder comes once the phone is back on;
+  - one "due" wording in every language;
+  - History edits and search's first key are fast in big notebooks;
+  - one recent-search slot per search;
+  - Undo for an asset's value, and the place kept after a deep delete;
+  - TypeScript's checker in lint and CI, and a five-way pre-release review.
+- **1.5.3** · Your balances, private and right (2026-12-03) · docs/plans/2026-11-29-release-1.5.3.md
+  - Hide balances (#54), with the eye, the ⋮ menu, a tapped item's own figures and the widget;
+  - a backdated entry taken out of a later balance fix (#65): the switch in the entry form, one fix a day, the
+    receipt;
+  - the balance field fills from its grey hint; a new account can start with no balance typed;
+  - the place kept after a delete in two panes and in History, and a five-way pre-release review.
+
+## How releases are cut
+
+Related features ship together, so each release tells one story and the next builds on it (maintainer,
+2026-11-29). **Jump big** (the next minor: 1.6.0, 1.7.0) when a release brings a new screen, a new kind of thing to
+keep (a saved-data format change) or a new everyday habit. **Jump small** (a patch: 1.6.1, 1.6.2) for fixes, polish
+and small additions inside a feature that already exists. Patches after a minor belong to its story: its fixes, what
+people ask for once they use it, and small additions that fit it.
+
+## Next, in order
+
+1. **1.6.0 · Plan: what's coming** (#26, #44, #57, #63, #64) · minor: a new tab, data v9, a new habit · spec §4.1–4.7
+   - First, under the hood:
+     - the file splits (`rows.js`, `addons.js`, `settings.js`), the near-copies merged, shared test scaffolding in
+       `harness.js`;
+     - carry PR #55 in with kur0gir1's name, its format renumbered to v9, with a test restoring a real 1.4.3 backup.
+   - **Plan:**
+     - Free to spend until payday, with its receipt;
+     - due items grouped Overdue / Today / This week / Before payday / Later;
+     - ✓ ticks off in one tap with Undo;
+     - one plan form for once and repeating (no date yet, "about" amounts, every 2 weeks, twice a month, the last
+       (working) day, "3 of 10");
+     - an empty state with an example.
+   - **The entry form:** a future day turns the button into Add to Plan; the "This is the Rent due today" chip.
+   - **Home:** the quiet due line.
+   - **Sheets close with a swipe down** from their top, as Android's own bottom sheets do (maintainer, 2026-12-03:
+     an account's sheet, the entry forms and every other sheet; the demo first, then built for every sheet at once,
+     with Back and the ✕ unchanged).
+   - **Reminders** for planned items (#57):
+     - one a day for everything due, private on the lock screen, gone once ticked off;
+     - a reminder missed while the phone was off comes when it's back on (JUnit).
+   - CONTRIBUTING's and CLAUDE.md's "no budgets" lines are rewritten.
+2. **1.6.x · Plan, polished** · patches
+   - 1.6.1, **suggestions from your entries** (spec §4.8): "Oak Street Rentals · −$1,200 · every month · Add"; one
+     at a time, never added by itself.
+   - Then fixes and what people ask for once they use Plan.
+3. **1.7.0 · Budgeting: limits and your own month** (#58, #24, #56) · minor: new things to keep (data v10), months
+   that move · spec §5
+   - **Limits** on a category or an account, by week, month or year:
+     - rows with "left", a pace mark and On track / A bit fast / Over;
+     - a one-screen start pre-filled from past spending;
+     - the quiet line in the entry form;
+     - dated changes ("June and after").
+   - **Month starts on** the 1st, payday (1–31) or the last day, followed by Home, History, the Summary and limits.
+     The "last 30 days" Range shortcut (#41's open part) comes with it.
+   - **Free to spend** subtracts what's kept for limits.
+4. **1.7.x · Budgeting, polished** · patches
+   - an account filter in the Summary (#33);
+   - weekly or fortnightly pay periods;
+   - fixes and feedback.
+5. **1.8.0 · Credit cards** (#52) · minor: new card settings (data v11), bills, instalments · spec §7, checked
+   against the credit-card research first
+   - Optional setup: limit, closing and due days, "Not sure? 1st and 21st".
+   - The card's sheet: what you owe, the limit, the bill to pay, the next bills.
+   - **Pay the bill:** a filled-in transfer with four explained choices. Interest and fees are entered as charges.
+   - Liabilities and Plan rows, and a reminder 2 days before the due day.
+   - **Instalments:** full spending today, the whole price off the limit, one part per bill.
+   - "Move to the bill due …".
+6. **1.8.x · Cards, polished** · patches: fixes, and what card users ask for.
+7. **1.9.0 · Privacy and backups** (#42) · minor: a new backup format and the app lock · docs/specs/42-protected-backups.md
+   - Password-protected backups.
+   - Several dated backups kept.
+   - App lock with the phone's own screen lock.
+   - A security review before release.
+8. **1.9.x · Small additions** · patches
+   - assets by quantity (#60: gold by weight × a price typed in);
+   - "I paid for the group" (one entry that writes the spending and the lendings).
+
+## Later (each needs its own design round first)
+
+- **Languages** (a minor release of its own):
+  - Arabic and right-to-left layout (#53, a translator offered). This needs the manifest's `supportsRtl`, `dir` on
+    the page, the CSS's left/right sides, and the swipes, ring and ‹ › arrows mirrored.
+  - Native speakers checking the translations (the translators' issue draft is ready to post).
+- **A one-time start from another app** (#36): balances, and past entries from a CSV mapped by the person to their own
+  categories. Tally never files entries under a category by itself, so it needs a mapping step.
+
+## Not planned
+
+- **#49 a web server:** Tally has no internet permission and promises none. A larger-screen way in without a network
+  could be looked at.
+- **#59 an analysis page:** "no charts to study". The Summary's Months and Year tabs, and limits, answer its "better
+  budgets".
+- **#31 one expense from two accounts:** a transfer, then the expense, does it.
+- **Bank sync, accounts, ads, analytics:** never.
+- **Dropped:** #47's holding a category on Home (its author: tapping the donut is enough).

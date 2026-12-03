@@ -16,7 +16,8 @@
 // the suite.
 //
 // Test clock: so results don't depend on the day they run, both the suites (Node) and every page see TALLY_TODAY as
-// today, at the real time of day. Only the date moves; time still passes normally.
+// today, at the real time of day. Only the date moves; time still passes normally. Every context also gets Node's
+// time zone (unless a suite asks for another with `timezoneId`), so both sides agree on where midnight falls.
 
 const fs = require("fs");
 const path = require("path");
@@ -51,6 +52,9 @@ function shiftDate(ms) {
   globalThis.Date = TestDate;
 }
 shiftDate(shift);
+/* the suites' own time zone: Chromium picks its own from the system, which can differ from Node's (e.g. when TZ is
+   set oddly), so a date written by the suites and read by the page could land on different days */
+const NODE_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const clockScript = "(" + shiftDate.toString() + ")(" + shift + ")";
 
 /* a missing text or value reported by js/i18n.js fails the suite, whatever its own checks said */
@@ -66,7 +70,7 @@ const chromium = {
     const newContext = browser.newContext.bind(browser);
     browser.newContext = async (o = {}) => {
       const { uiLang = "en", ...rest } = o;
-      const ctx = await newContext(rest);
+      const ctx = await newContext({ ...rest, timezoneId: rest.timezoneId || NODE_TZ });
       await ctx.addInitScript(clockScript);
       await ctx.addInitScript(l => {
         Object.defineProperty(Navigator.prototype, "languages", { get: () => l, configurable: true });

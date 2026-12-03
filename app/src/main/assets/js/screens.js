@@ -314,7 +314,7 @@ function homeView() {
             '<span dir="auto">' +
             esc(a.name) +
             '</span></span><span class="b">' +
-            esc(money(b[a.id], a.currency)) +
+            figHTML(money(b[a.id], a.currency)) +
             "</span></button>"
         )
         .join("") +
@@ -426,7 +426,7 @@ function checkCard(b, cur) {
           '<span class="nm" dir="auto">' +
           esc(a.name) +
           '</span></span><span class="ckv"><b>' +
-          esc(money(b[a.id], a.currency)) +
+          figHTML(money(b[a.id], a.currency)) +
           '</b><span class="fx">' +
           TH("home.fix") +
           "</span></span></button>"
@@ -438,7 +438,9 @@ function checkCard(b, cur) {
     "</button></section>"
   );
 }
-/* Search (on every tab: Home, Assets, Liabilities), History + Settings, always one tap away in the top bar */
+/* Search (on every tab: Home, Assets, Liabilities), History + Settings, always one tap away in the top bar. While
+   Hide balances is on, the eye takes their room and History and Settings move into the ⋮ menu (moreMenu): the bar
+   needs no more room than without it (docs/specs/plan-limits-cards.md §6.1; 22-layout.js checks the period's ‹ ›) */
 const searchBtn = () =>
   '<button class="icon" data-act="search-open" aria-label="' + TH("search.title") + '">' + ic("search") + "</button>";
 const settingsBtn = () =>
@@ -447,14 +449,44 @@ const settingsBtn = () =>
   '">' +
   ic("settings") +
   "</button>";
+/* the eye shows what it does: an eye to show the balances, a crossed eye to hide them again */
+const eyeBtn = () =>
+  S.settings.hide
+    ? '<button class="icon" data-act="eye" aria-label="' +
+      TH(SHOW_HIDDEN ? "privacy.hideAgain" : "privacy.show") +
+      '">' +
+      ic(SHOW_HIDDEN ? "eyeOff" : "eye") +
+      "</button>"
+    : "";
 const topIcons = search =>
-  (search ? searchBtn() : "") +
-  '<button class="icon" data-act="go" data-v="history" aria-label="' +
-  TH("common.history") +
-  '">' +
-  ic("history") +
-  "</button>" +
-  settingsBtn();
+  S.settings.hide
+    ? eyeBtn() +
+      (search ? searchBtn() : "") +
+      '<button class="icon" data-act="more" aria-haspopup="dialog" aria-label="' +
+      TH("privacy.more") +
+      '">' +
+      ic("more") +
+      "</button>"
+    : (search ? searchBtn() : "") +
+      '<button class="icon" data-act="go" data-v="history" aria-label="' +
+      TH("common.history") +
+      '">' +
+      ic("history") +
+      "</button>" +
+      settingsBtn();
+/* the ⋮ menu: History and Settings, under the button (or above it, without room below) */
+function moreMenu(btn) {
+  const item = (v, icon, key) =>
+    '<button class="hmi" data-act="go" data-v="' + v + '">' + ic(icon) + "<span>" + TH(key) + "</span></button>";
+  $("#pop").innerHTML =
+    '<div class="pop" data-act="pop-bg"><div class="hmenu" role="dialog" aria-modal="true" aria-label="' +
+    TH("privacy.more") +
+    '">' +
+    item("history", "history", "common.history") +
+    item("settings", "settings", "settings.title") +
+    "</div></div>";
+  placeMenu($("#pop .hmenu"), btn);
+}
 function tabBar(title, search) {
   return '<header class="appbar"><h1>' + esc(title) + "</h1>" + topIcons(search) + "</header>";
 }
@@ -467,14 +499,18 @@ function perCur(add) {
 }
 /* Text wraps rather than shrinks or loses letters (a label, a name, a tile, a tab); only a figure too wide for its
    place (a long balance at a large text size on a small phone) is set smaller, a tenth at a time down to 60%: the
-   summary cards' totals (still too wide: they wrap), and a row's amount where the row can't hold it. Also, measured
+   summary cards' totals (still too wide: they wrap), a row's amount where the row can't hold it, and an opened row's
+   or the loan sheet's and the entry form's fix option's figures (they never break: FIGS, fitted again when a row
+   opens or the option is drawn). Also, measured
    here (again once the font has loaded): a list narrower than 20rem is tight (its rows stack, .list.tight); Home's
    period loses its ‹ › where the date doesn't fit beside them; Lend and Borrow put their icon above the word when a
    word doesn't fit beside it; a name that wrapped gets a box as wide as its longest line (fitWrapped). */
+const FIGS = ".txo .bval, .txo .lpv, .txo .lhead b, .txo .rl b, .hero .lpv, .fxo .s b";
 function fitFigures(root) {
   root
     .querySelectorAll(".sumcard .big[style], .tx .a[style], .hcol[style], .balbar b[style]")
     .forEach(el => el.removeAttribute("style"));
+  root.querySelectorAll(FIGS).forEach(el => (el.style.fontSize = ""));
   root.querySelectorAll(".tx.en.stacked").forEach(el => el.classList.remove("stacked")); // measured side by side again
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   /* a list under 20rem is tight; one already set in from the side (data-tight: Summary's opened part) at its own width */
@@ -506,6 +542,10 @@ function fitFigures(root) {
     shrink(el, over);
     if (over()) el.style.overflowWrap = "anywhere";
   });
+  /* an opened row's figures, and the chips under the loan sheet's figure: one word each, set smaller where the figure
+     is wider than its box (or pushes its line past the edge), never broken or cut */
+  const over = el => el.scrollWidth > el.clientWidth + 1;
+  root.querySelectorAll(FIGS).forEach(el => shrink(el, () => over(el) || over(el.parentElement)));
   /* a month's or day's figures (History's heading column): the whole column is set smaller, never cut */
   root.querySelectorAll(".hcol").forEach(el => shrink(el, () => el.scrollWidth > el.clientWidth + 1));
   /* Home's account chips fade at the edge the row still scrolls toward (not at its end, nor when it all fits) */
@@ -593,13 +633,16 @@ function fitWrapped(root, sel) {
     el.style.width = Math.ceil(Math.max(...[...lines.values()].map(l => l[1] - l[0]))) + 1 + "px";
   });
 }
+/* a summary card's figures, a line per currency; hidden, one line of dots (how many currencies is not said either) */
 const curLines = m =>
-  Object.keys(m).length
-    ? Object.entries(m)
-        .sort((a, b) => mainFirst(a[0], b[0]))
-        .map(([c, v]) => '<div class="big">' + esc(money(v, c)) + "</div>")
-        .join("")
-    : '<div class="big">' + esc(money(0, S.settings.cur)) + "</div>";
+  hidden()
+    ? '<div class="big">' + figHTML("") + "</div>"
+    : Object.keys(m).length
+      ? Object.entries(m)
+          .sort((a, b) => mainFirst(a[0], b[0]))
+          .map(([c, v]) => '<div class="big">' + esc(money(v, c)) + "</div>")
+          .join("")
+      : '<div class="big">' + esc(money(0, S.settings.cur)) + "</div>";
 function netWorth() {
   const b = balances();
   return perCur(add => {
@@ -626,7 +669,7 @@ function accRow(a, b) {
     '</div><div class="s">' +
     esc(typeName(a.type) + " · " + a.currency) +
     '</div></span><span class="a">' +
-    esc(money(b[a.id], a.currency)) +
+    figHTML(money(b[a.id], a.currency)) +
     (a.archived ? '<small><span class="st">' + TH("account.archivedSt") + "</span></small>" : "") +
     "</span></button>"
   );
@@ -684,7 +727,7 @@ function assetsView() {
               '<span class="mid"><div class="d" dir="auto">' +
               esc(x.name) +
               '</div></span><span class="a">' +
-              esc(money(x.value, x.currency)) +
+              figHTML(money(x.value, x.currency)) +
               "</span></button>"
           )
           .join("") +
@@ -754,7 +797,7 @@ function liabsView() {
    gets one sentence. */
 function balBar(b, n) {
   const cs = currencies().sort(mainFirst),
-    say = cs.map(c => money(balanceIn(c, b), c)),
+    say = cs.map(c => hideFig(money(balanceIn(c, b), c))),
     one = cs.length < 2,
     cap = one ? T("home.totalIn", { cur: cs[0] }) : T("home.total"),
     entries = T("home.entries", { count: n }),
@@ -766,7 +809,12 @@ function balBar(b, n) {
       "</b></span>";
   return (
     '<button class="balbar" data-act="entries" aria-label="' +
-    esc(T("home.barSay", { entries, total: T("common.labelValue", { label: cap, value: say.join(", ") }) })) +
+    esc(
+      T("home.barSay", {
+        entries,
+        total: T("common.labelValue", { label: cap, value: hideLabel(say.join(", ")) }),
+      })
+    ) +
     '"><span class="l" aria-hidden="true">' +
     esc(entries) +
     ic("right") +
@@ -838,6 +886,12 @@ function txLine(t) {
     em = { i: "balance", c: "#7a8190" };
     amt = esc(signed(t.amount, cur));
     cls = t.amount < 0 ? "spent" : "got";
+    /* every bit of it taken out by entries, or undone by a later save that day (fixes.js): it stays, dim, at 0,
+       saying so */
+    if (fixExplained(t)) {
+      cls = "";
+      sub += " \u00b7 " + TH("fix.explained");
+    }
   } else if (t.type === "loan") {
     const lend = (loan(t.loan) || {}).kind === "lend";
     em = LOAN_EMB[lend ? "lend" : "borrow"];
@@ -895,6 +949,7 @@ function txLine(t) {
     '<button class="tx en' +
     (on ? " on" : "") +
     (marked ? " txarch" : "") +
+    (fixExplained(t) ? " dim" : "") +
     (noSel ? " unsel" : "") +
     (FX.row === t.id ? " flash" : "") +
     '"' +
@@ -934,12 +989,62 @@ const partChips = (parts, cur) =>
     )
     .join("") +
   "</div>";
+/* A balance fix's receipt (fixReceipt): words on the left, which wrap, figures in one column on the right, which don't;
+   a hairline, then what is still not found. Entry amounts, not balances: shown while balances are hidden too. A list,
+   so TalkBack steps through it line by line, each read "words, figure" (a hidden comma between the two). */
+function fixReceiptHTML(rc, cur) {
+  if (!rc) return "";
+  const line = (cls, html, fig) => ({ cls, html, fig });
+  /* what set it: one save ("Fixed by"), or each save of the day with its time */
+  const lines = (
+    rc.steps
+      ? rc.steps.map(x =>
+          line(
+            "top",
+            x.ts // an old save without a time: "Fixed by"
+              ? TH("fix.at", { time: { html: '<span class="rd">' + esc(clockTime(x.ts)) + "</span>" } })
+              : TH("fix.setBy"),
+            signed(x.amount, cur)
+          )
+        )
+      : [line("top", TH("fix.setBy"), signed(rc.was, cur))]
+  )
+    .concat(
+      rc.lines.map(l => {
+        const day = shortDay(l.date);
+        return line(
+          "sub",
+          TH("fix.line", { what: { html: bdi(l.what) }, day: { html: '<span class="rd">' + esc(day) + "</span>" } }),
+          signed(l.took, cur)
+        );
+      })
+    )
+    .concat(rc.rest ? line("rest", TH("fix.notFound"), signed(rc.rest, cur)) : line("rest", TH("fix.explained"), ""));
+  return (
+    '<ul class="rcpt" role="list">' +
+    lines
+      .map(
+        l =>
+          '<li class="rl ' +
+          l.cls +
+          '"><span>' +
+          l.html +
+          (l.fig ? '<span class="vh">, </span>' : "") +
+          "</span>" +
+          (l.fig ? "<b>" + esc(l.fig) + "</b>" : "") +
+          "</li>"
+      )
+      .join("") +
+    "</ul>"
+  );
+}
 /* What an opened row adds to what the row shows: when it was written down, the balance it left (after its add-on), what a
    transfer or a loan adds, and the actions. A box is a small label over a bold figure; an account is named only to tell
    two balances apart. Never a total beside one of its parts (docs/specs/charges.md, "History rows"): the first box may
    repeat the row's figure, so the boxes read "this, plus that" ("Sent | Transfer charge"); a part a payment covered
    (an extra, charges) is a box of its own with what it counted as. A loan's box says what is owed, with a draw's own
-   parts as chips inside it (lend-refine) or, on a payment while both are left, what is left of the money and on top.
+   parts as chips inside it (lend-refine) or, on a payment while both are left, chips for what is left of the money
+   and then on top.
    Built on demand: the tap that opens a row puts it after the row (rowToggle). */
 function txOpenView(t) {
   const a = acc(t.account),
@@ -949,7 +1054,8 @@ function txOpenView(t) {
     f = addOnOf(t),
     fc = f ? (acc(f.account) || a || {}).currency || cur : cur,
     after = (f && RB[f.id]) || r, // the balance after the entry and its add-on
-    M = (v, c) => esc(money(v, c));
+    M = (v, c) => esc(money(v, c)),
+    H = (v, c) => figHTML(money(v, c)); // a balance or what is owed: hidden with the balances
   const box = (cap, val, extra, cls) =>
     '<div class="fbox"><div class="bcap">' +
     cap +
@@ -965,7 +1071,7 @@ function txOpenView(t) {
     x && v != null
       ? box(
           TH("tx.leftAfter"),
-          M(v, x.currency),
+          H(v, x.currency),
           '<div class="bin">' + TH("tx.inAcc", { account: { html: accTag(x) } }) + "</div>"
         )
       : "";
@@ -986,6 +1092,15 @@ function txOpenView(t) {
         : TH("tx.addedAt", { time: { html: time } })) +
       "</span></div>";
   }
+  /* an entry taken out of a balance fix says so, one line per fix (a transfer can be part of one on each side) */
+  partOfFixes(t).forEach(x => {
+    h +=
+      '<div class="added">' +
+      icSym(ICONS.balance[0]) +
+      "<span>" +
+      TH("fix.partOf", { date: { html: "<b>" + esc(monthDay(x.date)) + "</b>" } }) +
+      "</span></div>";
+  });
   /* a loan's or fix's note lives here only; an expense's, income's and transfer's is their title */
   if (t.note && !autoNote(t.note) && (t.type === "loan" || t.type === "adjust"))
     h += '<div class="onote" dir="auto">' + bdi(t.note) + "</div>";
@@ -1013,14 +1128,15 @@ function txOpenView(t) {
       if (parts.length > 1) inBox = partChips(parts, cur);
       if (t.due && i.rem[t.id] > 0) boxes.push(box(TH("tx.due"), esc(shortDay(t.due))));
     } else {
-      if (i.open && i.moneyLeft > 0 && i.topLeft > 0)
-        inBox =
-          '<div class="lfoot">' +
-          TH(lend ? "tx.leftExtra" : "tx.leftCharges", {
-            money: money(i.moneyLeft, i.cur),
-            [lend ? "extra" : "charges"]: money(i.topLeft, i.cur),
-          }) +
-          "</div>";
+      /* what is left, in the order it is paid: the money, then what is on top (the draw's chips, read the same way) */
+      if (i.open && i.moneyLeft > 0 && i.topLeft > 0 && !hidden())
+        inBox = partChips(
+          [
+            ["tx.moneyLeft", i.moneyLeft],
+            [lend ? "tx.thenExtra" : "tx.thenCharges", i.topLeft],
+          ],
+          i.cur
+        );
       const top = topPaidOf(t.id),
         tip = f && f.type === "income" ? f.amount : 0;
       /* what the payment covered on top (with a tip, one Extra box with their sum), then its charge; the amount itself
@@ -1042,17 +1158,24 @@ function txOpenView(t) {
           ? TH(lend ? "loan.st.writtenOff" : "loan.st.forgiven")
           : TH("tx.cleared")) +
       "</span>" +
-      (owed > 0 ? "<b>" + M(owed, i.cur) + "</b>" : "") +
-      '</div><div class="ltrack" aria-hidden="true"><span style="width:' +
-      pct +
-      '%"></span></div><div class="lfoot">' +
-      TH(lend ? "tx.backOf" : "tx.paidOf", { paid: money(paid, i.cur), total: money(i.total, i.cur) }) +
+      (owed > 0 ? "<b>" + H(owed, i.cur) + "</b>" : "") +
       "</div>" +
+      /* how much is paid back (hidden: what is left would follow from it) */
+      (hidden()
+        ? ""
+        : '<div class="ltrack" aria-hidden="true"><span style="width:' +
+          pct +
+          '%"></span></div><div class="lfoot">' +
+          TH(lend ? "tx.backOf" : "tx.paidOf", { paid: money(paid, i.cur), total: money(i.total, i.cur) }) +
+          "</div>") +
       inBox +
       "</div>";
     h += boxes.length > 1 ? row(boxes.join("")) + row(bal(a, after.a)) : row(boxes.join("") + bal(a, after.a));
   } else if (t.type === "adjust") {
-    if (after.a != null) h += row(box(TH("tx.was"), M(after.a - t.amount, cur)) + box(TH("tx.now"), M(after.a, cur)));
+    h += fixReceiptHTML(fixReceipt(t), cur);
+    /* the balance around the fix: not for a fix that moved nothing (the same figure twice), nor while hidden (dots) */
+    if (after.a != null && t.amount !== 0 && !hidden())
+      h += row(box(TH("tx.before"), H(after.a - t.amount, cur)) + box(TH("tx.after"), H(after.a, cur)));
   } else if (t.type === "expense" && f) h += row(box(TH("tx.charge"), M(f.amount, fc)) + bal(a, after.a));
   else h += row(bal(a, after.a));
   return (
@@ -1093,7 +1216,9 @@ function rowToggle(row, id) {
   row.setAttribute("aria-expanded", "true");
   row.insertAdjacentHTML("afterend", txOpenView(t));
   const o = row.nextElementSibling;
-  if (o && o.scrollIntoView) o.scrollIntoView({ block: "nearest" });
+  if (!o) return;
+  fitFigures(o);
+  if (o.scrollIntoView) o.scrollIntoView({ block: "nearest" });
 }
 function loanPill(t) {
   const r = t.type === "loan" && runBal()[t.id];
@@ -1368,6 +1493,22 @@ function settingsView() {
       ["12", T("settings.h12")],
     ]) +
     langRow();
+  /* a setting's switch row: its name, a line under it, the switch */
+  const swRow = (act, key, hint, on) =>
+    '<div class="list"><div class="setrow"><span class="mid"><div>' +
+    TH(key) +
+    '</div><div class="s">' +
+    TH(hint) +
+    "</div></span>" +
+    '<button class="sw" role="switch" data-act="' +
+    act +
+    '" aria-checked="' +
+    on +
+    '" aria-label="' +
+    TH(key) +
+    '"></button></div></div>';
+  /* Hide balances (core.js, hidden()) */
+  h += sec(TH("privacy.title")) + swRow("hide-bal", "privacy.hide", "privacy.hideHint", S.settings.hide === true);
   const r = S.settings.remind,
     remRow = (k, act, title, sub, on, time) =>
       '<div class="setrow"><span class="mid"><div>' +
@@ -1400,16 +1541,7 @@ function settingsView() {
   /* whether search finds archived entries too (docs/specs/history-archive.md, C) */
   h +=
     sec(TH("common.history")) +
-    '<div class="list"><div class="setrow"><span class="mid"><div>' +
-    TH("settings.searchArch") +
-    '</div><div class="s">' +
-    TH("settings.searchArchHint") +
-    "</div></span>" +
-    '<button class="sw" role="switch" data-act="search-arch" aria-checked="' +
-    (S.settings.searchArch === true) +
-    '" aria-label="' +
-    TH("settings.searchArch") +
-    '"></button></div></div>';
+    swRow("search-arch", "settings.searchArch", "settings.searchArchHint", S.settings.searchArch === true);
   h +=
     sec(TH("settings.outCats")) +
     '<p class="hint" style="margin:0 4px 8px">' +
