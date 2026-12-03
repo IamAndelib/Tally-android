@@ -416,17 +416,7 @@ function findUndo() {
     Object.keys(st.hp).forEach(k => (HP[k] = st.hp[k][0]));
   recentSession(false); // the slot goes back to the suggestion before, if any (words alone wait to be used)
   HSHOW.sig = "";
-  const inp = $("#find-q"),
-    c = $('#app [data-act="find-clear"]');
-  if (inp) inp.value = HF.q;
-  if (c) c.hidden = !HF.q;
-  findDraw();
-  if (inp) {
-    inp.focus({ preventScroll: true });
-    try {
-      inp.setSelectionRange(inp.value.length, inp.value.length);
-    } catch (e) {}
-  }
+  findFieldBack();
   return true;
 }
 /* the top bar's arrow: search mode ends at once, whatever suggestions were tapped */
@@ -564,9 +554,14 @@ function findFix() {
   const toks = HF.q.trim().split(/\s+/);
   toks[f.i] = f.word;
   HF.q = toks.join(" ");
-  const inp = $("#find-q");
+  findFieldBack();
+}
+/* the words changed by a tap (a suggestion, Undo, a spelling fix): the field shows them, its ✕ with them, the list
+   follows, and the field keeps the focus with the caret at the end */
+function findFieldBack() {
+  const inp = $("#find-q"),
+    c = $('#app [data-act="find-clear"]');
   if (inp) inp.value = HF.q;
-  const c = $('#app [data-act="find-clear"]');
   if (c) c.hidden = !HF.q;
   findDraw();
   if (inp) {
@@ -983,17 +978,7 @@ function findPick(i) {
   if (s.r.p) Object.assign(HP, s.r.p);
   recentSession(true);
   HSHOW.sig = "";
-  const inp = $("#find-q");
-  if (inp) inp.value = HF.q;
-  const c = $('#app [data-act="find-clear"]');
-  if (c) c.hidden = !HF.q;
-  findDraw();
-  if (inp) {
-    inp.focus({ preventScroll: true });
-    try {
-      inp.setSelectionRange(inp.value.length, inp.value.length);
-    } catch (e) {}
-  }
+  findFieldBack();
 }
 /* ---- recent searches: up to five, newest first, kept by the shell (recentLoad / recentSave, bridge.js) when a search
    is used: a suggestion or an entry tapped, or search mode closed. One search fills one slot (FIND.slot): what it

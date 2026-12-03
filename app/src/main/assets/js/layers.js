@@ -621,6 +621,16 @@ function showSheet(layer, cls, bgAct, closeAct, title, body) {
   fitFigures(el);
 }
 const openSheet = (title, body) => showSheet("#sheet", "sheet", "sheet-bg", "close", title, body);
+/* a form's end: its main button (act: its action, html: its words, an icon first where it has one) after a gap (two,
+   or gaps), then the red one (del, delHtml) when the form has one (an edit) */
+const formEnd = (act, html, del, delHtml, gaps = 2) =>
+  '<div class="gap"></div>'.repeat(gaps) +
+  '<button class="btn" data-act="' +
+  act +
+  '">' +
+  html +
+  "</button>" +
+  (del ? '<div class="gap"></div><button class="btn danger" data-act="' + del + '">' + delHtml + "</button>" : "");
 /* amounts already in a new sheet (editing an entry, a loan's balance) show grouped like typed ones */
 function groupAmountInputs(root) {
   root.querySelectorAll('input[inputmode="decimal"]').forEach(i => (i.value = groupDigits(i.value)));

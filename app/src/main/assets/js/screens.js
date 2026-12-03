@@ -211,15 +211,20 @@ function drawScreen() {
     : "";
   FLIP = null;
 }
-function subBar(title) {
+/* a screen's top bar with ← (back: its action) and the title (plain text), then any buttons (more: HTML) */
+function subBar(title, back = "home", more = "") {
   return (
-    '<header class="appbar"><button class="icon" data-act="home" aria-label="' +
+    '<header class="appbar"><button class="icon" data-act="' +
+    back +
+    '" aria-label="' +
     TH("common.back") +
     '">' +
     ic("back") +
     "</button><h1>" +
     esc(title) +
-    "</h1></header>"
+    "</h1>" +
+    more +
+    "</header>"
   );
 }
 function homeView() {

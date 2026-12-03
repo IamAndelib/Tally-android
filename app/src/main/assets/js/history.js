@@ -974,23 +974,18 @@ function historyView() {
       "</button></header>";
   } else if (V.find) h = findBar();
   else
-    h =
-      '<header class="appbar"><button class="icon" data-act="home" aria-label="' +
-      TH("common.back") +
-      '">' +
-      ic("back") +
-      "</button><h1>" +
-      TH("common.history") +
-      "</h1>" +
+    h = subBar(
+      T("common.history"),
+      "home",
       searchBtn() +
-      (selRows(HLIST).length
-        ? '<button class="icon" data-act="sel-start" aria-label="' +
-          TH("history.select") +
-          '">' +
-          ic("checklist") +
-          "</button>"
-        : "") +
-      "</header>";
+        (selRows(HLIST).length
+          ? '<button class="icon" data-act="sel-start" aria-label="' +
+            TH("history.select") +
+            '">' +
+            ic("checklist") +
+            "</button>"
+          : "")
+    );
   /* search mode keeps the bar and the list in two boxes of their own, so typing redraws them without the field; its
      status says the count of this draw (findDraw says it again after each pause) */
   if (V.find) FIND_SAID = p.body && !p.idle ? T("history.count", { count: listRows(HLIST).length }) : "";
@@ -1133,14 +1128,5 @@ function archiveView() {
     const r = histMonths(HLIST, 0, Math.max(ASHOW, HIST_CHUNK), true);
     body = r.html + (r.next < HLIST.length ? '<div class="hmore" data-next="' + r.next + '"></div>' : "");
   }
-  return (
-    '<div class="hpin"><header class="appbar"><button class="icon" data-act="arch-back" aria-label="' +
-    TH("common.back") +
-    '">' +
-    ic("back") +
-    "</button><h1>" +
-    TH("archive.title") +
-    "</h1></header></div>" +
-    body
-  );
+  return '<div class="hpin">' + subBar(T("archive.title"), "arch-back") + "</div>" + body;
 }
