@@ -81,7 +81,8 @@
     "deleteQ": "删除这个账户？",
     "deleteBody": "它没有任何记录，其他内容不受影响。",
     "deleted": "账户已删除",
-    "archivedSt": "已归档"
+    "archivedSt": "已归档",
+    "usedByPlan": "计划中有项目使用此账户：请先在那里删除。"
   },
   "asset": {
     "fallbackName": "资产",
@@ -737,7 +738,8 @@
   "nav": {
     "home": "首页",
     "assets": "资产",
-    "liabs": "负债"
+    "liabs": "负债",
+    "plan": "计划"
   },
   "assets": {
     "dragTip": "提示：长按一行，拖到上方空位即可恢复。",

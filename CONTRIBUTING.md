@@ -107,7 +107,7 @@ tools/gen_i18n.py         regenerates js/i18n/ from l10n/web/
 ### The data
 
 All data is one object, `S`, saved as JSON in `localStorage` under `tally:v1`:
-`{v, settings, accounts, types, cats, txns, loans, assets}`. Each save is numbered (`tally:v1:seq`) and also kept by
+`{v, settings, accounts, types, cats, txns, loans, assets, repeats}`. Each save is numbered (`tally:v1:seq`) and also kept by
 the Android shell (`SavedCopy.java`); start-up loads whichever copy is newer (see `save()` in `js/state.js`).
 
 - An **entry** (`txns`) is `{id, ts, date: "YYYY-MM-DD", type, amount, account, note}` where `type` is `expense` /
@@ -136,6 +136,14 @@ the Android shell (`SavedCopy.java`); start-up loads whichever copy is newer (se
   holds (`fixLinksCheck()`). An account has at most one fix per day: a later save that day folds into it
   (`fixFold()`), listed in `steps` (`[{ts, amount}]`, from two on, adding up to `was` or else `amount`; the array is
   replaced, never changed in place, so Undo's shallow copies stay exact), and `migrate()` folds older same-day fixes.
+- A **plan item** (`repeats`, data version 9; `js/plan.js`; docs/specs/plan-limits-cards.md §4.9) is what is coming:
+  `{id, ts, type, account, amount, cat? | to? + toAmount?, payee?, name, note, every, unit: d|w|m|y, first, skip[],
+  off}` with, when set, `on` (`"last"` or `"lastwork"`: the month's last or last working day), `twice` (two days of
+  the month), `until`, `times` (a one-off is `times: 1`), `from` (resumed after a pause), `about` (the amount changes
+  each time) and `remind`. `first` is `""` for no date yet. Its dates are always worked out from `first`
+  (`repDate()`, `repInfo()`), never stored; an entry written for one carries `rep` (its id) and `due` (the date it
+  settles). `settings.noSuggest` lists payees never suggested again, and `settings.freeSkip` the accounts Free to
+  spend leaves out (missing: every savings account). An older Tally drops all of it and keeps every balance.
 - A **loan** is a person tab, `{id, kind: "borrow" | "lend", person, account, date, note, status}`. Its amounts, what's
   left and its status are always derived from its entries by `loanInfo()`, never stored. That covers what each draw owes
   (with its transfer charge and `onTop`), how payments are shared out, `topPaid` (the part of a payment that covered an

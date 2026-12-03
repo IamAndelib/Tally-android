@@ -368,8 +368,8 @@ const ok = (c, m) => {
   ok(up.bal.a === 99940 && up.bal.b === 65000, "after the update: balances as before " + JSON.stringify(up.bal));
   const upCat = await page.evaluate(() => [S.v, S.cats.find(c => c.id === "fees")]);
   ok(
-    upCat[0] === 8 && upCat[1] && upCat[1].name === "Food" && !upCat[1].hidden,
-    "after the update: version 8, the renamed Fees category kept as it was " + JSON.stringify(upCat)
+    upCat[0] === 9 && upCat[1] && upCat[1].name === "Food" && !upCat[1].hidden,
+    "after the update: the current version (9), the renamed Fees category kept as it was " + JSON.stringify(upCat)
   );
   ok(
     /60\.00/.test(up.centre) && JSON.stringify(up.ring) === '["groceries 83%"]',

@@ -25,7 +25,8 @@ const canon = v =>
 const same = (a, b) => canon(a) === canon(b);
 /* a save as Tally reads it back: exactly as saved, plus the settings added since these saves were written, at their
    defaults (1.5.3: Hide balances, off) */
-const asRead = o => ({ ...o, settings: { ...o.settings, hide: false } });
+/* what migrate() makes of a save with nothing of a later version: Hide balances off, and no plan (v9) */
+const asRead = o => ({ ...o, settings: { ...o.settings, hide: false }, repeats: o.repeats || [] });
 const copy = o => JSON.parse(JSON.stringify(o));
 const J = JSON.stringify;
 /* balances worked out here, independently of the app: each account's opening balance and what every entry (dated
@@ -607,8 +608,9 @@ function variedV7() {
   {
     const r = await read(v8, daysOf(v8));
     ok(
-      same(r.m, asRead(v8)),
-      "v8 with every add-on: read back exactly as saved " + (same(r.m, asRead(v8)) ? "" : J(r.m.txns))
+      same(r.m, { ...asRead(v8), v: 9 }),
+      "v8 with every add-on: read back exactly as saved, as version 9 " +
+        (same(r.m, { ...asRead(v8), v: 9 }) ? "" : J(r.m.txns))
     );
     ok(same(r.m, r.m2), "v8: migrating twice changes nothing more");
     sameBalances(v8, r, "v8");

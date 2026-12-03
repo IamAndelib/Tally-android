@@ -16,12 +16,41 @@ const rep = id => S.repeats.find(r => r.id === id);
 /* occurrence k of r (0 = the first), worked out from the first date every time, never from the one before, so a 31st
    stays the 31st where a month has one (Jan 31, Feb 28, Mar 31) and a yearly Feb 29 is Feb 28 in other years */
 function repDate(r, k) {
+  if (!r.first) return ""; // no date yet
+  if (r.twice) {
+    /* twice a month: its two days in turn from the first date on (a day a month doesn't have: its last) */
+    const j = k + r.twice.filter(d => d < +r.first.slice(8)).length,
+      m = shiftMonth(r.first.slice(0, 7), Math.floor(j / 2));
+    return m + "-" + pad(Math.min(r.twice[j % 2], monthDays(m)));
+  }
   const n = k * r.every;
   if (r.unit === "d") return addDays(r.first, n);
   if (r.unit === "w") return addDays(r.first, 7 * n);
   const m = shiftMonth(r.first.slice(0, 7), r.unit === "y" ? 12 * n : n),
     md = monthDays(m);
-  return m + "-" + pad(r.last && r.unit === "m" ? md : Math.min(+r.first.slice(8), md));
+  if (r.unit === "m" && r.on === "lastwork") return lastWorkDay(m);
+  return m + "-" + pad(r.on === "last" && r.unit === "m" ? md : Math.min(+r.first.slice(8), md));
+}
+/* the weekend where the phone is (Friday and Saturday in the Gulf, from the region's week where the web view knows it),
+   else Saturday and Sunday; as getDay() numbers (0 Sunday) */
+let WEEKEND = null;
+function weekend() {
+  if (!WEEKEND) {
+    let w = null;
+    try {
+      const l = /** @type {any} */ (new Intl.Locale(LOC.fmt)), // weekInfo: Chrome 99+, as getWeekInfo() from 130
+        i = l.weekInfo || (l.getWeekInfo && l.getWeekInfo());
+      if (i && Array.isArray(i.weekend) && i.weekend.length) w = i.weekend.map(d => d % 7);
+    } catch (e) {}
+    WEEKEND = new Set(w || [6, 0]);
+  }
+  return WEEKEND;
+}
+/* the last working day of month m (YYYY-MM): its last day that isn't a weekend day (holidays aren't known) */
+function lastWorkDay(m) {
+  let d = monthDays(m);
+  while (d > 1 && weekend().has(new Date(+m.slice(0, 4), +m.slice(5, 7) - 1, d).getDay())) d--;
+  return m + "-" + pad(d);
 }
 /* what each series' occurrences look like today, worked out once per drawing of the screen (drawScreen clears it) */
 let REPC = null;
@@ -44,7 +73,7 @@ function repInfo(r) {
     soon = []; // due in the next PLAN_DAYS days
   let next = "",
     ended = true;
-  for (let k = 0; k < 5000; k++) {
+  for (let k = 0; r.first && k < 5000; k++) {
     if (r.times && k >= r.times) break;
     const d = repDate(r, k);
     if (r.until && d > r.until) break;
@@ -68,15 +97,17 @@ function repInfo(r) {
   };
   i.state = off
     ? "paused"
-    : open.length && open[0] < t
-      ? "overdue"
-      : open.length
-        ? "due"
-        : i.ended
-          ? "ended"
-          : soon.length
-            ? "soon"
-            : "later";
+    : !r.first
+      ? "someday" // no date yet
+      : open.length && open[0] < t
+        ? "overdue"
+        : open.length
+          ? "due"
+          : i.ended
+            ? "ended"
+            : soon.length
+              ? "soon"
+              : "later";
   REPC.m.set(r.id, i);
   return i;
 }
@@ -93,7 +124,7 @@ const repCur = r => (acc(r.account) || {}).currency || S.settings.cur;
 /* "Monthly", "Every 2 weeks", "Monthly · last day": a whole phrase, so it can be translated as one */
 function freqText(r) {
   const base = r.every === 1 ? UNIT_ONE[r.unit] : "Every " + r.every + " " + UNIT_WORDS[r.unit][1];
-  return base + (r.last && r.unit === "m" ? " · last day" : "");
+  return base + (r.on === "last" && r.unit === "m" ? " · last day" : "");
 }
 /* the amount as a row shows it: money in with its plus */
 function repAmt(r) {
@@ -326,9 +357,9 @@ function repSheet(id, keep) {
     account: old.account || (r ? r.account : lastAcc),
     to: old.to || (r && r.to) || (act.find(a => a.id !== (old.account || (r ? r.account : lastAcc))) || {}).id,
     unit: old.unit || (r ? r.unit : "m"),
-    last: old.last !== undefined ? old.last : !!(r && r.last),
+    last: old.last !== undefined ? old.last : !!(r && r.on === "last"),
     end: old.end || (r ? (r.until ? "date" : r.times ? "times" : "never") : "never"),
-    more: old.more !== undefined ? old.more : !!(r && (r.every > 1 || r.last || r.until || r.times || r.name)),
+    more: old.more !== undefined ? old.more : !!(r && (r.every > 1 || r.on || r.until || r.times || r.name)),
   };
   const a = acc(F.account);
   let h = "";
@@ -574,8 +605,8 @@ function saveRep() {
       name: (v.name || "").trim(),
       every,
       unit: F.unit,
-      last: F.unit === "m" && F.last,
     };
+  if (F.unit === "m" && F.last) fields.on = "last";
   if (F.type === "transfer") {
     fields.to = F.to;
     if (got) fields.toAmount = got;
@@ -597,9 +628,9 @@ function saveRep() {
           !old ||
           old.unit !== fields.unit ||
           old.every !== fields.every ||
-          old.last !== fields.last ||
+          old.on !== fields.on ||
           v.first !== (i.next || old.first);
-      ["to", "toAmount", "cat", "payee", "until", "times"].forEach(k => delete r[k]);
+      ["to", "toAmount", "cat", "payee", "until", "times", "on"].forEach(k => delete r[k]);
       Object.assign(r, fields);
       if (moved) {
         r.first = v.first;

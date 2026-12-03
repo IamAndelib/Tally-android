@@ -82,7 +82,7 @@
     "deleteBody": "It has no entries, so nothing else changes.",
     "deleted": "Account deleted",
     "archivedSt": "Archived",
-    "usedByPlan": "A repeating item uses this account: delete that in Plan first to delete the account."
+    "usedByPlan": "A plan uses this account: delete it in Plan first."
   },
   "asset": {
     "fallbackName": "Asset",
