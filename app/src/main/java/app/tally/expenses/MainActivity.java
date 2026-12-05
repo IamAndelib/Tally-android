@@ -324,8 +324,6 @@ public class MainActivity extends Activity {
         boolean trip = ownTrip;
         ownTrip = false;
         if (!(trip && leftAt >= 0 && SystemClock.elapsedRealtime() - leftAt < AppLock.OWN_TRIP_MS)) checkLock();
-        // still locked from before (the prompt was cancelled as Tally left): it opens by itself again on return
-        if (locked && !authing) autoPrompt = true;
         if (relaunch) {
             relaunch = false;
             recreate();
@@ -827,7 +825,12 @@ public class MainActivity extends Activity {
 
                     @Override
                     public void onAuthenticationError(int code, CharSequence msg) {
-                        authDone(what, false); // cancelled, too many tries (Android says so itself), or Tally left
+                        // Android cancelled it because Tally left the screen: it opens by itself again on return. A
+                        // person's own cancel (or too many tries, which Android says itself) leaves the lock screen,
+                        // whose Unlock opens it again. Never on a restart alone: before Android 10 the confirm screen
+                        // stops Tally, and reopening it there made Back loop.
+                        if (code == BiometricPrompt.BIOMETRIC_ERROR_CANCELED && what == UNLOCK) autoPrompt = true;
+                        authDone(what, false);
                     }
                 });
             } catch (RuntimeException e) {
