@@ -1,4 +1,4 @@
-# App lock (1.6.0, #42's second half)
+# App lock (1.5.4, #42's second half)
 
 Opening Tally can ask for the phone's own fingerprint, face or screen lock. Asked for in #42 ("optional biometric
 authentication to open the app", maintainer's reply) and by a user's email; moved ahead of Plan on 2026-12-05.
@@ -27,7 +27,7 @@ maintainer's comments before they are built.
 
 - No password of Tally's own, so nothing can be forgotten or locked out: the phone's own lock always opens Tally.
 - The lock is a door, not a safe: the data on the phone is not encrypted by it (Android already encrypts the phone's
-  storage). Backups are unchanged; password-protected backups are 1.10.0 (docs/specs/42-protected-backups.md).
+  storage). Backups are unchanged; password-protected backups are 1.9.0 (docs/specs/42-protected-backups.md).
 - No new permission, dependency or network use. Platform APIs only:
   - Android 11+: `BiometricPrompt` with `BIOMETRIC_STRONG | BIOMETRIC_WEAK | DEVICE_CREDENTIAL`;
   - Android 10: `BiometricPrompt` with `setDeviceCredentialAllowed(true)`;
