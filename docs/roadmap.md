@@ -45,7 +45,7 @@ people ask for once they use it, and small additions that fit it.
    - While it's on: Recent apps shows an empty card (and screenshots are blocked), the widget's balance shows dots,
      and quick add and a reminder ask to unlock first.
    - A security review before release.
-2. **1.7.0 · Plan: what's coming** (#26, #44, #57, #63, #64) · minor: a new tab, data v9, a new habit · spec §4.1–4.7
+2. **1.7.0 · Plan: what's coming** (#26, #44, #57, #63, #64, #68) · minor: a new tab, data v9, a new habit · spec §4.1–4.7
    - First, under the hood:
      - the file splits (`rows.js`, `addons.js`, `settings.js`), the near-copies merged, shared test scaffolding in
        `harness.js`;
@@ -62,8 +62,9 @@ people ask for once they use it, and small additions that fit it.
    - **Sheets close with a swipe down** from their top, as Android's own bottom sheets do (maintainer, 2026-12-03:
      an account's sheet, the entry forms and every other sheet; the demo first, then built for every sheet at once,
      with Back and the ✕ unchanged).
-   - **Reminders** for planned items (#57):
+   - **Reminders** for planned items (#57, #68):
      - one a day for everything due, private on the lock screen, gone once ticked off;
+     - Remind me: on the day, or the day before (maintainer, 2026-12-05, for #68's subscriptions);
      - a reminder missed while the phone was off comes when it's back on (JUnit).
    - CONTRIBUTING's and CLAUDE.md's "no budgets" lines are rewritten.
 3. **1.7.x · Plan, polished** · patches
@@ -109,6 +110,9 @@ people ask for once they use it, and small additions that fit it.
   - Native speakers checking the translations (the translators' issue draft is ready to post).
 - **A one-time start from another app** (#36): balances, and past entries from a CSV mapped by the person to their own
   categories. Tally never files entries under a category by itself, so it needs a mapping step.
+- **A home-currency amount under each foreign-currency entry** (#67: "45.00 CHF ≈ €46.80" while travelling). No
+  network, so the rate would come from the person's own transfers between the two currencies; what to show without
+  one is the open question.
 
 ## Not planned
 
