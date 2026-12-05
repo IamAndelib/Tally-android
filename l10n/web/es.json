@@ -628,6 +628,13 @@
   },
   "privacy": {
     "title": "Privacidad",
+    "lock": "Bloquear Tally",
+    "lockHint": "Huella, cara o bloqueo de pantalla",
+    "lockNeedsScreen": "Primero configura un bloqueo de pantalla en los ajustes del teléfono",
+    "lockAfter": "Bloquear tras",
+    "lockNow": "Al instante",
+    "lock1m": "1 minuto",
+    "lock5m": "5 minutos",
     "hide": "Ocultar saldos",
     "hideHint": "Puntos en lugar de saldos. Toca el ojo para verlos.",
     "show": "Mostrar saldos",

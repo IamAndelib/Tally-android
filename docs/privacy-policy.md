@@ -29,6 +29,7 @@ Tally is a personal expense tracker made by IamAndelib. This policy explains wha
 | Run in background (battery) | keeping reminders and the daily backup on time on phones that put apps to sleep; asked on first open |
 | Run at startup | re-arming those reminders and the daily backup after the phone restarts |
 | Vibrate | short vibrations as you tap, drag and save (Settings → Feel turns them off) |
+| Biometrics | Lock Tally, if you turn it on: Android's own fingerprint, face or screen-lock prompt; Tally never sees your fingerprint or face |
 
 **Children:** Tally is not directed at children and collects no data from anyone.
 

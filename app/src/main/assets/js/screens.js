@@ -1508,7 +1508,24 @@ function settingsView() {
     TH(key) +
     '"></button></div></div>';
   /* Hide balances (core.js, hidden()) */
-  h += sec(TH("privacy.title")) + swRow("hide-bal", "privacy.hide", "privacy.hideHint", S.settings.hide === true);
+  /* Lock Tally and its Lock after (bridge.js, LOCK; only where the shell has it), then Hide balances (core.js, hidden()):
+     two switches, each usable alone (docs/specs/app-lock.md) */
+  h +=
+    sec(TH("privacy.title")) +
+    (LOCK.has
+      ? swRow("lock", "privacy.lock", LOCK.can ? "privacy.lockHint" : "privacy.lockNeedsScreen", LOCK.on) +
+        (LOCK.on
+          ? '<div class="lbl set">' +
+            TH("privacy.lockAfter") +
+            "</div>" +
+            seg("lock-after", String(LOCK.after), [
+              ["0", T("privacy.lockNow")],
+              ["60", T("privacy.lock1m")],
+              ["300", T("privacy.lock5m")],
+            ])
+          : "")
+      : "") +
+    swRow("hide-bal", "privacy.hide", "privacy.hideHint", S.settings.hide === true);
   const r = S.settings.remind,
     remRow = (k, act, title, sub, on, time) =>
       '<div class="setrow"><span class="mid"><div>' +

@@ -180,6 +180,7 @@ content.
 | Run in background (battery) | asked on first open, so phones that put apps to sleep don't hold back reminders or the backup; Tally only wakes at the times you chose |
 | Run at startup | to re-arm reminders and the daily backup after the phone restarts |
 | Vibrate | short ticks as you tap, drag and save (Settings → Feel turns them off) |
+| Biometrics | Lock Tally, if you turn it on: Android's own fingerprint, face or screen-lock prompt (Tally never sees your fingerprint or face) |
 
 ## Build from source
 

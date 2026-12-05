@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 9–11: Android's own backup may include Tally's data only when it is end-to-end encrypted, so an
      unencrypted copy (for example "adb backup") never carries the notebook. The auto backup's folder grant, what was
-     asked about permissions and the recent searches only mean something on this phone (and are private to it), so they
+     asked about permissions, the recent searches and the app lock only mean something on this phone (and are private to it), so they
      are left out, as are the auto backup's copy of the data (made again at the next start) and half-written temporary
      files. -->
 <full-backup-content>
@@ -12,6 +12,7 @@
     <exclude domain="sharedpref" path="tally_backup.xml" />
     <exclude domain="sharedpref" path="tally_perms.xml" />
     <exclude domain="sharedpref" path="tally_recent.xml" />
+        <exclude domain="sharedpref" path="tally_lock.xml" />
     <exclude domain="file" path="snapshot.json" />
     <exclude domain="file" path="snapshot.json.tmp" />
     <exclude domain="file" path="saved.json.tmp" />

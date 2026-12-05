@@ -2,17 +2,17 @@
 
 Opening Tally can ask for the phone's own fingerprint, face or screen lock. Asked for in #42 ("optional biometric
 authentication to open the app", maintainer's reply) and by a user's email; moved ahead of Plan on 2026-12-05.
-The demo is the maintainer's review page of 2026-12-05 (decisions 1–4); the screens under "The rest" wait for the
-maintainer's comments before they are built.
+The demo is the maintainer's review page of 2026-12-05 (decisions 1–4, and the screens under "The rest", agreed as
+shown on 2026-12-05).
 
 ## What the person sees
 
 - **Settings → Privacy → Lock Tally** ("Fingerprint, face or your screen lock"), above Hide balances. Off by default.
   - Turning it on or off asks for the phone's lock first, so someone holding an unlocked phone can't change it.
-  - A phone with no screen lock can't turn it on: "Set a screen lock in your phone's settings first", with a button
-    that opens them.
+  - A phone with no screen lock can't turn it on: the line under the switch says "Set a screen lock in your phone's
+    settings first", and the switch opens the phone's security settings. Back in Tally, it can be turned on.
 - **Lock after** (maintainer's pick, decision 2): Right away · 1 minute · 5 minutes, counted from leaving Tally.
-  Shown only while Lock Tally is on. Default: right away.
+  Shown only while Lock Tally is on, as three buttons like Settings' "Week starts on". Default: right away.
 - **Locked:** Tally's icon, "Tally is locked" and **Unlock**; Android's own prompt opens by itself once, and Unlock
   opens it again after a cancel. Nothing of the notebook is drawn behind it.
 - **While Lock Tally is on:**
@@ -21,8 +21,9 @@ maintainer's comments before they are built.
   - The widget's balance shows dots, as Hide balances does (decision 4); "Spent today" and + stay.
   - Quick add and a notification that opens Tally ask to unlock first, because the entry form lies over the
     balances.
-  - Notifications carry no names or amounts, by the rule Hide balances already uses ("A payment is due today. Tap
-    to see."): anyone holding the unlocked phone could pull them down.
+  - Notifications carry no names or amounts (maintainer's pick): anyone holding the unlocked phone could pull them
+    down. A loan reminder reads "Someone owes you ••••" (Hide balances alone keeps the name), and the balance check
+    "Tap to check."
 
 ## With Hide balances (maintainer, 2026-12-05)
 
@@ -38,16 +39,24 @@ at the screen. So they stay two switches in Privacy, Lock Tally first with Lock 
 - No password of Tally's own, so nothing can be forgotten or locked out: the phone's own lock always opens Tally.
 - The lock is a door, not a safe: the data on the phone is not encrypted by it (Android already encrypts the phone's
   storage). Backups are unchanged; password-protected backups are 1.9.0 (docs/specs/42-protected-backups.md).
-- No new permission, dependency or network use. Platform APIs only:
-  - Android 11+: `BiometricPrompt` with `BIOMETRIC_STRONG | BIOMETRIC_WEAK | DEVICE_CREDENTIAL`;
+- No new dependency or network use. One permission, `USE_BIOMETRIC`, which Android requires for its prompt: granted at
+  install, never asked, and it gives Tally nothing of the fingerprint or face (Android only answers "it's them").
+  Platform APIs only:
+  - Android 11+: `BiometricPrompt` with `BIOMETRIC_WEAK | DEVICE_CREDENTIAL` (weak includes strong);
   - Android 10: `BiometricPrompt` with `setDeviceCredentialAllowed(true)`;
   - Android 7–9: `KeyguardManager.createConfirmDeviceCredentialIntent()` (the phone's PIN, pattern or password; its
     fingerprint where the phone's own screen offers it).
   This is the split androidx.biometric makes (Apache-2.0); the idea is taken, the code is our own.
-- The lock lives in the native shell (`MainActivity`), so the page never runs unlocked: the WebView stays hidden until
-  the prompt succeeds, and the page is told nothing of it beyond `Android.lockState()` for Settings.
+- The lock lives in the native shell (`MainActivity`, `AppLock`): the page loads underneath but stays hidden from
+  sight, TalkBack and the keyboard until the prompt succeeds, and what the widget, quick add or a notification asked to
+  open waits until then. The page only reads `Android.lockState()` and asks `setLock` / `setLockAfter` for Settings.
+- The setting is kept on the phone only (`tally_lock`, left out of Android's backup and device transfer): a lock set
+  on one phone means nothing on another. A phone whose screen lock is removed opens Tally unlocked, so nobody is ever
+  locked out of their own notebook; it locks again once one is set.
 - "Lock after" counts from `onStop` with the elapsed-realtime clock (not the wall clock, which the person can move).
-  Rotation and Android's own pickers (Restore, a folder) never lock.
+  A fresh start always locks. Rotation, Android's prompt itself and a screen Tally opened (Restore, a folder, a save
+  dialog, a settings page) don't lock on the way back, within 10 minutes; a web link opens another app, so it counts
+  as leaving.
 
 ## Tests
 

@@ -4,8 +4,49 @@
  */
 "use strict";
 
-/* home-screen widget: today's total balance (same number as the Home banner, main currency; dots while Hide balances is
-   on, whatever the eye shows in Tally) and today's spending */
+/* App lock (MainActivity.java, AppLock.java): kept by the shell on this phone only, never in S or backups. LOCK.has:
+   the shell has it (absent in a browser and in older shells, where Settings leaves its rows out); on: the lock in
+   force; after: Lock after, in seconds; can: the phone has a screen lock to unlock with. */
+let LOCK = { has: false, on: false, after: 0, can: false };
+function readLock() {
+  try {
+    if (window.Android && Android.lockState) LOCK = Object.assign({ has: true }, JSON.parse(Android.lockState()));
+  } catch (e) {}
+}
+/* What leaves Tally (the widget's balance, names and amounts in notifications) stays private while Hide balances or
+   Lock Tally is on: someone holding the unlocked phone could read them without opening Tally. */
+const privateOut = () => S.settings.hide === true || LOCK.on === true;
+/* The shell's answer to the Lock Tally switch, after Android's prompt (or a cancel): Settings shows the state as it
+   now is. Asked to lock on a phone without a screen lock, it says how to set one. */
+let lockAsked = false;
+function onLockState(o) {
+  const asked = lockAsked;
+  lockAsked = false;
+  LOCK = Object.assign({ has: true }, o);
+  if (asked && !LOCK.on && !LOCK.can) snack(T("privacy.lockNeedsScreen"));
+  if (V.screen === "settings" && !$("#sheet").innerHTML && !$("#pop").innerHTML) render();
+  syncWidget();
+  syncReminders();
+}
+function toggleLock() {
+  if (!(window.Android && Android.setLock)) return;
+  /* no screen lock to unlock with: the phone's security settings, where one is set (back in Tally, onAppResume reads
+     the state again) */
+  if (!LOCK.on && !LOCK.can) return fixReminders("lock");
+  lockAsked = !LOCK.on;
+  try {
+    Android.setLock(!LOCK.on);
+  } catch (e) {}
+}
+function setLockAfter(sec) {
+  LOCK.after = sec;
+  try {
+    Android.setLockAfter(sec);
+  } catch (e) {}
+  render();
+}
+/* home-screen widget: today's total balance (same number as the Home banner, main currency; dots while privateOut(),
+   whatever the eye shows in Tally) and today's spending */
 let lastWidget = "";
 function syncWidget() {
   if (!(window.Android && Android.setWidget)) return;
@@ -18,8 +59,8 @@ function syncWidget() {
       b = balances();
     o = {
       date: t,
-      balance: S.settings.hide ? HIDE_DOTS : money(balanceIn(cur, b), cur),
-      ...(S.settings.hide ? { said: T("privacy.hiddenLabel") } : {}), // what TalkBack reads for the dots
+      balance: privateOut() ? HIDE_DOTS : money(balanceIn(cur, b), cur),
+      ...(privateOut() ? { said: T("privacy.hiddenLabel") } : {}), // what TalkBack reads for the dots
       spent: money(spentOn(t, cur), cur),
       zero: money(0, cur),
     };
@@ -49,10 +90,10 @@ function recentSave(list) {
 }
 /* "HH:MM" → {h, m} for the shell's alarms */
 const hmObj = t => ({ h: +t.slice(0, 2), m: +t.slice(3) });
-/* the balance check's notification text: up to four accounts with their balances; while Hide balances is on, no
-   names or figures */
+/* the balance check's notification text: up to four accounts with their balances; while privateOut(), no names or
+   figures */
 function checkText() {
-  if (S.settings.hide) return T("privacy.checkHidden");
+  if (privateOut()) return T("privacy.checkHidden");
   const act = activeAccounts(),
     b = balances();
   return (
@@ -91,8 +132,9 @@ function syncReminders() {
           .map(l => ({ l, i: loanInfo(l) }))
           .filter(x => x.i.open)
           .map(({ l, i }) => {
-            const who = l.person || "", // none: the shell says "Someone" in the phone's language
-              hide = S.settings.hide === true; // what is owed stays off the notification, and so does the whole tab
+            // none, or Lock Tally on (no names leave a locked notebook): the shell says "Someone" in the phone's language
+            const who = LOCK.on ? "" : l.person || "",
+              hide = privateOut(); // what is owed stays off the notification, and so does the whole tab
             if (i.nextDue)
               return {
                 id: l.id,
@@ -439,8 +481,8 @@ function reminderHealth() {
   }
 }
 /* an Allow button on the permissions card; "notif": the shell shows Android's prompt while it still can, else the
-   settings page; "exact": the Alarms & reminders switch; "battery": Android's battery popup; and "lang": Android's
-   language setting for Tally (Settings → Region) */
+   settings page; "exact": the Alarms & reminders switch; "battery": Android's battery popup; "lang": Android's
+   language setting for Tally (Settings → Region); and "lock": the phone's security settings (Lock Tally) */
 function fixReminders(kind) {
   try {
     Android.openSetting(kind);
@@ -497,6 +539,9 @@ function openFromNative(s) {
 }
 /* the app came back to the foreground (window.tallyResume) */
 function onAppResume() {
+  const was = LOCK.on;
+  readLock(); // the phone's screen lock may have been set or removed meanwhile
+  if (was !== LOCK.on && V.screen === "settings" && !$("#sheet").innerHTML && !$("#pop").innerHTML) render();
   applyNativeActions();
   syncWidget();
   catchUpToday();

@@ -69,4 +69,11 @@
     <!-- %1$s: the folder's path on the card, such as "Backups" -->
     <string name="bk_folder_sd_path">SD card/%1$s</string>
     <string name="bk_folder_other">Chosen folder</string>
+    <!-- App lock (MainActivity): the lock screen and Android's prompt -->
+    <string name="lock_title">Tally is locked</string>
+    <string name="lock_sub">Unlock to see your notebook</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_prompt">Unlock Tally</string>
+    <string name="lock_prompt_change">Confirm it\'s you</string>
+    <string name="lock_prompt_how">Use your fingerprint, face or screen lock</string>
 </resources>

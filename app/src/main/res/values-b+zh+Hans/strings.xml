@@ -69,4 +69,10 @@
     <!-- %1$s：卡上文件夹的路径，如“Backups” -->
     <string name="bk_folder_sd_path">SD 卡/%1$s</string>
     <string name="bk_folder_other">已选文件夹</string>
+    <string name="lock_title">Tally 已锁定</string>
+    <string name="lock_sub">解锁后即可查看你的账本</string>
+    <string name="lock_unlock">解锁</string>
+    <string name="lock_prompt">解锁 Tally</string>
+    <string name="lock_prompt_change">确认是你本人</string>
+    <string name="lock_prompt_how">使用指纹、面容或屏幕锁定</string>
 </resources>

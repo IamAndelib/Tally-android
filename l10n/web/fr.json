@@ -628,6 +628,13 @@
   },
   "privacy": {
     "title": "Confidentialité",
+    "lock": "Verrouiller Tally",
+    "lockHint": "Empreinte, visage ou verrouillage de l’écran",
+    "lockNeedsScreen": "Configurez d’abord un verrouillage de l’écran dans les paramètres du téléphone",
+    "lockAfter": "Verrouiller après",
+    "lockNow": "Tout de suite",
+    "lock1m": "1 minute",
+    "lock5m": "5 minutes",
     "hide": "Masquer les soldes",
     "hideHint": "Des points au lieu des soldes. Touchez l’œil pour les voir.",
     "show": "Afficher les soldes",

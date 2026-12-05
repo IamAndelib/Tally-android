@@ -69,4 +69,10 @@
     <!-- %1$s: der Pfad des Ordners auf der Karte, etwa „Backups“ -->
     <string name="bk_folder_sd_path">SD-Karte/%1$s</string>
     <string name="bk_folder_other">Gewählter Ordner</string>
+    <string name="lock_title">Tally ist gesperrt</string>
+    <string name="lock_sub">Entsperre, um dein Notizbuch zu sehen</string>
+    <string name="lock_unlock">Entsperren</string>
+    <string name="lock_prompt">Tally entsperren</string>
+    <string name="lock_prompt_change">Bestätige, dass du es bist</string>
+    <string name="lock_prompt_how">Nutze Fingerabdruck, Gesicht oder Displaysperre</string>
 </resources>

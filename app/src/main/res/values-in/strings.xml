@@ -69,4 +69,10 @@
     <!-- %1$s: jalur folder di kartu, misalnya "Backups" -->
     <string name="bk_folder_sd_path">Kartu SD/%1$s</string>
     <string name="bk_folder_other">Folder pilihan</string>
+    <string name="lock_title">Tally terkunci</string>
+    <string name="lock_sub">Buka kunci untuk melihat catatan Anda</string>
+    <string name="lock_unlock">Buka kunci</string>
+    <string name="lock_prompt">Buka kunci Tally</string>
+    <string name="lock_prompt_change">Pastikan ini Anda</string>
+    <string name="lock_prompt_how">Gunakan sidik jari, wajah, atau kunci layar</string>
 </resources>

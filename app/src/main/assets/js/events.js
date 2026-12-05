@@ -165,6 +165,13 @@ document.addEventListener(
         toggleHaptics();
         break;
       /* Settings → Privacy → Hide balances: on or off, the balances start hidden; the widget follows at once */
+      /* Lock Tally: Android's prompt first, the answer comes back through window.tallyLock (onLockState) */
+      case "lock":
+        toggleLock();
+        break;
+      case "lock-after":
+        setLockAfter(+v);
+        break;
       case "hide-bal":
         S.settings.hide = S.settings.hide !== true;
         SHOW_HIDDEN = false;

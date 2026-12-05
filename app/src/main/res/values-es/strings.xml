@@ -69,4 +69,10 @@
     <!-- %1$s: la ruta de la carpeta en la tarjeta, como "Backups" -->
     <string name="bk_folder_sd_path">Tarjeta SD/%1$s</string>
     <string name="bk_folder_other">Carpeta elegida</string>
+    <string name="lock_title">Tally está bloqueado</string>
+    <string name="lock_sub">Desbloquea para ver tu libreta</string>
+    <string name="lock_unlock">Desbloquear</string>
+    <string name="lock_prompt">Desbloquear Tally</string>
+    <string name="lock_prompt_change">Confirma que eres tú</string>
+    <string name="lock_prompt_how">Usa tu huella, tu cara o el bloqueo de pantalla</string>
 </resources>

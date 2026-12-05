@@ -616,6 +616,13 @@
   },
   "privacy": {
     "title": "Privasi",
+    "lock": "Kunci Tally",
+    "lockHint": "Sidik jari, wajah, atau kunci layar",
+    "lockNeedsScreen": "Atur kunci layar di setelan ponsel terlebih dahulu",
+    "lockAfter": "Kunci setelah",
+    "lockNow": "Langsung",
+    "lock1m": "1 menit",
+    "lock5m": "5 menit",
     "hide": "Sembunyikan saldo",
     "hideHint": "Titik sebagai ganti saldo. Ketuk ikon mata untuk melihat.",
     "show": "Tampilkan saldo",
