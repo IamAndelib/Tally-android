@@ -622,6 +622,13 @@
   },
   "privacy": {
     "title": "Gizlilik",
+    "lock": "Tally’yi kilitle",
+    "lockHint": "Parmak izi, yüz veya ekran kilidi",
+    "lockNeedsScreen": "Önce telefonun ayarlarından bir ekran kilidi ayarla",
+    "lockAfter": "Kilitleme süresi",
+    "lockNow": "Hemen",
+    "lock1m": "1 dakika",
+    "lock5m": "5 dakika",
     "hide": "Bakiyeleri gizle",
     "hideHint": "Bakiyeler yerine noktalar. Görmek için göze dokun.",
     "show": "Bakiyeleri göster",

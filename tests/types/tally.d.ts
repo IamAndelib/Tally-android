@@ -21,6 +21,9 @@ interface TallyBridge {
   keptStatus(seq: number): number;
   openSetting(kind: string): void;
   permsIntro(): boolean;
+  lockState(): string;
+  setLock(on: boolean): void;
+  setLockAfter(sec: number): void;
   pickBackupFolder(): void;
   pickRestoreFile(): void;
   readAutoBackup(id: number): void;
@@ -51,6 +54,7 @@ interface Window {
   tallyOpen?: (what: string) => void;
   tallyResume?: () => void;
   tallyPause?: () => void;
+  tallyLock?: (o: { on: boolean; after: number; can: boolean }) => void;
   tallyTheme?: () => void;
   tallySaved?: (...a: any[]) => void;
   tallyFolder?: (...a: any[]) => void;

@@ -69,4 +69,10 @@
     <!-- %1$s : le chemin du dossier sur la carte, comme « Backups » -->
     <string name="bk_folder_sd_path">Carte SD/%1$s</string>
     <string name="bk_folder_other">Dossier choisi</string>
+    <string name="lock_title">Tally est verrouillé</string>
+    <string name="lock_sub">Déverrouillez pour voir votre carnet</string>
+    <string name="lock_unlock">Déverrouiller</string>
+    <string name="lock_prompt">Déverrouiller Tally</string>
+    <string name="lock_prompt_change">Confirmez que c’est vous</string>
+    <string name="lock_prompt_how">Utilisez votre empreinte, votre visage ou le verrouillage de l’écran</string>
 </resources>

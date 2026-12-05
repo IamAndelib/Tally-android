@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.AlarmManager;
+import android.app.KeyguardManager;
 import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
@@ -11,11 +12,15 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.graphics.drawable.GradientDrawable;
+import android.hardware.biometrics.BiometricManager;
+import android.hardware.biometrics.BiometricPrompt;
 import android.media.AudioAttributes;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
@@ -29,8 +34,11 @@ import android.view.View;
 import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowInsets;
+import android.view.WindowManager;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.webkit.JavascriptInterface;
@@ -63,6 +71,8 @@ public class MainActivity extends Activity {
     private static final int PICK_FOLDER = 4;
     private static final int PICK_RESTORE = 5;
     private static final int NOTIF_REQ = 3;
+    /** Android 7-10's "confirm your screen lock" screen (App lock), answered in onActivityResult. */
+    private static final int CONFIRM_REQ = 6;
     /** Set while the activity is in the background (the WebView pauses once the page has saved what it must). */
     private boolean paused;
     /** The notification prompt came from a Settings "Allow" button: refused for good, it opens the settings page. */
@@ -99,6 +109,24 @@ public class MainActivity extends Activity {
     private static MainActivity live;
     private static final ArrayList<String> orphans = new ArrayList<>();
 
+    /*
+     * App lock (docs/specs/app-lock.md, AppLock.java). While locked, the lock screen (lockView) lies over the page, which
+     * stays hidden from sight and TalkBack, and what the widget, quick add or a reminder asked to open waits in held.
+     * unlockedOnce, leftAt, ownTrip and held are static, so a recreate (renderer lost, a language change) neither locks
+     * again nor loses what waits; a new process always locks. leftAt: when Tally left the screen, -1 while it is in use.
+     * ownTrip: Tally opened one of its own screens (a picker, a settings page), so coming back from it within
+     * AppLock.OWN_TRIP_MS doesn't lock.
+     */
+    private static boolean unlockedOnce, ownTrip;
+    private static long leftAt = -1;
+    private boolean locked, authing, autoPrompt;
+    /** What Android's prompt is confirming. */
+    private static final int UNLOCK = 0, TURN_ON = 1, TURN_OFF = 2;
+    private int authFor;
+    private CancellationSignal authCancel;
+    private View lockView;
+    private static final ArrayList<String> held = new ArrayList<>();
+
     /**
      * How the widget, its quick add and reminders open the app: dressed like the launcher's own intent (MAIN +
      * LAUNCHER), because Android only resumes an already-running app from its last screen for such intents, and shows
@@ -121,6 +149,7 @@ public class MainActivity extends Activity {
         live = this;
         // answers that arrived while the activity was being recreated; a fresh launch (Tally was closed) drops them
         if (savedInstanceState != null) queued.addAll(orphans);
+        else held.clear(); // a new launch: nothing from a closed Tally waits behind the lock
         orphans.clear();
         dropOldSaves();
         try {
@@ -132,6 +161,8 @@ public class MainActivity extends Activity {
         root = new FrameLayout(this);
         root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(root);
+        secureWindow();
+        if (!tripExcused()) checkLock(); // a recreate while one of Tally's own screens is open (a language change)
         // launch screen: the window background (Android 7-11) or the system splash (12+) shows the logo until the
         // page has drawn; the WebView is hidden until then and never shows its default white
         web.setBackgroundColor(getColor(R.color.surface));
@@ -254,11 +285,21 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         paused = false;
+        // a screen Tally opened that came and went without Tally leaving the screen (a permission prompt, a popup):
+        // no trip to excuse a later lock (onStart, which reads it, runs before this)
+        ownTrip = false;
         if (web == null) return; // renderer gone: being recreated
         web.resumeTimers();
         web.onResume();
         pushTheme();
         web.evaluateJavascript("window.tallyResume&&window.tallyResume()", null);
+        // Android's prompt opens by itself once per lock (Unlock opens it again after a cancel)
+        if (locked && autoPrompt && !authing) {
+            autoPrompt = false;
+            handler.post(() -> {
+                if (locked && !isFinishing()) confirm(UNLOCK);
+            });
+        }
     }
 
     /**
@@ -281,6 +322,12 @@ public class MainActivity extends Activity {
     protected void onStart() {
         super.onStart();
         started = true;
+        secureWindow(); // the phone's screen lock may have been removed or set meanwhile
+        if (!tripExcused()) checkLock();
+        ownTrip = false;
+        // back in use: a later recreate (renderer lost) must not count the time since this trip as time away; while
+        // the switch's prompt is still up, authDone needs it
+        if (!locked && !authing) leftAt = -1;
         if (relaunch) {
             relaunch = false;
             recreate();
@@ -291,6 +338,12 @@ public class MainActivity extends Activity {
     protected void onStop() {
         super.onStop();
         started = false;
+        if (!isChangingConfigurations() && !locked) { // a rotation isn't leaving Tally
+            leftAt = SystemClock.elapsedRealtime();
+            // the Lock Tally switch's prompt took the screen (Android 7-10's confirm screen): a trip of Tally's own,
+            // so a quick one doesn't lock, but leaving it waiting for an hour does (authDone)
+            if (authing) ownTrip = true;
+        }
         if (Build.VERSION.SDK_INT < 29) sleep();
     }
 
@@ -360,6 +413,9 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        // before Android 9 this comes before onStart when Tally was in the background: lock first, so the form it
+        // asks for waits behind the lock (open) instead of opening in the hidden page
+        if (!started && !tripExcused()) checkLock();
         open(openExtra(intent));
     }
 
@@ -374,7 +430,10 @@ public class MainActivity extends Activity {
 
     /** "loan:<id>[:pay|:due]", "add:out", "check"… from the widget or a reminder: handed to the page (window.tallyOpen). */
     private void open(String what) {
-        if (what != null) callPage("window.tallyOpen&&window.tallyOpen(" + JSONObject.quote(what) + ")");
+        if (what == null) return;
+        String js = "window.tallyOpen&&window.tallyOpen(" + JSONObject.quote(what) + ")";
+        if (locked) held.add(js); // opened once unlocked: a form behind the lock screen would take the keyboard
+        else callPage(js);
     }
 
     /**
@@ -441,7 +500,7 @@ public class MainActivity extends Activity {
         if (ready || isDestroyed() || web == null) return;
         ready = true;
         if (pageColor != null) root.setBackgroundColor(pageColor);
-        web.setVisibility(View.VISIBLE);
+        if (!locked) web.setVisibility(View.VISIBLE);
     }
 
     /** Re-sends the phone's light/dark mode and wallpaper palette to the page. */
@@ -505,6 +564,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+        if (authCancel != null) authCancel.cancel();
         if (web != null) web.destroy();
         web = null;
         if (live == this) live = null;
@@ -529,6 +589,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == CONFIRM_REQ) {
+            authDone(authFor, resultCode == RESULT_OK);
+            return;
+        }
         if (requestCode >= SAVE_FILE && requestCode < SAVE_FILE + SAVE_SLOTS) {
             final File f = pendingSave(requestCode - SAVE_FILE);
             final Uri doc = resultCode == RESULT_OK && data != null ? data.getData() : null;
@@ -613,13 +677,225 @@ public class MainActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        if (web == null) {
+        if (web == null || locked) { // locked: Back leaves Tally, the page never hears it
             super.onBackPressed();
             return;
         }
         web.evaluateJavascript("window.tallyBack?window.tallyBack():false", value -> {
             if (!"true".equals(value)) MainActivity.super.onBackPressed();
         });
+    }
+
+    /**
+     * Every screen Tally opens itself goes through here (startActivity too): a file picker, a save dialog, a settings
+     * page. Coming back from one soon doesn't lock (ownTrip); a web link opens another app, which counts as leaving.
+     */
+    @Override
+    public void startActivityForResult(Intent intent, int requestCode, Bundle options) {
+        if (requestCode != CONFIRM_REQ && !Intent.ACTION_VIEW.equals(intent.getAction())) ownTrip = true;
+        super.startActivityForResult(intent, requestCode, options);
+    }
+
+    /** Recent apps shows an empty card and screenshots are blocked while the lock is on (one window flag does both). */
+    private void secureWindow() {
+        if (AppLock.on(this)) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+    }
+
+    /** Back from a screen Tally opened itself (ownTrip) soon enough: coming back doesn't lock. */
+    private boolean tripExcused() {
+        return ownTrip && leftAt >= 0 && SystemClock.elapsedRealtime() - leftAt < AppLock.OWN_TRIP_MS;
+    }
+
+    /** Locks if the lock is on and Tally was away long enough (AppLock.due). */
+    private void checkLock() {
+        if (authing || locked || !AppLock.on(this)) return;
+        if (AppLock.due(unlockedOnce, leftAt, SystemClock.elapsedRealtime(), AppLock.after(this))) lock();
+    }
+
+    /** The lock screen over the page; the page stays loaded underneath, hidden from sight, TalkBack and the keyboard. */
+    private void lock() {
+        locked = true;
+        autoPrompt = true;
+        if (web != null) {
+            web.setVisibility(View.INVISIBLE);
+            web.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            web.clearFocus();
+        }
+        InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null && root != null) imm.hideSoftInputFromWindow(root.getWindowToken(), 0);
+        if (root != null && lockView == null) {
+            lockView = lockScreen();
+            root.addView(lockView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT));
+        }
+        // nothing of the notebook shows while locked, so the launch screen can end now (root shows behind the bars)
+        if (!ready && root != null) {
+            ready = true;
+            root.setBackgroundColor(pageColor != null ? pageColor : getColor(R.color.surface));
+        }
+    }
+
+    private void unlock() {
+        locked = false;
+        unlockedOnce = true;
+        leftAt = -1;
+        if (lockView != null && root != null) root.removeView(lockView);
+        lockView = null;
+        if (web != null) {
+            web.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+            web.setVisibility(View.VISIBLE);
+        }
+        ArrayList<String> q = new ArrayList<>(held);
+        held.clear();
+        for (String js : q) callPage(js);
+    }
+
+    /** Tally's icon, "Tally is locked", "Unlock to see your notebook" and Unlock, on the page's colours. */
+    private View lockScreen() {
+        float dp = getResources().getDisplayMetrics().density;
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(android.view.Gravity.CENTER);
+        int pad = Math.round(24 * dp);
+        box.setPadding(pad, pad, pad, pad);
+        ImageView icon = new ImageView(this);
+        icon.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));
+        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        int size = Math.round(88 * dp);
+        box.addView(icon, new LinearLayout.LayoutParams(size, size));
+        TextView title = new TextView(this);
+        title.setText(R.string.lock_title);
+        title.setTextSize(22);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        title.setTextColor(getColor(R.color.w_on));
+        title.setGravity(android.view.Gravity.CENTER);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Math.round(20 * dp);
+        box.addView(title, lp);
+        TextView sub = new TextView(this);
+        sub.setText(R.string.lock_sub);
+        sub.setTextSize(16);
+        sub.setTextColor(getColor(R.color.w_muted));
+        sub.setGravity(android.view.Gravity.CENTER);
+        lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Math.round(6 * dp);
+        box.addView(sub, lp);
+        Button unlock = new Button(this);
+        unlock.setText(R.string.lock_unlock);
+        unlock.setAllCaps(false);
+        unlock.setTextSize(16);
+        unlock.setTextColor(getColor(R.color.w_btn_fg));
+        GradientDrawable pill = new GradientDrawable();
+        pill.setCornerRadius(100 * dp);
+        pill.setColor(getColor(R.color.w_btn_bg));
+        unlock.setBackground(pill);
+        unlock.setMinHeight(Math.round(48 * dp));
+        unlock.setPadding(Math.round(32 * dp), 0, Math.round(32 * dp), 0);
+        unlock.setOnClickListener(v -> confirm(UNLOCK));
+        lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Math.round(28 * dp);
+        box.addView(unlock, lp);
+        // scrolls when large text meets a short window (a phone held sideways)
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(pageColor != null ? pageColor : getColor(R.color.surface));
+        scroll.setClickable(true); // nothing reaches the page underneath
+        scroll.addView(box, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT));
+        return scroll;
+    }
+
+    /**
+     * Android's own check of the person: fingerprint, face or the screen lock (Android 11+'s prompt), or the screen
+     * lock's own screen (Android 7-10: Android 10's prompt can't open the screen lock on a phone without a fingerprint
+     * or face sensor, so androidx.biometric uses this screen there too). Answers in authDone. Without a screen lock
+     * there is nothing to check: unlocking goes through (the lock is off then anyway), switching the lock on or off
+     * doesn't.
+     */
+    @SuppressWarnings("deprecation") // the confirm screen (7-10)
+    private void confirm(int what) {
+        if (authing) return;
+        if (!AppLock.secure(this)) {
+            authDone(what, what == UNLOCK);
+            return;
+        }
+        authing = true;
+        authFor = what;
+        String title = getString(what == UNLOCK ? R.string.lock_prompt : R.string.lock_prompt_change);
+        if (Build.VERSION.SDK_INT >= 30) {
+            BiometricPrompt.Builder b = new BiometricPrompt.Builder(this).setTitle(title)
+                    .setSubtitle(getString(R.string.lock_prompt_how))
+                    .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK
+                            | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
+            authCancel = new CancellationSignal();
+            try {
+                b.build().authenticate(authCancel, getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
+                    @Override
+                    public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                        authDone(what, true);
+                    }
+
+                    @Override
+                    public void onAuthenticationError(int code, CharSequence msg) {
+                        // Android cancelled it because Tally left the screen: it opens by itself again on return. A
+                        // person's own cancel (or too many tries, which Android says itself) leaves the lock screen,
+                        // whose Unlock opens it again. Never on a restart alone: on Android 7-10 the confirm screen
+                        // stops Tally, and reopening it there made Back loop.
+                        if (code == BiometricPrompt.BIOMETRIC_ERROR_CANCELED && what == UNLOCK) autoPrompt = true;
+                        authDone(what, false);
+                    }
+                });
+            } catch (RuntimeException e) {
+                authDone(what, false);
+            }
+        } else {
+            KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+            Intent i = km == null ? null : km.createConfirmDeviceCredentialIntent(title, null);
+            if (i == null) {
+                authDone(what, what == UNLOCK);
+                return;
+            }
+            try {
+                startActivityForResult(i, CONFIRM_REQ);
+            } catch (ActivityNotFoundException e) {
+                authDone(what, false);
+            }
+        }
+    }
+
+    /** Android's answer: unlock, or keep the switch's change; a cancel leaves everything as it was. */
+    private void authDone(int what, boolean ok) {
+        authing = false;
+        authCancel = null;
+        if (isDestroyed()) return;
+        if (what == UNLOCK) {
+            if (ok) unlock();
+            return;
+        }
+        if (ok) {
+            AppLock.setWanted(this, what == TURN_ON);
+            if (what == TURN_ON) { // whoever just confirmed is the person: no lock until Tally is left
+                unlockedOnce = true;
+                leftAt = -1;
+            }
+            secureWindow();
+        }
+        // back from the switch's prompt after leaving it waiting (onStart skipped the check while it was up): a long
+        // trip counts as leaving, so the lock still on locks now (onStart decides if Tally is still in the background)
+        if (started && leftAt >= 0 && SystemClock.elapsedRealtime() - leftAt >= AppLock.OWN_TRIP_MS) checkLock();
+        if (started && !locked) leftAt = -1;
+        lockAnswer();
+    }
+
+    /** {"on": the lock in force, "after": seconds, "can": the phone has a screen lock}, for Settings. */
+    private String lockJson() {
+        return "{\"on\":" + AppLock.on(this) + ",\"after\":" + AppLock.after(this) + ",\"can\":" + AppLock.secure(this) + "}";
+    }
+
+    private void lockAnswer() {
+        callPage("window.tallyLock&&window.tallyLock(" + lockJson() + ")");
     }
 
     private Vibrator vibrator; // looked up once, on the first haptic
@@ -733,6 +1009,38 @@ public class MainActivity extends Activity {
             if (p.getBoolean("intro", false)) return false;
             p.edit().putBoolean("intro", true).apply();
             return true;
+        }
+
+        /** App lock's state for Settings: see lockJson(). */
+        @JavascriptInterface
+        public String lockState() {
+            return lockJson();
+        }
+
+        /**
+         * Settings' Lock Tally switch: Android's prompt confirms the change first, then the page hears the new state
+         * (window.tallyLock), also after a cancel. Turning it off on a phone whose screen lock is gone needs no check.
+         */
+        @JavascriptInterface
+        public void setLock(final boolean on) {
+            runOnUiThread(() -> {
+                MainActivity a = MainActivity.this;
+                if (on == AppLock.wanted(a) || (on && !AppLock.secure(a))) {
+                    lockAnswer();
+                } else if (!on && !AppLock.secure(a)) {
+                    AppLock.setWanted(a, false);
+                    secureWindow();
+                    lockAnswer();
+                } else {
+                    confirm(on ? TURN_ON : TURN_OFF);
+                }
+            });
+        }
+
+        /** Settings' Lock after: 0, 60 or 300 seconds away (anything else: right away). */
+        @JavascriptInterface
+        public void setLockAfter(int sec) {
+            AppLock.setAfter(MainActivity.this, sec);
         }
 
         /** {"ui": the language of Tally's words, "fmt": the locale for numbers and dates}; see {@link Lang}. */
@@ -932,6 +1240,8 @@ public class MainActivity extends Activity {
                     i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg);
                 } else if ("battery".equals(kind)) {
                     i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg);
+                } else if ("lock".equals(kind)) {
+                    i = new Intent(Settings.ACTION_SECURITY_SETTINGS); // to set a screen lock (App lock needs one)
                 } else if ("lang".equals(kind) && Build.VERSION.SDK_INT >= 33) {
                     i = new Intent(Settings.ACTION_APP_LOCALE_SETTINGS, pkg);
                 } else {
@@ -996,6 +1306,7 @@ public class MainActivity extends Activity {
                 // shows, so until then the logo in the window background stays visible
                 pageColor = c;
                 if (ready) root.setBackgroundColor(c);
+                if (lockView != null) lockView.setBackgroundColor(c);
                 View decor = w.getDecorView();
                 int flags = decor.getSystemUiVisibility();
                 int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;

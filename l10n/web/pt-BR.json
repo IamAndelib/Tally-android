@@ -628,6 +628,13 @@
   },
   "privacy": {
     "title": "Privacidade",
+    "lock": "Bloquear o Tally",
+    "lockHint": "Digital, rosto ou bloqueio de tela",
+    "lockNeedsScreen": "Primeiro configure um bloqueio de tela nas configurações do celular",
+    "lockAfter": "Bloquear após",
+    "lockNow": "Na hora",
+    "lock1m": "1 minuto",
+    "lock5m": "5 minutos",
     "hide": "Ocultar saldos",
     "hideHint": "Pontos no lugar dos saldos. Toque no olho para ver.",
     "show": "Mostrar saldos",

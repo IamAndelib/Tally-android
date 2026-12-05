@@ -1,0 +1,1 @@
+- Tally’yi kilitle: Ayarlar → Gizlilik. Parmak izi, yüz veya ekran kilidiyle açılır.

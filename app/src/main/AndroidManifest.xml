@@ -9,6 +9,8 @@
          reminders and the daily backup; Tally only wakes at the times chosen, so this costs next to nothing -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- App lock: Android's own fingerprint, face or screen-lock prompt (granted at install, never asked) -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
     <application
         android:allowBackup="@bool/allow_backup"

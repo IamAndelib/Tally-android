@@ -622,6 +622,13 @@
   },
   "privacy": {
     "title": "Privacy",
+    "lock": "Lock Tally",
+    "lockHint": "Fingerprint, face or your screen lock",
+    "lockNeedsScreen": "Set a screen lock in your phone's settings first",
+    "lockAfter": "Lock after",
+    "lockNow": "Right away",
+    "lock1m": "1 minute",
+    "lock5m": "5 minutes",
     "hide": "Hide balances",
     "hideHint": "Dots instead of balances. Tap the eye to see.",
     "show": "Show balances",

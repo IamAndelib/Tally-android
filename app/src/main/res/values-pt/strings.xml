@@ -69,4 +69,10 @@
     <!-- %1$s: o caminho da pasta no cartão, como "Backups" -->
     <string name="bk_folder_sd_path">Cartão SD/%1$s</string>
     <string name="bk_folder_other">Pasta escolhida</string>
+    <string name="lock_title">O Tally está bloqueado</string>
+    <string name="lock_sub">Desbloqueie para ver seu caderno</string>
+    <string name="lock_unlock">Desbloquear</string>
+    <string name="lock_prompt">Desbloquear o Tally</string>
+    <string name="lock_prompt_change">Confirme que é você</string>
+    <string name="lock_prompt_how">Use sua digital, seu rosto ou o bloqueio de tela</string>
 </resources>

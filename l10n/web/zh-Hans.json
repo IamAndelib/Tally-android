@@ -616,6 +616,13 @@
   },
   "privacy": {
     "title": "隐私",
+    "lock": "锁定 Tally",
+    "lockHint": "指纹、面容或屏幕锁定",
+    "lockNeedsScreen": "请先在手机设置中设置屏幕锁定",
+    "lockAfter": "锁定时间",
+    "lockNow": "立即",
+    "lock1m": "1 分钟",
+    "lock5m": "5 分钟",
     "hide": "隐藏余额",
     "hideHint": "用圆点代替余额。点按眼睛即可查看。",
     "show": "显示余额",

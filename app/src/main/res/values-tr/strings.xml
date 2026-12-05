@@ -69,4 +69,10 @@
     <!-- %1$s: klasörün karttaki yolu, örneğin "Backups" -->
     <string name="bk_folder_sd_path">SD kart/%1$s</string>
     <string name="bk_folder_other">Seçilen klasör</string>
+    <string name="lock_title">Tally kilitli</string>
+    <string name="lock_sub">Defterini görmek için kilidi aç</string>
+    <string name="lock_unlock">Kilidi aç</string>
+    <string name="lock_prompt">Tally’nin kilidini aç</string>
+    <string name="lock_prompt_change">Sen olduğunu doğrula</string>
+    <string name="lock_prompt_how">Parmak izini, yüzünü veya ekran kilidini kullan</string>
 </resources>

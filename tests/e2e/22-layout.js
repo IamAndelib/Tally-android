@@ -904,6 +904,12 @@ function inspect() {
     await shot("assets-hidden", hideOn("assets"));
     await shot("liabilities-hidden", hideOn("liabs"));
     await shot("settings-privacy", hideOn("settings", "privacy"));
+    /* the same card with Lock Tally on (as the shell would answer): Lock after's three choices under its name */
+    await shot("settings-privacy-lock", async () => {
+      await page.evaluate(() => (LOCK = { has: true, on: true, after: 60, can: true }));
+      await hideOn("settings", "privacy")();
+    });
+    await page.evaluate(() => (LOCK = { has: false, on: false, after: 0, can: false }));
     /* the bar with it on: the eye and ⋮ keep 48dp; every kind of period label keeps its ‹ › and stays whole wherever it
        does with the setting off, and on an upright phone from 360px those Home opens on (today, this month, this
        year) and a range within a month always keep both, at every text size */

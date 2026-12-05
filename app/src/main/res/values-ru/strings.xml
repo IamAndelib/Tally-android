@@ -69,4 +69,10 @@
     <!-- %1$s: путь к папке на карте, например «Backups» -->
     <string name="bk_folder_sd_path">SD-карта/%1$s</string>
     <string name="bk_folder_other">Выбранная папка</string>
+    <string name="lock_title">Tally заблокирован</string>
+    <string name="lock_sub">Разблокируйте, чтобы увидеть записи</string>
+    <string name="lock_unlock">Разблокировать</string>
+    <string name="lock_prompt">Разблокировать Tally</string>
+    <string name="lock_prompt_change">Подтвердите, что это вы</string>
+    <string name="lock_prompt_how">Используйте отпечаток, лицо или блокировку экрана</string>
 </resources>

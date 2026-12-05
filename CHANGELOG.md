@@ -5,6 +5,15 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.4] — 2026-12-05
+
+### Added
+
+- Lock Tally (Settings → Privacy, #42): opening Tally asks for your fingerprint, face or screen lock. Lock after: right
+  away, 1 minute or 5 minutes. While it is on, Recent apps shows an empty card, screenshots are blocked, the widget
+  shows dots instead of the balance, and notifications carry no names or amounts. Quick add and notifications ask to
+  unlock first. Tally has no password of its own: the phone's lock always opens it.
+
 ## [1.5.3] — 2026-12-03
 
 ### Added

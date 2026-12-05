@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 12+: cloud backup only where it is end-to-end encrypted; a direct phone-to-phone transfer is fine. The auto
-     backup's folder grant, what was asked about permissions and the recent searches only mean something on this phone
+     backup's folder grant, what was asked about permissions, the recent searches and the app lock only mean something on this phone
      (and are private to it), so they are left out of both, as are the auto backup's copy of the data (made again at the
      next start) and half-written temporary files. -->
 <data-extraction-rules>
@@ -8,6 +8,7 @@
         <exclude domain="sharedpref" path="tally_backup.xml" />
         <exclude domain="sharedpref" path="tally_perms.xml" />
         <exclude domain="sharedpref" path="tally_recent.xml" />
+        <exclude domain="sharedpref" path="tally_lock.xml" />
         <exclude domain="file" path="snapshot.json" />
         <exclude domain="file" path="snapshot.json.tmp" />
         <exclude domain="file" path="saved.json.tmp" />
@@ -16,6 +17,7 @@
         <exclude domain="sharedpref" path="tally_backup.xml" />
         <exclude domain="sharedpref" path="tally_perms.xml" />
         <exclude domain="sharedpref" path="tally_recent.xml" />
+        <exclude domain="sharedpref" path="tally_lock.xml" />
         <exclude domain="file" path="snapshot.json" />
         <exclude domain="file" path="snapshot.json.tmp" />
         <exclude domain="file" path="saved.json.tmp" />

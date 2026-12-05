@@ -25,6 +25,10 @@ demo. Each milestone gets its own plan in docs/plans/ when it starts.
     receipt;
   - the balance field fills from its grey hint; a new account can start with no balance typed;
   - the place kept after a delete in two panes and in History, and a five-way pre-release review.
+- **1.5.4** · Lock Tally (2026-12-05) · docs/plans/2026-12-05-release-1.5.4.md
+  - the phone's fingerprint, face or screen lock opens Tally (#42), with Lock after, an empty Recent apps card, the
+    widget's dots and reminders without names;
+  - a three-way pre-release review (the shell, security, the page) and checks on Android 9, 10, 15 and 16.
 
 ## How releases are cut
 
@@ -36,7 +40,7 @@ people ask for once they use it, and small additions that fit it.
 
 ## Next, in order
 
-1. **1.6.0 · Plan: what's coming** (#26, #44, #57, #63, #64) · minor: a new tab, data v9, a new habit · spec §4.1–4.7
+1. **1.6.0 · Plan: what's coming** (#26, #44, #57, #63, #64, #68) · minor: a new tab, data v9, a new habit · spec §4.1–4.7
    - First, under the hood:
      - the file splits (`rows.js`, `addons.js`, `settings.js`), the near-copies merged, shared test scaffolding in
        `harness.js`;
@@ -53,8 +57,9 @@ people ask for once they use it, and small additions that fit it.
    - **Sheets close with a swipe down** from their top, as Android's own bottom sheets do (maintainer, 2026-12-03:
      an account's sheet, the entry forms and every other sheet; the demo first, then built for every sheet at once,
      with Back and the ✕ unchanged).
-   - **Reminders** for planned items (#57):
+   - **Reminders** for planned items (#57, #68):
      - one a day for everything due, private on the lock screen, gone once ticked off;
+     - Remind me: on the day, or the day before (maintainer, 2026-12-05, for #68's subscriptions);
      - a reminder missed while the phone was off comes when it's back on (JUnit).
    - CONTRIBUTING's and CLAUDE.md's "no budgets" lines are rewritten.
 2. **1.6.x · Plan, polished** · patches
@@ -84,10 +89,9 @@ people ask for once they use it, and small additions that fit it.
    - **Instalments:** full spending today, the whole price off the limit, one part per bill.
    - "Move to the bill due …".
 6. **1.8.x · Cards, polished** · patches: fixes, and what card users ask for.
-7. **1.9.0 · Privacy and backups** (#42) · minor: a new backup format and the app lock · docs/specs/42-protected-backups.md
+7. **1.9.0 · Privacy and backups** (#42) · minor: a new backup format · docs/specs/42-protected-backups.md
    - Password-protected backups.
    - Several dated backups kept.
-   - App lock with the phone's own screen lock.
    - A security review before release.
 8. **1.9.x · Small additions** · patches
    - assets by quantity (#60: gold by weight × a price typed in);
@@ -101,6 +105,9 @@ people ask for once they use it, and small additions that fit it.
   - Native speakers checking the translations (the translators' issue draft is ready to post).
 - **A one-time start from another app** (#36): balances, and past entries from a CSV mapped by the person to their own
   categories. Tally never files entries under a category by itself, so it needs a mapping step.
+- **A home-currency amount under each foreign-currency entry** (#67: "45.00 CHF ≈ €46.80" while travelling). No
+  network, so the rate would come from the person's own transfers between the two currencies; what to show without
+  one is the open question.
 
 ## Not planned
 

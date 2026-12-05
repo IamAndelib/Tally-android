@@ -622,6 +622,13 @@
   },
   "privacy": {
     "title": "Datenschutz",
+    "lock": "Tally sperren",
+    "lockHint": "Fingerabdruck, Gesicht oder Displaysperre",
+    "lockNeedsScreen": "Richte zuerst in den Einstellungen deines Handys eine Displaysperre ein",
+    "lockAfter": "Sperren nach",
+    "lockNow": "Sofort",
+    "lock1m": "1 Minute",
+    "lock5m": "5 Minuten",
     "hide": "Kontostände ausblenden",
     "hideHint": "Punkte statt Kontoständen. Zum Ansehen aufs Auge tippen.",
     "show": "Kontostände zeigen",
