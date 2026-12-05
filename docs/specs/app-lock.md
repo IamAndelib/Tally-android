@@ -21,7 +21,17 @@ maintainer's comments before they are built.
   - The widget's balance shows dots, as Hide balances does (decision 4); "Spent today" and + stay.
   - Quick add and a notification that opens Tally ask to unlock first, because the entry form lies over the
     balances.
-  - Notifications are unchanged: their lock-screen versions already carry no names or amounts.
+  - Notifications carry no names or amounts, by the rule Hide balances already uses ("A payment is due today. Tap
+    to see."): anyone holding the unlocked phone could pull them down.
+
+## With Hide balances (maintainer, 2026-12-05)
+
+The two guard against different things: Lock Tally against someone holding the phone, Hide balances against a glance
+at the screen. So they stay two switches in Privacy, Lock Tally first with Lock after under it, each usable alone.
+- **The eye** stays one tap: whoever opened Tally already proved who they are when the lock is on.
+- **Unlocking doesn't show hidden balances:** with both on, Tally opens with its dots, as Hide balances always does.
+- **What leaves Tally** (the widget's balance, notifications' names and amounts, the balance-check notification's
+  figures) follows one rule: hidden while either switch is on (`privateOut()`).
 
 ## Rules
 
