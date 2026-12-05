@@ -8,7 +8,7 @@ import org.junit.Test;
 
 /** When coming back to Tally locks it (AppLock.due), and which Lock after values are kept. */
 public class AppLockTest {
-    private static final long T = 1_000_000L; // any elapsed-realtime moment
+    private static final long T = 86_400_000L; // a day after the phone started: any elapsed-realtime moment
 
     @Test
     public void aFreshStartAlwaysLocks() {
