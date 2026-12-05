@@ -283,6 +283,9 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         paused = false;
+        // a screen Tally opened that came and went without Tally leaving the screen (a permission prompt, a popup):
+        // no trip to excuse a later lock (onStart, which reads it, runs before this)
+        ownTrip = false;
         if (web == null) return; // renderer gone: being recreated
         web.resumeTimers();
         web.onResume();

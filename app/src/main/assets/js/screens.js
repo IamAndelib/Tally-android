@@ -1493,9 +1493,9 @@ function settingsView() {
       ["12", T("settings.h12")],
     ]) +
     langRow();
-  /* a setting's switch row: its name, a line under it, the switch */
-  const swRow = (act, key, hint, on) =>
-    '<div class="list"><div class="setrow"><span class="mid"><div>' +
+  /* a setting's switch row: its name, a line under it, the switch; swRow puts one in a card of its own */
+  const swLine = (act, key, hint, on) =>
+    '<div class="setrow"><span class="mid"><div>' +
     TH(key) +
     '</div><div class="s">' +
     TH(hint) +
@@ -1506,26 +1506,29 @@ function settingsView() {
     on +
     '" aria-label="' +
     TH(key) +
-    '"></button></div></div>';
-  /* Hide balances (core.js, hidden()) */
-  /* Lock Tally and its Lock after (bridge.js, LOCK; only where the shell has it), then Hide balances (core.js, hidden()):
-     two switches, each usable alone (docs/specs/app-lock.md) */
+    '"></button></div>';
+  const swRow = (act, key, hint, on) => '<div class="list">' + swLine(act, key, hint, on) + "</div>";
+  /* one card: Lock Tally and its Lock after (bridge.js, LOCK; only where the shell has it), then Hide balances
+     (core.js, hidden()): two switches, each usable alone (docs/specs/app-lock.md) */
   h +=
     sec(TH("privacy.title")) +
+    '<div class="list">' +
     (LOCK.has
-      ? swRow("lock", "privacy.lock", LOCK.can ? "privacy.lockHint" : "privacy.lockNeedsScreen", LOCK.on) +
+      ? swLine("lock", "privacy.lock", LOCK.can ? "privacy.lockHint" : "privacy.lockNeedsScreen", LOCK.on) +
         (LOCK.on
-          ? '<div class="lbl set">' +
+          ? '<div class="setrow"><span class="mid"><div>' +
             TH("privacy.lockAfter") +
             "</div>" +
             seg("lock-after", String(LOCK.after), [
               ["0", T("privacy.lockNow")],
               ["60", T("privacy.lock1m")],
               ["300", T("privacy.lock5m")],
-            ])
+            ]) +
+            "</span></div>"
           : "")
       : "") +
-    swRow("hide-bal", "privacy.hide", "privacy.hideHint", S.settings.hide === true);
+    swLine("hide-bal", "privacy.hide", "privacy.hideHint", S.settings.hide === true) +
+    "</div>";
   const r = S.settings.remind,
     remRow = (k, act, title, sub, on, time) =>
       '<div class="setrow"><span class="mid"><div>' +

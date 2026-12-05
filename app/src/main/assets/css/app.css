@@ -2988,6 +2988,10 @@ body.hasnav .snack {
 .setrow .mid div {
   overflow-wrap: anywhere;
 }
+/* Lock after's choices under its name, in the Privacy card */
+.setrow .mid .seg {
+  margin-top: 8px;
+}
 /* a reminder's time in Settings */
 .fieldbtn.tbtn {
   width: auto;
