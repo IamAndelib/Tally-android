@@ -157,8 +157,19 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     await page.waitForTimeout(150);
     ok(await page.evaluate(() => S.settings.hide === true && LOCK.on === true), "both switches on together");
 
-    /* off again: everything back */
+    /* Hide balances off while the lock stays on: still private outside Tally (either switch keeps it so) */
     await page.click('#app [data-act="hide-bal"]');
+    await page.waitForTimeout(150);
+    const one = await page.evaluate(() => ({
+      w: window.__w[window.__w.length - 1],
+      r: window.__r[window.__r.length - 1],
+    }));
+    ok(
+      one.w.balance === DOTS && one.r.dues.every(d => d.who === "" && d.amount === DOTS),
+      "Hide balances off, the lock still on: the widget and reminders stay private"
+    );
+
+    /* the lock off: everything back */
     await page.click('#app [data-act="lock"]');
     await page.waitForTimeout(250);
     r = await rows(page);
@@ -171,6 +182,59 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
       back.w.balance !== DOTS && back.r.dues.some(d => d.who) && back.r.check.text !== "Tap to check.",
       "names and figures leave Tally again"
     );
+
+    /* Hide balances alone hides the amounts but keeps the name (only the lock says "Someone") */
+    await page.click('#app [data-act="hide-bal"]');
+    await page.waitForTimeout(150);
+    const hb = await page.evaluate(() => window.__r[window.__r.length - 1]);
+    ok(
+      hb.dues.some(d => d.who) && hb.dues.every(d => d.amount === DOTS),
+      "Hide balances alone: loan reminders keep the name, the amounts hidden"
+    );
+    await ctx.close();
+  }
+
+  /* the phone's screen lock removed while the lock was on: the shell turns it off (AppLock.on), and Tally says so */
+  {
+    const { ctx, page } = await open(true, true);
+    await page.click('#app [data-act="lock"]');
+    await page.waitForTimeout(250);
+    ok((await rows(page)).on === "true", "on, with a screen lock");
+    await page.evaluate(() => {
+      window.__lock = { on: false, after: 0, can: false };
+      window.tallyResume();
+    });
+    await page.waitForTimeout(150);
+    const r = await rows(page);
+    const out = await page.evaluate(() => ({
+      w: window.__w[window.__w.length - 1],
+      r: window.__r[window.__r.length - 1],
+    }));
+    ok(
+      r.on === "false" && r.after.length === 0 && r.hint === "Set a screen lock in your phone's settings first",
+      "back without a screen lock: the switch is off, its line says to set one"
+    );
+    ok(out.w.balance !== DOTS && out.r.dues.some(d => d.who), "and the widget and reminders show their figures again");
+    await ctx.close();
+  }
+
+  /* asked to lock, and the shell answers there's no screen lock after all (removed meanwhile): it says so */
+  {
+    const { ctx, page } = await open(true, true);
+    await page.evaluate(() => {
+      window.Android.setLock = () => {
+        window.__lock.can = false;
+        setTimeout(() => window.tallyLock(Object.assign({}, window.__lock)), 0);
+      };
+    });
+    await page.click('#app [data-act="lock"]');
+    await page.waitForTimeout(250);
+    ok(
+      (await page.evaluate(() => document.querySelector("#snack").textContent)).includes(
+        "Set a screen lock in your phone's settings first"
+      ),
+      "a message says to set a screen lock"
+    );
     await ctx.close();
   }
 
@@ -178,6 +242,16 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   {
     const { ctx, page } = await open(true, false);
     let r = await rows(page);
+    ok(
+      await page.evaluate(() => {
+        const b = document.querySelector('#app [data-act="lock"]');
+        return (
+          document.getElementById(b.getAttribute("aria-describedby")).textContent ===
+          b.closest(".setrow").querySelector(".s").textContent
+        );
+      }),
+      "TalkBack reads the line with the switch"
+    );
     ok(
       r.hint === "Set a screen lock in your phone's settings first",
       "its line says to set a screen lock first: " + r.hint

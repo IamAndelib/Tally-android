@@ -251,9 +251,10 @@ function money(n, cur, short) {
    every figure that tells what someone has or owes (balances, totals, net worth, asset values, what is left on a loan)
    shows as dots; entry amounts and spending stay. The eye in the top bar shows them (SHOW_HIDDEN) until Tally leaves
    the screen (visibilitychange, events.js) or starts again. What reaches outside Tally (the widget, notifications)
-   follows the setting alone: the eye never shows a figure there. Hiding is for a glance: tapping an account, a loan or
-   an asset opens its own sheet with its figures shown (PEEK, "acc:ID" / "loan:ID" / "asset:ID", set by that tap in
-   events.js; the sheet's code passes its key as k), until the sheet closes or Tally leaves the screen. */
+   follows privateOut() (bridge.js: this setting or Lock Tally), never the eye. Hiding is for a glance: tapping an
+   account, a loan or an asset opens its own sheet with its figures shown (PEEK, "acc:ID" / "loan:ID" / "asset:ID",
+   set by that tap in events.js; the sheet's code passes its key as k), until the sheet closes or Tally leaves the
+   screen. */
 const HIDE_DOTS = "••••";
 let SHOW_HIDDEN = false;
 let PEEK = "";

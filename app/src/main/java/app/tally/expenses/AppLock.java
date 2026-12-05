@@ -64,10 +64,15 @@ final class AppLock {
     }
 
     /**
-     * The lock in force: switched on, on a phone with a screen lock. A phone whose screen lock was removed opens Tally
-     * as if the lock were off (nobody is ever locked out of their own notebook), and locks again once one is set.
+     * The lock in force: switched on, on a phone with a screen lock. Once Tally sees that the phone's screen lock was
+     * removed, the switch turns off (nobody is ever locked out of their own notebook): Settings shows it off, and
+     * setting a screen lock again later doesn't bring the lock back by itself while the widget and notifications
+     * show what they show with the lock off.
      */
     static boolean on(Context c) {
-        return wanted(c) && secure(c);
+        if (!wanted(c)) return false;
+        if (secure(c)) return true;
+        setWanted(c, false);
+        return false;
     }
 }

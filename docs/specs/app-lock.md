@@ -43,20 +43,27 @@ at the screen. So they stay two switches in Privacy, Lock Tally first with Lock 
   install, never asked, and it gives Tally nothing of the fingerprint or face (Android only answers "it's them").
   Platform APIs only:
   - Android 11+: `BiometricPrompt` with `BIOMETRIC_WEAK | DEVICE_CREDENTIAL` (weak includes strong);
-  - Android 10: `BiometricPrompt` with `setDeviceCredentialAllowed(true)`;
-  - Android 7–9: `KeyguardManager.createConfirmDeviceCredentialIntent()` (the phone's PIN, pattern or password; its
-    fingerprint where the phone's own screen offers it).
+  - Android 7–10: `KeyguardManager.createConfirmDeviceCredentialIntent()` (the phone's PIN, pattern or password; its
+    fingerprint where the phone's own screen offers it). Android 10's prompt with `setDeviceCredentialAllowed` fails
+    to open the screen lock on a phone without a fingerprint or face sensor, so androidx uses this screen there too.
   This is the split androidx.biometric makes (Apache-2.0); the idea is taken, the code is our own.
 - The lock lives in the native shell (`MainActivity`, `AppLock`): the page loads underneath but stays hidden from
   sight, TalkBack and the keyboard until the prompt succeeds, and what the widget, quick add or a notification asked to
-  open waits until then. The page only reads `Android.lockState()` and asks `setLock` / `setLockAfter` for Settings.
+  open waits until then. The page only reads `Android.lockState()` and asks `setLock` / `setLockAfter` for Settings, and
+  `openSetting("lock")` for a phone without a screen lock.
 - The setting is kept on the phone only (`tally_lock`, left out of Android's backup and device transfer): a lock set
   on one phone means nothing on another. A phone whose screen lock is removed opens Tally unlocked, so nobody is ever
-  locked out of their own notebook; it locks again once one is set.
+  locked out of their own notebook, and the switch turns off (`AppLock.on()`): Settings shows what is true, and a
+  screen lock set again later doesn't bring the lock back by itself while the widget and notifications show their
+  figures.
 - "Lock after" counts from `onStop` with the elapsed-realtime clock (not the wall clock, which the person can move).
   A fresh start always locks. Rotation, Android's prompt itself and a screen Tally opened (Restore, a folder, a save
-  dialog, a settings page) don't lock on the way back, within 10 minutes; a web link opens another app, so it counts
-  as leaving.
+  dialog, a settings page, the switch's own prompt) don't lock on the way back, within 10 minutes; longer counts as
+  leaving, so walking away from the switch's prompt still locks. A web link opens another app, so it counts as
+  leaving. These hold across a recreate (a lost renderer, a language change): the timing and what waits to open are
+  kept for the process.
+- The +1 day / +1 week buttons on a loan reminder work while locked: they show nothing and only move a reminder, like
+  snoozing an alarm (QA review, 2026-12-05).
 
 ## Tests
 

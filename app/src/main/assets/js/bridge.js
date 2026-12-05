@@ -539,9 +539,7 @@ function openFromNative(s) {
 }
 /* the app came back to the foreground (window.tallyResume) */
 function onAppResume() {
-  const was = LOCK.on;
-  readLock(); // the phone's screen lock may have been set or removed meanwhile
-  if (was !== LOCK.on && V.screen === "settings" && !$("#sheet").innerHTML && !$("#pop").innerHTML) render();
+  readLock(); // the phone's screen lock may have been set or removed meanwhile (Settings redraws in onPerms below)
   applyNativeActions();
   syncWidget();
   catchUpToday();

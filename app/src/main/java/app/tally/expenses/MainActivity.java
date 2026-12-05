@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
     private static final int PICK_FOLDER = 4;
     private static final int PICK_RESTORE = 5;
     private static final int NOTIF_REQ = 3;
-    /** Android 7-9's "confirm your screen lock" screen (App lock), answered in onActivityResult. */
+    /** Android 7-10's "confirm your screen lock" screen (App lock), answered in onActivityResult. */
     private static final int CONFIRM_REQ = 6;
     /** Set while the activity is in the background (the WebView pauses once the page has saved what it must). */
     private boolean paused;
@@ -112,19 +112,20 @@ public class MainActivity extends Activity {
     /*
      * App lock (docs/specs/app-lock.md, AppLock.java). While locked, the lock screen (lockView) lies over the page, which
      * stays hidden from sight and TalkBack, and what the widget, quick add or a reminder asked to open waits in held.
-     * unlockedOnce and leftAt are static, so a recreate (renderer lost, a language change) doesn't lock again; a new
-     * process always locks. ownTrip: Tally opened one of its own screens (a picker, a settings page), so coming back from
-     * it within AppLock.OWN_TRIP_MS doesn't lock.
+     * unlockedOnce, leftAt, ownTrip and held are static, so a recreate (renderer lost, a language change) neither locks
+     * again nor loses what waits; a new process always locks. leftAt: when Tally left the screen, -1 while it is in use.
+     * ownTrip: Tally opened one of its own screens (a picker, a settings page), so coming back from it within
+     * AppLock.OWN_TRIP_MS doesn't lock.
      */
-    private static boolean unlockedOnce;
+    private static boolean unlockedOnce, ownTrip;
     private static long leftAt = -1;
-    private boolean locked, authing, autoPrompt, ownTrip;
+    private boolean locked, authing, autoPrompt;
     /** What Android's prompt is confirming. */
     private static final int UNLOCK = 0, TURN_ON = 1, TURN_OFF = 2;
     private int authFor;
     private CancellationSignal authCancel;
     private View lockView;
-    private final ArrayList<String> held = new ArrayList<>();
+    private static final ArrayList<String> held = new ArrayList<>();
 
     /**
      * How the widget, its quick add and reminders open the app: dressed like the launcher's own intent (MAIN +
@@ -148,6 +149,7 @@ public class MainActivity extends Activity {
         live = this;
         // answers that arrived while the activity was being recreated; a fresh launch (Tally was closed) drops them
         if (savedInstanceState != null) queued.addAll(orphans);
+        else held.clear(); // a new launch: nothing from a closed Tally waits behind the lock
         orphans.clear();
         dropOldSaves();
         try {
@@ -160,7 +162,7 @@ public class MainActivity extends Activity {
         root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(root);
         secureWindow();
-        checkLock();
+        if (!tripExcused()) checkLock(); // a recreate while one of Tally's own screens is open (a language change)
         // launch screen: the window background (Android 7-11) or the system splash (12+) shows the logo until the
         // page has drawn; the WebView is hidden until then and never shows its default white
         web.setBackgroundColor(getColor(R.color.surface));
@@ -321,9 +323,11 @@ public class MainActivity extends Activity {
         super.onStart();
         started = true;
         secureWindow(); // the phone's screen lock may have been removed or set meanwhile
-        boolean trip = ownTrip;
+        if (!tripExcused()) checkLock();
         ownTrip = false;
-        if (!(trip && leftAt >= 0 && SystemClock.elapsedRealtime() - leftAt < AppLock.OWN_TRIP_MS)) checkLock();
+        // back in use: a later recreate (renderer lost) must not count the time since this trip as time away; while
+        // the switch's prompt is still up, authDone needs it
+        if (!locked && !authing) leftAt = -1;
         if (relaunch) {
             relaunch = false;
             recreate();
@@ -334,8 +338,12 @@ public class MainActivity extends Activity {
     protected void onStop() {
         super.onStop();
         started = false;
-        // Android's own "confirm your screen lock" screen, or a rotation, isn't leaving Tally
-        if (!authing && !isChangingConfigurations() && !locked) leftAt = SystemClock.elapsedRealtime();
+        if (!isChangingConfigurations() && !locked) { // a rotation isn't leaving Tally
+            leftAt = SystemClock.elapsedRealtime();
+            // the Lock Tally switch's prompt took the screen (Android 7-10's confirm screen): a trip of Tally's own,
+            // so a quick one doesn't lock, but leaving it waiting for an hour does (authDone)
+            if (authing) ownTrip = true;
+        }
         if (Build.VERSION.SDK_INT < 29) sleep();
     }
 
@@ -405,6 +413,9 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        // before Android 9 this comes before onStart when Tally was in the background: lock first, so the form it
+        // asks for waits behind the lock (open) instead of opening in the hidden page
+        if (!started && !tripExcused()) checkLock();
         open(openExtra(intent));
     }
 
@@ -691,6 +702,11 @@ public class MainActivity extends Activity {
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
     }
 
+    /** Back from a screen Tally opened itself (ownTrip) soon enough: coming back doesn't lock. */
+    private boolean tripExcused() {
+        return ownTrip && leftAt >= 0 && SystemClock.elapsedRealtime() - leftAt < AppLock.OWN_TRIP_MS;
+    }
+
     /** Locks if the lock is on and Tally was away long enough (AppLock.due). */
     private void checkLock() {
         if (authing || locked || !AppLock.on(this)) return;
@@ -792,11 +808,13 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Android's own check of the person: fingerprint, face or the screen lock (Android 10+'s prompt), or the screen
-     * lock's own screen (Android 7-9). Answers in authDone. Without a screen lock there is nothing to check: unlocking
-     * goes through (the lock is off then anyway), switching the lock on or off doesn't.
+     * Android's own check of the person: fingerprint, face or the screen lock (Android 11+'s prompt), or the screen
+     * lock's own screen (Android 7-10: Android 10's prompt can't open the screen lock on a phone without a fingerprint
+     * or face sensor, so androidx.biometric uses this screen there too). Answers in authDone. Without a screen lock
+     * there is nothing to check: unlocking goes through (the lock is off then anyway), switching the lock on or off
+     * doesn't.
      */
-    @SuppressWarnings("deprecation") // setDeviceCredentialAllowed (Android 10) and the confirm screen (7-9)
+    @SuppressWarnings("deprecation") // the confirm screen (7-10)
     private void confirm(int what) {
         if (authing) return;
         if (!AppLock.secure(this)) {
@@ -806,15 +824,11 @@ public class MainActivity extends Activity {
         authing = true;
         authFor = what;
         String title = getString(what == UNLOCK ? R.string.lock_prompt : R.string.lock_prompt_change);
-        if (Build.VERSION.SDK_INT >= 29) {
+        if (Build.VERSION.SDK_INT >= 30) {
             BiometricPrompt.Builder b = new BiometricPrompt.Builder(this).setTitle(title)
-                    .setSubtitle(getString(R.string.lock_prompt_how));
-            if (Build.VERSION.SDK_INT >= 30) {
-                b.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK
-                        | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
-            } else {
-                b.setDeviceCredentialAllowed(true);
-            }
+                    .setSubtitle(getString(R.string.lock_prompt_how))
+                    .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK
+                            | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
             authCancel = new CancellationSignal();
             try {
                 b.build().authenticate(authCancel, getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
@@ -827,7 +841,7 @@ public class MainActivity extends Activity {
                     public void onAuthenticationError(int code, CharSequence msg) {
                         // Android cancelled it because Tally left the screen: it opens by itself again on return. A
                         // person's own cancel (or too many tries, which Android says itself) leaves the lock screen,
-                        // whose Unlock opens it again. Never on a restart alone: before Android 10 the confirm screen
+                        // whose Unlock opens it again. Never on a restart alone: on Android 7-10 the confirm screen
                         // stops Tally, and reopening it there made Back loop.
                         if (code == BiometricPrompt.BIOMETRIC_ERROR_CANCELED && what == UNLOCK) autoPrompt = true;
                         authDone(what, false);
@@ -868,6 +882,10 @@ public class MainActivity extends Activity {
             }
             secureWindow();
         }
+        // back from the switch's prompt after leaving it waiting (onStart skipped the check while it was up): a long
+        // trip counts as leaving, so the lock still on locks now (onStart decides if Tally is still in the background)
+        if (started && leftAt >= 0 && SystemClock.elapsedRealtime() - leftAt >= AppLock.OWN_TRIP_MS) checkLock();
+        if (started && !locked) leftAt = -1;
         lockAnswer();
     }
 

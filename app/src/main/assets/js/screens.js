@@ -1447,8 +1447,11 @@ function settingsView() {
     "</span><span>" +
     TH("settings.strong") +
     "</span></div></span></div></div>";
-  const seg = (act, cur, opts) =>
-    '<div class="seg">' +
+  /* choices in a row, as one group named by the label shown above it (TalkBack) */
+  const seg = (act, cur, opts, label) =>
+    '<div class="seg" role="group" aria-label="' +
+    esc(label) +
+    '">' +
     opts
       .map(
         ([k, l]) =>
@@ -1475,7 +1478,8 @@ function settingsView() {
     seg(
       "home-opens",
       S.settings.home,
-      ["day", "month", "year"].map(k => [k, T("settings.opens." + k)])
+      ["day", "month", "year"].map(k => [k, T("settings.opens." + k)]),
+      T("settings.opensOn")
     ) +
     '<div class="lbl set">' +
     TH("settings.week") +
@@ -1483,26 +1487,36 @@ function settingsView() {
     seg(
       "week",
       String(S.settings.week),
-      [1, 0, 6].map(d => [String(d), capFirst(weekdayName(d, "long"))])
+      [1, 0, 6].map(d => [String(d), capFirst(weekdayName(d, "long"))]),
+      T("settings.week")
     ) +
     '<div class="lbl set">' +
     TH("settings.clock") +
     "</div>" +
-    seg("clock", S.settings.clock, [
-      ["24", T("settings.h24")],
-      ["12", T("settings.h12")],
-    ]) +
+    seg(
+      "clock",
+      S.settings.clock,
+      [
+        ["24", T("settings.h24")],
+        ["12", T("settings.h12")],
+      ],
+      T("settings.clock")
+    ) +
     langRow();
   /* a setting's switch row: its name, a line under it, the switch; swRow puts one in a card of its own */
   const swLine = (act, key, hint, on) =>
     '<div class="setrow"><span class="mid"><div>' +
     TH(key) +
-    '</div><div class="s">' +
+    '</div><div class="s" id="' +
+    act +
+    '-s">' +
     TH(hint) +
     "</div></span>" +
     '<button class="sw" role="switch" data-act="' +
     act +
-    '" aria-checked="' +
+    '" aria-describedby="' +
+    act +
+    '-s" aria-checked="' +
     on +
     '" aria-label="' +
     TH(key) +
@@ -1519,11 +1533,16 @@ function settingsView() {
           ? '<div class="setrow"><span class="mid"><div>' +
             TH("privacy.lockAfter") +
             "</div>" +
-            seg("lock-after", String(LOCK.after), [
-              ["0", T("privacy.lockNow")],
-              ["60", T("privacy.lock1m")],
-              ["300", T("privacy.lock5m")],
-            ]) +
+            seg(
+              "lock-after",
+              String(LOCK.after),
+              [
+                ["0", T("privacy.lockNow")],
+                ["60", T("privacy.lock1m")],
+                ["300", T("privacy.lock5m")],
+              ],
+              T("privacy.lockAfter")
+            ) +
             "</span></div>"
           : "")
       : "") +
