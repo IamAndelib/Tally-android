@@ -12,7 +12,7 @@ What the user wants:
 
 Notes:
 - The donut opens the Summary on Home's period; when Home shows a custom date range, it opens Days on the range's last day.
-- C is a new saved setting: `migrate()` must sanitise it, with a test (CLAUDE.md: every format change ships with a
+- C is a new saved setting: `migrate()` must sanitise it, with a test (every format change ships with a
   migration and a test). Week start (`settings.week`) and locales already handled by period code.
 - Scope fit: views only; nothing added to the one-tap entry path.
 - Status: built in 1.5.0 (maintainer, 2026-11-01) with #37 (account colour in History) and account reordering (#33, first part only).

@@ -3,8 +3,7 @@
 A reference for anyone designing for Tally: the principles behind the interface and how they show in the app today.
 The reasons for each decision are in [decisions.md](decisions.md) and the notes per feature in [specs/](specs/);
 where this page and a decision disagree, the decision wins and this page is updated. How the code is organised is in
-[CONTRIBUTING.md](../CONTRIBUTING.md); the rules for changing the interface (demo first, ask before anything public)
-are in [CLAUDE.md](../CLAUDE.md).
+[CONTRIBUTING.md](../CONTRIBUTING.md).
 
 Tally is a pocket notebook for money. Balances at the top, one tap per expense, the day rolls over to the next.
 Everything here follows from that picture: a notebook is quiet, fast and honest, and it never loses a page.

@@ -1,8 +1,8 @@
 # History: a pinned header, and archiving entries
 
 Status: Built in 1.5.0 (approved by the maintainer on 2026-11-07 from the mock-ups: real app, light and dark, phone
-and sideways). Built after charges (`docs/plans/2026-11-07-charges.md`), on data version 8; plan
-`docs/plans/2026-11-07-history-archive.md`. Where the build changed something, a dated note says so.
+and sideways). Built after charges, on data version 8.
+Where the build changed something, a dated note says so.
 
 ## A · The header stays while the entries scroll
 

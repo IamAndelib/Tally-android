@@ -1,5 +1,5 @@
 {
-  "//": "TypeScript's checker over the page's plain JavaScript: reports mistakes, emits nothing (npm run types; docs/plans/2026-11-28-type-checking.md)",
+  "//": "TypeScript's checker over the page's plain JavaScript: reports mistakes, emits nothing (npm run types)",
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,
