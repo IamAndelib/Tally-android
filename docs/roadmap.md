@@ -4,28 +4,28 @@ Work straight down this list: each milestone is small enough to build, try on a 
 **Version numbers** (maintainer, 2026-11-29): a big addition is the next minor (1.6.0, 1.7.0, …); fixes and small
 additions are patches (1.6.1, 1.6.2, …). Every release needs the maintainer's phone test first. The design behind
 1.5.3–1.8.0 is docs/specs/plan-limits-cards.md, and its open questions go to the maintainer before each milestone's
-demo. Each milestone gets its own plan in docs/plans/ when it starts.
+demo.
 
 ## Released
 
 - **1.4.4** · the calculator closes when another field takes the focus (2026-11-06)
 - **1.5.0** · Year view, search, account colours and order, History's filters, all time and archive, charges and
-  extras (data v8), the Summary's day pie and opened rows (2026-11-14) · docs/plans/2026-11-01-release-1.5.0.md
+  extras (data v8), the Summary's day pie and opened rows (2026-11-14)
 - **1.5.1** · Received opens on its categories as Spent does; the transfer's swap icon centred (2026-11-14)
-- **1.5.2** · fixes and under the hood from the 1.5.0 reviews (2026-11-29) · docs/plans/2026-11-22-release-1.5.2.md
+- **1.5.2** · fixes and under the hood from the 1.5.0 reviews (2026-11-29)
   - a missed monthly loan reminder comes once the phone is back on;
   - one "due" wording in every language;
   - History edits and search's first key are fast in big notebooks;
   - one recent-search slot per search;
   - Undo for an asset's value, and the place kept after a deep delete;
   - TypeScript's checker in lint and CI, and a five-way pre-release review.
-- **1.5.3** · Your balances, private and right (2026-12-03) · docs/plans/2026-11-29-release-1.5.3.md
+- **1.5.3** · Your balances, private and right (2026-12-03)
   - Hide balances (#54), with the eye, the ⋮ menu, a tapped item's own figures and the widget;
   - a backdated entry taken out of a later balance fix (#65): the switch in the entry form, one fix a day, the
     receipt;
   - the balance field fills from its grey hint; a new account can start with no balance typed;
   - the place kept after a delete in two panes and in History, and a five-way pre-release review.
-- **1.5.4** · Lock Tally (2026-12-05) · docs/plans/2026-12-05-release-1.5.4.md
+- **1.5.4** · Lock Tally (2026-12-05)
   - the phone's fingerprint, face or screen lock opens Tally (#42), with Lock after, an empty Recent apps card, the
     widget's dots and reminders without names;
   - a three-way pre-release review (the shell, security, the page) and checks on Android 9, 10, 15 and 16.
@@ -61,7 +61,7 @@ people ask for once they use it, and small additions that fit it.
      - one a day for everything due, private on the lock screen, gone once ticked off;
      - Remind me: on the day, or the day before (maintainer, 2026-12-05, for #68's subscriptions);
      - a reminder missed while the phone was off comes when it's back on (JUnit).
-   - CONTRIBUTING's and CLAUDE.md's "no budgets" lines are rewritten.
+   - CONTRIBUTING's "no budgets" line is rewritten.
 2. **1.6.x · Plan, polished** · patches
    - 1.6.1, **suggestions from your entries** (spec §4.8): "Oak Street Rentals · −$1,200 · every month · Add"; one
      at a time, never added by itself.

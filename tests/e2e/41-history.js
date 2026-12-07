@@ -3224,7 +3224,7 @@ const ok = (c, m) => {
     await ctx.close();
   }
 
-  // ---- Charges and Extras (docs/plans/2026-11-13-preview-polish.md, item 4): two kinds worked out from what an
+  // ---- Charges and Extras: two kinds worked out from what an
   // entry carries, after the others in the Filters sheet; their headings count the charges counted as spending, or the
   // extras counted as received, and agree with Summary and Home
   {

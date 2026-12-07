@@ -2501,7 +2501,7 @@ const ok = (c, m) => {
     );
     await c8.close();
   }
-  // ---- part 9: Charges and Extras as kind suggestions (docs/plans/2026-11-13-preview-polish.md, item 4): found by
+  // ---- part 9: Charges and Extras as kind suggestions: found by
   // their names and by other words ("fee", "tip"), with a grey emblem; "Nothing matches" only when nothing did
   {
     const J9 = JSON.stringify;

@@ -218,7 +218,7 @@ charge on a transfer or a loan payment and a tip keep their links.
 ### The other branch
 
 `docs/decisions.md` (2026-11-01) reserves the next number for main's own changes: the Plan branch
-(`claude/plan-wip`), whose data is numbered 7 for its repeats, must be renumbered to 9 when it is rebased.
+(`plan-wip`), whose data is numbered 7 for its repeats, must be renumbered to 9 when it is rebased.
 
 ## Screens and words
 
@@ -668,7 +668,7 @@ because `autoNote()` recognises the notes 1.4.1 and earlier wrote by their value
 - **D11** The wording of the D11-words, D2-extras and round 3 boards; Home's received figure counts extras; the extra's
   error messages follow the charge's; the store-listing lines as the plan proposes.
 - **D12** The keypad names its field only while a card is open.
-- **D13** CLAUDE.md's two sentences change (the plan's docs task has them) and the store listings' lines change in nine
+- **D13** The contributor docs' two sentences change and the store listings' lines change in nine
   languages.
 - **D14** The words for "charge" and "extra" in the table above.
 
