@@ -149,9 +149,9 @@ const ok = (c, m) => {
     s.txo.join() === "f2" &&
       s.rows.find(r => r.id === "f2").exp === "true" &&
       s.acts.join() === "tx-open:Edit,tx-del:Delete" &&
-      s.boxes.some(b => /^Left after \$[\d,.]+ in Cash$/.test(b)) &&
+      s.boxes.some(b => /^Cash after this \$[\d,.]+$/.test(b)) &&
       s.vopen === "f2",
-    "a tap opens the entry's view: its Left after box, Edit and Delete " + JSON.stringify([s.boxes, s.acts])
+    "a tap opens the entry's view: its “Cash after this” box, Edit and Delete " + JSON.stringify([s.boxes, s.acts])
   );
   const html = await ev(() => {
     const x = document.createElement("div");
