@@ -882,6 +882,7 @@ function withUndo(msg, change, fx, after) {
   FX = fx || {};
   commit();
   FX = {};
+  if (fx && fx.land) landFocus(fx.land); // a tile or row the change took away (an account, a category): its neighbour
   let said = typeof msg === "function" ? msg() : msg;
   /* an entry saved out of the list it was opened from (History's filters, Home's period): its row is gone, the focus
      goes to the next one; History says so */
@@ -906,6 +907,7 @@ function withUndo(msg, change, fx, after) {
     if (after) after(was); // the list open when Undo was tapped ("entries", the Summary's smKeep()); closed by then
     snack(T("common.undone"));
     landFocus([
+      ...((fx && fx.back) || []), // what the change took away, back in its place
       ...back.flatMap(t => [{ row: t.id }, t.feeOf && { row: t.feeOf }]),
       ...(V.screen === "archive" ? ['.tx[data-act="row-open"]', '[data-act="arch-back"]'] : [".hfbtn"]),
     ]);

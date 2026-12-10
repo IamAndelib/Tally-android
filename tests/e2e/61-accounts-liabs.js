@@ -416,6 +416,7 @@ const ok = (c, m) => {
       { id: "c", name: "Cash", type: "cash", currency: "USD", opening: 100 },
     ],
   });
+  await go("assets");
   await ev(() => accForm("n"));
   await settle();
   await act("acc-del");
@@ -423,8 +424,16 @@ const ok = (c, m) => {
   ok(!(await ev(() => S.accounts.some(a => a.id === "n"))), "the account is gone at once");
   ok((await snack()) === "Deleted", "the snackbar says Deleted: " + (await snack()));
   ok(!(await page.$("#sheet .p")), "its form is closed");
+  /* the focus goes to the next account, not to the page (TalkBack), and back to the account on Undo */
+  const focused = () =>
+    ev(() => {
+      const a = document.activeElement;
+      return a && a !== document.body ? (a.dataset.act || "") + ":" + (a.dataset.v || "") : "body";
+    });
+  ok((await focused()) === "acc-open:c", "after Delete the focus is on the next account " + (await focused()));
   await page.click('#snack [data-act="undo"]');
   await settle();
+  ok((await focused()) === "acc-open:n", "after Undo it is on the account again " + (await focused()));
   ok(
     (await ev(() => S.accounts.map(a => a.id).join())) === "b,n,c",
     "Undo brings it back in its place: " + (await ev(() => S.accounts.map(a => a.id).join()))

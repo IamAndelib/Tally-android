@@ -208,7 +208,19 @@ const coffee = () => [
   ok(!d.cats.some(c => c.id === "ccoffee") && !d.sheet, "unused Coffee deleted at once, the form closed");
   ok(!(await page.evaluate(() => !!$("#pop .dialog"))), "… without a question");
   ok((await snackText()) === "DeletedUndo", "snackbar “Deleted” · Undo " + J(await snackText()));
+  /* the focus goes to a neighbouring tile, not to the page (TalkBack), and back to the tile on Undo */
+  await page.waitForTimeout(300);
+  const focused = () =>
+    page.evaluate(() => {
+      const a = document.activeElement;
+      return a && a !== document.body ? (a.dataset.act || "") + ":" + (a.dataset.v || "") : "body";
+    });
+  let f = await focused();
+  ok(/^cat-(edit|new):/.test(f) && f !== "cat-edit:ccoffee", "after Delete the focus is on the next category " + f);
   await undo();
+  await page.waitForTimeout(300);
+  f = await focused();
+  ok(f === "cat-edit:ccoffee", "after Undo it is on the category again " + f);
   ok(J((await db()).cats) === J(before.cats), "Undo puts it back exactly: place, colour, emblem");
   /* a hidden one, and a built-in one */
   await page.evaluate(() => {

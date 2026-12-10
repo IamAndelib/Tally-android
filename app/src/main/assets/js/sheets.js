@@ -1407,10 +1407,15 @@ function saveAccount() {
 function deleteAccount() {
   const id = F.id;
   if (S.txns.some(t => t.account === id || t.to === id)) return;
+  const card = (acc(id) || {}).type === "card";
   closeSheet();
-  withUndo(T("common.deleted"), () => {
-    S.accounts = S.accounts.filter(a => a.id !== id);
-  });
+  withUndo(
+    T("common.deleted"),
+    () => {
+      S.accounts = S.accounts.filter(a => a.id !== id);
+    },
+    aroundTile("acc-open", id, [card ? '[data-act="card-new"]' : '[data-act="acc-form"]'])
+  );
 }
 /* then: after a new one is saved, gets its id (the entry form's Add, txQuickAdd) */
 function catForm(id, kind, then) {
@@ -1490,7 +1495,11 @@ function hideCat() {
   const c = catEditable();
   if (!c) return;
   closeSheet();
-  withUndo(T("category.hidden", { name: catName(c) }), () => (c.hidden = true));
+  withUndo(
+    T("category.hidden", { name: catName(c) }),
+    () => (c.hidden = true),
+    aroundTile("cat-edit", c.id, ['[data-act="cat-new"][data-v="' + c.kind + '"]'])
+  );
 }
 /* Delete (docs/design.md, dialogs): an unused category goes at once with Undo; a used one asks first, with what its
    entries hold and what deleting them does to the balances, then Move its entries to… (catMovePick), Delete it and its
@@ -1502,6 +1511,7 @@ function deleteCat() {
   const name = catName(c),
     list = catUsers(c.id),
     count = list.length,
+    fx = aroundTile("cat-edit", c.id, ['[data-act="cat-new"][data-v="' + c.kind + '"]']),
     gone = () => {
       S.cats = S.cats.filter(x => x.id !== c.id);
       /* a built-in one stays deleted (migrate() gives back only the ones not listed) */
@@ -1511,24 +1521,28 @@ function deleteCat() {
     };
   if (!count) {
     closeSheet();
-    withUndo(T("common.deleted"), gone);
+    withUndo(T("common.deleted"), gone, fx);
     return;
   }
   choiceDialog(T("category.deleteQ", { name }), catUseText(c, list), [
     {
       role: "keep",
       label: T(count === 1 ? "category.moveOne" : "category.moveAll"),
-      run: () => catMovePick(c, count, gone),
+      run: () => catMovePick(c, count, gone, fx),
     },
     {
       role: "destroy",
       label: T("category.deleteAll", { count }),
       run: () => {
         closeSheet();
-        withUndo(T("category.deletedAll", { name, count }), () => {
-          deleteEntries(list.map(t => t.id));
-          gone();
-        });
+        withUndo(
+          T("category.deletedAll", { name, count }),
+          () => {
+            deleteEntries(list.map(t => t.id));
+            gone();
+          },
+          fx
+        );
       },
     },
     { role: "out", label: T("common.cancel") },
@@ -1585,7 +1599,7 @@ function catUseText(c, list) {
 /* Move its entries to…: the other shown categories of its kind as the entry form's grid; Move (on once one is picked)
    files every entry under it, a purchase's charge with its purchase, so no balance moves, then deletes the category */
 let CAT_MV = /** @type {string | null} */ (null);
-function catMovePick(c, count, gone) {
+function catMovePick(c, count, gone, fx) {
   const name = catName(c),
     tiles = S.cats
       .filter(x => x.kind === c.kind && !x.hidden && x.id !== c.id)
@@ -1609,14 +1623,18 @@ function catMovePick(c, count, gone) {
       const to = CAT_MV;
       if (!to) return;
       closeSheet();
-      withUndo(T("category.moved", { name, count }), () => {
-        catUsers(c.id).forEach(t => {
-          t.cat = to;
-          const a = addOnOf(t);
-          if (a && a.type === "expense") a.cat = to;
-        });
-        gone();
-      });
+      withUndo(
+        T("category.moved", { name, count }),
+        () => {
+          catUsers(c.id).forEach(t => {
+            t.cat = to;
+            const a = addOnOf(t);
+            if (a && a.type === "expense") a.cat = to;
+          });
+          gone();
+        },
+        fx
+      );
     },
     { html: '<div class="catgrid mvgrid">' + tiles + "</div>", off: true }
   );

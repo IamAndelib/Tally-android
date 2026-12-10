@@ -280,6 +280,19 @@ function refocus(root, k) {
   if (el) el.focus({ preventScroll: true });
   return !!el;
 }
+/* withUndo's landing places for a tile that goes (an account on Assets or Liabilities, a category in Settings): after the
+   change the next tile, else the one before, else `rest` (its section's Add); after Undo the tile itself */
+function aroundTile(act, id, rest) {
+  const q = v => '[data-act="' + act + '"][data-v="' + CSS.escape(v) + '"]',
+    ids = [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-act="' + act + '"]'))].map(
+      b => b.dataset.v
+    ),
+    at = ids.indexOf(id);
+  return {
+    land: [at >= 0 && ids[at + 1] && q(ids[at + 1]), at > 0 && q(ids[at - 1]), ...rest].filter(Boolean),
+    back: [q(id)],
+  };
+}
 /* After a change takes away the control that had the focus (rows deleted, archived or unarchived, the selection begun
    or ended, an Undo, an entry saved out of the list), the focus lands on the next control that makes sense, never on
    the page: the first of `to` that is drawn and usable in the top layer (else the screen), each an entry's row by its
