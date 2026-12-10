@@ -197,10 +197,16 @@ const ok = (c, m) => {
     "sheet still open after a swipe on it"
   );
   const sy = await page.evaluate(() => scrollY);
-  await swipe(sheetP.x + 150, sheetP.y + 200, sheetP.x + 150, sheetP.y + 600);
   await swipe(sheetP.x + 150, sheetP.y + 600, sheetP.x + 150, sheetP.y + 100);
-  ok((await page.evaluate(() => scrollY)) === sy, "vertical swipes on the sheet don't scroll the page");
-  await tap('#sheet [data-act="close"]');
+  ok((await page.evaluate(() => scrollY)) === sy, "a swipe up on the sheet doesn't scroll the page");
+  /* down, from a sheet scrolled to the top: it closes (gestures.js, sheetDrag*), and the page behind stays put */
+  await page.evaluate(() => ($("#sheet .p").scrollTop = 0));
+  await swipe(sheetP.x + 150, sheetP.y + 200, sheetP.x + 150, sheetP.y + 600);
+  await page.waitForTimeout(400);
+  ok(
+    !(await page.evaluate(() => $("#sheet").innerHTML)) && (await page.evaluate(() => scrollY)) === sy,
+    "a swipe down closes the sheet without scrolling the page"
+  );
   ok(
     (await txt(".pnav .plabel")) === home0 && !(await page.evaluate(() => document.body.classList.contains("lock"))),
     "Home period unchanged; unlocked after closing"
