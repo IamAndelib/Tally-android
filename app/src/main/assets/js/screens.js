@@ -1276,10 +1276,11 @@ function txOpenView(t, inLoan) {
     "</button></div></div>"
   );
 }
-/* the rows opened in a list, closed (not V.open: the caller says which one stays) */
+/* the entry rows opened in a list, closed (not V.open: the caller says which one stays); not the Summary's opened part
+   they are listed under */
 function rowsClose(scope) {
   scope.querySelectorAll(".txo").forEach(x => x.remove());
-  scope.querySelectorAll('.tx[aria-expanded="true"]').forEach(x => x.setAttribute("aria-expanded", "false"));
+  scope.querySelectorAll('.tx.en[aria-expanded="true"]').forEach(x => x.setAttribute("aria-expanded", "false"));
 }
 /* a tap on a row: it opens in place (the one open before closes), or closes. Only that row's part is added or removed,
    not the whole (long) list drawn anew. One row is open at a time, in the list that was tapped (the page or
@@ -1348,46 +1349,32 @@ function dayMore(box) {
   fitFigures(part);
   dayWatch(box); // still near the end? this says so again
 }
-/* the rows of a list by day, under day headings: History's (hist), each with its words; the Archived screen's (hist
-   "arch"), the archived entries' rows under headings without totals; elsewhere, each day's spending */
+/* the rows of a list by day, under History's day headings, each with its words (histLines): History's (hist), by its
+   filter's kind; the Archived screen's (hist "arch"), the archived entries' rows under headings without totals; Home's
+   (its two panes, the entries sheet: the whole period), with every kind, as History without filters */
 function dayGroups(list, hist) {
   const arch = hist === "arch",
-    whole = new Map(); // History's day words count the fees too (histLines)
-  if (hist) list.forEach(x => whole.set(x.date, (whole.get(x.date) || []).concat(x)));
-  /* elsewhere (Home, the entries sheet: the whole period), each day's spending per currency by the counting rule, the
-     charges inside the rows and the worked-out parts included, in one pass (a year is thousands of rows) */
-  const days = new Map(),
-    rows = new Map(),
-    spend = (d, c, v) => {
-      const sp = days.get(d) || {};
-      sp[c] = (sp[c] || 0) + v;
-      days.set(d, sp);
-    };
-  if (!hist) eachSpend(list, x => spend(x.date, x.cur, x.amount));
+    kind = hist === true ? HF.kind : "",
+    whole = new Map(); // the day words count the fees and the archived entries too (histLines)
+  if (!arch) list.forEach(x => whole.set(x.date, (whole.get(x.date) || []).concat(x)));
   list = arch ? archRows(list) : hist ? listRows(list) : histRows(list); // a fee is shown inside what it was charged on
   let h = "",
     cur = "";
+  const rows = new Map();
   list.forEach(x => rows.set(x.date, (rows.get(x.date) || 0) + 1));
   list.forEach(t => {
     if (t.date !== cur) {
       if (cur) h += "</div>";
       cur = t.date;
-      const tot = Object.entries(days.get(cur) || {})
-        .filter(e => rnd(e[1]))
-        .sort((a, b) => mainFirst(a[0], b[0]))
-        .map(([c, v]) => signed(-rnd(v), c))
-        .join(" · ");
       const title = capFirst(dayLabel(t.date)),
-        lines = hist && !arch ? histLines(whole.get(cur) || [], HF.kind, [cur, cur]) : [];
+        lines = arch ? [] : histLines(whole.get(cur) || [], kind, [cur, cur], hist ? null : loanParts());
       h +=
-        (hist
-          ? '<div class="day dayh" role="heading" aria-level="3" aria-label="' +
-            esc(histHeadSay(title, lines)) +
-            '"><span aria-hidden="true">' +
-            esc(title) +
-            "</span>" +
-            histColumn(lines)
-          : '<div class="day"><span>' + esc(title) + "</span><span>" + esc(tot) + "</span>") +
+        '<div class="day dayh" role="heading" aria-level="3" aria-label="' +
+        esc(histHeadSay(title, lines)) +
+        '"><span aria-hidden="true">' +
+        esc(title) +
+        "</span>" +
+        histColumn(lines) +
         '</div><div class="list dl" style="contain-intrinsic-size:0 ' +
         rows.get(cur) * 5 + // an estimate (a row of two or three lines), in rem: it grows with the text size
         'rem">';

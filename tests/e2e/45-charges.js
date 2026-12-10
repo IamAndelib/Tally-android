@@ -1547,18 +1547,18 @@ function variedV7() {
               out.homeDay[c][d] = home();
             });
           });
-          /* the entries sheet's day totals, for the whole week */
+          /* the entries sheet's day headings, for the whole week */
+          const col = e => [...e.querySelectorAll(".hcl")].map(l => l.textContent.replace(/⁠/g, ""));
           V.cur = null;
           Object.assign(V, { period: "range", rs: days[0], re: days[days.length - 1] });
           render();
           entriesSheet();
-          out.entries = [...document.querySelectorAll("#sheet .day")].map(e => [
+          out.entries = [...document.querySelectorAll("#sheet .dayh")].map(e => [
             e.firstElementChild.textContent,
-            e.lastElementChild.textContent.replace(/\u2060/g, ""),
+            col(e),
           ]);
           closeSheet();
           /* History's headings and rows, in each view */
-          const col = e => [...e.querySelectorAll(".hcl")].map(l => l.textContent.replace(/⁠/g, ""));
           ["", "out", "in"].forEach(k => {
             openHistory(k ? { kind: k } : {});
             out.hist[k] = {
@@ -1691,18 +1691,11 @@ function variedV7() {
       !Object.keys(r.home.BDT.by).some(k => k === "otherin" || k === "income"),
       "extras count as received only, never on the ring " + J(r.home.BDT.by)
     );
-    const ent = DAYS.slice()
-      .reverse()
-      .filter(d => r.entries.some(e => e[0] === r.dayTitle[d]))
-      .map(d => [
-        r.dayTitle[d],
-        CURS.filter(c => SPENT[c][d])
-          .map(c => fig(r, c, SPENT[c][d], -1))
-          .join(" · "),
-      ]);
+    /* History's day headings without filters (checked by hand below, checkHeads), what is inside the rows included */
+    const ent = r.hist[""].day.filter(x => DAYS.some(d => r.dayTitle[d] === x[0]));
     ok(
       same(r.entries, ent) && ent.length === 7,
-      "the entries sheet's day totals count what is inside their rows " + J(r.entries)
+      "the entries sheet's day headings are History's, counting what is inside their rows " + J(r.entries)
     );
     checkHeads(r, "", ["in", "out"], "History");
     ok(
@@ -1789,8 +1782,12 @@ function variedV7() {
                 row.click();
                 if (row.getAttribute("aria-expanded") !== "true") bad.push(c + " " + d + " " + k + " not expanded");
                 if (document.querySelectorAll("#sm .smo").length !== 1) bad.push(c + " " + d + " not one part open");
-                if (document.querySelector("#sm .smo .btn"))
-                  bad.push(c + " " + d + " " + k + ": Show all with 1 entry");
+                const more = document.querySelector("#sm .smo > .btn");
+                if (
+                  document.querySelectorAll("#sm .smo .tx").length <= 5 &&
+                  (!more || more.textContent !== "Show in History")
+                )
+                  bad.push(c + " " + d + " " + k + ": no Show in History");
                 parts[k] = [...document.querySelectorAll("#sm .smo .tx")].map(e => {
                   const t = entry(e.dataset.v),
                     box = document.createElement("div");

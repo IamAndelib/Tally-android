@@ -1733,8 +1733,9 @@ function inspect() {
       const pie = await pieLook();
       if (pie.length) summary[tag + " summary-months pie"] = pie;
     });
-    /* a part opened in place (the one with the most entries, so "Show all" shows too), scrolled into view: its entries'
-       names, amounts, days and accounts and the button, at every size and text size */
+    /* a part opened in place (the one with the most entries), scrolled into view, its first entry opened in place too:
+       its entries' names, amounts, days and accounts, the opened entry's boxes and actions and Show in History, across
+       the card with the same inset on both sides, at every size and text size */
     await shot("summary-open", async () => {
       await page.evaluate(() => summarySheet());
       await page.click('#sheet [data-act="sm-mode"][data-v="m"]');
@@ -1743,23 +1744,36 @@ function inspect() {
         return ks.sort((a, b) => smPartRows(b).length - smPartRows(a).length)[0];
       });
       await page.click('#sm .smx[data-v="' + k + '"]');
+      await page.click("#sm .smo .tx.en");
       const bad = await page.evaluate(() => {
         const o = document.querySelector("#sm .smo"),
           row = o && o.previousElementSibling;
         if (!o || !row || row.getAttribute("aria-expanded") !== "true") return ["the part didn't open"];
+        const txo = o.querySelector(".txo");
+        if (!txo) return ["the entry didn't open"];
         o.scrollIntoView({ block: "end" });
         const out = [],
           r = row.getBoundingClientRect(),
-          rows = [...o.querySelectorAll(".tx")];
+          rows = [...o.querySelectorAll(".tx.en")],
+          inset = row.querySelector(".smi").getBoundingClientRect().left - r.left,
+          near = (a, b) => Math.abs(a - b) <= 1;
         if (!rows.length || rows.length > 5) out.push(rows.length + " entries");
-        if (!o.querySelector('[data-act="sm-all"]')) out.push("no Show all");
-        /* each entry's text starts where the part's name does (within 1px), whatever the emblem's size */
-        const col = row.querySelector(".d").getBoundingClientRect().left;
+        if (!o.querySelector(':scope > [data-act="sm-all"]')) out.push("no Show in History");
+        /* each entry's text starts where the part's emblem does, its amount as far in from the right edge */
         rows.forEach(e => {
-          const b = e.getBoundingClientRect(),
-            d = e.querySelector(".d").getBoundingClientRect().left;
-          if (Math.abs(d - col) > 1) out.push("an entry's text at " + d + ", not under the part's name at " + col);
-          if (b.right > r.right) out.push("an entry past its part's right edge");
+          const d = e.querySelector(".d").getBoundingClientRect().left,
+            a = e.querySelector(".a").getBoundingClientRect().right;
+          if (!near(d - r.left, inset)) out.push("an entry's text at " + d + ", not under the part's emblem");
+          /* (a tight list or a stacked row puts its amount under the title, from the left) */
+          if (!e.closest(".tight") && !e.classList.contains("stacked") && !near(r.right - a, inset))
+            out.push("an entry's amount at " + a + ", not " + inset + "px in from the right");
+        });
+        const t = txo.getBoundingClientRect();
+        if (!near(t.left, r.left) || !near(t.right, r.right)) out.push("the opened entry's band not across the card");
+        txo.querySelectorAll(".fbox, .acts").forEach(b => {
+          const x = b.getBoundingClientRect();
+          if (x.left < r.left + inset - 1 || x.right > r.right - inset + 1)
+            out.push("a box or the actions past the inset");
         });
         return out;
       });

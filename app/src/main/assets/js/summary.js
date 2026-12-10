@@ -1,7 +1,8 @@
 /*
  * summary.js — The spending summary opened by tapping the donut: one day's or one month's categories as a pie,
  * 8 weeks as rows or a year's months as bars, with a comparison to the period before; under it the parts (categories,
- * then Charges), each a row that opens in place to its newest entries and "Show all … in History".
+ * then Charges), each a row that opens in place to its newest entries, History's rows that open in place too, and
+ * "Show in History"; where the Summary goes back to after an entry's form or an Undo (smKeep, smBack).
  */
 "use strict";
 
@@ -24,11 +25,15 @@ const compact = n => {
 };
 /* weeks start on the day chosen in Settings → Region */
 const weekStart = d => addDays(d, -((parseISO(d).getDay() - S.settings.week + 7) % 7));
-function summarySheet() {
+/* the Summary, on Home's period; keep: as it was (smBack) */
+function summarySheet(keep) {
   const [, e] = range(),
     t = today();
   /* open: the part whose row shows its entries (smToggle), one at a time; span: the days on screen (drawSm) */
-  SM = { mode: { month: "m", year: "y" }[V.period] || "d", end: e > t ? t : e, sel: null, cur: viewCur(), open: null };
+  SM = keep
+    ? { ...keep }
+    : { mode: { month: "m", year: "y" }[V.period] || "d", end: e > t ? t : e, sel: null, cur: viewCur(), open: null };
+  rowsClose($("#app")); // one open row at a time: not the page's behind the Summary (rowToggle)
   openSheet(
     T("summary.title") + (currencies().length > 1 ? " · " + SM.cur : ""),
     '<div class="seg">' +
@@ -182,10 +187,12 @@ function smHistCount(k) {
     hf = { ...histBlank(), ...f };
   return histRows(S.txns.filter(t => t.date >= s && t.date <= e && histMatch(t, hf))).length;
 }
-/* An opened part (docs/specs/charges.md, Summary): its 5 newest entries, read-only, each as History's two lines without
-   the category (the row above names it): what it was | the amount it counts here (no sign: it is all spending), then
-   the day it counts on (Days: the time it was written down, with its date when that was another day) and the account; then, past 5, "Show all 8 in History".
-   A part whose every entry is archived (they still count) says so in one line. */
+/* An opened part (docs/specs/charges.md, Summary): its 5 newest entries, each as History's two lines without the
+   category (the row above names it): what it was | the amount it counts here (no sign: it is all spending), then the day
+   it counts on (Days: the time it was written down, with its date when that was another day) and the account. Each is
+   a button that opens in place as History's rows do (rowToggle, txOpenView: its boxes, Edit and Delete, which work as
+   in History, Undo included); then "Show in History", or past 5 "Show all 8 in History". A part whose every entry is
+   archived (they still count) says so in one line, without the button: History would list none. */
 const SM_SHOW = 5;
 function smEntries(k) {
   const rows = smPartRows(k),
@@ -206,9 +213,9 @@ function smEntries(k) {
       .slice(0, SM_SHOW)
       .map(
         g =>
-          '<div class="tx en" data-v="' +
+          '<button class="tx en" data-act="row-open" data-v="' +
           esc(g.t.id) +
-          '"><span class="mid"><span class="d" dir="auto">' +
+          '" aria-expanded="false"><span class="mid"><span class="d" dir="auto">' +
           txTitle(g.t) +
           '</span><span class="a">' +
           esc(money(g.amount, SM.cur)) +
@@ -216,16 +223,16 @@ function smEntries(k) {
           esc(when(g)) +
           " \u00b7 " +
           accTag(acc(g.t.account)) +
-          "</span></span></div>"
+          "</span></span></button>"
       )
       .join("") +
     "</div>" +
     (rows.length ? "" : '<p class="smnone muted small">' + TH("history.none.archived") + "</p>") +
-    (rows.length > SM_SHOW
+    (rows.length
       ? '<button class="btn text" data-act="sm-all" data-v="' +
         esc(k) +
         '">' +
-        TH("summary.showAll", { count: smHistCount(k) }) +
+        (rows.length > SM_SHOW ? TH("summary.showAll", { count: smHistCount(k) }) : TH("summary.showIn")) +
         "</button>"
       : "") +
     "</div>"
@@ -241,6 +248,7 @@ function smToggle(k) {
   const sc = row.closest(".p"),
     y = row.getBoundingClientRect().top;
   SM.open = SM.open === k ? null : k;
+  V.open = ""; // an entry opened in the part that closes goes with it
   document.querySelectorAll("#sm .smo").forEach(o => o.remove());
   document.querySelectorAll('#sm .smx[aria-expanded="true"]').forEach(r => r.setAttribute("aria-expanded", "false"));
   if (SM.open) {
@@ -250,7 +258,29 @@ function smToggle(k) {
   }
   if (sc) sc.scrollTop += row.getBoundingClientRect().top - y;
 }
-/* "Show all" under part k: History with that part's filters and period */
+/* the Summary as it is (its tab, its days, the part open, where it is scrolled), to come back to (smBack) */
+function smKeep() {
+  const p = $("#sheet .p"),
+    row = $('#sm .smx[aria-expanded="true"]');
+  return {
+    sm: { ...SM },
+    scroll: p ? p.scrollTop : 0,
+    top: p && row ? row.getBoundingClientRect().top - p.getBoundingClientRect().top : null,
+  };
+}
+/* back to the Summary as smKeep() left it, after an entry's form (openEntry) or an Undo (withUndo), drawn from the data
+   as it is now: the part that was open opens again, where it was on screen (else at the same scroll) */
+function smBack(k) {
+  summarySheet(k.sm);
+  const p = $("#sheet .p");
+  if (!p) return;
+  p.scrollTop = k.scroll;
+  const row = [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("#sm .smx"))].find(
+    r => r.dataset.v === k.sm.open
+  );
+  if (row && k.top != null) p.scrollTop += row.getBoundingClientRect().top - p.getBoundingClientRect().top - k.top;
+}
+/* "Show in History" under part k: History with that part's filters and period */
 function smAll(k) {
   const [f, p] = smHist(k);
   closeSheet();
@@ -295,7 +325,9 @@ function smPie(split, total) {
     });
   return '<div class="smpie"><svg viewBox="0 0 100 100" aria-hidden="true">' + segs + "</svg></div>";
 }
+/* the Summary drawn again (another tab, days, a change): its entries closed */
 function smRender() {
+  V.open = "";
   keepFocus($("#sm"), drawSm);
 }
 function drawSm() {

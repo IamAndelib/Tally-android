@@ -1207,13 +1207,14 @@ html[dir="rtl"] .strip.fade {
 .smtop > .tx[aria-expanded="true"] > .chev {
   transform: rotate(180deg);
 }
-/* an opened part (smEntries): its entries under the names' column, their amounts under the part's, on the opened
-   row's colour. A title the amount beside it would cut stacks (.stacked, fitFigures), as in History; read-only, so a
-   stacked one is never cut (no tap would show the rest) */
+/* an opened part (smEntries): its entries as History's rows, on the opened row's colour, across the whole card with the
+   part row's inset on both sides: the text from the emblem's edge, the amounts at the right inset, "Show in History"
+   centred. An entry opened in place (txOpenView) is a band a shade darker that reaches the card's edges, its boxes and
+   actions at the same inset. A title the amount beside it would cut stacks (.stacked, fitFigures), as in History, and
+   is never cut here (no line shows the rest) */
 .smo {
   background: var(--surface-high);
-  padding: 0 0 6px;
-  padding-inline: 66px 46px;
+  padding: 0 14px 6px;
 }
 .smo + .tx {
   border-top: 1px solid var(--outline-variant);
@@ -1226,6 +1227,19 @@ html[dir="rtl"] .strip.fade {
 .smo .tx.en {
   padding: 10px 0;
 }
+.smo .tx.en[aria-expanded="true"],
+.smo .txo {
+  background: var(--surface-highest);
+  margin-inline: -14px;
+  padding-inline: 14px;
+}
+.smo .tx.en[aria-expanded="true"] {
+  width: calc(100% + 28px);
+  border-top-color: transparent;
+}
+.smo .txo + .tx {
+  border-top: 0;
+}
 .smo .tx.en.stacked .d,
 .smo .list.tight .tx.en .d {
   display: block;
@@ -1236,13 +1250,11 @@ html[dir="rtl"] .strip.fade {
   padding: 10px 0 8px;
 }
 .smo > .btn {
-  width: auto;
-  max-width: calc(100% + 12px);
+  width: 100%;
   margin: 4px 0 0;
-  margin-inline-start: -12px;
   padding: 6px 12px;
-  justify-content: flex-start;
-  text-align: start;
+  justify-content: center;
+  text-align: center;
 }
 .pbar {
   display: block;

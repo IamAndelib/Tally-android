@@ -136,10 +136,11 @@ const selRows = histRows;
    on the default and Spent views, and in words ("Charges") on Transfers, Lent and Borrowed; a tip on a payback is
    received, and on Lent both back (with its payback) and in words ("Extras"); a lend's transfer charge is lent money.
    With span (the heading's first and last day), the parts of loans worked out (loanParts()) of those days whose entry
-   the list's filters keep (histLoanParts()) count too: in "spent" and "received", or on Lent and Borrowed in words (an
-   extra paid back in "extras", charges paid back or a written-off transfer charge in "charges"). On Charges and on
-   Extras the one phrase is in words too: the charges counted as spending (a purchase's in its category included), or
-   the extras counted as received; nothing else the entries move. A phrase whose amount is 0 is left out. */
+   the list's filters keep (histLoanParts(); or all of `parts`: Home's lists, which have no filters) count too: in
+   "spent" and "received", or on Lent and Borrowed in words (an extra paid back in "extras", charges paid back or a
+   written-off transfer charge in "charges"). On Charges and on Extras the one phrase is in words too: the charges
+   counted as spending (a purchase's in its category included), or the extras counted as received; nothing else the
+   entries move. A phrase whose amount is 0 is left out. */
 const HIST_TONE = {
   received: "in",
   gotBack: "in",
@@ -154,7 +155,7 @@ const HIST_TONE = {
   charges: "fee",
 };
 const HIST_CLS = { in: "hc-in", out: "hc-out", mv: "hc-mv", fee: "hc-fee" };
-function histLines(list, kind, span) {
+function histLines(list, kind, span, parts) {
   const sums = {};
   const add = (key, cur, v) => {
     const m = sums[key] || (sums[key] = {});
@@ -181,7 +182,7 @@ function histLines(list, kind, span) {
     }
   });
   if (span)
-    histLoanParts().forEach(
+    (parts || histLoanParts()).forEach(
       p =>
         p.date >= span[0] &&
         p.date <= span[1] &&

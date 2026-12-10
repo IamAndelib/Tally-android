@@ -609,8 +609,9 @@ const ok = (c, m) => {
     await open([[40, 250]], "m");
     ok((await page.$$("#sm .smpie")).length === 0, "months: this month has nothing, no pie though last month has");
   }
-  // ---- a part's row opens in place to its entries: the 5 newest in the period, then "Show all N in History", which opens
-  // History on that period with that part's filter (docs/specs/charges.md, Summary)
+  // ---- a part's row opens in place to its entries: the 5 newest in the period (each opens in place as History's rows,
+  // 62-summary-entries.js), then "Show all N in History", which opens History on that period with that part's filter
+  // (docs/specs/charges.md, Summary)
   {
     await page.evaluate(() => {
       closeSheet();
@@ -671,7 +672,7 @@ const ok = (c, m) => {
                 d: cl(e.querySelector(".d").textContent),
                 a: cl(e.querySelector(".a").textContent),
                 s: cl(e.querySelector(".s").textContent),
-                act: !!e.closest("[data-act]") && e.closest("[data-act]").dataset.act !== "sheet-bg",
+                act: e.dataset.act,
               }))
             : [],
           more: o && o.querySelector(".btn") ? cl(o.querySelector(".btn").textContent) : null,
@@ -697,8 +698,8 @@ const ok = (c, m) => {
     ok(
       g.map(r => r.id).join() === "g7,g6,g5,g4,g3" &&
         g.map(r => r.d).join() === "Shop 7,Shop 6,Shop 5,Shop 4,Shop 3" &&
-        g.every((r, i) => r.s === s.when[i] + " · Bkash" && !/[-−]/.test(r.a) && !r.act),
-      "… the 5 newest, each named, the time written and the account, the amount without a sign, read-only " +
+        g.every((r, i) => r.s === s.when[i] + " · Bkash" && !/[-−]/.test(r.a) && r.act === "row-open"),
+      "… the 5 newest, each named, the time written and the account, the amount without a sign, opening in place " +
         JSON.stringify(g)
     );
     ok(

@@ -693,7 +693,7 @@ const inCur = (t, cur) => (acc(t.account) || {}).currency === cur;
 /* The counting rule for spending, in one place: every expense of txns, in its part (spendCat()), and every part of a
    loan worked out as spending (loanParts(), in CHARGES), each given to f as {date, amount, cur, cat, of, at}: of is the
    entry it comes from (the expense, or the loan entry the part is worked out on) and at the draw it is dated on when
-   that isn't of's day (loanParts()). Summary (spendItems) and the day totals (dayGroups) both count with it. */
+   that isn't of's day (loanParts()). Summary (spendItems) counts with it. */
 function eachSpend(txns, f) {
   txns.forEach(
     t =>
@@ -889,7 +889,7 @@ function withUndo(msg, change, fx, after) {
     if (hist && said === T("common.saved")) said = T("history.savedGone");
     landFocus(near);
   }
-  snack(said, entries => {
+  snack(said, was => {
     /* the rows Undo brings back or changes again (an add-on's in its entry's), the first in the list taking the focus */
     const now = new Map(S.txns.map(t => [t.id, t])),
       same = (a, b) =>
@@ -902,7 +902,8 @@ function withUndo(msg, change, fx, after) {
       if (!S.settings.goneCats.length) delete S.settings.goneCats;
     }
     commit();
-    if (after) after(entries); // whether the entries list was open when Undo was tapped (it is closed by then)
+    if (was && was.sm) smBack(was); // the Summary was open when Undo was tapped: it comes back as it was
+    if (after) after(was); // the list open when Undo was tapped ("entries", the Summary's smKeep()); closed by then
     snack(T("common.undone"));
     landFocus([
       ...back.flatMap(t => [{ row: t.id }, t.feeOf && { row: t.feeOf }]),

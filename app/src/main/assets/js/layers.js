@@ -630,8 +630,8 @@ function groupAmountInputs(root) {
 }
 function closeSheet() {
   closeSheet2();
-  if ($("#sheet #ent-list")) {
-    V.open = ""; // a row opened in the entries sheet goes with it (rowToggle)
+  if ($("#sheet #ent-list, #sheet #sm")) {
+    V.open = ""; // a row opened in the entries sheet or the Summary goes with it (rowToggle)
     rowsClose($("#app"));
   }
   $("#sheet").innerHTML = "";

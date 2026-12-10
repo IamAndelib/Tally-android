@@ -552,28 +552,37 @@ function txQuickAdd(what) {
   if (what === "cat") catForm(null, inc ? "in" : "out", id => reopen({ cat: id }));
   else accForm(null, id => reopen({ account: id }));
 }
-/* an entry row tapped in a list; from the entries sheet, closing the entry goes back to that list, the focus on its row
-   (on the next one, once it is deleted) */
+/* an entry row tapped in a list; from the entries sheet or the Summary, closing the entry goes back to it, the focus on
+   its row (on the next one, once it is deleted) */
 function openEntry(id) {
   const p0 = $("#sheet .p"),
     scroll = (p0 || {}).scrollTop || 0,
     a = p0 && rowAnchor(p0, p0),
     was = dayDrawn("#sheet"),
     list = $("#sheet #ent-list"),
-    to = list && rowsAround([id]);
-  BACKTO = list
+    sm = !list && $("#sheet #sm") && smKeep(),
+    to = (list || sm) && rowsAround([id]);
+  BACKTO = sm
     ? {
         screen: V.screen,
         open: () => {
-          entriesSheet([a && a.v, id], was);
-          const p = $("#sheet .p");
-          if (!p) return;
-          p.scrollTop = scroll;
-          if (a) toAnchor(a, p, p); // the row it was opened from, where it was
+          smBack(sm);
           landFocus(to);
         },
       }
-    : null;
+    : list
+      ? {
+          screen: V.screen,
+          open: () => {
+            entriesSheet([a && a.v, id], was);
+            const p = $("#sheet .p");
+            if (!p) return;
+            p.scrollTop = scroll;
+            if (a) toAnchor(a, p, p); // the row it was opened from, where it was
+            landFocus(to);
+          },
+        }
+      : null;
   txSheet(id);
 }
 function pickCat(id) {
@@ -1857,9 +1866,11 @@ function rowDelete(id) {
   if (!t) return;
   /* the entries sheet drawn again, where it was scrolled to: after the delete, and after its Undo, which closes the
      layers first (events.js), so it opens the sheet again only if it was open when Undo was tapped (not when it was
-     closed meanwhile) and the screen is the same. The screen's list (History, the Archived screen, Home's pane) is
-     drawn again by the change itself (render) */
-  const p = $("#sheet #ent-list") && $("#sheet .p"),
+     closed meanwhile) and the screen is the same. The Summary is drawn again after the delete; its Undo brings it
+     back itself (withUndo). The screen's list (History, the Archived screen, Home's pane) is drawn again by the change
+     itself (render) */
+  const sm = !!$("#sheet #sm"),
+    p = $("#sheet #ent-list") && $("#sheet .p"),
     scroll = p ? p.scrollTop : 0,
     a = p && rowAnchor(p, p),
     was = dayDrawn("#sheet"),
@@ -1870,7 +1881,11 @@ function rowDelete(id) {
     own = (p || $("#app")).querySelector('.tx.en[data-v="' + CSS.escape(id) + '"]'),
     at = own ? own.getBoundingClientRect().top - (p ? p.getBoundingClientRect().top : 0) : null,
     redraw = (undone, listed, row) => {
-      if (undone && ((p && !listed) || V.screen !== screen || $("#sheet").innerHTML)) return;
+      if (sm) {
+        if (!undone) smRender();
+        return;
+      }
+      if (undone && ((p && listed !== "entries") || V.screen !== screen || $("#sheet").innerHTML)) return;
       if (p) entriesSheet([a && a.v, id, row], was);
       const q = p ? $("#sheet .p") : null;
       if (p && !q) return;
@@ -1904,7 +1919,7 @@ function rowDelete(id) {
         listed => redraw(true, listed, id) // Undo: the row back in its own place
       );
       redraw(false, false, (to.find(x => x && x.row && x.row !== id) || {}).row); // the next row in its place
-      landFocus(to);
+      landFocus(sm ? to.concat("#sm .smx", '#sm [data-act="sm-open"]') : to); // the Summary: its part's last went
     },
     { archive: !t.archived }
   );

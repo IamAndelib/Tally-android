@@ -100,9 +100,9 @@ The rule, in code terms:
   (spending in Charges, on the draw).
 - Every total adds the entries and the worked-out parts of its period and currency, with no exception:
   - `spentOn()` (the widget's "spent today" and Home's morning check, "Yesterday you spent …");
-  - Home: the ring's slices and percentages, the spent and received figures in the hole, and the day totals in the
-    two-pane list and the entries sheet (`dayGroups()` without History adds up only rows today, so it must count
-    what is inside them);
+  - Home: the ring's slices and percentages, the spent and received figures in the hole, and the day headings in the
+    two-pane list and the entries sheet (History's, `histLines()` with every kind and every worked-out part of the
+    day);
   - History's headings (`histLines()`): charges and worked-out spending inside "spent", extras inside "received";
   - Summary (spending only): every tab's bars, totals, comparisons, averages, category list and pie;
   - search: the headings and counts follow History.
@@ -424,7 +424,8 @@ entry and its add-on, the account in the caption; written "Left after" below).
 - TalkBack: the donut's button says "Spending summary: spent ৳178,137.00, of which charges ৳657.50" (and received, when
   there is some); the label itself is hidden from TalkBack, which already heard it.
 - **A new notebook's ring has no Fees tile**; an existing notebook keeps its own as an ordinary category.
-- The two-pane list's and the entries sheet's day totals count what is inside their rows.
+- The two-pane list's and the entries sheet's day headings are History's without filters: received over spent, what
+  is inside their rows included.
 
 ### Summary
 
@@ -440,12 +441,15 @@ Spending only, as in C-summary:
   no share on Weeks).
 - **Each line opens in place** (a button with a chevron, expanded or collapsed for TalkBack; one open at a time) to the
   entries behind its amount in the tab's period, worked out from the same items Summary adds up: newest first, at most
-  5, read-only, each as History's two lines without the category: what it was | the amount it counts in this part, no
-  sign (a purchase with its charge: both together; Charges: the charge, on the entry it was paid with or the loan entry
-  it is worked out on), then the day (Days: the time it was written down) and the account. Only the Summary's currency;
-  an archived entry is not listed, as in History. Past 5, "Show all 8 in History" opens History on the tab's period (a
-  week as a date range) with Spent and that category, or the Charges kind for Charges; the number is what History will
-  list (History has no currency filter, and its Charges kind also lists purchases with a charge). A charge whose
+  5, each as History's two lines without the category: what it was | the amount it counts in this part, no sign (a
+  purchase with its charge: both together; Charges: the charge, on the entry it was paid with or the loan entry it is
+  worked out on), then the day (Days: the time it was written down) and the account. Only the Summary's currency; an
+  archived entry is not listed, as in History. The entries span the card with the part row's inset on both sides. A
+  tap opens an entry in place as in History (its boxes, then Edit and Delete, Undo included); after its form or an
+  Undo the Summary comes back with the same part open. "Show in History", or past 5 "Show all 8 in History", opens
+  History on the tab's period (a week as a date range) with Spent and that category, or the Charges kind for Charges;
+  the number is what History will list (History has no currency filter, and its Charges kind also lists purchases with
+  a charge); a part whose every entry is archived has no button (History would list none). A charge whose
   transfer was deleted (an orphan fee, from old data) is in Summary's Charges part but not in History's Charges kind.
 
 ### Assets and Liabilities
