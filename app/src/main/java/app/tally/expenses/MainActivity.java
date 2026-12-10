@@ -804,6 +804,8 @@ public class MainActivity extends Activity {
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(pageColor != null ? pageColor : getColor(R.color.surface));
         scroll.setClickable(true); // nothing reaches the page underneath
+        // no grey film over the screen after key input: Android draws the focus highlight in the phone's theme
+        if (Build.VERSION.SDK_INT >= 26) scroll.setDefaultFocusHighlightEnabled(false);
         scroll.addView(box, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT));
         lockTitle = title;
