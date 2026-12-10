@@ -164,7 +164,8 @@ links that would need the internet.
 ## 6. Chips and buttons
 
 - **Chips fit their content**, never stretched to fill a row (2026-11-05). A chip moves to the next line only when the
-  line can't hold it; its words wrap inside it rather than being cut.
+  line can't hold it; its words wrap inside it rather than being cut. A chip has 16 px before its emblem and 12 px
+  after its name (Material's 16 left a name like "Credit card" a few pixels short of a 360 px phone's line, 1.5.5).
 - **Kinds of chip:**
   - *choice chips* in forms (account, type): emblem + name; picked = tonal fill (an account in its own colour) with a
     ✓ in place of the emblem; the category chip (▾) is the same on Spent and Received;
@@ -228,6 +229,11 @@ links that would need the internet.
 - **Bottom sheets** for anything with fields or a list (entry, transfer, account, loan, Summary, Filters, pickers).
   Title on the left, ✕ on the right, the handle on top, the main button at the foot. From 840 px they are centred
   dialogs; a phone held sideways gets them at full height.
+- **A swipe down closes a bottom sheet**, as Android's own do: it follows the finger from the handle and title, or
+  from the body once that is scrolled to the top (the content's scroll comes first), and closes past a third of its
+  height or on a flick, as ✕ does; otherwise it springs back. Only a sheet that shows its handle, only the top one,
+  not while its calculator keypad is open. Closing loses nothing a ✕ wouldn't; Back and ✕ stay the ways for TalkBack
+  (the handle is decorative).
 - **Dialogs (`askDialog`, `choiceDialog`) only for a question that interrupts**: confirming something that can't be
   undone, a choice about money, or a one-time permission. Never `confirm()`.
 - **A dialog's shape:** a short question as the title ("Archive Cash?"), one or two plain sentences with the facts the
@@ -262,7 +268,7 @@ links that would need the internet.
 ## 10. Motion and haptics
 
 - **No page animations, ripples or scaling.** Sheets and dialogs slide or fade in briefly; with "reduce motion" they
-  appear at once.
+  appear at once, and a sheet swiped away closes at once.
 - **A changed row flashes softly once** so the eye finds it.
 - **Haptics on every tap**, with an on/off switch and a five-step strength slider. Played as media vibration (a click
   primitive where the phone has one); never `performHapticFeedback` or predefined effects, which some phones make

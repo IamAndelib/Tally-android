@@ -1,7 +1,7 @@
 /*
  * gestures.js — Touch and mouse: the pressed look, swipes on the ring and the summary chart, long-press to select History
  * rows, hold-and-drag of category tiles and of rows between sections, drag-to-pick a calendar range, and the swipe that
- * fills an amount from its hint.
+ * fills an amount from its hint, and the swipe down that closes a sheet.
  */
 "use strict";
 
@@ -490,6 +490,91 @@ const msEnd = e => {
 };
 document.addEventListener("pointerup", msEnd);
 document.addEventListener("pointercancel", msEnd);
+/* A sheet closes with a swipe down, as Android's bottom sheets do: it follows the finger from its handle and title,
+   or from its body when that (and whatever scrolls under the finger) is at the top, so the content's own scroll comes
+   first. Let go past a third of its height or with a flick down, it slides away and closes as ✕ does; otherwise it
+   springs back. Only a sheet showing its handle moves (not the centred dialog from 840px, not a phone held sideways),
+   only the top one, never while its calculator keypad is open or another press is under way; sideways is not a swipe
+   down (the hint's fill swipe). Touch only: Back, ✕ and TalkBack stay the ways that don't need it. */
+let SD = /** @type {any} */ (null);
+function sheetDragStart(x, y, target) {
+  SD = null;
+  if ($("#pop").innerHTML) return;
+  const layer = $("#sheet2").innerHTML ? $("#sheet2") : $("#sheet").innerHTML ? $("#sheet") : null,
+    p = layer && /** @type {HTMLElement} */ (layer.querySelector(".p")),
+    handle = p && p.querySelector(".handle");
+  if (!p || !p.contains(target) || !handle || getComputedStyle(handle).display === "none") return;
+  if (CALC && CALC.inp && p.contains(CALC.inp)) return; // the keypad is open: Back closes it first, then the sheet
+  if (!target.closest(".handle, .h"))
+    for (let el = target; el && el !== layer; el = el.parentElement) if (el.scrollTop > 0) return;
+  const scrim = /** @type {HTMLElement} */ (p.parentElement),
+    a = (getComputedStyle(scrim).backgroundColor.match(/[\d.]+/g) || []).map(Number);
+  SD = { layer, p, scrim, rgb: a.slice(0, 3).join(","), alpha: a.length > 3 ? a[3] : 1, x, y, dy: 0, on: false };
+  SD.pts = [[y, Date.now()]];
+}
+function sheetDragMove(x, y, ev) {
+  if (!SD) return;
+  const dx = x - SD.x,
+    dy = y - SD.y;
+  if (!SD.on) {
+    /* undecided: up is the content's scroll, sideways another gesture; down wins once past the touch slop */
+    if (dy < -10 || (Math.abs(dx) > 10 && Math.abs(dx) > dy)) {
+      SD = null;
+      return;
+    }
+    if (dy > 0 && dy >= Math.abs(dx) && ev.cancelable) ev.preventDefault(); // no scroll starts under it
+    if (dy <= 10) return;
+    if (LP && (LP.active || LP.kind === "caret" || LP.kind === "repeat" || LP.kind === "range")) {
+      SD = null;
+      return;
+    }
+    if (LP) {
+      clearTimeout(LP.timer); // a hold on a chip or the hint's fill: the swipe down won
+      LP = null;
+    }
+    pressOff(true);
+    SD.on = true;
+    SD.h = SD.p.offsetHeight;
+    SD.p.style.transition = SD.scrim.style.transition = "none";
+  }
+  if (ev.cancelable) ev.preventDefault();
+  SD.dy = Math.max(0, dy);
+  SD.p.style.transform = "translateY(" + SD.dy + "px)";
+  SD.scrim.style.backgroundColor = "rgba(" + SD.rgb + "," + SD.alpha * (1 - Math.min(1, SD.dy / SD.h)) + ")";
+  const now = Date.now();
+  SD.pts.push([y, now]);
+  while (SD.pts.length > 2 && now - SD.pts[0][1] > 100) SD.pts.shift(); // the speed of the last 100ms
+}
+function sheetDragEnd(cancel) {
+  const D = SD;
+  SD = null;
+  if (!D || !D.on) return; // (no click to swallow: a finger moved this far never makes one)
+  const now = Date.now();
+  D.pts.push([D.pts[D.pts.length - 1][0], now]); // held still before letting go: no flick
+  while (D.pts.length > 2 && now - D.pts[0][1] > 100) D.pts.shift();
+  const [y0, t0] = D.pts[0],
+    [y1, t1] = D.pts[D.pts.length - 1],
+    v = t1 > t0 ? (y1 - y0) / (t1 - t0) : 0; // px per ms, down; Material's flick is 500dp a second
+  const close = !cancel && (D.dy > D.h / 3 || (v >= 0.5 && D.dy > 0));
+  const quick = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  D.p.style.transition = "transform 0.2s cubic-bezier(" + (close ? "0.3, 0, 1, 1" : "0.2, 0, 0, 1") + ")";
+  D.scrim.style.transition = "background-color 0.2s";
+  if (!close) {
+    D.p.style.transform = D.scrim.style.backgroundColor = "";
+    setTimeout(() => (D.p.style.transition = D.scrim.style.transition = ""), 220);
+    return;
+  }
+  D.p.style.transform = "translateY(100%)";
+  D.scrim.style.backgroundColor = "rgba(" + D.rgb + ",0)";
+  setTimeout(
+    () => {
+      if (!D.p.isConnected) return; // closed some other way meanwhile
+      if (D.layer.id === "sheet2") closeSheet2();
+      else closeSheet();
+    },
+    quick ? 0 : 200
+  );
+}
 let lastTouch = 0;
 const fromTouch = () => Date.now() - lastTouch < 800;
 /* pressed look: on at touch-down, off at release (kept ~90ms so a quick tap is still seen), off at once if the finger scrolls */
@@ -523,9 +608,12 @@ document.addEventListener(
     lastTouch = Date.now();
     if (e.touches.length === 1) pressOn(e.target, e.touches[0].clientX, e.touches[0].clientY);
     else pressOff(true);
-    if (e.touches.length === 1) pressStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
-    else {
+    if (e.touches.length === 1) {
+      pressStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+      sheetDragStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+    } else {
       /* a second finger (a pinch) ends every swipe */
+      sheetDragEnd(true);
       sw = null;
       smSw = null;
       if (LP) {
@@ -543,6 +631,7 @@ document.addEventListener(
     const t = e.touches[0];
     if (t) pressMoved(t.clientX, t.clientY);
     if (t) pressMove(t.clientX, t.clientY, e);
+    if (t) sheetDragMove(t.clientX, t.clientY, e);
   },
   { passive: false }
 );
@@ -553,6 +642,7 @@ document.addEventListener(
     pressOff();
     const t = e.changedTouches[0];
     pressEnd(t ? t.clientX : null, t ? t.clientY : null);
+    sheetDragEnd(false);
   },
   { passive: true }
 );
@@ -561,6 +651,7 @@ document.addEventListener(
   () => {
     pressOff(true);
     pressEnd(null, null);
+    sheetDragEnd(true);
   },
   { passive: true }
 );
