@@ -2312,93 +2312,11 @@ mark.hl {
 .tx.dim .em {
   opacity: 0.6;
 }
-/* alone on its line (a loan card's payment rows): in a narrow row it ends in "…" rather than lose letters */
-.tx.exp .s .st {
-  max-width: 100%;
-  vertical-align: top;
-}
-.tx.exp {
-  flex-wrap: wrap;
-  row-gap: 0;
-  padding: 0;
-}
-.tx .txh {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex: 1 1 100%;
-  min-width: 0;
-  padding: 12px 14px;
-  text-align: left;
-  border-radius: 0;
-}
-/* a lending's history row in a tight list: what it was, then its amount below it, the arrow on the right */
-.list.tight .tx .txh {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: "em d chev" "em a chev" "em s chev";
-  row-gap: 2px;
-}
-.list.tight .tx .txh > .em {
-  grid-area: em;
-}
-.list.tight .tx .txh .mid {
-  display: contents;
-}
-.list.tight .tx .txh .d {
-  grid-area: d;
-}
-.list.tight .tx .txh .s {
-  grid-area: s;
-}
-.list.tight .tx .txh > .a {
-  grid-area: a;
-  justify-self: start;
-  text-align: left;
-}
-.list.tight .tx .txh > .chev {
-  grid-area: chev;
-}
-.tx .more {
-  display: none;
-  flex-basis: 100%;
-  font-size: 0.85rem;
-  color: var(--on-surface-variant);
-  padding: 0 14px 14px 66px;
-  margin-top: -6px;
-  line-height: 1.4;
-}
-.tx.open .more {
-  display: block;
-}
-.tx .more .medit {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 4px;
-  margin: 4px 0 0 -8px;
-}
-.tx .more .medit .btn {
-  width: auto;
-  padding: 0 8px;
-  font-size: 0.85rem;
-}
-.tx .more .medit .btn .ic {
-  width: 18px;
-  height: 18px;
-}
 .tx .chev {
   display: grid;
   place-items: center;
   color: var(--on-surface-variant);
   margin-left: -4px;
-}
-.tx .chev .ic {
-  width: 20px;
-  height: 20px;
-  transition: transform 0.15s;
-}
-.tx.open .chev .ic {
-  transform: rotate(180deg);
 }
 .empty {
   text-align: center;
@@ -2551,6 +2469,46 @@ mark.hl {
   overflow-wrap: break-word;
   -webkit-hyphens: auto;
   hyphens: auto;
+}
+/* the loan sheet's title (loanTitle): the person's name centred, as wide on the left as ✕ on the right, a pencil
+   beside it; the whole is the button that renames them, then the field it is edited in */
+.sheet .h.lhead::before {
+  content: "";
+  flex: none;
+  width: 48px;
+}
+.sheet .h.lhead h2 {
+  flex: 1 1 auto;
+  text-align: center;
+}
+.lname {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 0 8px;
+  border-radius: 12px;
+  font: inherit;
+  color: inherit;
+}
+.lname bdi {
+  min-width: 0;
+  overflow-wrap: break-word;
+  text-align: start;
+}
+.lname .ic {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  color: var(--primary);
+}
+.lname-in {
+  text-align: center;
+  font-weight: 600;
+}
+.lnote {
+  margin-top: 12px;
 }
 @keyframes up {
   from {

@@ -286,8 +286,9 @@ function txSheet(id, type, catId, draft) {
     adjSheet(id);
     return;
   }
+  /* a loan's entry: its own form (a lend's transfer charge: its draw's), over History */
   if (t && t.type === "loan") {
-    loanOpen(t.loan);
+    loanDrawEdit(isAddOn(t) ? t.feeOf : id);
     return;
   }
   /* a fee opens what it was charged on: its transfer or its loan */
@@ -1521,12 +1522,31 @@ const trMutate = (id, x, fee, nid, ts) => () => {
 /* Deleting asks first, once for a whole selection (ids: History's rows, so its count is theirs; an add-on goes with its
    entry): the title, one line warning what Delete changes (an account's balance, and the loan for a loan or lending
    entry), then Delete (go(false)), Archive instead (go(true): the entries leave History and nothing else changes,
-   archiveEntries()) and Cancel. o.archive false leaves Archive instead out (for entries already archived).
+   archiveEntries()) and Cancel. o.archive false leaves Archive instead out (for entries already archived). A loan's
+   only draw takes the whole loan with it (deleteEntries): "Delete Sam’s lending?", what goes, Cancel · Delete.
    Cancel and Back change nothing; the focus goes back to the Delete that asked. */
 function deleteAsk(ids, go, o = {}) {
   const count = ids.length,
     t = count === 1 && entry(ids[0]),
-    lend = t && t.type === "loan" && (loan(t.loan) || {}).kind === "lend",
+    l = t && t.type === "loan" && t.principal && !isAddOn(t) && loan(t.loan),
+    li = l && loanInfo(l);
+  if (li && li.draws.length <= 1) {
+    const lend = l.kind === "lend",
+      n = li.pays.length;
+    choiceDialog(
+      T(lend ? "loan.delLendQ" : "loan.delBorrowQ", { who: loanWho(l) }),
+      n
+        ? T(lend ? "loan.onlyLendPays" : "loan.onlyBorrowPays", { count: n })
+        : T(lend ? "loan.onlyLend" : "loan.onlyBorrow"),
+      [
+        { role: "out", label: T("common.cancel") },
+        { role: "destroy", label: T("common.delete"), run: () => go(false) },
+      ],
+      { row: true }
+    );
+    return;
+  }
+  const lend = t && t.type === "loan" && (loan(t.loan) || {}).kind === "lend",
     warn =
       count > 1
         ? "entries.warnMany"
@@ -1553,8 +1573,8 @@ function deleteAsk(ids, go, o = {}) {
   );
 }
 /* Delete in an opened row: the entry goes with its fee (and a loan's only draw takes its loan), with an Undo, as in
-   History's selection, unless loanBlock() refuses it (Archive instead is always offered, but not for an entry already
-   archived: the Archived screen); the list is drawn again where it was */
+   History's selection, unless loanBlock() refuses it (Archive instead is offered, but not for an entry already
+   archived, the Archived screen, nor a loan's only draw); the list is drawn again where it was */
 function rowDelete(id) {
   const t = entry(id);
   if (!t) return;

@@ -124,11 +124,20 @@ const ok = (c, m) => {
   ok((await page.inputValue("#f-amt")) === "300.00", "payment pre-filled with the 300 that is due");
   const m300 = await m(300),
     m1000 = await m(1000);
-  for (const x of await page.$$("#sheet .tx.exp")) await x.click();
-  let mores = await page.$$eval("#sheet .tx.exp .more", els => els.map(e => e.textContent));
+  /* each draw's row, opened in place (one at a time): its Due box while any of it is still out */
+  const opened = async () => {
+    const out = {};
+    for (const id of await page.$$eval("#sheet .lhist .tx.en", r => r.map(e => e.dataset.v))) {
+      await page.click(`#sheet .lhist .tx.en[data-v="${id}"]`);
+      await settle();
+      out[id] = await page.textContent(`#sheet .lhist .txo[data-v="${id}"]`);
+    }
+    return out;
+  };
+  let mores = await opened();
   ok(
-    mores.some(s => s.includes(m300 + " left")) && mores.some(s => s.includes(m1000 + " left")),
-    "each draw shows what is still out: " + JSON.stringify(mores)
+    /Due/.test(mores.a1) && /Due/.test(mores.b2) && /Still owed/.test(mores.a1) && /Still owed/.test(mores.b2),
+    "each draw still out shows its Due, and what was still owed after it: " + JSON.stringify(mores)
   );
 
   // ---- 2. part of it paid: 100 → 200 due, 1,200 in all
@@ -160,11 +169,10 @@ const ok = (c, m) => {
   await settle();
   ok((await page.inputValue("#f-amt")) === "1,000.00", "nothing due yet: payment pre-filled with all that is left");
   ok(!(await page.textContent("#loan-due")).includes(m1000), "card heading has no amount once all that is left is due");
-  for (const x of await page.$$("#sheet .tx.exp")) await x.click();
-  mores = await page.$$eval("#sheet .tx.exp .more", els => els.map(e => e.textContent));
+  mores = await opened();
   ok(
-    mores.some(s => s.includes("paid off")),
-    "the 300 reads paid off: " + JSON.stringify(mores)
+    !/Due/.test(mores.a1) && /Due/.test(mores.b2),
+    "the 300, paid off, shows no Due any more: " + JSON.stringify(mores)
   );
   await page.screenshot({ path: OUT + "/after-300.png" });
   await act("close");

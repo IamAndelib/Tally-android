@@ -386,7 +386,6 @@ const before8 = () => {
             const owed = paid[t.loan] > amt[t.loan] + 0.0005 ? all[t.loan] : amt[t.loan];
             r.left = Math.max(0, rnd(owed - paid[t.loan]));
             if (shown(r.left, (acc(t.account) || {}).currency) <= 0) r.left = 0;
-            r.ls = r.left <= 0 ? "cleared" : "partly";
           }
         }
         m[t.id] = r;
@@ -973,7 +972,7 @@ function variedV7() {
             const rb = runBal(),
               pays = {};
             S.txns.forEach(t => {
-              if (t.type === "loan" && !t.principal) pays[t.id] = { left: rb[t.id].left, ls: rb[t.id].ls };
+              if (t.type === "loan" && !t.principal) pays[t.id] = { left: rb[t.id].left };
             });
             return { info, parts: typeof loanParts === "function" ? loanParts() : null, pays, bal: balances() };
           };
@@ -1064,14 +1063,7 @@ function variedV7() {
       "loanParts(): income ৳100.00 and ৳50.00, on those days " + J(s3.parts)
     );
     ok(
-      same(
-        [s3.pays.p1, s3.pays.p2, s3.pays.p3],
-        [
-          { left: 750, ls: "partly" },
-          { left: 50, ls: "partly" },
-          { left: 0, ls: "cleared" },
-        ]
-      ),
+      same([s3.pays.p1, s3.pays.p2, s3.pays.p3], [{ left: 750 }, { left: 50 }, { left: 0 }]),
       "each payback's own line: what was left after it, the extra included " + J(s3.pays)
     );
     ok(
@@ -1080,7 +1072,7 @@ function variedV7() {
         same(partsOf(s4, ["sp"]), [{ of: "sp", date: D.d4, cur: "BDT", amount: 100, as: "spend" }]),
       "the borrow's ৳1,100.00 payback: ৳100.00 of spending, on its day " + J(s4.parts)
     );
-    ok(same(s4.pays.sp, { left: 0, ls: "cleared" }), "… and it clears the loan " + J(s4.pays.sp));
+    ok(same(s4.pays.sp, { left: 0 }), "… and it clears the loan " + J(s4.pays.sp));
     ok(
       s4.bal.k === 20000 - 1100 + 1250 && s4.bal.a === 50000 + 1000 - 1100,
       "balances: Bkash and Bank as the money moved " + J(s4.bal)
@@ -1365,6 +1357,8 @@ function variedV7() {
           });
           const rb = runBal(),
             rb7 = runBal7();
+          /* a draw's own "still owed after it" is new since version 7 (the loan sheet's opened row): left out here */
+          S.txns.forEach(t => t.type === "loan" && t.principal && rb[t.id] && delete rb[t.id].left);
           return {
             now,
             was,
@@ -2488,7 +2482,8 @@ function variedV7() {
             out.open[id] = {
               text: cl(t.textContent),
               boxes: [...t.querySelectorAll(".fbox")].map(b => ({
-                cap: cl(b.querySelector(".bcap").textContent),
+                /* a balance box, "● Bkash after this": "after this" (its account is in the text) */
+                cap: cl(b.querySelector(".bcap").textContent).replace(/^.* after this$/, "after this"),
                 val: cl(b.querySelector(".bval").textContent),
                 sub: [...b.querySelectorAll(".bin")].map(s => cl(s.textContent)).join(" "),
                 green: isGreen(b.querySelector(".bval")),
@@ -2538,8 +2533,8 @@ function variedV7() {
         J([
           ["Sent", tk(1000)],
           ["Transfer charge", tk(10)],
-          ["Left after", tk(refBalances(rowBook(false)).a)],
-          ["Left after", tk(refBalances(rowBook(false)).k)],
+          ["after this", tk(refBalances(rowBook(false)).a)],
+          ["after this", tk(refBalances(rowBook(false)).k)],
         ]) && J(op("tX").perRow) === J([2, 2]),
       "transfer opened: Sent | Transfer charge, then both Left after " + J(op("tX"))
     );
@@ -2549,7 +2544,7 @@ function variedV7() {
       "purchase row: the total −৳1,150.00 / incl. ৳150.00 charge " + J(row("pE"))
     );
     ok(
-      J(op("pE").boxes.map(b => b.cap)) === J(["Charge", "Left after"]) && bx(op("pE"), "Charge").val === tk(150),
+      J(op("pE").boxes.map(b => b.cap)) === J(["Charge", "after this"]) && bx(op("pE"), "Charge").val === tk(150),
       "purchase opened: Charge ৳150.00 · Left after " + J(op("pE").boxes)
     );
     // paid back a loan: −৳5,000.00 / + ৳200.00 transfer charge; opened the loan's box, Paid back | Transfer charge
@@ -2563,7 +2558,7 @@ function variedV7() {
           J([
             ["Paid back", tk(5000)],
             ["Transfer charge", tk(200)],
-            ["Left after", op("mP").boxes[2] && op("mP").boxes[2].val],
+            ["after this", op("mP").boxes[2] && op("mP").boxes[2].val],
           ]) &&
         J(op("mP").perRow) === J([2, 1]),
       "loan payment opened: the loan's box, Paid back ৳5,000.00 | Transfer charge ৳200.00, then Left after " +
@@ -2576,7 +2571,7 @@ function variedV7() {
     );
     ok(
       op("sP").head === "Cleared" &&
-        J(op("sP").boxes.map(b => b.cap)) === J(["Charges", "Left after"]) &&
+        J(op("sP").boxes.map(b => b.cap)) === J(["Charges", "after this"]) &&
         bx(op("sP"), "Charges").val === tk(100) &&
         bx(op("sP"), "Charges").sub === "counted as spending",
       "… opened: Charges ৳100.00, counted as spending · Left after " + J(op("sP"))
@@ -2600,7 +2595,8 @@ function variedV7() {
         J(op("rD"))
     );
     ok(
-      J(op("rD").boxes.map(b => [b.cap, b.val])) === J([["Left after", tk(18900)]]) && /in Bkash/.test(op("rD").text),
+      J(op("rD").boxes.map(b => [b.cap, b.val])) === J([["after this", tk(18900)]]) &&
+        /Bkash after this/.test(op("rD").text),
       "… then only Left after ৳18,900.00 in Bkash " + J(op("rD").boxes)
     );
     // borrowed: +৳1,000.00 with no small line; opened: chips Borrowed · Charges
@@ -2630,7 +2626,7 @@ function variedV7() {
     );
     ok(
       rpo.head === "Cleared" &&
-        J(rpo.boxes.map(b => b.cap)) === J(["Extra", "Left after"]) &&
+        J(rpo.boxes.map(b => b.cap)) === J(["Extra", "after this"]) &&
         bx(rpo, "Extra").val === tk(150, "+") &&
         bx(rpo, "Extra").green &&
         bx(rpo, "Extra").sub === "counted as income" &&
@@ -2647,7 +2643,7 @@ function variedV7() {
         J([
           ["Got back", tk(3000)],
           ["Extra", tk(150, "+")],
-          ["Left after", (op("tP").boxes[2] || {}).val],
+          ["after this", (op("tP").boxes[2] || {}).val],
         ]) &&
         bx(op("tP"), "Extra").sub === "counted as income" &&
         bx(op("tP"), "Extra").green,
@@ -2660,8 +2656,8 @@ function variedV7() {
         J(op("nP").foot) === J([tk(500) + " of " + tk(1250) + " back"]) &&
         J(op("nP").chips) ===
           J([
-            ["Money left", tk(600)],
-            ["Then extra", tk(150)],
+            ["First the money", tk(600)],
+            ["Then the extra", tk(150)],
           ]),
       "… opened: Nila owes you ৳750.00, ৳500.00 of ৳1,250.00 back, chips Money left ৳600.00 | Then extra ৳150.00 " +
         J(op("nP"))
@@ -2670,8 +2666,8 @@ function variedV7() {
       op("lP").foot.length === 1 &&
         J(op("lP").chips) ===
           J([
-            ["Money left", tk(600)],
-            ["Then charges", tk(100)],
+            ["First the money", tk(600)],
+            ["Then the charges", tk(100)],
           ]),
       "a loan paid back in part: chips Money left ৳600.00 | Then charges ৳100.00 " + J(op("lP"))
     );
@@ -3036,9 +3032,6 @@ function variedV7() {
       await page.waitForTimeout(120);
     };
     const txt = sel => page.evaluate(s => (document.querySelector(s) || {}).textContent || "", sel).then(cl);
-    const raw = sel => page.evaluate(s => (document.querySelector(s) || {}).textContent || "", sel);
-    /* a figure exactly as the page writes it, its own spaces kept: an amount and its word must hold on one line */
-    const mr = n => page.evaluate(n => money(n, "BDT"), n);
     const snackText = () => txt("#snack");
     const db = () => page.evaluate(() => JSON.parse(JSON.stringify({ txns: S.txns, loans: S.loans, bal: balances() })));
     const info = id =>
@@ -3079,15 +3072,14 @@ function variedV7() {
       "… with the chips Lent ৳1,000.00 · Transfer charge ৳100.00 · Extra ৳150.00 under it " + J(chips)
     );
     ok(
-      (await page.$$eval("#sheet .list .tx.exp", e => e.length)) === 1,
-      "… one history line for the draw: its transfer charge is part of it, never a line of its own"
+      (await page.$$eval("#sheet .lhist .tx.en", e => e.length)) === 1,
+      "… one history row for the draw: its transfer charge is part of it, never a row of its own"
     );
-    const drawLine = await raw("#sheet .list .tx.exp .more");
+    await tap("#sheet .lhist .tx.en");
+    const drawLine = await txt("#sheet .lhist");
     ok(
-      drawLine.includes((await mr(100)) + "\u00a0transfer charge") &&
-        drawLine.includes((await mr(150)) + "\u00a0extra"),
-      "… the draw's line: “৳100.00 transfer charge · ৳150.00 extra”, each amount and its word on one line " +
-        J(drawLine)
+      drawLine.includes("+ " + tk(100) + " transfer charge") && drawLine.includes("Extra" + tk(150)),
+      "… the draw's row: “+ ৳100.00 transfer charge”, opened its chips with Extra ৳150.00 " + J(drawLine)
     );
     // the lending's card: prefilled with everything owed, no transfer charge, + Add an extra
     ok(
@@ -3117,8 +3109,8 @@ function variedV7() {
       "a payment of ৳1,250.00 into Bkash, nothing linked " + J(rp)
     );
     await open("R");
-    const payLine = await raw("#sheet .list .tx.exp .more");
-    ok(payLine.includes("incl. " + (await mr(150)) + "\u00a0extra"), "its line: “incl. ৳150.00 extra” " + J(payLine));
+    const payLine = await txt("#sheet .lhist");
+    ok(payLine.includes("incl. " + tk(150) + " extra"), "its row: “incl. ৳150.00 extra” " + J(payLine));
 
     // a tip on top of a payback; a negative tip or one that isn't a number is refused
     await open("TM");
@@ -3171,10 +3163,7 @@ function variedV7() {
       "a payment and its tip, an income linked both ways; Bkash +৳3,150.00 " + J([tp, tip])
     );
     await open("TM");
-    ok(
-      (await raw("#sheet .list .tx.exp .more")).includes("+" + (await mr(150)) + "\u00a0extra"),
-      "its line: “+৳150.00 extra”"
-    );
+    ok((await txt("#sheet .lhist")).includes("+ " + tk(150) + " extra"), "its row: “+ ৳150.00 extra”");
     // editing the payment: the tip changes and moves with its account and day
     await page.evaluate(id => loanDrawEdit(id), tp.id);
     await page.waitForTimeout(120);
@@ -3204,8 +3193,9 @@ function variedV7() {
     );
     // deleting the payment takes its tip along; Undo brings both back; reopening does the same
     await open("TM");
-    await tap('#sheet .list .txh[data-act="row-exp"]');
-    await tap(`#sheet [data-act="loanpay-del"][data-v="${tp.id}"]`);
+    await tap(`#sheet .lhist .tx.en[data-v="${tp.id}"]`);
+    await tap(`#sheet .lhist .txo [data-act="loanpay-del"][data-v="${tp.id}"]`);
+    await tap("#pop .cd-destroy"); // it asks first, as History does
     d = await db();
     ok(!d.txns.some(t => t.id === tp.id || t.feeOf === tp.id), "deleting the payment deletes its tip");
     await tap('[data-act="undo"]');
@@ -3266,8 +3256,8 @@ function variedV7() {
       "a loan without add-ons: no chips under its figure"
     );
     ok(
-      (await raw("#sheet .list .tx.exp .more")).includes((await mr(200)) + "\u00a0transfer charge"),
-      "its line: “৳200.00 transfer charge”"
+      (await txt("#sheet .lhist")).includes("+ " + tk(200) + " transfer charge"),
+      "its row: “+ ৳200.00 transfer charge”"
     );
     // its edit: the card open; ✕ removes the charge
     await page.evaluate(id => loanDrawEdit(id), mp.id);
@@ -3316,15 +3306,12 @@ function variedV7() {
       "message: Paid back ৳1,100.00, incl. ৳100.00 charges " + (await snackText())
     );
     await open("S");
-    ok(
-      (await raw("#sheet .list .tx.exp .more")).includes("incl. " + (await mr(100)) + "\u00a0charges"),
-      "its line: “incl. ৳100.00 charges”"
-    );
+    ok((await txt("#sheet .lhist")).includes("incl. " + tk(100) + " charges"), "its row: “incl. ৳100.00 charges”");
 
     // an older paid fee: kept, shown as its charge card on the payment's edit, editable and removable
     await open("ON");
     ok(
-      (await raw("#sheet .list .tx.exp .more")).includes("−\u00a0" + (await mr(10)) + "\u00a0charge"),
+      (await txt("#sheet .lhist")).includes("− " + tk(10) + " charge"),
       "Ona's older paid fee on its line, as History writes it: “− ৳10.00 charge”"
     );
     await page.evaluate(() => loanDrawEdit("oP"));
@@ -3376,8 +3363,9 @@ function variedV7() {
       "Rafi's draw: one card, Transfer charge and Extra"
     );
     ok(
-      (await txt("#sheet2 .aocard .aoprev")) === "Bkash " + tk(1100, "-") + " · Rafi owes " + tk(1250),
-      "… its preview, as the lend form's: ● Bkash −৳1,100.00 · Rafi owes ৳1,250.00 " +
+      (await txt("#sheet2 .aocard .aoprev")) ===
+        "Bkash " + tk(1100, "-") + " · Rafi would owe you " + tk(0) + " in all",
+      "… its preview: ● Bkash −৳1,100.00 · Rafi would owe you ৳0.00 in all (all of it is paid back) " +
         (await txt("#sheet2 .aocard .aoprev"))
     );
     await typeIn("#sheet2 #ed-charge", "120");
@@ -3426,8 +3414,8 @@ function variedV7() {
     ok(
       (await page.inputValue("#sheet2 #ed-charge")) === "100.00" &&
         (await txt("#sheet2 .aocard .aol")) === "Charges" &&
-        (await txt("#sheet2 .aocard .aoprev")) === "Bank " + tk(1000, "+") + " · you owe Sam " + tk(1100),
-      "Sam's draw: the Charges card, ● Bank +৳1,000.00 · you owe Sam ৳1,100.00 " +
+        (await txt("#sheet2 .aocard .aoprev")) === "Bank " + tk(1000, "+") + " · You’d owe Sam " + tk(0) + " in all",
+      "Sam's draw: the Charges card, ● Bank +৳1,000.00 · You’d owe Sam ৳0.00 in all (all of it is paid back) " +
         (await txt("#sheet2 .aocard .aoprev"))
     );
     await page.evaluate(() => closeSheet2());
@@ -3457,7 +3445,7 @@ function variedV7() {
     // deleting the loan takes every add-on along
     await open("R");
     await tap('#sheet [data-act="loan-del"]');
-    if (await visible('#pop [data-act="ask-ok"]')) await tap('#pop [data-act="ask-ok"]');
+    await tap("#pop .cd-destroy"); // it asks first
     d = await db();
     ok(
       !d.loans.some(l => l.id === "R") && !d.txns.some(t => t.loan === "R" || t.id === "rDc"),
@@ -3599,7 +3587,7 @@ function variedV7() {
     await tap('#sheet [data-act="f-acc"][data-v="k"]');
     await typeIn("#sheet #f-amt", "1000");
     ok(
-      (await line()) === "Bkash " + tk(1000, "-") + " · Someone owes " + tk(1000),
+      (await line()) === "Bkash " + tk(1000, "-") + " · Someone owes you " + tk(1000),
       "lend: ● Bkash −৳1,000.00 · Someone owes ৳1,000.00 before a name " + (await line())
     );
     ok(
@@ -3616,7 +3604,7 @@ function variedV7() {
     );
     await typeIn("#sheet #f-person", "Rafi");
     ok(
-      (await line()) === "Bkash " + tk(1000, "-") + " · Rafi owes " + tk(1000),
+      (await line()) === "Bkash " + tk(1000, "-") + " · Rafi owes you " + tk(1000),
       "… then ● Bkash −৳1,000.00 · Rafi owes ৳1,000.00 " + (await line())
     );
     let lk = await look();
@@ -3636,7 +3624,7 @@ function variedV7() {
         J(lk.rows) === J(["xcharge"]) &&
         lk.group === "Transfer charge" &&
         J(lk.adds) === J(["extra"]) &&
-        (await prev()) === "Bkash " + tk(1100, "-") + " · Rafi owes " + tk(1100) &&
+        (await prev()) === "Bkash " + tk(1100, "-") + " · Rafi owes you " + tk(1100) &&
         (await line()) === "",
       "with the transfer charge: its card and ● Bkash −৳1,100.00 · Rafi owes ৳1,100.00, the preview only in it " +
         J(lk) +
@@ -3655,7 +3643,7 @@ function variedV7() {
         lk.prevLast &&
         J(lk.adds) === J([]) &&
         (await page.$$eval("#sheet .aocard", e => e.length)) === 1 &&
-        (await prev()) === "Bkash " + tk(1100, "-") + " · Rafi owes " + tk(1250) &&
+        (await prev()) === "Bkash " + tk(1100, "-") + " · Rafi owes you " + tk(1250) &&
         (await line()) === "",
       "with both: one card of two rows, the group “Transfer charge and extra”, ● Bkash −৳1,100.00 · Rafi owes " +
         "৳1,250.00 at its bottom " +
@@ -3701,7 +3689,7 @@ function variedV7() {
       J(lk.rows) === J(["extra"]) &&
         lk.group === "Extra" &&
         J(lk.adds) === J(["xcharge"]) &&
-        (await prev()) === "Bkash " + tk(1000, "-") + " · Rafi owes " + tk(1150),
+        (await prev()) === "Bkash " + tk(1000, "-") + " · Rafi owes you " + tk(1150),
       "✕ on the transfer charge: one row left, + Transfer charge back, ● Bkash −৳1,000.00 · Rafi owes ৳1,150.00 " +
         J(lk) +
         " " +
@@ -3735,7 +3723,7 @@ function variedV7() {
     );
     ok(d.bal.k === 18400, "Bkash −৳1,100.00 (৳20,000.00 − Nila's ৳500.00 − ৳1,100.00) " + d.bal.k);
     ok(
-      (await snackText()).startsWith("Lent " + tk(1000) + " to Rafi · Rafi owes " + tk(1250)),
+      (await snackText()).startsWith("Lent " + tk(1000) + " to Rafi · Rafi owes you " + tk(1250)),
       "Lent ৳1,000.00 to Rafi · Rafi owes ৳1,250.00 " + (await snackText())
     );
     await page.evaluate(() => ((V.screen = "assets"), render()));
@@ -3847,7 +3835,7 @@ function variedV7() {
     await typeIn("#sheet #f-extra", "150");
     ok(
       (await txt("#sheet #f-mergehint")).includes(tk(1750)) &&
-        (await prev()) === "Bkash " + tk(1100, "-") + " · Nila owes " + tk(1750),
+        (await prev()) === "Bkash " + tk(1100, "-") + " · Nila owes you " + tk(1750),
       "merging into Nila's ৳500.00: the hint and ● Bkash −৳1,100.00 · Nila owes ৳1,750.00 " +
         (await txt("#sheet #f-mergehint")) +
         " " +
@@ -3870,7 +3858,7 @@ function variedV7() {
       "… the new draw keeps its add-ons, the first draw stays as it was " + J(d.txns)
     );
     ok(
-      (await snackText()).startsWith("Lent " + tk(1000) + " to Nila · Nila owes " + tk(1750)) &&
+      (await snackText()).startsWith("Lent " + tk(1000) + " to Nila · Nila owes you " + tk(1750)) &&
         (await page.evaluate(() => loanInfo(loan("N")).left)) === 1750,
       "… Lent ৳1,000.00 to Nila · Nila owes ৳1,750.00 " + (await snackText())
     );
@@ -4374,7 +4362,7 @@ function variedV7() {
     await tap('#sheet [data-act="addon-add"][data-v="extra"]');
     await typeIn("#sheet #f-extra", "0.4");
     ok(
-      (await both()) === "Yen " + (await yen(1000, "-")) + " · Someone owes " + (await yen(1000)),
+      (await both()) === "Yen " + (await yen(1000, "-")) + " · Someone owes you " + (await yen(1000)),
       "the lend form: ¥0.4 transfer charge and extra, ● Yen −¥1,000 · Someone owes ¥1,000 " + (await both())
     );
 
@@ -4512,9 +4500,9 @@ function variedV7() {
         q.text ===
           "You owed Maya " +
             tk(35000) +
-            ". Is the extra " +
+            ". Is the rest, " +
             tk(500) +
-            " a charge on this payment, counted as spending, or a lending to Maya that they owe you?",
+            ", a charge on this payment counted as spending, or a lending to Maya that they owe you?",
       "Maya: “You paid ৳500.00 more” and the approved text " + J(q)
     );
     ok(
@@ -4566,8 +4554,8 @@ function variedV7() {
       "… the loan is cleared, the charge is spending in Charges"
     );
     ok(
-      (await snackText()).startsWith("Loan cleared · " + tk(500) + " as its charge"),
-      "… “Loan cleared · ৳500.00 as its charge” " + (await snackText())
+      (await snackText()).startsWith("Loan cleared · " + tk(500) + " as a charge"),
+      "… “Loan cleared · ৳500.00 as a charge” " + (await snackText())
     );
     ok(
       J(await smallOf(p.id)) === J(["+ " + tk(500) + " transfer charge"]),
@@ -4586,8 +4574,8 @@ function variedV7() {
       "Track as charge with ৳20.00 typed: one ৳520.00 transfer charge, Bank −৳35,520.00 " + J([p, f, s.bal.a])
     );
     ok(
-      (await snackText()).startsWith("Loan cleared · " + tk(520) + " as its charge"),
-      "… “Loan cleared · ৳520.00 as its charge” " + (await snackText())
+      (await snackText()).startsWith("Loan cleared · " + tk(520) + " as a charge"),
+      "… “Loan cleared · ৳520.00 as a charge” " + (await snackText())
     );
     await undoExact("Track as charge with one typed");
     // Track as lending, as before, the typed transfer charge kept on the payment
@@ -4612,8 +4600,8 @@ function variedV7() {
         J([p, f, nd, s.bal.a])
     );
     ok(
-      (await snackText()).startsWith("Loan cleared · Maya owes you " + tk(500)),
-      "… “Loan cleared · Maya owes you ৳500.00” " + (await snackText())
+      (await snackText()).startsWith("Loan from Maya cleared · Maya owes you " + tk(500)),
+      "… “Loan from Maya cleared · Maya owes you ৳500.00” " + (await snackText())
     );
     await undoExact("Track as lending with one typed");
 
@@ -4626,9 +4614,9 @@ function variedV7() {
         q.text ===
           "Sam owed you " +
             tk(5000) +
-            ". Is the extra " +
+            ". Is the rest, " +
             tk(150) +
-            " money on top, counted as income, or a loan from Sam that you owe back?",
+            ", an extra counted as income, or a loan from Sam that you owe back?",
       "Sam: “Sam paid ৳150.00 more” and the approved text " + J(q)
     );
     ok(
@@ -4720,7 +4708,7 @@ function variedV7() {
     ok(
       q &&
         q.title === "Rafi paid " + tk(50) + " more" &&
-        q.text.startsWith("Rafi owed you " + tk(1250) + ". Is the extra " + tk(50) + " "),
+        q.text.startsWith("Rafi owed you " + tk(1250) + ". Is the rest, " + tk(50) + ", "),
       "… paying ৳1,300.00 asks only for the ৳50.00 past everything owed " + J(q)
     );
     await answer("Track as extra");

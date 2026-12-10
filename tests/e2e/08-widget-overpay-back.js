@@ -148,28 +148,25 @@ const ok = (c, m) => {
     "tapping a tab flips its icon"
   );
   await tap('.list [data-v="L1"]');
-  const row = "#sheet .tx.exp:nth-child(1)";
-  ok(
-    await page.evaluate(s => document.querySelector(s + " .more").offsetHeight === 0, row),
-    "a payment's details stay hidden before expanding"
-  );
+  const row = "#sheet .lhist .tx.en:nth-child(1)";
+  ok(!(await page.evaluate(() => !!$("#sheet .lhist .txo"))), "a payment's details stay hidden before it is opened");
   await tap(row);
   const ex = await page.evaluate(s => {
     const r = document.querySelector(s),
-      e = r.querySelector(".more");
+      e = r.nextElementSibling;
     return {
-      open: r.classList.contains("open"),
-      fit: e.offsetHeight > 0 && e.scrollWidth <= e.clientWidth + 1,
-      more: e.textContent,
+      open: r.getAttribute("aria-expanded") === "true" && !!e && e.classList.contains("txo"),
+      fit: !!e && e.offsetHeight > 0 && e.scrollWidth <= e.clientWidth + 1,
+      more: e ? e.textContent : "",
     };
   }, row);
   ok(
-    ex.open && ex.fit && /500\.00 left after this/.test(ex.more),
-    "tapping a payment row expands it: " + JSON.stringify(ex)
+    ex.open && ex.fit && /Still owed.*500\.00/.test(ex.more),
+    "tapping a payment row opens it in place: " + JSON.stringify(ex)
   );
   await page.screenshot({ path: OUT + "/loan-expanded.png" });
-  await tap(row + " .txh"); // the row's head opens and closes it
-  ok(!(await page.$eval(row, e => e.classList.contains("open"))), "tap again collapses");
+  await tap(row); // tapped again, it closes
+  ok(!(await page.evaluate(() => !!$("#sheet .lhist .txo"))), "tap again collapses");
   ok(
     await page.evaluate(s => {
       const d = document.querySelector(s + " .d");
@@ -178,11 +175,15 @@ const ok = (c, m) => {
     "collapsed title is no longer cut off"
   );
   await tap(row);
-  await tap(row + ' [data-act="loanpay-del"]');
+  await tap('#sheet .lhist .txo [data-act="loanpay-del"]');
+  await tap("#pop .cd-destroy"); // it asks first, as History does
   let S0 = await state();
-  ok(!S0.txns.some(t => t.id === "r2"), "Delete this payment (inside the expanded row) removes it");
+  ok(
+    !S0.txns.some(t => t.id === "r2") && (await page.evaluate(() => !!$("#sheet .lhist"))),
+    "Delete (inside the opened row) removes the payment, the loan's sheet stays"
+  );
   await tap('[data-act="undo"]');
-  await tap('.list [data-v="L1"]');
+  if (!(await page.evaluate(() => !!$("#sheet .lhist")))) await tap('.list [data-v="L1"]');
 
   // ---- 4. overpayment → new loan the other way
   await page.fill("#f-amt", "800");

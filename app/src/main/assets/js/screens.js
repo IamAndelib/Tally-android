@@ -863,16 +863,22 @@ function txTitle(t) {
    the time it was written down and the actions are. An add-on has no row of its own (histRows). Every text wraps,
    nothing is cut but a very long title (two lines, three in a tight list). A tight list (fitFigures) gives the title
    the whole width, the amount the line below it, then the second line; so does a row whose title the amount beside it
-   would cut (.stacked, fitFigures). Summary's opened rows (smEntries) show the same title and account. */
-function txLine(t) {
+   would cut (.stacked, fitFigures). Summary's opened rows (smEntries) show the same title and account.
+   o.loan: a row of the loan sheet (loanOpen), its title what it was (Lent, Paid back…), its second line its day and
+   account; o.open the row opened there (loanRowToggle), never a selection. */
+function txLine(t, o = {}) {
   const a = acc(t.account),
     cur = a ? a.currency : S.settings.cur,
     f = addOnOf(t),
-    d = txTitle(t);
+    lr = !!o.loan,
+    lk = t.type === "loan" && (loan(t.loan) || {}).kind === "lend";
+  const d = lr
+    ? TH("loan.row." + (t.principal ? (lk ? "lent" : "borrowed") : lk ? "gotBack" : "paidBack"))
+    : txTitle(t);
   let em,
     amt,
     cls = "",
-    sub = accTag(a),
+    sub = lr ? esc(dayLabel(t.date)) + " \u00b7 " + accTag(a) : accTag(a),
     small = "";
   if (t.type === "transfer") {
     const to = acc(t.to);
@@ -915,9 +921,8 @@ function txLine(t) {
   }
   /* what is inside the amount (charges or an extra a payment covered, a purchase's charge), then what is on top of it */
   const top = t.type === "loan" && !t.principal ? topPaidOf(t.id) : 0,
-    lendL = t.type === "loan" && (loan(t.loan) || {}).kind === "lend",
     line = (key, amount, extra) => "<small" + (extra ? ' class="xtra"' : "") + ">" + TH(key, { amount }) + "</small>";
-  if (top > 0) small += line(lendL ? "tx.extraIncl" : "tx.chargesIncl", money(top, cur), lendL);
+  if (top > 0) small += line(lk ? "tx.extraIncl" : "tx.chargesIncl", money(top, cur), lk);
   if (f) {
     const fm = money(f.amount, (acc(f.account) || a || {}).currency || cur);
     if (f.type === "income") small += line("tx.extraOn", fm, true);
@@ -926,21 +931,21 @@ function txLine(t) {
       small += line("tx.chargeOff", fm); // a lending payment's older fee
     else small += line("tx.xchargeOn", fm);
   }
-  const marked = HARCH && t.archived, // an archived entry that search lists (Settings → History)
-    selMode = !!V.sel && V.screen === "history",
+  const marked = (HARCH || lr) && t.archived, // an archived entry that search (Settings → History) or a loan lists
+    selMode = !lr && !!V.sel && V.screen === "history",
     noSel = selMode && marked, // never selected (selRows): in sight, but a tap does nothing
     on = selMode && V.sel.has(t.id),
-    isOpen = !selMode && V.open === t.id;
+    isOpen = lr ? o.open === t.id : !selMode && V.open === t.id;
   /* search mode: a loan's or balance fix's note is not on its row; when a word matched it, it is a third line */
   let noteLine = "";
-  if (HLW && t.note && (t.type === "loan" || t.type === "adjust")) {
+  if (HLW && !lr && t.note && (t.type === "loan" || t.type === "adjust")) {
     const n = hl(t.note);
     if (n.includes("<mark"))
       noteLine = '<span class="hnote">' + TH("search.noteLine", { note: { html: "<bdi>" + n + "</bdi>" } }) + "</span>";
   }
   const hw = HLW; // the opened part shows no marks
   HLW = null;
-  const opened = isOpen ? txOpenView(t) : "";
+  const opened = isOpen ? txOpenView(t, lr) : "";
   HLW = hw;
   /* an archived entry that search lists (Settings → History): its second line starts with the archive box and the word
      "Archived", so it is said, not only seen (docs/specs/history-archive.md, C) */
@@ -953,7 +958,7 @@ function txLine(t) {
     (noSel ? " unsel" : "") +
     (FX.row === t.id ? " flash" : "") +
     '"' +
-    (noSel ? "" : ' data-act="' + (selMode ? "sel-toggle" : "row-open") + '"') +
+    (noSel ? "" : ' data-act="' + (selMode ? "sel-toggle" : lr ? "lrow-open" : "row-open") + '"') +
     ' data-v="' +
     t.id +
     '"' +
@@ -1038,15 +1043,16 @@ function fixReceiptHTML(rc, cur) {
     "</ul>"
   );
 }
-/* What an opened row adds to what the row shows: when it was written down, the balance it left (after its add-on), what a
-   transfer or a loan adds, and the actions. A box is a small label over a bold figure; an account is named only to tell
+/* What an opened row adds to what the row shows: when it was written down, the balance it left (after its add-on: "●
+   Bank after this", the account in the caption), what a transfer or a loan adds, and the actions. A box is a small label over a bold figure; an account is named only to tell
    two balances apart. Never a total beside one of its parts (docs/specs/charges.md, "History rows"): the first box may
    repeat the row's figure, so the boxes read "this, plus that" ("Sent | Transfer charge"); a part a payment covered
    (an extra, charges) is a box of its own with what it counted as. A loan's box says what is owed, with a draw's own
    parts as chips inside it (lend-refine) or, on a payment while both are left, chips for what is left of the money
-   and then on top.
-   Built on demand: the tap that opens a row puts it after the row (rowToggle). */
-function txOpenView(t) {
+   and then on top. inLoan: a row of the loan sheet, where the sheet itself says what is owed: no loan's box, but "Still
+   owed" (what was left of the loan after this entry) beside the balance, and the loan's own Edit and Delete.
+   Built on demand: the tap that opens a row puts it after the row (rowToggle, loanRowToggle). */
+function txOpenView(t, inLoan) {
   const a = acc(t.account),
     cur = a ? a.currency : S.settings.cur,
     RB = runBal(),
@@ -1068,13 +1074,7 @@ function txOpenView(t) {
     "</div>";
   const note = key => '<div class="bin">' + TH(key) + "</div>";
   const bal = (x, v) =>
-    x && v != null
-      ? box(
-          TH("tx.leftAfter"),
-          H(v, x.currency),
-          '<div class="bin">' + TH("tx.inAcc", { account: { html: accTag(x) } }) + "</div>"
-        )
-      : "";
+    x && v != null ? box(TH("tx.accAfter", { account: { html: accTag(x) } }), H(v, x.currency)) : "";
   const row = boxes => (boxes ? '<div class="frow">' + boxes + "</div>" : "");
   let h = "";
   if (t.ts) {
@@ -1102,7 +1102,12 @@ function txOpenView(t) {
       "</span></div>";
   });
   /* a loan's or fix's note lives here only; an expense's, income's and transfer's is their title */
-  if (t.note && !autoNote(t.note) && (t.type === "loan" || t.type === "adjust"))
+  if (
+    t.note &&
+    !autoNote(t.note) &&
+    (t.type === "loan" || t.type === "adjust") &&
+    !(inLoan && t.note === (loan(t.loan) || {}).note) // the loan's own note, which its sheet shows once, under the list
+  )
     h += '<div class="onote" dir="auto">' + bdi(t.note) + "</div>";
   if (t.type === "transfer") {
     const to = acc(t.to);
@@ -1129,7 +1134,7 @@ function txOpenView(t) {
       if (t.due && i.rem[t.id] > 0) boxes.push(box(TH("tx.due"), esc(shortDay(t.due))));
     } else {
       /* what is left, in the order it is paid: the money, then what is on top (the draw's chips, read the same way) */
-      if (i.open && i.moneyLeft > 0 && i.topLeft > 0 && !hidden())
+      if (!inLoan && i.open && i.moneyLeft > 0 && i.topLeft > 0 && !hidden())
         inBox = partChips(
           [
             ["tx.moneyLeft", i.moneyLeft],
@@ -1150,27 +1155,34 @@ function txOpenView(t) {
       if (f && f.type === "expense") boxes.push(box(TH(lend ? "tx.charge" : "tx.xcharge"), M(f.amount, fc)));
       if (boxes.length && !top) boxes.unshift(box(TH(lend ? "tx.gotBack" : "tx.paidBack"), M(t.amount, cur)));
     }
-    h +=
-      '<div class="lbox"><div class="lhead"><span>' +
-      (owed > 0
-        ? TH(lend ? "tx.owesYou" : "tx.youOwe", { who })
-        : i.st === "writeoff" // nothing of the money left, only what was on top: let go, never "owes" or "Cleared"
-          ? TH(lend ? "loan.st.writtenOff" : "loan.st.forgiven")
-          : TH("tx.cleared")) +
-      "</span>" +
-      (owed > 0 ? "<b>" + H(owed, i.cur) + "</b>" : "") +
-      "</div>" +
-      /* how much is paid back (hidden: what is left would follow from it) */
-      (hidden()
-        ? ""
-        : '<div class="ltrack" aria-hidden="true"><span style="width:' +
-          pct +
-          '%"></span></div><div class="lfoot">' +
-          TH(lend ? "tx.backOf" : "tx.paidOf", { paid: money(paid, i.cur), total: money(i.total, i.cur) }) +
-          "</div>") +
-      inBox +
-      "</div>";
-    h += boxes.length > 1 ? row(boxes.join("")) + row(bal(a, after.a)) : row(boxes.join("") + bal(a, after.a));
+    /* on the loan sheet: the draw's parts on their own, then what was still owed after it beside the balance */
+    if (inLoan) {
+      const lr = after.left != null ? after : r;
+      h += inBox + row(boxes.join(""));
+      h += row(box(TH("tx.stillOwed"), figHTML(money(lr.left || 0, i.cur), "loan:" + l.id)) + bal(a, after.a));
+    } else {
+      h +=
+        '<div class="lbox"><div class="lhead"><span>' +
+        (owed > 0
+          ? TH(lend ? "tx.owesYou" : "tx.youOwe", { who })
+          : i.st === "writeoff" // nothing of the money left, only what was on top: let go, never "owes" or "Cleared"
+            ? TH(lend ? "loan.st.writtenOff" : "loan.st.forgiven")
+            : TH("tx.cleared")) +
+        "</span>" +
+        (owed > 0 ? "<b>" + H(owed, i.cur) + "</b>" : "") +
+        "</div>" +
+        /* how much is paid back (hidden: what is left would follow from it) */
+        (hidden()
+          ? ""
+          : '<div class="ltrack" aria-hidden="true"><span style="width:' +
+            pct +
+            '%"></span></div><div class="lfoot">' +
+            TH(lend ? "tx.backOf" : "tx.paidOf", { paid: money(paid, i.cur), total: money(i.total, i.cur) }) +
+            "</div>") +
+        inBox +
+        "</div>";
+      h += boxes.length > 1 ? row(boxes.join("")) + row(bal(a, after.a)) : row(boxes.join("") + bal(a, after.a));
+    }
   } else if (t.type === "adjust") {
     h += fixReceiptHTML(fixReceipt(t), cur);
     /* the balance around the fix: not for a fix that moved nothing (the same figure twice), nor while hidden (dots) */
@@ -1185,12 +1197,14 @@ function txOpenView(t) {
     h +
     /* an archived entry (the Archived screen, or search) is unarchived or deleted, not edited */
     '<div class="acts"><button class="btn tonal" data-act="' +
-    (t.archived ? "unarchive" : "tx-open") +
+    (t.archived ? "unarchive" : inLoan ? "loandraw-edit" : "tx-open") +
     '" data-v="' +
     t.id +
     '">' +
     (t.archived ? icUnarchive() + TH("archive.unarchive") : ic("edit") + TH("common.edit")) +
-    '</button><button class="btn text dng" data-act="tx-del" data-v="' +
+    '</button><button class="btn text dng" data-act="' +
+    (inLoan ? "loanpay-del" : "tx-del") +
+    '" data-v="' +
     t.id +
     '">' +
     ic("delete") +
@@ -1219,11 +1233,6 @@ function rowToggle(row, id) {
   if (!o) return;
   fitFigures(o);
   if (o.scrollIntoView) o.scrollIntoView({ block: "nearest" });
-}
-function loanPill(t) {
-  const r = t.type === "loan" && runBal()[t.id];
-  if (!r || !r.ls) return "";
-  return '<span class="st ' + r.ls + '">' + TH(r.ls === "cleared" ? "loan.st.cleared" : "loan.st.partly") + "</span> ";
 }
 /* a period's rows by day (Home's two panes: box "#app"; the entries sheet: "#sheet"), or why there are none: nothing
    written down, or every entry archived (archived entries count in the day totals, never as rows). A year is

@@ -1201,8 +1201,8 @@ const ok = (c, m) => {
     );
     const op = await text("#app .txo");
     ok(
-      op.includes("Left after") && op.includes("$113.15") && op.includes("in Cash"),
-      "a purchase: Left after $113.15 in Cash: " + op
+      op.includes("Cash after this") && op.includes("$113.15") && !op.includes("Left after"),
+      "a purchase: ● Cash after this $113.15: " + op
     );
     ok(op.includes("Added at 6:14 PM"), "the time it was added: " + op);
     ok(!/rate/i.test(op), "no exchange rate");
@@ -1229,8 +1229,8 @@ const ok = (c, m) => {
       boxes: [...document.querySelectorAll("#app .txo .fbox")].map(b => b.textContent.replace(/\s+/g, " ")),
     }));
     ok(
-      xo.boxes.filter(b => b.includes("Left after")).length === 2,
-      "a transfer: a Left after box for each account: " + xo.boxes
+      xo.boxes.filter(b => b.includes(" after this")).length === 2,
+      "a transfer: a balance box for each account: " + xo.boxes
     );
     ok(
       /^Sent ?\$200\.00$/.test(xo.boxes[0]) &&
@@ -1239,11 +1239,11 @@ const ok = (c, m) => {
       "Sent $200.00 | Transfer charge $2.00, no total: " + xo.boxes
     );
     ok(
-      xo.boxes.some(b => b.includes("$5,435.50") && b.includes("in Everyday")),
+      xo.boxes.some(b => b.includes("$5,435.50") && b.includes("Everyday after this")),
       "the paying account's balance is after its fee ($5,050 + $600 draw - $12.50 cinema - $200 - $2): " + xo.boxes
     );
     ok(
-      xo.boxes.some(b => b.includes("$313.15") && b.includes("in Cash")),
+      xo.boxes.some(b => b.includes("$313.15") && b.includes("Cash after this")),
       "the receiving account's balance: " + xo.boxes
     );
     ok(!/rate/i.test(xo.text), "no rate line");
@@ -1259,13 +1259,10 @@ const ok = (c, m) => {
     }));
     ok(lo.text.includes("You owe Maya $350.00") && lo.text.includes("$250.00 of $600.00 paid"), "the loan: " + lo.text);
     ok(lo.bar, "the loan has its bar box");
-    ok(
-      lo.acts === "tx-open:Edit,tx-del:Delete",
-      "buttons: Edit, Delete (no Open loan: Edit opens the loan): " + lo.acts
-    );
+    ok(lo.acts === "tx-open:Edit,tx-del:Delete", "buttons: Edit, Delete (Edit opens the entry's own form): " + lo.acts);
     await page.click('#app .txo [data-act="tx-open"]');
     const lt = await page.evaluate(() => ($("#sheet .p h2") || {}).textContent || "");
-    ok(lt === "Maya", "Edit on a loan payment opens the loan: its title is the person's name: " + lt);
+    ok(lt === "Edit entry", "Edit on a loan payment opens that entry's own form: " + lt);
     await page.evaluate(() => goBack());
 
     /* Edit opens the entry form; Delete removes the entry (and its fee) */

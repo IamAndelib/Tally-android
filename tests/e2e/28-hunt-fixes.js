@@ -573,8 +573,11 @@ const ok = (c, m) => {
     loanOpen("L");
     deleteLoanEntry("d1");
   });
+  await page.click("#pop .cd-destroy"); // it asks first; Delete is then refused
+  await settle();
   ok(
-    (await state()).txns.some(x => x.id === "d1") && /comes before the rest/.test(await page.textContent("#snack")),
+    (await state()).txns.some(x => x.id === "d1") &&
+      /would come before the first entry/.test(await page.textContent("#snack")),
     "deleting the first draw would put a payment before the loan: refused"
   );
   await page.evaluate(() => {
@@ -594,7 +597,7 @@ const ok = (c, m) => {
       S.txns.find(x => x.id === "d1").date = addDays(today(), -1); // as an older version could have saved it
       RBC = null;
       const r = runBal().p;
-      return r.ls === "partly" && r.left === 170;
+      return r.left === 170;
     }),
     "a payment before every draw (from an older version) isn't shown as Cleared"
   );
@@ -1116,13 +1119,15 @@ const ok = (c, m) => {
   S = await state();
   const pill = await page.evaluate(() => {
     const p = S.txns.find(x => x.loan === "L" && !x.principal);
-    return p ? (runBal()[p.id] || {}).ls : null;
+    return p ? (runBal()[p.id] || {}).left : null;
   });
   ok(
     !((await page.textContent("#pop")) || "").includes("more") &&
       (await page.evaluate(() => !loanInfo(loan("L")).open)) &&
-      pill === "cleared",
-    'paying the $66.67 shown on a $66.667 lending clears it: no "$0.00 more", History says Cleared (' + pill + ")"
+      pill === 0,
+    'paying the $66.67 shown on a $66.667 lending clears it: no "$0.00 more", nothing still owed after it (' +
+      pill +
+      ")"
   );
   await page.evaluate(() => {
     closePop();
@@ -1160,7 +1165,7 @@ const ok = (c, m) => {
   await page.click("#pop .cd-main"); // Track as charge
   await settle();
   ok(
-    (await page.textContent("#snack")).includes("$12.00 as its charge"),
+    (await page.textContent("#snack")).includes("$12.00 as a charge"),
     "Track as charge names the whole charge: " + (await page.textContent("#snack"))
   );
   await page.evaluate(() => closeSheet());
@@ -1500,14 +1505,16 @@ const ok = (c, m) => {
   await narrow.waitForTimeout(150);
   ok(
     await narrow.evaluate(() => {
-      const st = $("#sheet .tx.exp .s .st");
+      const rows = [...document.querySelectorAll("#sheet .lhist .tx.en")];
       return (
-        !!st &&
-        (st.scrollWidth <= st.clientWidth + 1 || getComputedStyle(st).textOverflow === "ellipsis") &&
-        st.getBoundingClientRect().right <= st.parentElement.getBoundingClientRect().right + 0.5
+        rows.length > 0 &&
+        rows.every(r => {
+          const a = r.querySelector(".a").getBoundingClientRect();
+          return a.right <= r.getBoundingClientRect().right + 0.5 && a.width > 0;
+        })
       );
     }),
-    'a loan card\'s "Partly paid" fits or ends in "…" on a narrow screen'
+    "a loan sheet's rows keep their amounts inside them on a narrow screen"
   );
   await narrow.evaluate(() => {
     closeSheet();

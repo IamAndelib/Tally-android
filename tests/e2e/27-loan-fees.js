@@ -207,15 +207,22 @@ const ok = (c, m) => {
   ok(/70\.00/.test(await page.textContent("#app .day")), "the day's spent is the 50 and the 20 fee");
   await click(`[data-v="${p1.id}"]`);
   await click('#app .txo [data-act="tx-open"]');
-  ok((await page.textContent("#sheet h2")) === "Sam", "Edit on the payment opens its loan");
-  await click('#sheet .tx.exp .txh[data-act="row-exp"]');
   ok(
-    /BDT.20\.00\u00a0transfer charge/.test(await page.textContent("#sheet .tx.exp.open .more")),
-    "the payment's line shows its transfer charge"
+    (await page.textContent("#sheet h2")) === "Edit entry" && (await page.inputValue("#sheet #ed-charge")) === "20.00",
+    "Edit on the payment opens its own form, its transfer charge in its card"
+  );
+  await page.evaluate(() => closeSheet());
+  await page.evaluate(() => loanOpen("B"));
+  await settle();
+  await click(`#sheet .lhist .tx.en[data-v="${p1.id}"]`);
+  ok(
+    /\+ BDT.20\.00 transfer charge/.test(await page.textContent(`#sheet .lhist .tx.en[data-v="${p1.id}"]`)),
+    "the payment's row on the loan sheet shows its transfer charge"
   );
 
   // ---- 3. it goes with its payment
-  await click(`#sheet [data-act="loanpay-del"][data-v="${p1.id}"]`);
+  await click(`#sheet .lhist .txo [data-act="loanpay-del"][data-v="${p1.id}"]`);
+  await click("#pop .cd-destroy");
   S = await state();
   ok(!S.txns.some(x => x.id === p1.id || x.id === f1.id), "deleting the payment deletes its fee");
   await click('[data-act="undo"]');
@@ -348,7 +355,7 @@ const ok = (c, m) => {
   await page.evaluate(() => loanOpen("B"));
   await settle();
   await click('#sheet [data-act="loan-del"]');
-  if (await page.isVisible('#pop [data-act="ask-ok"]')) await click('#pop [data-act="ask-ok"]');
+  await click("#pop .cd-destroy");
   S = await state();
   ok(!S.loans.some(l => l.id === "B") && !S.txns.some(x => x.id === f1.id), "the loan and its payment's fee are gone");
   ok(!S.txns.some(x => x.feeOf && !S.txns.some(y => y.id === x.feeOf)), "no fee is left without its payment");

@@ -48,11 +48,12 @@ balances apart):
 1. **When added**: a clock icon, "Added at **6:14 PM**", at the normal text size; when written down on a later day
    than its date, "Added **Jun 16** at **9:03 AM**" (the date itself, never "Yesterday"). Time per Settings' clock.
 2. **Figure boxes** (soft boxes, a small label over a bold figure, a little room inside):
-   - every entry: **Left after** · the balance · `in ● Everyday` (after the entry and its add-on);
+   - every entry: **● Everyday after this** · the balance (after the entry and its add-on; the account in the caption);
    - a transfer: one such box for each account, and the amount sent beside its **Transfer charge** when there is one;
    - a loan or lending entry: first a bar box, `You owe Maya $350.00` / `Sam owes you $50.00` (or **Cleared**), a bar
      of what's paid back and `$250.00 of $600.00 paid`; then the parts of the payment (what was paid or got back, beside its charge or extra),
-     **Due** for a draw with a due date still owed, and the Left after box;
+     **Due** for a draw with a due date still owed, and the balance box (on the loan's own sheet, no bar box but
+     **Still owed**, what was left of the loan after that entry, beside the balance box);
    - a balance fix: **Was** and **Now**.
    A loan's or balance fix's **note** is not on the collapsed row (its line 2 is the account); the opened row shows it
    as a quiet line under "Added at", wrapping. Expenses and income keep payee · note as their title, transfers their

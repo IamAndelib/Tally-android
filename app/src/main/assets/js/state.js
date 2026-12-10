@@ -708,9 +708,9 @@ function catsFull(kind) {
   return true;
 }
 const inCats = () => S.cats.filter(c => c.kind === "in" && !c.hidden);
-/* balance of each account right after each entry (date, then time order) and, for loan payments, what that payment
-   left owed (r.left: every draw so far with its transfer charge and amount on top, less every payment so far) and
-   whether that left the loan partly paid or cleared. Cached until the next render. */
+/* balance of each account right after each entry (date, then time order) and, for a loan's entries, what was still
+   owed after it (r.left: every draw so far with its transfer charge and amount on top, less every payment so far).
+   Cached until the next render. */
 let RBC = null;
 function runBal() {
   if (RBC) return RBC;
@@ -733,16 +733,17 @@ function runBal() {
     .forEach(t => {
       if (!applyEntry(b, t)) return;
       const r = { a: rnd(b[t.account]), t: t.type === "transfer" && t.to in b ? rnd(b[t.to]) : null };
+      /* what was still owed on the loan after each of its entries */
       if (t.type === "loan" && t.loan in amt) {
-        if (t.principal) amt[t.loan] += t.amount + (t.onTop || 0);
+        let owed = amt[t.loan];
+        if (t.principal) owed = amt[t.loan] += t.amount + (t.onTop || 0);
         else {
           paid[t.loan] += t.amount;
           /* a payment before what it pays (saved by an older version) is measured against the whole tab */
-          const owed = paid[t.loan] > amt[t.loan] + 0.0005 ? all[t.loan] : amt[t.loan];
-          r.left = Math.max(0, rnd(owed - paid[t.loan]));
-          if (shown(r.left, (acc(t.account) || {}).currency) <= 0) r.left = 0; // as loanInfo: nothing that shows
-          r.ls = r.left <= 0 ? "cleared" : "partly";
+          if (paid[t.loan] > amt[t.loan] + 0.0005) owed = all[t.loan];
         }
+        r.left = Math.max(0, rnd(owed - paid[t.loan]));
+        if (shown(r.left, (acc(t.account) || {}).currency) <= 0) r.left = 0; // as loanInfo: nothing that shows
       }
       m[t.id] = r;
     });

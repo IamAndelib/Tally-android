@@ -402,10 +402,7 @@ function dpSet(v) {
     if (!list.length) return;
     list.forEach(t => (t.due = v));
     commit();
-    const p = $("#sheet .p"),
-      top = p ? p.scrollTop : 0;
-    loanOpen(l.id);
-    if ($("#sheet .p")) $("#sheet .p").scrollTop = top;
+    loanRedraw();
   }
 }
 /* Settings → Region → Time format: "24" (the default) or "12" */
@@ -665,9 +662,9 @@ const focusAmt = () =>
     const el = $("#f-amt");
     if (el) el.focus();
   }, 60);
-/* update toggle buttons inside the open sheet without rebuilding it */
-function setPressed(act, v) {
-  $("#sheet")
+/* update toggle buttons inside the open sheet (or the layer given) without rebuilding it */
+function setPressed(act, v, layer) {
+  $(layer || "#sheet")
     .querySelectorAll('[data-act="' + act + '"]')
     .forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v));
 }

@@ -225,19 +225,33 @@ const seed = () => ({
     await page.click("#pop .cd-out");
     await pause();
     ok((await snap()) === s0, "Cancel changes nothing");
-    for (const id of ["p1", "bp", "d1"]) {
+    for (const [id, what] of [
+      ["p1", "lending"],
+      ["bp", "loan"],
+    ]) {
       await askRow(id);
       const l = await shape();
       ok(
         l.title === "Delete this entry?" &&
-          l.text === "Deleting changes the account balance and the loan." &&
+          l.text === "Deleting changes the account balance and the " + what + "." &&
           l.btns.length === 3 &&
           l.btns[1] === "cd-alt:Archive instead",
-        id + ": a loan or lending entry warns about the loan too, and can be archived " + J(l)
+        id + ": a loan or lending entry warns about the " + what + " too, and can be archived " + J(l)
       );
       await page.click("#pop .cd-out");
       await pause();
     }
+    /* a lending's only draw: the whole lending goes, and the question says so (Cancel · Delete, nothing to archive) */
+    await askRow("d1");
+    const only = await shape();
+    ok(
+      only.title === "Delete Sam’s lending?" &&
+        /^It’s its only entry: the lending and its \d+ payments? go\.$/.test(only.text) &&
+        J(only.btns) === J(["cd-out:Cancel", "cd-destroy:Delete"]),
+      "d1: a lending's only draw asks about the whole lending " + J(only)
+    );
+    await page.click("#pop .cd-out");
+    await pause();
     await askRow("ad");
     ok((await shape()).text === "Deleting changes the account balance.", "a balance fix: the balance warning");
     await page.click("#pop .cd-out");
@@ -884,7 +898,7 @@ const seed = () => ({
     ok(
       d.role === "alertdialog" &&
         d.title === "Delete this entry?" &&
-        d.text === "Deleting changes the account balance and the loan." &&
+        d.text === "Deleting changes the account balance and the lending." &&
         J(d.btns) === J(["cd-destroy:Delete", "cd-out:Cancel"]) &&
         d.tall,
       "Delete asks “Delete this entry?” with its warning, Delete and Cancel only " + J(d)

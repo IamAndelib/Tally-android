@@ -853,7 +853,7 @@ function inspect() {
           account: "c",
         });
         loanOpen("L1");
-        document.querySelectorAll("#sheet .tx.exp .txh").forEach(b => b.click());
+        $("#sheet .lhist .tx.en").click(); // its newest entry opened in place
       })
     );
     await page.evaluate(() => {
@@ -1778,6 +1778,28 @@ function inspect() {
         loanOpen("L1");
         loanDrawEdit(S.txns.find(x => x.loan === "L1" && x.principal).id);
       })
+    );
+    /* the loan sheet: a draw opened in place (Still owed | ● Cash after this, Edit / Delete), the name being renamed in
+       its title, and a loan entry's form opened on its own (History's Edit) */
+    await shot(
+      "loan-row-open",
+      ev(() => {
+        loanOpen("L1");
+        [...document.querySelectorAll("#sheet .lhist .tx.en")].pop().click();
+        const o = $("#sheet .lhist .txo");
+        if (o) o.scrollIntoView();
+      })
+    );
+    await shot(
+      "loan-rename",
+      ev(() => {
+        loanOpen("L1");
+        loanRename();
+      })
+    );
+    await shot(
+      "loan-entry-form",
+      ev(() => loanDrawEdit(S.txns.find(x => x.loan === "L1" && x.principal).id))
     );
     await shot(
       "category-form",

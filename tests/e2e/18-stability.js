@@ -189,17 +189,19 @@ const ago = n => {
     deleteLoanEntry("d2");
   });
   await settle();
+  await page.click("#pop .cd-destroy"); // it asks first (Delete / Archive instead / Cancel)
+  await settle();
   S = await state();
   ok(S.loans[0].account === "a" && S.txns.length === 2, "loan sheet Delete on a draw relinks the loan");
-  await page.evaluate(() => {
-    loanOpen("L");
-    deleteLoanEntry("d1");
-  });
+  await page.evaluate(() => deleteLoanEntry("d1"));
+  await settle();
+  const only = await page.evaluate(() => $("#pop .dlg-t").textContent);
+  await page.click("#pop .cd-out"); // Cancel
   await settle();
   S = await state();
   ok(
-    S.txns.some(t => t.id === "d1"),
-    "the loan's only draw can't be deleted from its sheet"
+    S.txns.some(t => t.id === "d1") && /^Delete .*\?$/.test(only),
+    "the loan's only draw on its sheet asks first (the whole loan would go), and Cancel keeps it: " + only
   );
 
   // ---- 5. editing a draw or payment can't overpay; a valid edit relinks

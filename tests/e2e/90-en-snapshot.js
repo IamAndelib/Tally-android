@@ -396,6 +396,17 @@ function sampleState(t) {
       loanDrawEdit(S.txns.find(x => x.loan === "L1" && x.principal).id);
     })
   );
+  await shot(
+    "loan-row-open",
+    ev(() => {
+      loanOpen("L1");
+      $("#sheet .lhist .tx.en").click();
+    })
+  );
+  await shot(
+    "loan-entry",
+    ev(() => loanDrawEdit(S.txns.find(x => x.loan === "L1" && !x.principal && !x.feeOf).id))
+  );
   for (const m of ["d", "w", "m"])
     await shot("summary-" + m, async () => {
       await page.evaluate(() => summarySheet());

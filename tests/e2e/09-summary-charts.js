@@ -135,14 +135,12 @@ const ok = (c, m) => {
   // ---- 1. loan rows
   await tap('[data-act="tab"][data-v="assets"]');
   await tap('.list [data-v="L1"]');
-  const row = "#sheet .tx.exp:nth-child(1)";
+  const row = "#sheet .lhist .tx.en:nth-child(1)";
   const s1 = await page.$eval(row + " .s", e => ({ t: e.textContent.trim(), fit: e.scrollWidth <= e.clientWidth + 1 }));
-  ok(s1.t === "Partly paid" && s1.fit, "payment row shows only its status: " + JSON.stringify(s1));
+  ok(/Bkash$/.test(s1.t) && s1.fit, "payment row shows its day and account: " + JSON.stringify(s1));
   await tap(row);
-  ok(
-    /into Bkash/.test(await txt(row + " .more")) && /left after this/.test(await txt(row + " .more")),
-    "expanding shows date, account and what was left"
-  );
+  const op = await txt("#sheet .lhist .txo");
+  ok(/Still owed/.test(op) && /Bkash after this/.test(op), "opened: what was still owed and Bkash's balance " + op);
   await page.screenshot({ path: OUT + "/loan-rows.png" });
   await tap('#sheet [data-act="close"]');
   await tap('[data-act="tab"][data-v="home"]');

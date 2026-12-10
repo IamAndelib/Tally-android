@@ -240,13 +240,21 @@ const ok = (c, m) => {
     ok(r2.length > 0 && r2.every(r => r >= 4.5), th + ": percentages read at 4.5:1 or more " + r2);
   }
 
-  // ---- 4. loan rows: the head is a button that says whether it is open; the bar is a progress bar
+  // ---- 4. loan rows: each a button that says whether it is open; the bar is a progress bar; the title renames
   await page.evaluate(() => loanOpen("L"));
   await settle();
-  const head = '#sheet .tx.exp .txh[data-act="row-exp"]';
-  ok((await page.getAttribute(head, "aria-expanded")) === "false", "a loan row's head: aria-expanded false");
+  const head = '#sheet .lhist .tx.en[data-act="lrow-open"]';
+  ok((await page.getAttribute(head, "aria-expanded")) === "false", "a loan row: aria-expanded false");
   await page.click(head);
   ok((await page.getAttribute(head, "aria-expanded")) === "true", "true once opened");
+  const ren = await page.evaluate(() => {
+    const b = $('#sheet .h h2 [data-act="loan-rename"]');
+    return b && [b.tagName, b.getAttribute("aria-label"), b.offsetHeight, $("#sheet .p").getAttribute("aria-label")];
+  });
+  ok(
+    ren && ren[0] === "BUTTON" && /^Rename: /.test(ren[1]) && ren[2] >= 48 && ren[1].endsWith(ren[3]),
+    "the loan sheet's title is a button named Rename: <name>, 48px tall " + JSON.stringify(ren)
+  );
   const bar = await page.evaluate(() => {
     const b = document.querySelector('#sheet [role="progressbar"]');
     return b && [b.getAttribute("aria-valuenow"), b.getAttribute("aria-label")];

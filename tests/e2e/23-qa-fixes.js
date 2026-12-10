@@ -93,12 +93,16 @@ const ok = (c, m) => {
   });
   await page.evaluate(() => deleteLoanEntry("d2"));
   await settle();
+  await page.click("#pop .cd-destroy"); // it asks first, as History does; Delete is then refused
+  await settle();
   ok(
     (await state()).txns.some(x => x.id === "d2"),
     "deleting a draw below the paid-back amount is refused"
   );
   ok((await snackText()).includes("already paid back"), "and says why: " + (await snackText()));
   await page.evaluate(() => deleteLoanEntry("p1"));
+  await settle();
+  await page.click("#pop .cd-destroy");
   await settle();
   ok(!(await state()).txns.some(x => x.id === "p1"), "a payment can still be deleted");
   await page.click('[data-act="undo"]');

@@ -99,14 +99,20 @@ const ok = (c, m) => {
       cs === (await page.evaluate(() => getComputedStyle(document.querySelector(".spent")).color)),
     "expense red, income green, transfer blue " + [cs, cg, cx]
   );
-  /* an opened row's Left after boxes: the balance an account held after the entry, and which account */
+  /* an opened row's balance boxes, "● Wallet after this": the balance an account held after the entry, and which */
   const rb = async id => {
     await tap(`.tx[data-v="${id}"]`);
     const boxes = await page.$$eval(`.txo[data-v="${id}"] .fbox`, e =>
       e
-        .filter(x => x.querySelector(".bcap").textContent === "Left after")
+        .filter(x => / after this$/.test(x.querySelector(".bcap").textContent))
         .map(
-          x => x.querySelector(".bin").textContent.replace(/^in\s*/, "") + " " + x.querySelector(".bval").textContent
+          x =>
+            x
+              .querySelector(".bcap")
+              .textContent.replace(/ after this$/, "")
+              .trim() +
+            " " +
+            x.querySelector(".bval").textContent
         )
     );
     await tap(`.tx[data-v="${id}"]`);
