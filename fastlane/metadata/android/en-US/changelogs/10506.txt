@@ -1,0 +1,7 @@
+- Liabilities: a Credit cards section, showing what you owe.
+- Edit a balance fix’s amount; delete or hide categories.
+- Loan entries open their own form; tap a loan’s name to rename it.
+- Spending: a category’s entries open in place, with Edit and Delete.
+- Transfers: swap swaps both amounts too.
+- One name for each thing, in every language.
+- The lock screen follows Tally’s theme.

@@ -1,0 +1,7 @@
+- Schulden: ein Bereich Kreditkarten, der zeigt, was du schuldest.
+- Korrekturen im Betrag ändern; Kategorien löschen oder ausblenden.
+- Darlehenseinträge öffnen ihr eigenes Formular; Namen antippen zum Umbenennen.
+- Ausgaben: Einträge einer Kategorie öffnen sich direkt, mit Bearbeiten und Löschen.
+- Umbuchungen: Tauschen tauscht auch beide Beträge.
+- Ein Name für jede Sache, in jeder Sprache.
+- Der Sperrbildschirm folgt Tallys Design.

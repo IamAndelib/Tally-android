@@ -5,6 +5,44 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.6]
+
+### Added
+
+- Liabilities always has a Credit cards section, with "+ Add credit card" and its own Show archived. A card shows
+  what you owe ("Owed", or "In credit"), and its balance fix and forms ask for the amount owed.
+- Empty sections on Assets and Liabilities show a starter card: the section's emblem, one line and its button.
+- Categories can be deleted, built-in ones too. An unused one goes at once, with Undo; a used one says how many entries
+  use it, then moves them to another category (balances stay) or deletes them too (balances go back), with Undo.
+
+### Changed
+
+- A balance fix's Edit changes the fix's own amount (Adds | Removes), showing the balance before and after, with Undo;
+  "Add what it was" opens the entry form on the fix's account and day. Search finds a fix by its amount.
+- Edit on a loan entry opens that entry's own form. Tap a loan's name to rename it. Its rows open as History's do,
+  with "Still owed" and "● Bank after this"; deleting asks first and keeps the loan open.
+- Summary: an opened category's entries open in place, with Edit and Delete, across the whole card, and the list
+  always ends with "Show in History". Home's entries list heads its days as History does.
+- Categories: "Hide" takes the place of Remove; hidden ones wait under "Hidden · tap to bring back". The received
+  Other no longer looks like an Add button.
+- Transfers between currencies: the amount that arrived is a real amount field with its calculator; swap exchanges
+  both accounts and both amounts; "+ Add account" under From and To; a new transfer starts from the last one's
+  accounts.
+- A backup folder Tally can't reach says so once, with one button: Pick folder.
+- Delete all data keeps what Home opens on; Export and Save backup are off while the notebook is empty.
+- Every 24-hour time has two digits (09:05).
+- One name for each thing, in all 9 languages: Spending and Received ("Income" is only a category), Lend and Borrow,
+  Fix balance, Pick, Entries, Due days; buttons say "Delete" and the message "Deleted". Notifications word things as
+  the app does. Many translations read more naturally, and the bank-fees category no longer shares its name with
+  Charges in German, French, Portuguese, Russian, Turkish and Indonesian.
+
+### Fixed
+
+- The lock screen and the "keeps stopping" screen follow Tally's own light or dark theme, so their text stays readable
+  when the phone's theme differs.
+- Switches stay on the right on a small phone, and an amount field's grey hint fits at large text.
+- Quick add from the widget with every account archived asks to add one.
+
 ## [1.5.5] — 2026-12-10
 
 ### Added
