@@ -111,6 +111,84 @@ function repInfo(r) {
   REPC.m.set(r.id, i);
   return i;
 }
+/* the dates of r still open (neither paid for nor skipped, from its start on) before `to` ("": no end), at most n */
+function repOpen(r, to, n = 5000) {
+  const out = [];
+  if (!r.first) return out;
+  repInfo(r); // builds REPC, which knows the dates entries were written for
+  const done = REPC.done.get(r.id) || new Set(),
+    skip = new Set(r.skip);
+  for (let k = 0; k < 5000 && out.length < n; k++) {
+    if (r.times && k >= r.times) break;
+    const d = repDate(r, k);
+    if ((r.until && d > r.until) || (to && d >= to)) break;
+    if ((r.from && d < r.from) || done.has(d) || skip.has(d)) continue;
+    out.push(d);
+  }
+  return out;
+}
+/* the repeats that can be a pay in cur: repeating money in, going on */
+const payReps = cur =>
+  S.repeats.filter(r => r.type === "income" && r.first && r.times !== 1 && repCur(r) === cur && !repInfo(r).off);
+/* Payday in cur (§10.9): the next date of the person's pay, the largest repeating money in (or the one they chose in
+   settings.payday), else the end of the month. `until` is the first day that isn't before payday: the pay's date, or
+   the day after the month's last. While a pay isn't ticked off, payday runs to its date after (`late`: the one owed). */
+function payday(cur) {
+  const pick = (S.settings.payday || {})[cur],
+    reps = payReps(cur),
+    r =
+      pick === "end"
+        ? null
+        : reps.find(x => x.id === pick) ||
+          reps
+            .slice()
+            .sort(
+              (a, b) => b.amount - a.amount || (repOpen(a, "", 1)[0] || "").localeCompare(repOpen(b, "", 1)[0] || "")
+            )[0];
+  const t = today(),
+    open = r ? repOpen(r, "", 400) : [],
+    next = open.find(d => d >= t);
+  if (r && next) {
+    const late = open[0] < t ? open.filter(d => d < t).pop() : "";
+    return { r, until: late ? open.find(d => d > t) || next : next, late, end: false };
+  }
+  return { r: null, until: shiftMonth(t.slice(0, 7), 1) + "-01", late: "", end: true };
+}
+/* Plan worked out for cur (§10.1, §12): Due (each item once with every open date before payday, the oldest first),
+   after payday (each item once, at its next date) and no date yet. Paused or ended items are left out; the pay itself
+   is the payday line, not a row after it. */
+function planDue(cur) {
+  const pay = payday(cur),
+    due = [],
+    after = [],
+    undated = [];
+  S.repeats.forEach(r => {
+    if (repCur(r) !== cur || repInfo(r).off) return;
+    if (!r.first) return undated.push({ key: "r:" + r.id, kind: "repeat", r });
+    const before = repOpen(r, pay.until);
+    const open = before.filter(d => d <= today()).length; // due by today: the row says how many
+    if (before.length) return due.push({ key: "r:" + r.id, kind: "repeat", r, dates: before, date: before[0], open });
+    if (pay.r && r.id === pay.r.id) return;
+    const next = repOpen(r, "", 400).find(d => d >= pay.until);
+    if (next) after.push({ key: "r:" + r.id, kind: "repeat", r, date: next });
+  });
+  S.loans.forEach(l => {
+    const i = loanInfo(l);
+    if (!i.open || !i.nextDue || i.cur !== cur) return;
+    const x = {
+      key: "l:" + l.id,
+      kind: "loan",
+      l,
+      i,
+      date: i.nextDue,
+      dates: [i.nextDue],
+      open: +(i.nextDue <= today()),
+    };
+    (i.nextDue < pay.until ? due : after).push(x);
+  });
+  const byDate = (a, b) => a.date.localeCompare(b.date) || dueTitle(a).localeCompare(dueTitle(b));
+  return { pay, due: due.sort(byDate), after: after.sort(byDate), undated };
+}
 /* a series' name: its own, else its payee (e.g. Netflix, Spotify), else its note, else its category or where the money goes */
 function repName(r) {
   if (r.name) return r.name;
@@ -175,26 +253,224 @@ function dueAmount(x) {
   return repAmt(x.r); // one occurrence's, also when several are due (the row says how many)
 }
 
-/* the Plan tab: Upcoming | Repeating (side by side from 840px) */
-function planView() {
-  const rows = upcoming();
-  let up = '<div class="sec">Upcoming</div>';
-  up += rows.length
-    ? '<div class="list">' + rows.map(dueRow).join("") + "</div>"
-    : '<p class="hint" style="margin:0 4px">Nothing due in the next two weeks.</p>';
-  const list = S.repeats.slice().sort((a, b) => {
+/* a row's figure as it counts, for one date (n: how many): money in +, money out −, a transfer 0 (it stays the person's) */
+function dueSigned(x, n = 1) {
+  if (x.kind === "loan") return (x.l.kind === "lend" ? 1 : -1) * (x.i.dueAmt || x.i.left);
+  const r = x.r;
+  return r.type === "income" ? r.amount * n : r.type === "expense" ? -r.amount * n : 0;
+}
+/* a heading's column (History's "+ over −"): what comes in, then what goes out, over its rows (all: every date of each) */
+function planLines(rows, cur, all) {
+  let got = 0,
+    out = 0;
+  rows.forEach(x => {
+    const v = dueSigned(x, all && x.dates ? x.dates.length : 1);
+    if (v > 0) got += v;
+    else out -= v;
+  });
+  const l = [];
+  if (rnd(got)) l.push({ key: "in", tone: "in", cur, amount: rnd(got) });
+  if (rnd(out)) l.push({ key: "out", tone: "out", cur, amount: rnd(out) });
+  return l;
+}
+/* a Plan heading: its title, its column, and both said as one sentence ("Overdue, $70.00 to pay") */
+function planHead(title, lines, cls) {
+  const say = lines.length
+    ? T("plan.headSay", {
+        title,
+        parts: lines
+          .map(l => T(l.tone === "in" ? "plan.toGet" : "plan.toPay", { amount: money(l.amount, l.cur) }))
+          .join(", "),
+      })
+    : title;
+  return (
+    '<div class="day dayh plh' +
+    (cls ? " " + cls : "") +
+    '" role="heading" aria-level="2" aria-label="' +
+    esc(say) +
+    '"><span aria-hidden="true">' +
+    esc(title) +
+    "</span>" +
+    histColumn(lines) +
+    "</div>"
+  );
+}
+/* Due, grouped by each row's first open date: Overdue, Today, This week (to the week's last day), Before payday */
+function dueGroups(due, cur) {
+  const t = today(),
+    wk = addDays(weekStart(t), 7),
+    groups = /** @type {[string, (x: any) => boolean][]} */ ([
+      ["overdue", x => x.date < t],
+      ["today", x => x.date === t],
+      ["week", x => x.date < wk],
+      ["before", () => true],
+    ]);
+  let h = "",
+    left = due;
+  groups.forEach(([k, fits]) => {
+    const rows = left.filter(fits);
+    left = left.filter(x => !fits(x));
+    if (rows.length)
+      h +=
+        planHead(T("plan.group." + k), planLines(rows, cur, true), k === "overdue" ? "od" : "") +
+        '<div class="list">' +
+        rows.map(dueRow).join("") +
+        "</div>";
+  });
+  return h;
+}
+/* after payday: the payday line ("Payday · Wed, Jul 1", or "End of June" with no pay planned), then each item once at
+   its next date under its month's heading, as History groups the past; then what has no date yet */
+function planAfter(p, cur) {
+  const pd = p.pay.r
+    ? T("plan.payday", { date: capFirst(dayLabel(p.pay.until)) })
+    : T("plan.monthEnd", { month: monthLabel(today().slice(0, 7)) });
+  let h = '<div class="plpay" role="heading" aria-level="2">' + esc(pd) + "</div>";
+  for (let i = 0; i < p.after.length;) {
+    const m = p.after[i].date.slice(0, 7),
+      rows = [];
+    while (i < p.after.length && p.after[i].date.slice(0, 7) === m) rows.push(p.after[i++]);
+    h +=
+      planHead(capFirst(monthLabel(m)), planLines(rows, cur), "mon") +
+      '<div class="list">' +
+      rows.map(laterRow).join("") +
+      "</div>";
+  }
+  if (p.undated.length)
+    h += planHead(T("plan.undated"), []) + '<div class="list">' + p.undated.map(laterRow).join("") + "</div>";
+  return h;
+}
+/* the currencies Plan has something in: the main one first */
+function planCurs() {
+  const c = new Set(S.repeats.map(repCur));
+  S.loans.forEach(l => {
+    const i = loanInfo(l);
+    if (i.open && i.nextDue) c.add(i.cur);
+  });
+  return [...c].sort((a, b) => mainFirst(a, b));
+}
+/* a repeat's money a month, roughly (a weekly one × 52 / 12), for the repeats line */
+function repMonthly(r) {
+  const year = r.unit === "d" ? 365 : r.unit === "w" ? 52 : r.unit === "y" ? 1 : r.twice ? 24 : 12;
+  return (r.amount * year) / 12 / (r.every || 1);
+}
+/* the series (what repeats, not a one-off), ended ones last */
+const planSeries = () => S.repeats.filter(r => r.times !== 1 && r.first);
+/* the one line at the end summing up every repeat ("8 repeats · +$3,250.00 −$1,414.99 a month ›"): opens the list */
+function repsLine() {
+  const list = planSeries().filter(r => !repInfo(r).ended);
+  if (!list.length) return "";
+  const lines = [];
+  planCurs().forEach(cur => {
+    let got = 0,
+      out = 0;
+    list.forEach(r => {
+      if (repCur(r) !== cur || repInfo(r).off) return;
+      if (r.type === "income") got += repMonthly(r);
+      else if (r.type === "expense") out += repMonthly(r);
+    });
+    if (rnd(got)) lines.push({ key: "in", tone: "in", cur, amount: rnd(got) });
+    if (rnd(out)) lines.push({ key: "out", tone: "out", cur, amount: rnd(out) });
+  });
+  const title = T("plan.repeats", { count: list.length }),
+    say = [title].concat(
+      lines.map(l => T(l.tone === "in" ? "plan.inMonth" : "plan.outMonth", { amount: money(l.amount, l.cur) }))
+    );
+  return (
+    '<button class="plsum" data-act="plan-reps" aria-label="' +
+    esc(say.join(", ")) +
+    '">' +
+    emblem({ i: "event", c: "#5f7389" }, "em") +
+    '<span class="mid"><span class="t">' +
+    esc(title) +
+    '</span><span class="s">' +
+    TH("plan.repeatsSub") +
+    "</span></span>" +
+    (lines.length
+      ? '<span class="hcol" aria-hidden="true">' +
+        lines
+          .map(
+            l =>
+              '<span class="hcl hcf ' +
+              (l.tone === "in" ? "hc-in" : "hc-out") +
+              '">' +
+              esc(signed(l.tone === "in" ? l.amount : -l.amount, l.cur)) +
+              "</span>"
+          )
+          .join("") +
+        '<span class="hcm">' +
+        TH("plan.aMonth") +
+        "</span></span>"
+      : "") +
+    ic("right") +
+    "</button>"
+  );
+}
+/* the list of repeats, from the repeats line: each opens its form to pause, change or stop it */
+function planReps() {
+  const list = planSeries().sort((a, b) => {
     const x = repInfo(a),
       y = repInfo(b),
       rank = i => (i.off ? 1 : i.ended ? 2 : 0);
     return rank(x) - rank(y) || (x.next || "9").localeCompare(y.next || "9") || repName(a).localeCompare(repName(b));
   });
-  let rp = '<div class="sec">Repeating</div>';
-  rp += list.length
-    ? '<div class="list">' + list.map(repRow).join("") + "</div>"
-    : '<p class="hint" style="margin:0 4px">Rent, subscriptions, a salary, a monthly move to savings: add what repeats ' +
-      "and Tally shows it here when it’s due. You record it with one tap.</p>";
-  rp += '<button class="btn text" data-act="rep-new" style="margin-top:4px">' + ic("add") + "Add repeating</button>";
-  return tabBar("Plan") + panes(up, rp);
+  openSheet(
+    T("plan.repsTitle"),
+    '<div class="list">' +
+      list.map(repRow).join("") +
+      '</div><button class="btn text" data-act="rep-new" style="margin-top:4px">' +
+      ic("add") +
+      TH("plan.new") +
+      "</button>"
+  );
+}
+/* the Plan tab: per currency (each with its own payday; a heading for each only when there are several), Due, the
+   payday line and what comes after it, then the repeats line */
+function planView() {
+  const curs = planCurs();
+  let h = "";
+  curs.forEach(cur => {
+    const p = planDue(cur);
+    if (curs.length > 1) h += '<div class="sec">' + esc(cur) + "</div>";
+    h += dueGroups(p.due, cur) + planAfter(p, cur);
+  });
+  h += repsLine();
+  if (!S.repeats.length && !curs.length) h = '<p class="hint" style="margin:16px 4px">' + TH("plan.empty") + "</p>";
+  return (
+    '<header class="appbar"><h1>' +
+    TH("nav.plan") +
+    '</h1><button class="icon" data-act="rep-new" aria-label="' +
+    TH("plan.new") +
+    '">' +
+    ic("add") +
+    "</button>" +
+    topIcons(false) +
+    "</header>" +
+    h
+  );
+}
+/* a row after payday or with no date yet: its emblem, name, when, the amount; opens its form (a loan: the loan) */
+function laterRow(x) {
+  const isLoan = x.kind === "loan",
+    emb = isLoan ? LOAN_EMB[x.l.kind] : repEmb(x.r),
+    sub = !x.date
+      ? (acc(x.r.account) || {}).name || ""
+      : capFirst(dayLabel(x.date)) + (isLoan || x.r.times === 1 ? "" : " · " + freqText(x.r));
+  return (
+    '<button class="tx" data-act="' +
+    (isLoan ? 'loan-open" data-v="' + x.l.id : 'rep-edit" data-v="' + x.r.id) +
+    '">' +
+    emblem(emb, "em") +
+    '<span class="mid"><div class="d" dir="auto">' +
+    esc(dueTitle(x)) +
+    '</div><div class="s">' +
+    esc(sub) +
+    '</div></span><span class="a' +
+    (dueSigned(x) > 0 ? " got" : "") +
+    '">' +
+    esc(dueAmount(x)) +
+    "</span></button>"
+  );
 }
 /* an Upcoming row: the row opens what's due (Record, Skip, Edit), its Record button opens the form straight away */
 function dueRow(x) {
@@ -277,12 +553,14 @@ function planLine() {
 }
 
 /* what's due, opened: Record (the oldest open one), Skip it, or edit the series */
+/* a series' oldest open date, however far off ("" when paused, ended or undated) */
+const repFirst = r => (r && !repInfo(r).off ? repOpen(r, "", 1)[0] || "" : "");
 function dueOpen(key) {
   const [k, id] = key.split(":");
   if (k === "l") return loanOpen(id);
   const r = rep(id),
     i = r && repInfo(r),
-    d = i && (i.open[0] || i.soon[0]);
+    d = repFirst(r);
   if (!d) return;
   const more = i.open.length > 1 ? " · " + i.open.length + " due, the oldest first" : "";
   openSheet(
@@ -312,8 +590,7 @@ function dueRecord(key) {
   const [k, id] = key.split(":");
   if (k === "l") return loanOpen(id, true);
   const r = rep(id),
-    i = r && repInfo(r),
-    due = i && (i.open[0] || i.soon[0]);
+    due = repFirst(r);
   if (!due) return;
   const t = today(),
     pre = {
@@ -329,8 +606,7 @@ function dueRecord(key) {
 }
 function dueSkip(key) {
   const r = rep(key.split(":")[1]),
-    i = r && repInfo(r),
-    due = i && (i.open[0] || i.soon[0]);
+    due = repFirst(r);
   if (!due) return;
   closeSheet();
   withUndo("Skipped " + repName(r) + " · " + shortDay(due), () => r.skip.push(due), { row: "r:" + r.id });

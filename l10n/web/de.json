@@ -1003,5 +1003,28 @@
   "suggest": {
     "removeName": "„{{name}}“ aus den Vorschlägen entfernen",
     "removed": "„{{name}}“ aus den Vorschlägen entfernt"
+  },
+  "plan": {
+    "new": "Etwas planen",
+    "group": {
+      "overdue": "Überfällig",
+      "today": "Heute",
+      "week": "Diese Woche",
+      "before": "Vor dem Zahltag"
+    },
+    "payday": "Zahltag · {{date}}",
+    "monthEnd": "Ende {{month}}",
+    "undated": "Noch ohne Datum",
+    "headSay": "{{title}}, {{parts}}",
+    "toPay": "{{amount}} zu zahlen",
+    "toGet": "{{amount}} kommen rein",
+    "repeats_one": "{{count}} Wiederholung",
+    "repeats_other": "{{count}} Wiederholungen",
+    "repeatsSub": "Pausieren, ändern oder beenden",
+    "aMonth": "im Monat",
+    "inMonth": "{{amount}} Einnahmen im Monat",
+    "outMonth": "{{amount}} Ausgaben im Monat",
+    "repsTitle": "Wiederholungen",
+    "empty": "Miete, Abos, ein Gehalt, eine monatliche Überweisung aufs Sparkonto: Trag ein, was sich wiederholt, und Tally zeigt es hier, wenn es fällig ist."
   }
 }

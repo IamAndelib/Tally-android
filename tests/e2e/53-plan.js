@@ -162,7 +162,10 @@ const ok = (c, m) => {
   ok(tabs.join() === "home,plan,assets,liabs", "the bar: Home, Plan, Assets, Liabilities: " + tabs);
   await act("tab", "plan");
   await settle();
-  ok((await page.textContent("#app")).includes("Nothing due in the next two weeks"), "Plan: nothing due");
+  ok(
+    (await page.textContent("#app")).includes(await page.evaluate(() => T("plan.empty"))),
+    "Plan: nothing planned, a sentence on what it's for"
+  );
   ok(!(await page.$("#app .planline")), "Home has no Plan line with nothing due");
 
   // ---- 4. a new repeating item, from Plan
@@ -179,7 +182,12 @@ const ok = (c, m) => {
     "saved: monthly, first due today " + JSON.stringify(s.repeats[0])
   );
   ok((await page.textContent("#app .duerow")).includes("Due today"), "Upcoming: due today");
-  ok((await page.textContent("#app")).includes("Monthly"), "Repeating: Monthly");
+  ok((await page.textContent("#app .plsum")).includes("1 repeat"), "the repeats line: 1 repeat");
+  await act("plan-reps");
+  await settle();
+  ok((await page.textContent("#sheet")).includes("Monthly"), "the list of repeats: Monthly");
+  await page.evaluate(() => closeSheet());
+  await settle();
   await act("tab", "home");
   await settle();
   ok(/Phone · today · \$12\.99/.test(await page.textContent("#app .planline")), "Home: one line while it's due");
@@ -202,9 +210,9 @@ const ok = (c, m) => {
   ok(!(await page.$("#app .duerow")), "nothing due any more");
   ok(
     (await page.textContent("#app")).includes(
-      "Next " + (await page.evaluate(d => shortDay(d), await page.evaluate(t => repDate(S.repeats[0], 1), t)))
+      await page.evaluate(d => capFirst(dayLabel(d)), await page.evaluate(t => repDate(S.repeats[0], 1), t))
     ),
-    "Repeating: the next date"
+    "after payday: its next date"
   );
   await page.click("#snack [data-act=undo], #snack button");
   await settle();
@@ -238,11 +246,16 @@ const ok = (c, m) => {
   ok((await page.evaluate(() => repInfo(rep("g")).open.length)) === n - 2, "two fewer open");
 
   // ---- 7. Pause and Resume: what fell due while paused isn't owed
+  await act("plan-reps");
+  await settle();
   await act("rep-edit", "g");
   await settle();
   await act("rp-pause");
   await settle();
-  ok(!(await page.$("#app .duerow")) && (await page.textContent("#app")).includes("Paused"), "paused: nothing due");
+  ok(!(await page.$("#app .duerow")), "paused: nothing due");
+  await act("plan-reps");
+  await settle();
+  ok((await page.textContent("#sheet")).includes("Paused"), "the list of repeats says it's paused");
   await act("rep-edit", "g");
   await settle();
   await act("rp-pause");
@@ -295,7 +308,9 @@ const ok = (c, m) => {
   );
 
   // ---- 10. Delete: entries stay, unlinked
-  await act("rep-edit", "sv");
+  await act("plan-reps");
+  await settle();
+  await page.click('#sheet [data-act="rep-edit"][data-v="sv"]');
   await settle();
   await act("rp-del");
   await settle();
@@ -314,8 +329,10 @@ const ok = (c, m) => {
   await act("tab", "plan");
   await settle();
   const rows = await page.$$eval("#app .duerow .d", l => l.map(x => x.textContent));
-  ok(rows.includes("Ann") && rows.length === 2, "Upcoming: the weekly item and the lending due in 3 days " + rows);
-  await act("rep-edit", "w");
+  ok(rows.includes("Ann") && rows.length === 2, "Due: the weekly item and the lending due in 3 days " + rows);
+  await act("plan-reps");
+  await settle();
+  await page.click('#sheet [data-act="rep-edit"][data-v="w"]');
   await settle();
   await act("rp-endnow");
   await settle();

@@ -1021,5 +1021,29 @@
   "suggest": {
     "removeName": "Remover “{{name}}” das sugestões",
     "removed": "“{{name}}” removido das sugestões"
+  },
+  "plan": {
+    "new": "Planejar algo",
+    "group": {
+      "overdue": "Atrasado",
+      "today": "Hoje",
+      "week": "Esta semana",
+      "before": "Antes do pagamento"
+    },
+    "payday": "Dia do pagamento · {{date}}",
+    "monthEnd": "Fim de {{month}}",
+    "undated": "Ainda sem data",
+    "headSay": "{{title}}, {{parts}}",
+    "toPay": "{{amount}} a pagar",
+    "toGet": "{{amount}} a receber",
+    "repeats_one": "{{count}} repetição",
+    "repeats_many": "{{count}} repetições",
+    "repeats_other": "{{count}} repetições",
+    "repeatsSub": "Pausar, alterar ou encerrar",
+    "aMonth": "por mês",
+    "inMonth": "{{amount}} de entradas por mês",
+    "outMonth": "{{amount}} de saídas por mês",
+    "repsTitle": "Repetições",
+    "empty": "Aluguel, assinaturas, salário, uma transferência mensal para a poupança: adicione o que se repete e o Tally mostra aqui quando vencer."
   }
 }

@@ -985,5 +985,27 @@
   "suggest": {
     "removeName": "从建议中移除“{{name}}”",
     "removed": "已从建议中移除“{{name}}”"
+  },
+  "plan": {
+    "new": "计划一笔",
+    "group": {
+      "overdue": "已逾期",
+      "today": "今天",
+      "week": "本周",
+      "before": "发薪日前"
+    },
+    "payday": "发薪日 · {{date}}",
+    "monthEnd": "{{month}}底",
+    "undated": "暂无日期",
+    "headSay": "{{title}}，{{parts}}",
+    "toPay": "待付 {{amount}}",
+    "toGet": "待收 {{amount}}",
+    "repeats_other": "{{count}} 项周期",
+    "repeatsSub": "暂停、修改或停止",
+    "aMonth": "每月",
+    "inMonth": "每月收入 {{amount}}",
+    "outMonth": "每月支出 {{amount}}",
+    "repsTitle": "周期项目",
+    "empty": "房租、订阅、工资、每月转入储蓄：添加会重复的项目，到期时 Tally 会在这里显示。"
   }
 }

@@ -2866,6 +2866,76 @@ body.hasnav .snack {
   vertical-align: -2px;
   margin-right: 3px;
 }
+/* Plan's headings: Due's groups in the primary colour (Overdue in the spent one, and said in words), a month after
+   payday as History's; each with History's "+ over −" column */
+.plh > span:first-child {
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.plh.od > span:first-child {
+  color: var(--spent);
+}
+.plh.mon > span:first-child {
+  color: var(--on-surface);
+}
+/* the payday line, between what is due before it and what comes after: a rule on each side of its words */
+.plpay {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 4px 4px;
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-align: center;
+}
+.plpay::before,
+.plpay::after {
+  content: "";
+  flex: 1;
+  min-width: 16px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--primary);
+  opacity: 0.35;
+}
+/* the repeats line at the end: how many, and what they bring in and take out a month */
+.plsum {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  margin-top: 18px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  background: var(--surface-container);
+  text-align: start;
+}
+.plsum .mid {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.plsum .t {
+  font-weight: 600;
+}
+.plsum .s {
+  font-size: 0.85rem;
+  color: var(--on-surface-variant);
+}
+.plsum .hcol {
+  flex-shrink: 0;
+}
+.plsum .hcm {
+  font-size: 0.75rem;
+  color: var(--on-surface-variant);
+}
+.plsum > .ic {
+  flex: none;
+}
 /* Home's one line while something is due today or tomorrow */
 .planline {
   display: flex;

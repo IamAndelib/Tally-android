@@ -1039,5 +1039,30 @@
   "suggest": {
     "removeName": "Убрать «{{name}}» из подсказок",
     "removed": "«{{name}}» убрано из подсказок"
+  },
+  "plan": {
+    "new": "Запланировать",
+    "group": {
+      "overdue": "Просрочено",
+      "today": "Сегодня",
+      "week": "На этой неделе",
+      "before": "До зарплаты"
+    },
+    "payday": "Зарплата · {{date}}",
+    "monthEnd": "Конец месяца ({{month}})",
+    "undated": "Пока без даты",
+    "headSay": "{{title}}, {{parts}}",
+    "toPay": "к оплате {{amount}}",
+    "toGet": "поступит {{amount}}",
+    "repeats_one": "{{count}} повтор",
+    "repeats_few": "{{count}} повтора",
+    "repeats_many": "{{count}} повторов",
+    "repeats_other": "{{count}} повтора",
+    "repeatsSub": "Приостановить, изменить или завершить",
+    "aMonth": "в месяц",
+    "inMonth": "поступает {{amount}} в месяц",
+    "outMonth": "уходит {{amount}} в месяц",
+    "repsTitle": "Повторы",
+    "empty": "Аренда, подписки, зарплата, ежемесячный перевод в копилку: добавьте то, что повторяется, и Tally покажет это здесь в срок."
   }
 }

@@ -1003,5 +1003,28 @@
   "suggest": {
     "removeName": "Remove “{{name}}” from suggestions",
     "removed": "Removed “{{name}}” from suggestions"
+  },
+  "plan": {
+    "new": "Plan something",
+    "group": {
+      "overdue": "Overdue",
+      "today": "Today",
+      "week": "This week",
+      "before": "Before payday"
+    },
+    "payday": "Payday · {{date}}",
+    "monthEnd": "End of {{month}}",
+    "undated": "No date yet",
+    "headSay": "{{title}}, {{parts}}",
+    "toPay": "{{amount}} to pay",
+    "toGet": "{{amount}} coming in",
+    "repeats_one": "{{count}} repeat",
+    "repeats_other": "{{count}} repeats",
+    "repeatsSub": "Pause, change or stop them",
+    "aMonth": "a month",
+    "inMonth": "{{amount}} coming in a month",
+    "outMonth": "{{amount}} going out a month",
+    "repsTitle": "Repeats",
+    "empty": "Rent, subscriptions, a salary, a monthly move to savings: add what repeats and Tally shows it here when it’s due."
   }
 }

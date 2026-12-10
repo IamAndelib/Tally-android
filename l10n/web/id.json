@@ -985,5 +985,27 @@
   "suggest": {
     "removeName": "Hapus “{{name}}” dari saran",
     "removed": "“{{name}}” dihapus dari saran"
+  },
+  "plan": {
+    "new": "Rencanakan sesuatu",
+    "group": {
+      "overdue": "Terlambat",
+      "today": "Hari ini",
+      "week": "Minggu ini",
+      "before": "Sebelum gajian"
+    },
+    "payday": "Gajian · {{date}}",
+    "monthEnd": "Akhir {{month}}",
+    "undated": "Belum ada tanggal",
+    "headSay": "{{title}}, {{parts}}",
+    "toPay": "{{amount}} harus dibayar",
+    "toGet": "{{amount}} akan masuk",
+    "repeats_other": "{{count}} rutin",
+    "repeatsSub": "Jeda, ubah, atau hentikan",
+    "aMonth": "per bulan",
+    "inMonth": "{{amount}} masuk per bulan",
+    "outMonth": "{{amount}} keluar per bulan",
+    "repsTitle": "Rutin",
+    "empty": "Sewa, langganan, gaji, setoran bulanan ke tabungan: tambahkan yang rutin, dan Tally menampilkannya di sini saat jatuh tempo."
   }
 }

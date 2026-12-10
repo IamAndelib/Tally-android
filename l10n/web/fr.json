@@ -1021,5 +1021,29 @@
   "suggest": {
     "removeName": "Retirer « {{name}} » des suggestions",
     "removed": "« {{name}} » retiré des suggestions"
+  },
+  "plan": {
+    "new": "Prévoir quelque chose",
+    "group": {
+      "overdue": "En retard",
+      "today": "Aujourd’hui",
+      "week": "Cette semaine",
+      "before": "Avant la paie"
+    },
+    "payday": "Jour de paie · {{date}}",
+    "monthEnd": "Fin {{month}}",
+    "undated": "Pas encore de date",
+    "headSay": "{{title}}, {{parts}}",
+    "toPay": "{{amount}} à payer",
+    "toGet": "{{amount}} à recevoir",
+    "repeats_one": "{{count}} répétition",
+    "repeats_many": "{{count}} répétitions",
+    "repeats_other": "{{count}} répétitions",
+    "repeatsSub": "Mettre en pause, modifier ou arrêter",
+    "aMonth": "par mois",
+    "inMonth": "{{amount}} de rentrées par mois",
+    "outMonth": "{{amount}} de sorties par mois",
+    "repsTitle": "Répétitions",
+    "empty": "Loyer, abonnements, salaire, virement mensuel vers l’épargne : ajoutez ce qui se répète et Tally l’affiche ici à l’échéance."
   }
 }

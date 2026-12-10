@@ -15,7 +15,8 @@ function blank() {
        nothing else, docs/specs/history-archive.md), and search may find archived entries (`settings.searchArch`,
        set only when true). 9: what's coming (docs/specs/plan-limits-cards.md §4.9): repeating and planned items
        (`repeats`), the entries written for one (`rep`, `due`), payees never suggested again (`settings.noSuggest`)
-       and the accounts Free to spend leaves out (`settings.freeSkip`, missing: every savings account). An older Tally
+       and the accounts Free to spend leaves out (`settings.freeSkip`, missing: every savings account), the pay it runs
+       to (`settings.payday`, per currency: a repeat or "end"; missing: the largest repeating money in). An older Tally
        restoring a backup warns it's newer (restoreText) and drops what it doesn't know: saved again there, the file
        comes back without onTop, a purchase's charge as a plain expense in its category, a lend's transfer charge as a
        second draw, with Fees and every entry shown, and without the plan; every balance (and what is owed, apart from
@@ -474,6 +475,15 @@ function migrate(o) {
   if (ns.length) s.settings.noSuggest = ns;
   if (Array.isArray(os.freeSkip)) s.settings.freeSkip = [...new Set(os.freeSkip.map(sid))].filter(id => okAcc.has(id));
   const okRep = new Set(s.repeats.map(q => q.id));
+  /* the pay each currency's Free to spend runs to (plan.js, payday()), as chosen: a repeat kept, or "end" (the month's
+     end); missing: the largest repeating money in */
+  const pd = {};
+  if (os.payday && typeof os.payday === "object" && !Array.isArray(os.payday))
+    Object.keys(os.payday).forEach(c => {
+      const v = os.payday[c];
+      if (/^[A-Z]{3}$/.test(c) && (v === "end" || okRep.has(v))) pd[c] = v;
+    });
+  if (Object.keys(pd).length) s.settings.payday = pd;
   s.txns.forEach(t => {
     if (t.rep && !okRep.has(t.rep)) {
       delete t.rep;

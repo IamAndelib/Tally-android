@@ -109,6 +109,9 @@ document.addEventListener(
       case "rep-new":
         repSheet(null);
         break;
+      case "plan-reps":
+        planReps();
+        break;
       case "rep-edit":
         repSheet(v);
         break;

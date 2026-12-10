@@ -1021,5 +1021,29 @@
   "suggest": {
     "removeName": "Quitar «{{name}}» de las sugerencias",
     "removed": "«{{name}}» quitado de las sugerencias"
+  },
+  "plan": {
+    "new": "Planear algo",
+    "group": {
+      "overdue": "Vencido",
+      "today": "Hoy",
+      "week": "Esta semana",
+      "before": "Antes del día de cobro"
+    },
+    "payday": "Día de cobro · {{date}}",
+    "monthEnd": "Fin de {{month}}",
+    "undated": "Sin fecha aún",
+    "headSay": "{{title}}, {{parts}}",
+    "toPay": "{{amount}} por pagar",
+    "toGet": "{{amount}} por recibir",
+    "repeats_one": "{{count}} repetición",
+    "repeats_many": "{{count}} repeticiones",
+    "repeats_other": "{{count}} repeticiones",
+    "repeatsSub": "Pausar, cambiar o terminar",
+    "aMonth": "al mes",
+    "inMonth": "{{amount}} de ingresos al mes",
+    "outMonth": "{{amount}} de gastos al mes",
+    "repsTitle": "Repeticiones",
+    "empty": "Alquiler, suscripciones, un sueldo, un traspaso mensual al ahorro: añade lo que se repite y Tally te lo muestra aquí cuando toque."
   }
 }

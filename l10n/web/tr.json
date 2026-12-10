@@ -1003,5 +1003,28 @@
   "suggest": {
     "removeName": "“{{name}}” adını önerilerden kaldır",
     "removed": "“{{name}}” önerilerden kaldırıldı"
+  },
+  "plan": {
+    "new": "Bir şey planla",
+    "group": {
+      "overdue": "Gecikmiş",
+      "today": "Bugün",
+      "week": "Bu hafta",
+      "before": "Maaş gününden önce"
+    },
+    "payday": "Maaş günü · {{date}}",
+    "monthEnd": "{{month}} sonu",
+    "undated": "Henüz tarih yok",
+    "headSay": "{{title}}, {{parts}}",
+    "toPay": "ödenecek {{amount}}",
+    "toGet": "gelecek {{amount}}",
+    "repeats_one": "{{count}} tekrar",
+    "repeats_other": "{{count}} tekrar",
+    "repeatsSub": "Duraklat, değiştir veya bitir",
+    "aMonth": "aylık",
+    "inMonth": "aylık {{amount}} giriş",
+    "outMonth": "aylık {{amount}} çıkış",
+    "repsTitle": "Tekrarlar",
+    "empty": "Kira, abonelikler, maaş, birikime aylık aktarım: tekrar edenleri ekleyin, Tally vadesi gelince burada gösterir."
   }
 }
