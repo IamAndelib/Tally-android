@@ -99,6 +99,24 @@ const ok = (c, m) => {
       return [s.paddingInlineStart, s.paddingInlineEnd];
     });
     ok(pad[0] === "16px" && pad[1] === "12px", "a chip has 16px before and 12px after " + pad);
+    /* its emblem 8px from the start edge, either way round */
+    const emb = await page.evaluate(() => {
+      const gap = () => {
+        const c = document.querySelector('#sheet [data-act="f-acc"]'),
+          e = c.querySelector(".emb").getBoundingClientRect(),
+          r = c.getBoundingClientRect();
+        return Math.round(document.dir === "rtl" ? r.right - e.right : e.left - r.left);
+      };
+      const ltr = gap();
+      document.dir = "rtl";
+      const rtl = gap();
+      document.dir = "";
+      return [ltr, rtl];
+    });
+    ok(
+      emb[0] === 9 && emb[1] === 9,
+      "a chip's emblem sits 8px in (plus its border), left to right and right to left " + emb
+    );
     await ctx.close();
   }
 
@@ -138,6 +156,74 @@ const ok = (c, m) => {
     await drag(hd.x, hd.y, 90, 3, 0);
     ok(!(await state()).sheet, "a quick flick down closes it");
 
+    /* a flick back up after dragging far down: it stays, as Android's */
+    await open();
+    p = await at("#sheet .p");
+    hd = await at("#sheet .handle");
+    {
+      const c2 = await ctx.newCDPSession(page);
+      const T = (type, y) =>
+        c2.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: hd.x, y }] });
+      await T("touchStart", hd.y);
+      for (let i = 1; i <= 15; i++) {
+        await page.waitForTimeout(30);
+        await T("touchMove", hd.y + (p.h * 0.6 * i) / 15);
+      }
+      for (let i = 1; i <= 3; i++) await T("touchMove", hd.y + p.h * 0.6 - i * 40);
+      await T("touchEnd");
+      await page.waitForTimeout(450);
+      s = await state();
+      ok(s.sheet && !s.moved, "dragged 60% down, then flicked back up: it stays open");
+
+      /* swiped away, then touched again while it slides: it goes on closing, never jumps back */
+      await open();
+      hd = await at("#sheet .handle");
+      await T("touchStart", hd.y);
+      for (let i = 1; i <= 3; i++) await T("touchMove", hd.y + i * 100);
+      await T("touchEnd");
+      const low = (await page.evaluate(() => innerHeight)) - 12; // the sliding sheet's lower edge is still under here
+      await T("touchStart", low);
+      await T("touchMove", low + 30);
+      const mid = (await state()).moved;
+      await T("touchEnd");
+      await page.waitForTimeout(450);
+      ok(
+        mid === "translateY(100%)" && !(await state()).sheet,
+        "touched again while sliding away: it isn't caught (" + mid + ")"
+      );
+
+      /* a hold that opened a dialog (Remove this type?), then a slide down: the form behind stays */
+      await page.evaluate(() => {
+        closeSheet();
+        accForm();
+      });
+      await page.waitForTimeout(300);
+      const free = await page.evaluate(() => {
+        const used = S.accounts.map(a => a.type),
+          c = [...document.querySelectorAll('#sheet [data-act="f-type"]')].find(b => !used.includes(b.dataset.v));
+        c.scrollIntoView({ block: "nearest" }); // in view with the form at the top of its scroll
+        const r = c.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      });
+      const H = (type, y) =>
+        c2.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: free.x, y }] });
+      await H("touchStart", free.y);
+      await page.waitForTimeout(650);
+      const asked = await page.evaluate(() => !!$("#pop").innerHTML),
+        top0 = await page.evaluate(() => $("#sheet .p").scrollTop);
+      for (let i = 1; i <= 10; i++) {
+        await page.waitForTimeout(30);
+        await H("touchMove", free.y + i * 40);
+      }
+      await H("touchEnd");
+      await page.waitForTimeout(450);
+      s = await state();
+      ok(
+        asked && top0 === 0 && s.sheet && !s.moved,
+        "a hold opened its dialog: sliding on doesn't move or close the form behind"
+      );
+      await page.evaluate(() => closePop());
+    }
     /* from the body, at the top of its scroll */
     await open();
     p = await at("#sheet .p");

@@ -980,7 +980,7 @@ html[dir="rtl"] .strip.fade {
   margin-inline-start: -8px;
 }
 .chip > .emb.sm {
-  margin-right: 0;
+  margin-inline-end: 0; /* (not margin-right: in a right-to-left page that would undo the -8px above) */
 }
 .chip > .emb > .ic,
 .chip[aria-pressed="true"] > .emb > :not(.ic) {

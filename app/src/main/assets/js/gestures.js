@@ -496,14 +496,15 @@ document.addEventListener("pointercancel", msEnd);
    springs back. Only a sheet showing its handle moves (not the centred dialog from 840px, not a phone held sideways),
    only the top one, never while its calculator keypad is open or another press is under way; sideways is not a swipe
    down (the hint's fill swipe). Touch only: Back, ✕ and TalkBack stay the ways that don't need it. */
-let SD = /** @type {any} */ (null);
+let SD = /** @type {any} */ (null),
+  sheetLeaving = null; // the sheet sliding away: a touch on it doesn't catch it again
 function sheetDragStart(x, y, target) {
   SD = null;
   if ($("#pop").innerHTML) return;
   const layer = $("#sheet2").innerHTML ? $("#sheet2") : $("#sheet").innerHTML ? $("#sheet") : null,
     p = layer && /** @type {HTMLElement} */ (layer.querySelector(".p")),
     handle = p && p.querySelector(".handle");
-  if (!p || !p.contains(target) || !handle || getComputedStyle(handle).display === "none") return;
+  if (!p || p === sheetLeaving || !p.contains(target) || !handle || getComputedStyle(handle).display === "none") return;
   if (CALC && CALC.inp && p.contains(CALC.inp)) return; // the keypad is open: Back closes it first, then the sheet
   if (!target.closest(".handle, .h"))
     for (let el = target; el && el !== layer; el = el.parentElement) if (el.scrollTop > 0) return;
@@ -524,13 +525,10 @@ function sheetDragMove(x, y, ev) {
     }
     if (dy > 0 && dy >= Math.abs(dx) && ev.cancelable) ev.preventDefault(); // no scroll starts under it
     if (dy <= 10) return;
-    if (LP && (LP.active || LP.kind === "caret" || LP.kind === "repeat" || LP.kind === "range")) {
+    /* a hold already did its thing (a type or colour's Remove dialog is up), or another drag is under way */
+    if ($("#pop").innerHTML || swallowClick || (LP && LP.active)) {
       SD = null;
       return;
-    }
-    if (LP) {
-      clearTimeout(LP.timer); // a hold on a chip or the hint's fill: the swipe down won
-      LP = null;
     }
     pressOff(true);
     SD.on = true;
@@ -555,7 +553,8 @@ function sheetDragEnd(cancel) {
   const [y0, t0] = D.pts[0],
     [y1, t1] = D.pts[D.pts.length - 1],
     v = t1 > t0 ? (y1 - y0) / (t1 - t0) : 0; // px per ms, down; Material's flick is 500dp a second
-  const close = !cancel && (D.dy > D.h / 3 || (v >= 0.5 && D.dy > 0));
+  /* as Android's: a flick down closes it, a flick back up keeps it, whatever the distance */
+  const close = !cancel && v > -0.5 && (D.dy > D.h / 3 || v >= 0.5);
   const quick = matchMedia("(prefers-reduced-motion: reduce)").matches;
   D.p.style.transition = "transform 0.2s cubic-bezier(" + (close ? "0.3, 0, 1, 1" : "0.2, 0, 0, 1") + ")";
   D.scrim.style.transition = "background-color 0.2s";
@@ -566,8 +565,10 @@ function sheetDragEnd(cancel) {
   }
   D.p.style.transform = "translateY(100%)";
   D.scrim.style.backgroundColor = "rgba(" + D.rgb + ",0)";
+  sheetLeaving = D.p;
   setTimeout(
     () => {
+      if (sheetLeaving === D.p) sheetLeaving = null;
       if (!D.p.isConnected) return; // closed some other way meanwhile
       if (D.layer.id === "sheet2") closeSheet2();
       else closeSheet();
