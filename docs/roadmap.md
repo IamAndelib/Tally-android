@@ -29,6 +29,9 @@ demo.
   - the phone's fingerprint, face or screen lock opens Tally (#42), with Lock after, an empty Recent apps card, the
     widget's dots and reminders without names;
   - a three-way pre-release review (the shell, security, the page) and checks on Android 9, 10, 15 and 16.
+- **1.5.5** · Sheets close with a swipe down, and slimmer chips (2026-12-10)
+  - every sheet follows the finger down from its handle and top, as Android's own bottom sheets do;
+  - chips 12px after the name, so Credit card fits beside Bank and Cash on a 360px phone.
 
 ## How releases are cut
 
@@ -40,14 +43,16 @@ people ask for once they use it, and small additions that fit it.
 
 ## Next, in order
 
-1. **1.5.5 · Sheets close with a swipe down, and slimmer chips** · patch, before Plan (maintainer, 2026-12-10)
-   - Every sheet (an account's sheet, the entry forms and the rest) follows the finger down from its handle and top,
-     and closes past a third of its height or on a flick, as Android's own bottom sheets do; the sheet's own scroll
-     comes first.
-   - Back, the ✕ and TalkBack unchanged (the handle stays decorative; the ✕ is the accessible way).
-   - Chips 12px after the name instead of 16, everywhere: on a 360px phone Credit card fits beside Bank and Cash
-     (it missed by 8px in the entry, transfer and loan forms) and Borrowed beside Transfers and Lent in Filters
-     (3px). A chip still moves down only when it doesn't fit.
+1. **1.5.6 · Small nuisances, one way everywhere** · patch, before Plan (maintainer, 2026-12-10)
+   - From a long-use review of 1.5.5: a balance fix's Edit changes its amount (and adds what it was); a loan entry's
+     Edit opens its own form; a loan can be renamed; the loan sheet's rows as History's; deletes in a loan ask and
+     say what goes.
+   - Categories: Hide (bring back later) and Delete (move its entries or delete them, with Undo), hidden ones under
+     each kind.
+   - Liabilities: a Credit cards section with "+ Add credit card", cards as what you owe; empty sections with starter
+     cards; transfers swap both amounts and remember the last accounts.
+   - One word for each thing in all 9 languages (Delete, Fix balance, Spending / Received, Borrow / Lend, Due days,
+     Pick), whole phrases around every figure, 09:05 times, one punctuation style with a lint check.
 2. **1.6.0 · Plan: what's coming** (#26, #44, #56, #57, #63, #64, #68) · minor: a new tab, data v9, a new habit · spec §4.1–4.7, §5.2, §12
    - First, under the hood:
      - the file splits (`rows.js`, `addons.js`, `settings.js`), the near-copies merged, shared test scaffolding in
