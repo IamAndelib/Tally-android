@@ -1828,6 +1828,41 @@ function inspect() {
       "category-form",
       ev(() => catForm("groceries", "out"))
     );
+    /* a used category's Delete: the question, then the Move picker with one picked */
+    await shot(
+      "category-delete-ask",
+      ev(() => {
+        catForm(S.txns.find(t => t.type === "expense" && !t.feeOf && t.cat).cat);
+        deleteCat();
+      })
+    );
+    await shot(
+      "category-move",
+      ev(() => {
+        catForm(S.txns.find(t => t.type === "expense" && !t.feeOf && t.cat).cat);
+        deleteCat();
+        $("#pop .cd-keep").click();
+        catMoveTo($('#pop [data-act="cat-mv"]').dataset.v);
+      })
+    );
+    /* Settings' hidden categories, under each kind */
+    await shot(
+      "settings-hidden-cats",
+      ev(() => {
+        const out = S.cats.filter(c => c.kind === "out" && !c.hidden).slice(-2),
+          inn = S.cats.filter(c => c.kind === "in" && !c.hidden).slice(-1);
+        out.concat(inn).forEach(c => (c.hidden = true));
+        V.screen = "settings";
+        render();
+        const l = $('#app [data-act="cat-back"]');
+        scrollTo(0, l.getBoundingClientRect().top + scrollY - 300);
+        window.__hid = out.concat(inn).map(c => c.id);
+      })
+    );
+    await page.evaluate(() => {
+      S.cats.forEach(c => window.__hid.includes(c.id) && (c.hidden = false));
+      save();
+    });
     await shot(
       "asset-form",
       ev(() => assetForm("a1"))

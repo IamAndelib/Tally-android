@@ -573,7 +573,6 @@
     "outCatsHint": "Tata letaknya persis seperti layar utama. Ketuk untuk mengubah, tahan dan geser untuk memindahkan.",
     "addOutCat": "Tambah kategori pengeluaran",
     "inCats": "Kategori pemasukan",
-    "removedCats": "Dihapus · ketuk untuk mengembalikan",
     "data": "Datamu",
     "dataAuto": "Semuanya tetap di ponsel ini, dengan salinan harian di folder cadanganmu.",
     "dataLocal": "Semuanya tetap di ponsel ini. Menghapus aplikasi juga menghapus datanya, jadi simpan cadangan.",
@@ -620,7 +619,6 @@
     "newOut": "Kategori pengeluaran baru",
     "back": "{{name}} kembali",
     "keepOne": "Sisakan setidaknya satu kategori",
-    "removed": "{{name}} dihapus",
     "max_other": "Maksimal {{count}} kategori pengeluaran"
   },
   "summary": {

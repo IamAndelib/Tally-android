@@ -581,7 +581,6 @@
     "outCatsHint": "Disposées comme sur votre écran d’accueil. Touchez pour modifier, maintenez et faites glisser pour déplacer.",
     "addOutCat": "Ajouter une catégorie de dépenses",
     "inCats": "Catégories de revenus",
-    "removedCats": "Retirées · touchez pour rétablir",
     "data": "Vos données",
     "dataAuto": "Tout reste sur ce téléphone, avec une copie quotidienne dans votre dossier de sauvegarde.",
     "dataLocal": "Tout reste sur ce téléphone. Désinstaller Tally efface tout : gardez une sauvegarde.",
@@ -628,7 +627,6 @@
     "newOut": "Nouvelle catégorie de dépenses",
     "back": "{{name}} est de retour",
     "keepOne": "Gardez au moins une catégorie",
-    "removed": "Catégorie retirée : {{name}}",
     "max_one": "Jusqu’à {{count}} catégorie de dépenses",
     "max_many": "Jusqu’à {{count}} de catégories de dépenses",
     "max_other": "Jusqu’à {{count}} catégories de dépenses"

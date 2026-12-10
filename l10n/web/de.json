@@ -577,7 +577,6 @@
     "outCatsHint": "Genau wie auf deiner Startseite angeordnet. Tippen zum Bearbeiten, halten und ziehen zum Verschieben.",
     "addOutCat": "Ausgabenkategorie hinzufügen",
     "inCats": "Einnahmekategorien",
-    "removedCats": "Entfernt · zum Zurückholen tippen",
     "data": "Deine Daten",
     "dataAuto": "Alles bleibt auf diesem Handy, mit einer täglichen Kopie in deinem Backup-Ordner.",
     "dataLocal": "Alles bleibt auf diesem Handy. Beim Deinstallieren wird es gelöscht, also mach ein Backup.",
@@ -624,7 +623,6 @@
     "newOut": "Neue Ausgabenkategorie",
     "back": "{{name}} ist zurück",
     "keepOne": "Behalte mindestens eine Kategorie",
-    "removed": "{{name}} entfernt",
     "max_one": "Höchstens {{count}} Ausgabenkategorie",
     "max_other": "Höchstens {{count}} Ausgabenkategorien"
   },

@@ -577,7 +577,6 @@
     "outCatsHint": "Ana ekrandaki düzenin aynısı. Düzenlemek için dokun, taşımak için basılı tutup sürükle.",
     "addOutCat": "Harcama kategorisi ekle",
     "inCats": "Gelir kategorileri",
-    "removedCats": "Kaldırılanlar · geri getirmek için dokun",
     "data": "Verilerin",
     "dataAuto": "Her şey bu telefonda kalır; yedek klasöründe de günlük bir kopyası olur.",
     "dataLocal": "Her şey bu telefonda kalır. Uygulamayı kaldırınca silinir, o yüzden yedek al.",
@@ -624,7 +623,6 @@
     "newOut": "Yeni harcama kategorisi",
     "back": "{{name}} geri geldi",
     "keepOne": "En az bir kategori kalmalı",
-    "removed": "{{name}} kaldırıldı",
     "max_one": "En fazla {{count}} harcama kategorisi",
     "max_other": "En fazla {{count}} harcama kategorisi"
   },

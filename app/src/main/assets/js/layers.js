@@ -105,7 +105,8 @@ function calGrid(m, o) {
 }
 let ASK = null,
   ASK_ALT = null;
-/* o.no: the cancel button also does something (a two-step question: "No" moves on); Back / tapping outside only close */
+/* o.no: the cancel button also does something (a two-step question: "No" moves on); Back / tapping outside only close.
+   o.html: what to pick from, under the text (the Move picker's categories); o.off: the OK button off until then */
 function askDialog(title, text, okText, onOk, o) {
   o = o || {};
   ASK = onOk;
@@ -119,6 +120,7 @@ function askDialog(title, text, okText, onOk, o) {
     esc(title) +
     "</h3>" +
     (text ? '<p class="dlg-x" id="dlg-x">' + esc(text) + "</p>" : "") +
+    (o.html || "") +
     (o.alt
       ? '<div class="dlg-act stack"><button class="btn text" data-act="ask-ok">' +
         esc(okText) +
@@ -134,7 +136,9 @@ function askDialog(title, text, okText, onOk, o) {
         "</button>" +
         '<button class="btn text' +
         (o.danger ? " dng" : "") +
-        '" data-act="ask-ok">' +
+        '" data-act="ask-ok"' +
+        (o.off ? " disabled" : "") +
+        ">" +
         esc(okText) +
         "</button></div></div></div>");
 }

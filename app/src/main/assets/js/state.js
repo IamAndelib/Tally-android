@@ -34,6 +34,11 @@ function blank() {
       backup: { on: false, time: "23:00" },
       hiddenPeople: [], // folded names taken out of the people suggestions (Lend, Borrow)
       hiddenPayees: [], // … and out of the payee suggestions (Spent, Money in)
+      /* the received Other's emblem is the spending Other's (1.5.6): set once migrate() has moved an older notebook's
+         add_circle over, so one picked again later stays. settings.goneCats (only when there are some): the built-in
+         categories deleted (1.5.6), which migrate() doesn't give back; an older Tally drops the list and gives them
+         back, empty. */
+      otherIcon: 1,
     },
     accounts: [],
     types: [],
@@ -137,7 +142,7 @@ function migrate(o) {
   /* only the settings Tally knows, each checked below */
   Object.keys(s.settings)
     .concat(["backupAsk", "customCols", "dragTip", "hiddenCols", "hiddenTypes", "lastAcc", "lastAccIn"])
-    .concat(["chipOrder", "lastCheck", "savedBackup", "searchArch"])
+    .concat(["chipOrder", "lastCheck", "savedBackup", "searchArch", "goneCats"])
     .forEach(k => {
       if (own(os, k)) s.settings[k] = os[k];
     });
@@ -212,6 +217,8 @@ function migrate(o) {
         c: hex(a.c) ? a.c : "",
       };
     });
+  /* the built-in categories deleted (settings.goneCats): built-in ids only, each once */
+  const gone = [...new Set((Array.isArray(os.goneCats) ? os.goneCats : []).filter(id => CATS.some(d => d.id === id)))];
   /* the built-in Fees is retired from version 8 on: older saves keep it, as every older version gave it back (a 1.0
      save, with no list of its own, too) */
   if (!(ver >= 8)) s.cats = CATS.map(c => ({ ...catCopy(c), hidden: false }));
@@ -234,8 +241,10 @@ function migrate(o) {
           if (!c.i && c.e === d.e) c.i = d.i;
           if (String(c.c).toLowerCase() === String(OLD_CAT_COLS[c.id] || "").toLowerCase()) c.c = d.c;
         });
+      /* a missing built-in comes back (until 1.5.6 they could only be hidden), unless it was deleted (goneCats) */
       CATS.forEach(d => {
-        if ((!d.retired || !(ver >= 8)) && !s.cats.some(c => c.id === d.id)) s.cats.push(catCopy(d));
+        if ((!d.retired || !(ver >= 8)) && !gone.includes(d.id) && !s.cats.some(c => c.id === d.id))
+          s.cats.push(catCopy(d));
       });
     } else {
       valid
@@ -251,7 +260,18 @@ function migrate(o) {
         );
     }
   }
+  /* the received Other still on its old emblem (add_circle, which looked like an Add button) takes the spending
+     Other's, once (settings.otherIcon), so add_circle picked again later stays */
+  if (os.otherIcon !== 1)
+    s.cats.forEach(c => {
+      if (c.id === "otherin" && c.i === "add_circle") c.i = CATS.find(d => d.id === "otherin").i;
+    });
+  s.settings.otherIcon = 1;
   uniq(s.cats);
+  /* a deleted built-in that is back in the list (Undo, or a hand-made file) is no longer gone */
+  const goneNow = gone.filter(id => !s.cats.some(c => c.id === id));
+  if (goneNow.length) s.settings.goneCats = goneNow;
+  else delete s.settings.goneCats;
   uniq(s.accounts);
   /* Home's own order of its balance chips (account ids, as they were dragged on Home); unknown, repeated or
      broken ids drop out, and none left means the accounts' own order */
@@ -841,13 +861,19 @@ function currencies() {
 /* currency codes in the order every total is listed in: the notebook's own first, the others by code (History's
    headings, Home's balance bar) */
 const mainFirst = (a, b) => (a === S.settings.cur ? -1 : b === S.settings.cur ? 1 : a < b ? -1 : 1);
-/* Every add/edit/delete of entries goes through here: snapshot entries, loans, accounts and assets, apply the change,
-   save + render once with the feedback `fx`, and offer Undo in the snackbar to restore the snapshot exactly. msg may be
-   a function, read after the change. */
+/* Every add/edit/delete of entries goes through here: snapshot entries, loans, accounts, assets and categories, apply
+   the change, save + render once with the feedback `fx`, and offer Undo in the snackbar to restore the snapshot
+   exactly (any later commit() drops that Undo). msg may be a function, read after the change. */
 function withUndo(msg, change, fx, after) {
   applyNativeActions(); // a +1 day tapped meanwhile goes in first, so this Undo can't take it back
   const copy = list => list.map(x => ({ ...x })), // flat objects: a deep copy
-    before = { txns: copy(S.txns), loans: copy(S.loans), accounts: copy(S.accounts), assets: copy(S.assets) },
+    before = {
+      txns: copy(S.txns),
+      loans: copy(S.loans),
+      accounts: copy(S.accounts),
+      assets: copy(S.assets),
+      cats: copy(S.cats),
+    },
     row = fx && fx.row,
     drawn = () => !!$("#app").querySelector('.tx.en[data-v="' + CSS.escape(row) + '"]'),
     hist = V.screen === "history",
@@ -870,6 +896,11 @@ function withUndo(msg, change, fx, after) {
         !!b && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => a[k] === b[k]),
       back = before.txns.filter(t => !same(t, now.get(t.id))).sort(byNewest);
     Object.assign(S, before);
+    /* a category this brings back is no longer deleted */
+    if (S.settings.goneCats) {
+      S.settings.goneCats = S.settings.goneCats.filter(id => !S.cats.some(c => c.id === id));
+      if (!S.settings.goneCats.length) delete S.settings.goneCats;
+    }
     commit();
     if (after) after(entries); // whether the entries list was open when Undo was tapped (it is closed by then)
     snack(T("common.undone"));

@@ -21,7 +21,9 @@ const CATS = [
   { id: "other", name: "Other", e: "🧾", c: "#b0671f", i: "category", kind: "out" },
   { id: "income", name: "Income", e: "💰", c: "#15a06f", i: "payments", kind: "in" },
   { id: "gift", name: "Gift", e: "🎁", c: "#e0578c", i: "redeem", kind: "in" },
-  { id: "otherin", name: "Other", e: "➕", c: "#5f7389", i: "add_circle", kind: "in" },
+  /* the spending Other's emblem (until 1.5.5 add_circle, which looked like an Add button: migrate() moves an untouched
+     one over) */
+  { id: "otherin", name: "Other", e: "➕", c: "#5f7389", i: "category", kind: "in" },
 ];
 /* a built-in category as a notebook stores it (CATS' marks, like retired, are never saved) */
 const catCopy = d => ({ id: d.id, name: d.name, e: d.e, c: d.c, i: d.i, kind: d.kind });

@@ -305,7 +305,9 @@ function txSheet(id, type, catId, draft) {
     kind: "tx",
     id,
     type,
-    cat: d ? d.cat : t ? t.cat : catId || null, // a new entry, spent or received, starts with its categories to pick from
+    /* a new entry, spent or received, starts with its categories to pick from; a draft's category may have been
+       deleted meanwhile */
+    cat: d ? (S.cats.some(c => c.id === d.cat) ? d.cat : null) : t ? t.cat : catId || null,
     account: d ? d.account : t ? t.account : def,
   };
   if (d && d.fixOpt) F.fixOpt = d.fixOpt;
@@ -1374,12 +1376,15 @@ function catForm(id, kind, then) {
     '" maxlength="16" placeholder="' +
     TH(c.kind === "in" ? "category.exampleIn" : "category.exampleOut") +
     '"></label>';
+  /* an edit: ✓ Save changes, Hide (a hidden one is brought back from Settings' list instead), Delete */
   h +=
     '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="cat-save">' +
-    TH(id ? "common.save" : "category.add") +
+    (id ? ic("check") + TH("common.saveChanges") : TH("category.add")) +
     "</button>";
+  if (id && !c.hidden)
+    h += '<div class="gap"></div><button class="btn tonal" data-act="cat-hide">' + TH("category.hide") + "</button>";
   if (id)
-    h += '<div class="gap"></div><button class="btn danger" data-act="cat-del">' + TH("common.remove") + "</button>";
+    h += '<div class="gap"></div><button class="btn danger" data-act="cat-del">' + TH("common.delete") + "</button>";
   openSheet(T(id ? "category.edit" : c.kind === "in" ? "category.newIn" : "category.newOut"), h);
 }
 function saveCat() {
@@ -1387,40 +1392,187 @@ function saveCat() {
     e = F.e || "🏷️",
     i = F.i,
     then = F.then; // read before closeSheet() clears F
-  let added = null;
   if (!name) {
     snack(T("common.nameIt"));
     return;
   }
   if (F.id) {
-    const c = S.cats.find(x => x.id === F.id),
-      d = CATS.find(x => x.id === F.id);
+    const id = F.id,
+      c = S.cats.find(x => x.id === id),
+      d = CATS.find(x => x.id === id);
     /* a built-in name left as shown keeps its English default, so it goes on following Tally's language */
-    const keep = d && c.name === d.name && name === catName(c);
-    Object.assign(c, { name: keep ? c.name : name, e, i, c: F.col });
-  } else {
-    const c = { id: "c" + newId(), name, e, i, c: F.col, kind: F.ck };
-    const lastVis = S.cats.map(x => x.kind === F.ck && !x.hidden).lastIndexOf(true);
-    S.cats.splice(lastVis + 1, 0, c);
-    added = c.id;
-  }
-  closeSheet();
-  commit();
-  if (added && then) then(added);
-}
-/* built-in categories and ones with entries are hidden (old entries keep their emblem); unused custom ones are deleted */
-function removeCat() {
-  const c = S.cats.find(x => x.id === F.id);
-  if (!c) return;
-  if (S.cats.filter(x => x.kind === c.kind && !x.hidden).length <= 1) {
-    snack(T("category.keepOne"));
+    const keep = d && c.name === d.name && name === catName(c),
+      col = F.col;
+    closeSheet();
+    withUndo(T("common.saved"), () => Object.assign(c, { name: keep ? c.name : name, e, i, c: col }));
     return;
   }
-  if (CATS.some(d => d.id === c.id) || S.txns.some(t => t.cat === c.id)) c.hidden = true;
-  else S.cats = S.cats.filter(x => x !== c);
+  const c = { id: "c" + newId(), name, e, i, c: F.col, kind: F.ck };
+  const lastVis = S.cats.map(x => x.kind === F.ck && !x.hidden).lastIndexOf(true);
+  S.cats.splice(lastVis + 1, 0, c);
   closeSheet();
   commit();
-  snack(T("category.removed", { name: catName(c) }));
+  snack(T("category.added", { name: catName(c) }));
+  if (then) then(c.id);
+}
+/* The entries that use category id: spending and received ones filed under it, archived ones too. An add-on is part
+   of its entry: a purchase's charge goes with its purchase; any other add-on's stored category (a transfer's charge in
+   "fees", a tip in "otherin") is only for older versions and the CSV, never a use. Transfers, loans' entries and
+   balance fixes have no category (migrate()). */
+const catUsers = id => S.txns.filter(t => (t.type === "expense" || t.type === "income") && t.cat === id && !isAddOn(t));
+/* the form's category, unless it is the last one shown of its kind (said why): that one can't be hidden or deleted */
+function catEditable() {
+  const c = S.cats.find(x => x.id === F.id);
+  if (!c) return null;
+  if (!c.hidden && S.cats.filter(x => x.kind === c.kind && !x.hidden).length <= 1) {
+    snack(T("category.keepOne"));
+    return null;
+  }
+  return c;
+}
+/* Hide: out of the ring and the pickers, into Settings' "Hidden · tap to bring back" under its kind; its entries keep
+   it and still show its emblem */
+function hideCat() {
+  const c = catEditable();
+  if (!c) return;
+  closeSheet();
+  withUndo(T("category.hidden", { name: catName(c) }), () => (c.hidden = true));
+}
+/* Delete (docs/design.md, dialogs): an unused category goes at once with Undo; a used one asks first, with what its
+   entries hold and what deleting them does to the balances, then Move its entries to… (catMovePick), Delete it and its
+   entries (as History's Delete: deleteEntries) or Cancel. Undo (withUndo) restores the category in its place and every
+   entry with its links. History's filter on it is dropped. */
+function deleteCat() {
+  const c = catEditable();
+  if (!c) return;
+  const name = catName(c),
+    list = catUsers(c.id),
+    count = list.length,
+    gone = () => {
+      S.cats = S.cats.filter(x => x.id !== c.id);
+      /* a built-in one stays deleted (migrate() gives back only the ones not listed) */
+      if (CATS.some(d => d.id === c.id))
+        S.settings.goneCats = (S.settings.goneCats || []).filter(id => id !== c.id).concat(c.id);
+      if (HF.cat === c.id) HF.cat = "";
+    };
+  if (!count) {
+    closeSheet();
+    withUndo(T("common.deleted"), gone);
+    return;
+  }
+  choiceDialog(T("category.deleteQ", { name }), catUseText(c, list), [
+    {
+      role: "keep",
+      label: T(count === 1 ? "category.moveOne" : "category.moveAll"),
+      run: () => catMovePick(c, count, gone),
+    },
+    {
+      role: "destroy",
+      label: T("category.deleteAll", { count }),
+      run: () => {
+        closeSheet();
+        withUndo(T("category.deletedAll", { name, count }), () => {
+          deleteEntries(list.map(t => t.id));
+          gone();
+        });
+      },
+    },
+    { role: "out", label: T("common.cancel") },
+  ]);
+}
+/* what a used category's entries hold and what deleting them does: "3 entries use it ($12.00 in all). Deleting them
+   puts $12.00 back in Cash." The money is what the balances would really change by (tried on copies, as
+   guardOverdraw() does: a purchase's charge goes too, and what an entry took from a balance fix goes back to the fix),
+   in the account it changes or "their accounts". With balances hidden, or more than one currency, no figures. */
+function catUseText(c, list) {
+  const count = list.length,
+    curOf = t => (acc(t.account) || {}).currency,
+    all = list.concat(list.map(addOnOf).filter(a => a && a.type === "expense")),
+    curs = new Set(all.map(curOf)),
+    b0 = balances(),
+    txs = S.txns,
+    L = S.loans;
+  let b1;
+  S.txns = txs.map(t => ({ ...t }));
+  S.loans = L.map(l => ({ ...l }));
+  try {
+    deleteEntries(list.map(t => t.id));
+    b1 = balances();
+  } finally {
+    S.txns = txs;
+    S.loans = L;
+  }
+  const moved = S.accounts.filter(a => Math.abs(b1[a.id] - b0[a.id]) > 0.0005),
+    one = curs.size === 1 && !hidden() && [...curs][0],
+    sum = rnd(all.reduce((s, t) => s + t.amount, 0)),
+    uses = one ? T("category.uses", { count, amount: money(sum, one) }) : T("category.usesNoSum", { count });
+  if (!moved.length) return uses + " " + T("fix.deleteStays");
+  const cur = new Set(moved.map(a => a.currency)).size === 1 && !hidden() && moved[0].currency,
+    back = c.kind !== "in",
+    amount = cur && money(Math.abs(rnd(moved.reduce((s, a) => s + b1[a.id] - b0[a.id], 0))), cur);
+  if (!amount) return uses + " " + T(moved.length > 1 ? "entries.warnMany" : "entries.warnOne");
+  return (
+    uses +
+    " " +
+    (moved.length > 1
+      ? T(back ? "category.putsBackAll" : "category.takesOutAll", { amount })
+      : T(
+          back
+            ? count === 1
+              ? "category.putsBackOne"
+              : "category.putsBack"
+            : count === 1
+              ? "category.takesOutOne"
+              : "category.takesOut",
+          { amount, account: moved[0].name }
+        ))
+  );
+}
+/* Move its entries to…: the other shown categories of its kind as the entry form's grid; Move (on once one is picked)
+   files every entry under it, a purchase's charge with its purchase, so no balance moves, then deletes the category */
+let CAT_MV = /** @type {string | null} */ (null);
+function catMovePick(c, count, gone) {
+  const name = catName(c),
+    tiles = S.cats
+      .filter(x => x.kind === c.kind && !x.hidden && x.id !== c.id)
+      .map(
+        x =>
+          '<button class="cat" data-act="cat-mv" data-v="' +
+          esc(x.id) +
+          '" aria-pressed="false">' +
+          emblem(x, "ci") +
+          '<span class="cn" dir="auto">' +
+          esc(catName(x)) +
+          "</span></button>"
+      )
+      .join("");
+  CAT_MV = null;
+  askDialog(
+    T("category.moveTitle", { count }),
+    T("category.moveThen", { name }),
+    T("category.move"),
+    () => {
+      const to = CAT_MV;
+      if (!to) return;
+      closeSheet();
+      withUndo(T("category.moved", { name, count }), () => {
+        catUsers(c.id).forEach(t => {
+          t.cat = to;
+          const a = addOnOf(t);
+          if (a && a.type === "expense") a.cat = to;
+        });
+        gone();
+      });
+    },
+    { html: '<div class="catgrid mvgrid">' + tiles + "</div>", off: true }
+  );
+}
+/* a category picked in the Move picker: marked, and Move goes on */
+function catMoveTo(id) {
+  CAT_MV = id;
+  setPressed("cat-mv", id, "#pop");
+  const b = $('#pop [data-act="ask-ok"]');
+  if (b) b.disabled = false;
 }
 /* a hidden category's "bring back" chip in Settings */
 function restoreCat(id) {

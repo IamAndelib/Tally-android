@@ -1749,6 +1749,15 @@ input {
     0 0 0 3px var(--surface-low),
     0 0 0 5px var(--primary);
 }
+/* the Move picker (deleteCat): the same grid on a dialog's surface */
+.mvgrid {
+  margin: 16px 0 8px;
+}
+.dialog .catgrid .cat[aria-pressed="true"] .ci {
+  box-shadow:
+    0 0 0 3px var(--surface-high),
+    0 0 0 5px var(--primary);
+}
 .catchip {
   display: inline-flex;
   align-items: center;

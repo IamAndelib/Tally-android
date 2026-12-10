@@ -581,7 +581,6 @@
     "outCatsHint": "Organizadas igual à tela inicial. Toque para editar; segure e arraste para mover.",
     "addOutCat": "Adicionar categoria de gasto",
     "inCats": "Categorias de receita",
-    "removedCats": "Removidas · toque para trazer de volta",
     "data": "Seus dados",
     "dataAuto": "Tudo fica neste celular, com uma cópia diária na sua pasta de backup.",
     "dataLocal": "Tudo fica neste celular. Desinstalar o app apaga tudo, então mantenha um backup.",
@@ -628,7 +627,6 @@
     "newOut": "Nova categoria de gasto",
     "back": "{{name}} voltou",
     "keepOne": "Mantenha pelo menos uma categoria",
-    "removed": "{{name}} removida",
     "max_one": "Até {{count}} categoria de gasto",
     "max_many": "Até {{count}} categorias de gasto",
     "max_other": "Até {{count}} categorias de gasto"

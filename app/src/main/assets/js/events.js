@@ -817,8 +817,14 @@ document.addEventListener(
       case "cat-save":
         saveCat();
         break;
+      case "cat-hide":
+        hideCat();
+        break;
       case "cat-del":
-        removeCat();
+        deleteCat();
+        break;
+      case "cat-mv":
+        catMoveTo(v);
         break;
       case "export":
         exportCsv();

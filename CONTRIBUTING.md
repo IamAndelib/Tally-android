@@ -144,6 +144,13 @@ the Android shell (`SavedCopy.java`); start-up loads whichever copy is newer (se
 - Balances are never stored either: `balances()` adds every entry to each account's opening balance.
 - A built-in category keeps its English default `name` until the user renames it; `catName()` shows such a name in
   Tally's language. Stored text is never translated.
+- A category (`cats`: `{id, name, e, i, c, kind: "out" | "in", hidden}`) is hidden (`hidden: true`: out of the ring
+  and the pickers, its entries keep it) or deleted, built-in ones too. Deleting a used one moves its entries to another
+  category or deletes them with it (`deleteCat()` in `js/sheets.js`); only spending and received entries carry a `cat`.
+  `migrate()` gives back a missing built-in unless its id is in `settings.goneCats` (the built-ins deleted, stored only
+  when there are some; an older Tally drops the list and gives them back, empty). `settings.otherIcon` (1) marks that
+  the received Other's old emblem (`add_circle`) has been moved to the spending Other's, once, so one picked again
+  later stays.
 - **Changing the shape of the data** means bumping `v` in `blank()` and teaching `migrate()` to upgrade older saves
   *and* older backup files without changing any balance. Add a test that loads the old shape.
 

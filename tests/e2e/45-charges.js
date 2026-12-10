@@ -24,8 +24,15 @@ const canon = v =>
       : JSON.stringify(v);
 const same = (a, b) => canon(a) === canon(b);
 /* a save as Tally reads it back: exactly as saved, plus the settings added since these saves were written, at their
-   defaults (1.5.3: Hide balances, off) */
-const asRead = o => ({ ...o, settings: { ...o.settings, hide: false } });
+   defaults (1.5.3: Hide balances, off), and 1.5.6's once-only move of the received Other off its old emblem
+   (settings.otherIcon) */
+const asRead = o => ({
+  ...o,
+  settings: { ...o.settings, hide: false, otherIcon: 1 },
+  ...(o.cats
+    ? { cats: o.cats.map(c => (c.id === "otherin" && c.i === "add_circle" ? { ...c, i: "category" } : c)) }
+    : {}),
+});
 const copy = o => JSON.parse(JSON.stringify(o));
 const J = JSON.stringify;
 /* balances worked out here, independently of the app: each account's opening balance and what every entry (dated
@@ -593,13 +600,13 @@ function variedV7() {
       const keep = S;
       S = migrate(o);
       F = { id: "fees" };
-      removeCat();
+      hideCat();
       const f = S.cats.find(c => c.id === "fees");
       S = keep;
       save();
       return f;
     }, copy(v7));
-    ok(removed && removed.hidden === true, "Remove on the retired Fees hides it, as any built-in, never deletes it");
+    ok(removed && removed.hidden === true, "Hide on the retired Fees hides it, as any built-in");
   }
 
   // ---- 3. a v8 save with every add-on round-trips unchanged

@@ -581,7 +581,6 @@
     "outCatsHint": "Colocadas igual que en tu pantalla de inicio. Toca para editar; mantén presionado y arrastra para mover.",
     "addOutCat": "Añadir categoría de gasto",
     "inCats": "Categorías de ingreso",
-    "removedCats": "Quitadas · toca para recuperar",
     "data": "Tus datos",
     "dataAuto": "Todo se queda en este teléfono, con una copia diaria en tu carpeta de copias.",
     "dataLocal": "Todo se queda en este teléfono. Al desinstalar Tally se borra, así que haz una copia.",
@@ -628,7 +627,6 @@
     "newOut": "Nueva categoría de gasto",
     "back": "Se recuperó {{name}}",
     "keepOne": "Deja al menos una categoría",
-    "removed": "Se quitó {{name}}",
     "max_one": "Hasta {{count}} categoría de gasto",
     "max_many": "Hasta {{count}} categorías de gasto",
     "max_other": "Hasta {{count}} categorías de gasto"

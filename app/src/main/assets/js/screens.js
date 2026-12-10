@@ -1342,6 +1342,29 @@ function selSync(b) {
   all.setAttribute("aria-label", T(every ? "history.clearSel" : "history.selAll"));
   all.innerHTML = every ? icDeselect() : ic("selectall");
 }
+/* a kind's hidden categories under its own list in Settings, each a chip that brings it back */
+function hiddenCats(kind) {
+  const hid = S.cats.filter(c => c.kind === kind && c.hidden);
+  if (!hid.length) return "";
+  return (
+    '<p class="hint" style="margin:14px 4px 8px">' +
+    TH("settings.hiddenCats") +
+    '</p><div class="chips">' +
+    hid
+      .map(
+        c =>
+          '<button class="chip" data-act="cat-back" data-v="' +
+          esc(c.id) +
+          '">' +
+          emblem(c, "sm") +
+          '<span class="chn" dir="auto">' +
+          esc(catName(c)) +
+          "</span></button>"
+      )
+      .join("") +
+    "</div>"
+  );
+}
 function catGrid(kind) {
   let h = '<div class="cgrid" data-kind="' + kind + '">';
   S.cats
@@ -1595,27 +1618,9 @@ function settingsView() {
     '<div class="gap"></div><button class="btn tonal" data-act="cat-new" data-v="out">' +
     ic("add") +
     TH("settings.addOutCat") +
-    "</button>";
-  h += sec(TH("settings.inCats")) + catGrid("in");
-  const hid = S.cats.filter(c => c.hidden);
-  if (hid.length)
-    h +=
-      '<p class="hint" style="margin:14px 4px 8px">' +
-      TH("settings.removedCats") +
-      '</p><div class="chips">' +
-      hid
-        .map(
-          c =>
-            '<button class="chip" data-act="cat-back" data-v="' +
-            esc(c.id) +
-            '">' +
-            emblem(c, "sm") +
-            '<span class="chn" dir="auto">' +
-            esc(catName(c)) +
-            "</span></button>"
-        )
-        .join("") +
-      "</div>";
+    "</button>" +
+    hiddenCats("out");
+  h += sec(TH("settings.inCats")) + catGrid("in") + hiddenCats("in");
   /* an empty notebook has nothing to save, export or delete: those buttons are off */
   const off = !S.accounts.length && !S.txns.length && !S.loans.length && !S.assets.length ? " disabled" : "";
   /* with auto backup on, Back up now replaces Save backup */
