@@ -3611,9 +3611,9 @@ function variedV7() {
     ok(
       !lk.card &&
         J(lk.adds) === J(["xcharge", "extra"]) &&
-        (await txt('#sheet [data-act="addon-add"][data-v="xcharge"]')) === "Transfer charge" &&
+        (await txt('#sheet [data-act="addon-add"][data-v="xcharge"]')) === "Add a transfer charge" &&
         (await txt('#sheet [data-act="addon-add"][data-v="extra"]')) === "Add an extra",
-      "… with + Transfer charge and + Add an extra side by side, no card yet " + J(lk)
+      "… with + Add a transfer charge and + Add an extra side by side, no card yet " + J(lk)
     );
     // with the transfer charge: the card takes the preview
     await tap('#sheet [data-act="addon-add"][data-v="xcharge"]');
@@ -4947,7 +4947,7 @@ function variedV7() {
     );
     ok(
       L.some(l => l.startsWith(`${D.d3},loan-out,700,BDT,"Bank"`)) &&
-        L.some(l => l === `${D.d3},loan-fee,8,BDT,"Bank","",,"","Payment fee",,"",""`),
+        L.some(l => l === `${D.d3},loan-fee,8,BDT,"Bank","",,"","Payment charge",,"",""`),
       "a payment's charge stays loan-fee " + J(L.slice(9))
     );
     ok(

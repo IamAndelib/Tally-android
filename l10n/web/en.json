@@ -103,13 +103,14 @@
     "ok": "Transfer",
     "title": "Transfer",
     "edit": "Edit transfer",
-    "arrived": "Amount that arrived in {{account}} ({{cur}})",
+    "arrived": "Amount that arrived in {{account}}",
     "pickBoth": "Pick both accounts",
     "pickTwo": "Pick two different accounts",
     "enterSent": "Enter the amount sent",
     "enterArrived": "Enter how much arrived in {{cur}}",
-    "feeNote": "Transfer fee",
-    "done": "Transferred {{amount}} to {{account}}"
+    "feeNote": "Transfer charge",
+    "done": "Transferred {{amount}} to {{account}}",
+    "doneX": "Transferred {{amount}} to {{account}} + {{charge}} transfer charge"
   },
   "backup": {
     "save": "Save backup",
@@ -315,6 +316,7 @@
     "none": "No stats"
   },
   "xcharge": {
+    "add": "Add a transfer charge",
     "label": "Transfer charge",
     "calc": "Calculator for the transfer charge",
     "remove": "Remove the transfer charge"
@@ -435,7 +437,7 @@
     "onlyLeft": "Only {{amount}} is left",
     "whoLend": "Who did you lend to?",
     "whoBorrow": "Who lent you the money?",
-    "feeNote": "Payment fee",
+    "feeNote": "Payment charge",
     "noAccountIn": "No account in {{cur}}",
     "noAccountRecord": "No account in {{cur}} to record it",
     "msg": {
@@ -502,6 +504,7 @@
     "archiveInstead": "Archive instead",
     "archived": "Archived",
     "warnOne": "Deleting changes the account balance.",
+    "warnTransfer": "Deleting changes both accounts’ balances.",
     "warnLend": "Deleting changes the account balance and the lending.",
     "warnBorrow": "Deleting changes the account balance and the loan.",
     "warnMany": "Deleting changes the account balances.",
@@ -885,7 +888,7 @@
     "show_one": "Show {{count}} entry",
     "show_other": "Show {{count}} entries",
     "showNone": "No entries",
-    "swap": "Swap From and To",
+    "swap": "Swap from and to",
     "savedGone": "Saved · no longer in this list"
   },
   "archive": {

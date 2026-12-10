@@ -155,7 +155,9 @@ const ok = (c, m) => {
   const sw = await page.evaluate(() => {
     const g = document.querySelector('#sheet [data-act="tr-swap"] svg').getBoundingClientRect(),
       from = Math.max(
-        ...[...document.querySelectorAll('#sheet [data-act="tr-from"]')].map(c => c.getBoundingClientRect().bottom)
+        ...[...document.querySelectorAll('#sheet [data-act="tr-from"], #sheet [data-act="tr-from-new"]')].map(
+          c => c.getBoundingClientRect().bottom
+        )
       ),
       r = document.createRange();
     r.selectNodeContents(document.querySelectorAll("#sheet .lbl")[1]);

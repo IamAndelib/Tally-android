@@ -22,10 +22,10 @@ listed at the end and folded into every section.
 
 | Form | Offers | Card |
 |---|---|---|
-| Transfer | + Transfer charge | Transfer charge |
-| Paying back a loan ("Paid some back?") | + Transfer charge | Transfer charge |
+| Transfer | + Add a transfer charge | Transfer charge |
+| Paying back a loan ("Paid some back?") | + Add a transfer charge | Transfer charge |
 | Being paid back a lending ("Got money back?") | + Add an extra (an unplanned tip) | Extra |
-| Lend money | + Transfer charge, + Add an extra | Transfer charge, Extra (one card when both) |
+| Lend money | + Add a transfer charge, + Add an extra | Transfer charge, Extra (one card when both) |
 | Borrow money | + Add charges | Charges |
 | Spent | + Add a charge | Charge |
 | Received | nothing: you write down what arrived | — |
@@ -232,11 +232,11 @@ field) and closes the calculator if it was open (1.4.4). A button goes once its 
 
 | Form | Buttons | Where |
 |---|---|---|
-| Transfer | + Transfer charge | under the amount (and the "arrived" field between two currencies), above note and date |
-| Paying back a loan (the loan sheet's card) | + Transfer charge | under the date, above Record payment |
+| Transfer | + Add a transfer charge | under the amount (and the "arrived" field between two currencies), above note and date |
+| Paying back a loan (the loan sheet's card) | + Add a transfer charge | under the date, above Record payment |
 | Being paid back a lending (the loan sheet's card) | + Add an extra | under the date, above Record payment |
 | Editing a payment or a draw (the loan sheet's Edit) | as its form has them | under the date (and Due, for a draw), above Save |
-| Lend money | + Transfer charge and + Add an extra, side by side (wrapping onto two lines when they don't fit) | under the account chips, above Date and Due |
+| Lend money | + Add a transfer charge and + Add an extra, side by side (wrapping onto two lines when they don't fit) | under the account chips, above Date and Due |
 | Borrow money | + Add charges | under the account chips, above Date and Due |
 | Spent | + Add a charge | under the account chips, above note and date |
 | Received | none | — |
@@ -314,7 +314,8 @@ opens, then at the bottom of the card** (never twice):
 - The low-balance question (`guardOverdraw`) counts the transfer charge, as it does a transfer's fee today.
 - Editing a payment can't leave more paid back than is owed, now counting the amounts on top (`loan.onlyLeft`).
 - Messages after saving:
-  - a transfer: unchanged, "Transferred ৳1,000.00 to Bank";
+  - a transfer: "Transferred ৳1,000.00 to Bank", with a charge "Transferred ৳1,000.00 to Bank + ৳10.00 transfer
+    charge" (1.5.6, as a loan payment's);
   - paying back a loan: "Paid back ৳5,000.00 + ৳200.00 transfer charge"; covering charges: "Paid back ৳1,100.00, incl.
     ৳100.00 charges";
   - being paid back: covering the extra, "Got back ৳1,250.00, incl. ৳150.00 extra"; with a tip, "Got back ৳3,000.00 +
@@ -503,7 +504,8 @@ on top gets a line of its own after its draw (it moves no money; its type says s
   owed on top), "borrow-fee" (a borrow's charges, owed on top) and "loan-extra" (a tip on top of a payback). Payments
   keep their types ("lend-in", "loan-out") with their whole amount.
 - **category:** a purchase's charge carries the purchase's category; every other add-on leaves it empty.
-- **note:** its own note, else "Transfer charge", "Charge", "Charges" or "Extra".
+- **note:** its own note, else "Transfer charge", "Payment charge" (a loan payment's), "Charge", "Charges" or "Extra"
+  (`addOnWord()`, which History's title uses too; until 1.5.6 a transfer's and a payment's said "fee").
 
 ### Accessibility and text
 

@@ -831,7 +831,8 @@ function balBar(b, n) {
    helps to spot it */
 const accTag = a => (a ? '<bdi><span class="adot"' + accVar(a) + "></span>" + hl(a.name) + "</bdi>" : bdi("?"));
 /* what an entry was, as its row's first line (HTML, words search matched marked): a purchase's or income's payee · note,
-   else its category; a transfer's note, else "Transfer"; a loan's "Lent to Rafi"; a balance fix; a fee met on its own */
+   else its category; a transfer's note, else "Transfer"; a loan's "Lent to Rafi"; a balance fix; an add-on met on its
+   own: its note, else its word (addOnWord()) */
 function txTitle(t) {
   if (t.type === "transfer") return t.note ? hl(t.note) : esc(T("transfer.title"));
   if (t.type === "adjust") return TH("fix.title");
@@ -842,12 +843,7 @@ function txTitle(t) {
       who: { html: "<bdi>" + hl(l ? loanWho(l) : "?") + "</bdi>" },
     });
   }
-  if (t.feeOf) {
-    const host = entry(t.feeOf) || {};
-    return t.note && !autoNote(t.note)
-      ? hl(t.note)
-      : esc(noteShown(t, host.type === "loan" && loan(host.loan) ? "loan.feeNote" : "transfer.feeNote"));
-  }
+  if (t.feeOf) return t.note && !autoNote(t.note) ? hl(t.note) : esc(T(addOnWord(t)));
   if (t.payee || t.note)
     return [t.payee, t.note]
       .filter(Boolean)

@@ -23,16 +23,6 @@ function exportCsv() {
     }
     return t.type === "loan" ? (loan(t.loan) && loan(t.loan).kind === "lend" ? "lend" : "loan") + "-" + t.dir : t.type;
   };
-  /* what an add-on's note says when the user wrote none */
-  const wordOf = {
-    "loan-fee": "loan.feeNote",
-    "transfer-fee": "transfer.feeNote",
-    "expense-fee": "csv.chargeNote",
-    "lend-fee": "csv.xchargeNote",
-    "loan-extra": "csv.extraNote",
-    "lend-extra": "csv.extraNote",
-    "borrow-fee": "csv.chargesNote",
-  };
   const lines = [
     [
       "date",
@@ -82,7 +72,7 @@ function exportCsv() {
             ? catName(cat(t.cat))
             : ""
         ),
-        q(t.type === "adjust" ? noteShown(t, "fix.title") : t.feeOf ? noteShown(t, wordOf[kind(t)]) : t.note),
+        q(t.type === "adjust" ? noteShown(t, "fix.title") : t.feeOf ? noteShown(t, addOnWord(t)) : t.note),
         to ? to.currency : "",
         q(l ? l.person : ""),
         q(t.payee || ""),

@@ -594,10 +594,10 @@ const ok = (c, m) => {
   ok(
     JSON.stringify(adds) ===
       JSON.stringify([
-        ["xcharge", "Transfer charge"],
+        ["xcharge", "Add a transfer charge"],
         ["extra", "Add an extra"],
       ]),
-    "lend: + Transfer charge and + Add an extra " + JSON.stringify(adds)
+    "lend: + Add a transfer charge and + Add an extra " + JSON.stringify(adds)
   );
   await page.click('#sheet [data-act="addon-add"][data-v="xcharge"]');
   await page.click('#sheet [data-act="addon-add"][data-v="extra"]');
@@ -705,7 +705,12 @@ const ok = (c, m) => {
       if (adds.some(([v]) => v === k)) await page.click(layer + ' [data-act="addon-add"][data-v="' + k + '"]');
     await settle();
     const rn = await rowNames(layer);
-    const want = { charge: "Add a charge", xcharge: "Transfer charge", extra: "Add an extra", charges: "Add charges" };
+    const want = {
+      charge: "Add a charge",
+      xcharge: "Add a transfer charge",
+      extra: "Add an extra",
+      charges: "Add charges",
+    };
     ok(
       rn.role === "group" &&
         rn.group === group &&

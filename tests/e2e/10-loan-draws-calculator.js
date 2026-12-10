@@ -387,13 +387,13 @@ const ok = (c, m) => {
   ok(errors.length === 0, "no page error from the divide-by-zero case");
   await act("close");
 
-  // calculator scoped to amount-style fields: present on transfer / loan / payment / edit-draw / balance-fix; absent on transfer's received/fee and asset value
+  // calculator scoped to amount-style fields: present on transfer (what was sent, what arrived and the charge) / loan / payment / edit-draw / balance-fix; absent on asset value
   await act("tr-new");
   await settle();
   ok(await page.isVisible('[data-act="calc-toggle"][data-v="f-amt"]'), "calculator on transfer's main amount");
   ok(
-    !(await page.$('[data-act="calc-toggle"][data-v="f-toamt"]')),
-    "no calculator on transfer's received amount (scope-trimmed)"
+    !!(await page.$('[data-act="calc-toggle"][data-v="f-toamt"]')),
+    "a calculator on what arrived between two currencies (1.5.6)"
   );
   ok(!!(await page.$('[data-act="calc-toggle"][data-v="f-charge"]')), "calculator on transfer's charge");
   await act("close");

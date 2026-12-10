@@ -43,15 +43,28 @@ function blank() {
     assets: [],
   };
 }
-/* a note Tally wrote itself on a balance fix or a fee (1.4.1 and earlier wrote "Balance fix", "Transfer fee", "Payment
-   fee"; 1.4.2 writes none), in any language: never one the user typed */
+/* a note Tally wrote itself on a balance fix or a fee, in any language: never one the user typed. 1.4.1 and earlier
+   wrote "Balance fix", "Transfer fee" and "Payment fee"; 1.4.2 writes none. Recognised: the texts of fix.title,
+   transfer.feeNote and loan.feeNote today, in every language, and the ones they had in 1.4.2 to 1.5.5 (OLD_AUTO_NOTES,
+   kept as written: a reworded key never turns an old note into the user's own) */
+const OLD_AUTO_NOTES = [
+  ["Balance fix", "Transfer fee", "Payment fee"], // en
+  ["Korrektur", "Umbuchungsgebühr", "Zahlungsgebühr"], // de
+  ["Ajuste de saldo", "Comisión de transferencia", "Comisión del pago"], // es
+  ["Correction de solde", "Frais de virement", "Frais de remboursement"], // fr
+  ["Koreksi saldo", "Biaya transfer", "Biaya pembayaran"], // id
+  ["Ajuste de saldo", "Taxa de transferência", "Taxa do pagamento"], // pt-BR
+  ["Корректировка", "Комиссия за перевод", "Комиссия за платёж"], // ru
+  ["Bakiye düzeltme", "Transfer masrafı", "Ödeme masrafı"], // tr
+  ["余额校正", "转账手续费", "还款手续费"], // zh-Hans
+];
 let AUTO_NOTES = null;
 const autoNote = n =>
   !!n &&
   (AUTO_NOTES =
     AUTO_NOTES ||
     new Set(
-      ["Balance fix", "Transfer fee", "Payment fee"].concat(
+      OLD_AUTO_NOTES.flat().concat(
         ...Object.keys(window.I18N || {}).map(c =>
           ["fix.title", "transfer.feeNote", "loan.feeNote"].map(k => i18nCat(c)[k])
         )
@@ -589,6 +602,15 @@ function addOnFits(a, h, lend) {
 }
 /* whether entry t is another entry's add-on (a charge, a tip, a lend's transfer charge) */
 const isAddOn = t => !!t && !!t.feeOf && !!entry(t.feeOf);
+/* the word (its key) for add-on t where its note is none of the user's (noteShown: History's title, the CSV's note): a
+   transfer's "Transfer charge", a loan payment's "Payment charge", a purchase's "Charge", a lend's transfer charge, a
+   tip's "Extra" */
+const addOnWord = t => {
+  const h = entry(t.feeOf) || {};
+  if (t.type === "income") return "csv.extraNote";
+  if (t.type === "loan") return "csv.xchargeNote";
+  return h.type === "loan" ? "loan.feeNote" : h.type === "expense" ? "csv.chargeNote" : "transfer.feeNote";
+};
 /* entry t's linked add-on, or null */
 const addOnOf = t => {
   const a = t && t.feeId ? entry(t.feeId) : null;

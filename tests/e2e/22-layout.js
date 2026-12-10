@@ -1283,6 +1283,29 @@ function inspect() {
       "transfer",
       ev(() => trSheet())
     );
+    /* between two currencies: what arrived is an amount field of its own (its code, its calculator), a charge open */
+    await shot("transfer-currencies", async () => {
+      const bad = await page.evaluate(() => {
+        const [a, b] = activeAccounts().reduce(
+          (p, x) => (p.length < 2 && (!p.length || x.currency !== p[0].currency) ? p.concat([x]) : p),
+          []
+        );
+        if (!b) return "no two accounts in two currencies";
+        trSheet();
+        trPickFrom(a.id);
+        F.to = b.id;
+        trSync();
+        $("#f-amt").value = groupDigits("123456.78");
+        $("#f-toamt").value = groupDigits("98765.43");
+        $('#sheet [data-act="addon-add"][data-v="xcharge"]').click();
+        $("#f-charge").value = "12";
+        trPreview();
+        document.activeElement.blur();
+        const w = $("#recv-wrap");
+        return w.hidden || !w.querySelector(".amtwrap .cur").textContent ? "no arrived field with its code" : "";
+      });
+      if (bad) throw new Error("transfer between currencies: " + bad);
+    });
     /* the stacked-button dialogs (choiceDialog) and their second steps */
     const folderAsk = async text => {
       await page.evaluate(t => {

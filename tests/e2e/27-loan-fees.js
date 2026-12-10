@@ -140,7 +140,7 @@ const ok = (c, m) => {
   const n0 = (await state()).txns.length;
   ok(
     (await page.isHidden("#sheet .aocard")) &&
-      (await page.textContent('#sheet [data-act="addon-add"][data-v="xcharge"]')).includes("Transfer charge"),
+      (await page.textContent('#sheet [data-act="addon-add"][data-v="xcharge"]')).includes("Add a transfer charge"),
     "the payment card offers a transfer charge behind a button"
   );
   await page.fill("#f-amt", "1000");
@@ -294,7 +294,7 @@ const ok = (c, m) => {
   await page.evaluate(() => exportCsv());
   const csv = await page.evaluate(() => window.__files.pop().text);
   const line = csv.split("\n").find(l => l.includes(",loan-fee,20,"));
-  ok(line && /,loan-fee,20,BDT,"Bank",/.test(line) && /,"","Payment fee",,"",""$/.test(line), "CSV: " + line);
+  ok(line && /,loan-fee,20,BDT,"Bank",/.test(line) && /,"","Payment charge",,"",""$/.test(line), "CSV: " + line);
   /* editing the payment (another account, a day earlier) takes its fee along */
   await page.evaluate(id => {
     loanOpen("B");

@@ -618,7 +618,7 @@ function readVals() {
 const ADDON = {
   xcharge: {
     f: "charge",
-    add: "xcharge.label",
+    add: "xcharge.add",
     label: "xcharge.label",
     calc: "xcharge.calc",
     remove: "xcharge.remove",
@@ -758,7 +758,7 @@ function addOnShow(sc, kind, on) {
   adds.hidden = ![...adds.children].some(b => !b.hidden);
   formPreview();
 }
-/* "+ Transfer charge" and the others: the row opens in the button's place with its field focused (Android's keyboard,
+/* "+ Add a transfer charge" and the others: the row opens in the button's place with its field focused (Android's keyboard,
    so the keypad closes first: never both on screen) */
 function addOnAdd(sc, kind) {
   if (CALC) calcClose(CALC.id, calcToggleBtn(CALC.id));
@@ -794,55 +794,86 @@ function formPreview() {
   else if (F && F.kind === "loanf") loanFormPreview();
   else if (F && F.kind === "tx") txPreview();
 }
-/* transfer between own accounts, with optional fee */
-function trSheet(id) {
+/* the From and To a new transfer starts from: the last saved transfer's (as Spent and Received start from the account
+   they last used), each while it is open (not archived, not deleted); else the first open account and the next one */
+function trStart() {
+  const last = S.txns.reduce(
+      (l, t) => (t.type === "transfer" && (!l || (t.ts || 0) >= (l.ts || 0)) ? t : l),
+      /** @type {any} */ (null)
+    ),
+    act = activeAccounts(),
+    open = id => (act.some(a => a.id === id) ? id : null),
+    from = (last && open(last.account)) || (act[0] || {}).id,
+    to = (last && last.to !== from && open(last.to)) || (act.find(a => a.id !== from) || {}).id;
+  return { from, to };
+}
+/* transfer between own accounts, with optional fee. draft: the form as it was before Add account (trQuickAdd), filled
+   back in over everything else */
+function trSheet(id, draft) {
   const act = activeAccounts();
   if (!id && act.length < 2) {
     snack(T("transfer.needTwo"));
     accForm(null, () => trSheet());
     return;
   }
-  const t = id ? entry(id) : null;
+  const t = id ? entry(id) : null,
+    d = draft;
   const fee = addOnOf(t);
-  const f = t ? t.account : (act[0] || {}).id;
-  const to = t ? t.to : (act.find(a => a.id !== f) || {}).id;
+  const start = t || d ? null : trStart();
+  const f = d ? d.from : t ? t.account : start.from;
+  const to = d ? d.to : t ? t.to : start.to;
   F = { kind: "tr", id, from: f, to };
+  if (d && d.fixOpt) F.fixOpt = d.fixOpt;
   const list = accChoices(f, to);
   let h =
     '<div class="lbl" style="margin-top:4px">' +
     TH("transfer.from") +
     "</div>" +
-    accChips("tr-from", F.from, null, list);
+    accChips("tr-from", F.from, null, list, "tr-from-new");
   h +=
     '<div class="trswap"><button class="icon" data-act="tr-swap" aria-label="' +
     TH("transfer.swap") +
     '">' +
     ic("swapv") +
     "</button></div>";
-  h += '<div class="lbl">' + TH("transfer.to") + "</div>" + accChips("tr-to", F.to, F.from, list);
+  h += '<div class="lbl">' + TH("transfer.to") + "</div>" + accChips("tr-to", F.to, F.from, list, "tr-to-new");
   h += amtField("f-amt", "", t ? amtPre(t.amount, (acc(t.account) || {}).currency) : "", {
     curId: "tr-cur",
     label: T("transfer.sent"),
   });
+  /* between two currencies, what arrived: an amount field of its own, in the To account's currency (trSync) */
   h +=
-    '<label class="field" id="recv-wrap" hidden><span id="recv-lbl"></span><input id="f-toamt" inputmode="decimal" autocomplete="off" placeholder="0" value="' +
-    esc(t && t.toAmount != null ? amtPre(t.toAmount, (acc(t.to) || {}).currency) : "") +
-    '"></label>';
-  /* the preview under the amount (and what arrived), then "+ Transfer charge" and its card, which takes the preview */
+    '<div id="recv-wrap" hidden><div class="lbl" id="recv-lbl"></div>' +
+    amtField("f-toamt", "", t && t.toAmount != null ? amtPre(t.toAmount, (acc(t.to) || {}).currency) : "", {
+      curId: "tr-tocur",
+      labelledBy: "recv-lbl",
+    }) +
+    "</div>";
+  /* the preview under the amount (and what arrived), then "+ Add a transfer charge" and its card, which takes the
+     preview */
   h += addOnLine();
   h += addOnCard(
-    [{ kind: "xcharge", open: !!fee, value: fee ? amtPre(fee.amount, (acc(fee.account) || {}).currency) : "" }],
+    [
+      {
+        kind: "xcharge",
+        open: d ? d.charge != null : !!fee,
+        value: d ? d.charge || "" : fee ? amtPre(fee.amount, (acc(fee.account) || {}).currency) : "",
+      },
+    ],
     ""
   );
   h +=
     '<div class="row notedate"><input id="f-note" placeholder="' +
     TH("entry.notePh") +
     '" maxlength="80" value="' +
-    esc(t ? t.note : "") +
+    esc(d ? d.note : t ? t.note : "") +
     '" aria-label="' +
     TH("common.note") +
     '"><div class="nd-date">' +
-    dateField("f-date", t ? t.date : entryDate(), { max: today(), now: !t }) +
+    dateField("f-date", d ? (d.now ? entryDate() : d.date) : t ? t.date : entryDate(), {
+      max: today(),
+      now: d ? d.now : !t,
+    }) +
     "</div></div>" +
     FIXOPT_BOX;
   h +=
@@ -853,8 +884,43 @@ function trSheet(id) {
   if (id)
     h += '<div class="gap"></div><button class="btn danger" data-act="tr-del">' + TH("common.delete") + "</button>";
   openSheet(T(id ? "transfer.edit" : "transfer.title"), h);
+  if (d) {
+    $("#f-amt").value = d.amt; // as they were shown (grouped the phone's way, or a sum like 12+3)
+    $("#f-toamt").value = d.toAmt;
+  }
   trSync();
-  if (!id) focusAmt();
+  if (!id && !d) focusAmt();
+}
+/* "+ Add account" under From or To (side): the account form, then back to the transfer with all of it as it was and
+   the new account picked on that side; closed without saving, back to the transfer as it was (as txQuickAdd) */
+function trQuickAdd(side) {
+  if (CALC && ["f-amt", "f-toamt", "f-charge"].includes(CALC.id)) calcClose(CALC.id, calcToggleBtn(CALC.id)); // its sum
+  const val = s => ($(s) || {}).value || "",
+    dt = $("#f-date"),
+    dr = {
+      id: F.id,
+      from: F.from,
+      to: F.to,
+      amt: val("#f-amt"),
+      toAmt: val("#f-toamt"),
+      note: val("#f-note"),
+      charge: addOnTexts($("#sheet")).xcharge, // as typed while its card is open, else none
+      date: dt ? dt.dataset.v : "",
+      now: !!(dt && dt.dataset.now),
+      fixOpt: F.fixOpt,
+      back: BACKTO,
+    };
+  let back = false; // once only: saved (then) or closed (BACKTO), never both
+  const reopen = patch => {
+    if (back) return;
+    back = true;
+    sheetSwap = true;
+    trSheet(dr.id, Object.assign({}, dr, patch));
+    BACKTO = dr.back;
+  };
+  BACKTO = { screen: V.screen, open: () => reopen() };
+  sheetSwap = true;
+  accForm(null, nid => reopen({ [side]: nid }));
 }
 /* reflect From/To in the open transfer sheet: chips, currencies, received-amount field, preview */
 function trPickFrom(id) {
@@ -875,7 +941,10 @@ function trSync() {
       b.disabled = b.dataset.v === F.from;
     });
   $("#tr-cur").textContent = fa ? fa.currency : "";
+  if (!diff && CALC && CALC.id === "f-toamt") calcClose(CALC.id, calcToggleBtn(CALC.id)); // its field goes
   $("#recv-wrap").hidden = !diff;
+  $("#tr-tocur").textContent = ta ? ta.currency : "";
+  /* (cur: until every language drops the code from the text, now before the field) */
   if (diff) $("#recv-lbl").innerHTML = TH("transfer.arrived", { account: { html: accTag(ta) }, cur: ta.currency });
   addOnCur($("#sheet"), fa ? fa.currency : "");
   trPreview();
@@ -1501,7 +1570,14 @@ function saveTr() {
   const { m, said } = fixSave(
     mutate,
     () => entry(id || nid),
-    id ? T("common.saved") : T("transfer.done", { amount: money(amt, fa.currency), account: ta.name })
+    /* its charge named as a loan payment's snackbar names it ("Paid back $50.00 + $1.00 transfer charge") */
+    id
+      ? T("common.saved")
+      : T(fee > 0 ? "transfer.doneX" : "transfer.done", {
+          amount: money(amt, fa.currency),
+          account: ta.name,
+          charge: money(fee, fa.currency),
+        })
   );
   saveChecked(m, x.date, said, { row: id || nid });
 }
@@ -1520,10 +1596,11 @@ const trMutate = (id, x, fee, nid, ts) => () => {
   return setAddOn(t, "charge", fee);
 };
 /* Deleting asks first, once for a whole selection (ids: History's rows, so its count is theirs; an add-on goes with its
-   entry): the title, one line warning what Delete changes (an account's balance, and the loan for a loan or lending
-   entry), then Delete (go(false)), Archive instead (go(true): the entries leave History and nothing else changes,
-   archiveEntries()) and Cancel. o.archive false leaves Archive instead out (for entries already archived). A loan's
-   only draw takes the whole loan with it (deleteEntries): "Delete Sam’s lending?", what goes, Cancel · Delete.
+   entry): the title, one line warning what Delete changes (an account's balance, both accounts' for a transfer, and the
+   loan for a loan or lending entry), then Delete (go(false)), Archive instead (go(true): the entries leave History and
+   nothing else changes, archiveEntries()) and Cancel. o.archive false leaves Archive instead out (for entries already
+   archived). A loan's only draw takes the whole loan with it (deleteEntries): "Delete Sam’s lending?", what goes,
+   Cancel · Delete.
    Cancel and Back change nothing; the focus goes back to the Delete that asked. */
 function deleteAsk(ids, go, o = {}) {
   const count = ids.length,
@@ -1554,10 +1631,13 @@ function deleteAsk(ids, go, o = {}) {
           ? "entries.warnLend"
           : t && t.type === "loan"
             ? "entries.warnBorrow"
-            : "entries.warnOne";
+            : t && t.type === "transfer"
+              ? "entries.warnTransfer"
+              : "entries.warnOne";
   /* a balance fix's linked entries stay, without their links (deleteEntries) */
   const stays =
-      (warn === "entries.warnOne" || warn === "entries.warnMany") && ids.every(id => fixCovers(entry(id) || {})),
+      ["entries.warnOne", "entries.warnTransfer", "entries.warnMany"].includes(warn) &&
+      ids.every(id => fixCovers(entry(id) || {})),
     sel = new Set(ids),
     linked = S.txns.filter(
       x => !sel.has(x.id) && ((x.fromFix && sel.has(x.fromFix)) || (x.fromFix2 && sel.has(x.fromFix2)))

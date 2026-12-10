@@ -103,7 +103,7 @@ const ok = (c, m) => {
     "the line sits under the amount, each account with its dot"
   );
   const add = '#sheet [data-act="addon-add"][data-v="xcharge"]';
-  ok((await page.textContent(add)).trim() === "Transfer charge", "the button: + Transfer charge");
+  ok((await page.textContent(add)).trim() === "Add a transfer charge", "the button: + Add a transfer charge");
   ok(!(await page.$('#sheet [data-act="add-fee"]')), "no old Add a fee button on the transfer form");
   await page.click(add);
   await settle();

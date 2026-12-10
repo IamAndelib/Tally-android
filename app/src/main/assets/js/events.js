@@ -426,13 +426,24 @@ document.addEventListener(
         trSync();
         break;
       case "tr-swap": {
-        const x = F.from;
+        /* the accounts and, between two currencies, what was sent and what arrived (a keypad open on one of them
+           works its sum out first) */
+        if (CALC && (CALC.id === "f-amt" || CALC.id === "f-toamt")) calcClose(CALC.id, calcToggleBtn(CALC.id));
+        const x = F.from,
+          sent = $("#f-amt"),
+          got = $("#f-toamt");
         F.from = F.to;
         F.to = x;
-        $("#f-toamt").value = "";
+        if (!$("#recv-wrap").hidden) [sent.value, got.value] = [got.value, sent.value];
         trSync();
         break;
       }
+      case "tr-from-new":
+        trQuickAdd("from");
+        break;
+      case "tr-to-new":
+        trQuickAdd("to");
+        break;
       case "addon-add":
         addOnAdd(el.closest(".p") || document, v);
         break;
