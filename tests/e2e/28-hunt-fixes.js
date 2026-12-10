@@ -710,7 +710,11 @@ const ok = (c, m) => {
     V.screen = "settings";
     render();
   });
-  ok((await bp.textContent("#bk")).includes("Can't reach the folder"), "auto backup on without its folder says so");
+  ok(
+    (await bp.textContent("#bk")).includes("Can’t reach the backup folder") &&
+      (await bp.textContent('#bk [data-act="bk-folder"]')) === "Pick folder",
+    "auto backup on without its folder says so, with Pick folder"
+  );
   // the folder check whenever this install hasn't written to the folder yet; Restore's and Delete all's backup steps
   const bpop = async () => (await bp.textContent("#pop")) || "",
     bset = c => bp.evaluate(c => sessionStorage.setItem("cfg", JSON.stringify(c)), c),

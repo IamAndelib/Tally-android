@@ -420,6 +420,8 @@ function phoneClock() {
     return "24";
   }
 }
+/* every time Tally shows ("HH:MM" in): 24-hour always with two-digit hours (09:05, as the phone's language writes it),
+   12-hour as the language does (9:05 AM) */
 const timeLabel = hm => {
   const [h, m] = hm.split(":").map(Number),
     h24 = is24h();

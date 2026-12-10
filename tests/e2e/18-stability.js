@@ -519,7 +519,7 @@ const ago = n => {
   await settle();
   await act("haptics");
   await settle();
-  ok((await state()).settings.haptics === false, "the Vibration on tap switch turns haptics off (saved)");
+  ok((await state()).settings.haptics === false, "the Vibration switch turns haptics off (saved)");
   await page.evaluate(() => (window.__haptics = []));
   await act("theme", "dark");
   await act("theme", "system");

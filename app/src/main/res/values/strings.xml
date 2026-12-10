@@ -17,7 +17,7 @@
     <!-- notifications (ReminderReceiver) -->
     <string name="ch_nudge">Evening nudge</string>
     <string name="ch_check">Balance check</string>
-    <string name="ch_dues">Loan &amp; lending due days</string>
+    <string name="ch_dues">Due days</string>
     <string name="ch_backup">Backup problems</string>
     <string name="n_nudge_title">Nothing written in Tally today</string>
     <string name="n_nudge_text">Take a minute to note what you spent.</string>
@@ -35,19 +35,19 @@
     <string name="n_plus_week">+1 week</string>
     <string name="n_still_owes_you">%1$s still owes you %2$s</string>
     <string name="n_you_still_owe">You still owe %1$s %2$s</string>
-    <string name="n_lent_on">Lent on %1$s · no due date</string>
-    <string name="n_borrowed_on">Borrowed on %1$s · no due date</string>
+    <string name="n_lent_on">Lent %1$s · no due date</string>
+    <string name="n_borrowed_on">Borrowed %1$s · no due date</string>
     <string name="n_set_due">Set a due date</string>
     <string name="n_someone">Someone</string>
     <!-- on a lock screen that hides what notifications say: only the kind -->
     <string name="pub_check">Balance check</string>
-    <string name="pub_dues">A loan or lending reminder</string>
+    <string name="pub_dues">Due day</string>
     <string name="pub_backup">Backup problem</string>
-    <string name="pub_nudge">Nothing written today</string>
+    <string name="pub_nudge">Evening nudge</string>
 
     <!-- auto backup (BackupReceiver) -->
     <string name="bk_failed">Tally couldn\'t back up</string>
-    <string name="bk_tap_folder">Tap to choose the folder again.</string>
+    <string name="bk_tap_folder">Tap to pick the folder again.</string>
     <string name="bk_tap_settings">Tap to open Settings.</string>
     <string name="bk_err_no_folder">No folder is chosen.</string>
     <string name="bk_err_not_ready">Tally\'s copy of your data isn\'t ready yet. Try again in a moment.</string>
@@ -75,5 +75,5 @@
     <string name="lock_unlock">Unlock</string>
     <string name="lock_prompt">Unlock Tally</string>
     <string name="lock_prompt_change">Confirm it\'s you</string>
-    <string name="lock_prompt_how">Use your fingerprint, face or screen lock</string>
+    <string name="lock_prompt_how">Fingerprint, face or your screen lock</string>
 </resources>

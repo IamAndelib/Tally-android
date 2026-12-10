@@ -2956,6 +2956,23 @@ body.hasnav .snack {
 .setrow .mid div {
   overflow-wrap: anywhere;
 }
+/* a name with a time beside it (a reminder, Auto backup): the two wrap inside this, the time going under the name when
+   the line is short, so the switch after it stays on the right */
+.setl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.setl .tbtn {
+  margin-left: auto;
+}
+/* Auto backup's folder can't be reached: Pick folder, the card's one button */
+.setrow .btn.bk-pick {
+  flex: 1 1 auto;
+}
 /* Lock after's choices under its name, in the Privacy card */
 .setrow .mid .seg {
   margin-top: 8px;

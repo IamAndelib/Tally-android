@@ -176,7 +176,8 @@ function restoreText(t, auto) {
     snack(T(plan.err));
     return false;
   }
-  /* with the auto backup's file: Restore / Choose another file / Cancel; a file just picked: Cancel | Restore */
+  /* each as its layout does (design.md): with the auto backup's file, stacked, Restore / Choose another file / Cancel
+     (Cancel last, as every stacked dialog); a file just picked, a row, Cancel | Restore (the way out left) */
   const yes = { role: "keep", label: T("restore.ok"), run: () => plan.run() },
     no = { role: "out", label: T("common.cancel") };
   choiceDialog(
@@ -275,14 +276,15 @@ function wipeConfirm() {
     { row: true }
   );
 }
-/* the wipe itself; keeps the preferences: main currency, week start, time format, theme, reminders, haptics, the
-   donut's middle, archived entries in search, Hide balances and auto backup (which never overwrites its file with an
+/* the wipe itself; keeps the preferences: main currency, week start, time format, what Home opens on, theme,
+   reminders, haptics, the donut's middle, archived entries in search, Hide balances and auto backup (which never overwrites its file with an
    empty notebook) */
 function wipeNow() {
   const keep = {
     cur: S.settings.cur,
     week: S.settings.week,
     clock: S.settings.clock,
+    home: S.settings.home,
     theme: S.settings.theme,
     remind: S.settings.remind,
     haptics: S.settings.haptics,

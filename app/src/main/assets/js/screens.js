@@ -1559,7 +1559,7 @@ function settingsView() {
     "</div>";
   const r = S.settings.remind,
     remRow = (k, act, title, sub, on, time) =>
-      '<div class="setrow"><span class="mid"><div>' +
+      '<div class="setrow"><span class="setl"><span class="mid"><div>' +
       esc(title) +
       '</div><div class="s">' +
       esc(sub) +
@@ -1571,7 +1571,7 @@ function settingsView() {
       esc(timeLabel(time)) +
       "</span>" +
       ic("schedule") +
-      '</button><button class="sw" role="switch" data-act="' +
+      '</button></span><button class="sw" role="switch" data-act="' +
       act +
       '" aria-checked="' +
       on +
@@ -1620,7 +1620,8 @@ function settingsView() {
         )
         .join("") +
       "</div>";
-  const noData = !S.accounts.length && !S.txns.length && !S.loans.length && !S.assets.length;
+  /* an empty notebook has nothing to save, export or delete: those buttons are off */
+  const off = !S.accounts.length && !S.txns.length && !S.loans.length && !S.assets.length ? " disabled" : "";
   /* with auto backup on, Back up now replaces Save backup */
   const autoOn = canBackup() && S.settings.backup.on;
   h +=
@@ -1644,18 +1645,24 @@ function settingsView() {
       : "") +
     (autoOn
       ? ""
-      : '<button class="btn tonal" data-act="backup">' + TH("backup.save") + '</button><div class="gap"></div>') +
+      : '<button class="btn tonal" data-act="backup"' +
+        off +
+        ">" +
+        TH("backup.save") +
+        '</button><div class="gap"></div>') +
     (canRestore()
       ? '<button class="btn tonal" data-act="restore">' + TH("restore.btn") + "</button>"
       : '<label class="btn tonal" style="position:relative">' +
         TH("restore.btn") +
         '<input type="file" id="restore-file" accept=".json,application/json" class="vh"></label>') +
     '<div class="gap"></div>' +
-    '<button class="btn tonal" data-act="export">' +
+    '<button class="btn tonal" data-act="export"' +
+    off +
+    ">" +
     TH("settings.export") +
     '</button><div class="gap"></div>' +
     '<button class="btn danger" data-act="wipe"' +
-    (noData ? " disabled" : "") +
+    off +
     ">" +
     TH("settings.wipe") +
     "</button>";
@@ -1735,15 +1742,17 @@ function backupWhen(ms, inSentence) {
     day = iso(d);
   return T("backup.when", {
     day: inSentence ? dayLabel(day) : dayName(day), // inside a sentence a date, not a capitalised "Today"
-    time: timeLabel(pad(d.getHours()) + ":" + pad(d.getMinutes())),
+    time: clockTime(ms),
   });
 }
-/* Settings → Your data: the daily automatic backup into one file in a folder the user picked (Android only) */
+/* Settings → Your data: the daily automatic backup into one file in a folder the user picked (Android only). While
+   it's on but its folder can't be reached (a new phone, a reinstall) the card says so once, with one button, Pick
+   folder; the time, the folder's row and Back up now come back once a folder is picked. */
 function autoBackupHtml() {
   const bs = backupStatus();
   if (!bs) return "";
   const b = S.settings.backup,
-    lost = b.on && !bs.usable, // on, but its folder isn't reachable (a new phone, a reinstall)
+    lost = b.on && !bs.usable,
     sub = !b.on
       ? TH("backup.offHint")
       : lost
@@ -1754,37 +1763,41 @@ function autoBackupHtml() {
             ? TH("backup.last", { when: backupWhen(bs.last) })
             : TH("backup.first", { time: timeLabel(b.time) });
   return (
-    '<div class="list" id="bk"><div class="setrow"><span class="mid"><div>' +
+    '<div class="list" id="bk"><div class="setrow"><span class="setl"><span class="mid"><div>' +
     TH("backup.auto") +
     '</div><div class="s' +
     (b.on && (bs.error || lost) ? " err" : "") +
     '">' +
     sub +
     "</div></span>" +
-    (b.on
+    (b.on && !lost
       ? '<button class="fieldbtn tbtn" data-act="pick-time" data-v="backup"><span>' +
         esc(timeLabel(b.time)) +
         "</span>" +
         ic("schedule") +
         "</button>"
       : "") +
-    '<button class="sw" role="switch" data-act="bk-auto" aria-checked="' +
+    '</span><button class="sw" role="switch" data-act="bk-auto" aria-checked="' +
     b.on +
     '" aria-label="' +
     TH("backup.auto") +
     '"></button></div>' +
-    (b.on
-      ? '<div class="setrow"><span class="mid"><div>' +
-        BACKUP_FILE +
-        '</div><div class="s">' +
-        esc(bs.folder || T("backup.noFolder")) +
-        '</div></span><button class="btn text" data-act="bk-folder">' +
-        TH("common.change") +
-        "</button></div>" +
-        '<div class="setrow"><button class="btn text" data-act="bk-now">' +
-        TH("backup.now") +
+    (lost
+      ? '<div class="setrow"><button class="btn tonal bk-pick" data-act="bk-folder">' +
+        TH("backup.lostAsk.ok") +
         "</button></div>"
-      : "") +
+      : b.on
+        ? '<div class="setrow"><span class="mid"><div>' +
+          BACKUP_FILE +
+          '</div><div class="s">' +
+          esc(bs.folder || T("backup.noFolder")) +
+          '</div></span><button class="btn text" data-act="bk-folder">' +
+          TH("common.change") +
+          "</button></div>" +
+          '<div class="setrow"><button class="btn text" data-act="bk-now">' +
+          TH("backup.now") +
+          "</button></div>"
+        : "") +
     '</div><div class="gap"></div>'
   );
 }

@@ -115,7 +115,7 @@
     "save": "Save backup",
     "when": "{{day}}, {{time}}",
     "offHint": "Every day, to a folder you pick",
-    "lost": "Can't reach the folder: choose it again",
+    "lost": "Can’t reach the backup folder",
     "last": "Last backup: {{when}}",
     "first": "First backup at {{time}}",
     "auto": "Auto backup",
@@ -141,7 +141,7 @@
     "lostAsk": {
       "title": "Auto backup can't reach its folder",
       "body": "On a new phone, or after reinstalling, Tally needs the backup folder picked again. Until then nothing is backed up.",
-      "ok": "Choose folder"
+      "ok": "Pick folder"
     },
     "nudge": {
       "title": "Keep your data safe?",
@@ -578,7 +578,7 @@
       "dark": "Dark"
     },
     "feel": "Feel",
-    "vibration": "Vibration on tap",
+    "vibration": "Vibration",
     "vibrationHint": "Taps, drags and saves",
     "strength": "Strength",
     "light": "Light",
@@ -902,11 +902,11 @@
     "nudgeHint": "If nothing was written that day",
     "check": "Balance check",
     "checkHint": "Do your balances still match?",
-    "dues": "Loan & lending due days",
+    "dues": "Due days",
     "duesHint": "On the due day, or monthly when there is none",
     "nudgeAt": "Evening nudge at",
     "checkAt": "Balance check at",
-    "duesAt": "Due-day reminders at"
+    "duesAt": "Due days at"
   },
   "restore": {
     "btn": "Restore from backup",

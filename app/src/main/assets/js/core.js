@@ -570,7 +570,7 @@ let FX = {};
    length where the shell has no haptic() (a browser). */
 const PULSE_MS = [14, 20, 28, 38, 52]; // per strength 1–5, rising, as MainActivity's pulses
 const buzz = kind => {
-  if (S.settings.haptics === false) return; // Settings → Feel → Vibration on tap
+  if (S.settings.haptics === false) return; // Settings → Feel → Vibration
   const level = S.settings.hapticLevel || 3; // Settings → Feel → Strength, 1 (light) … 5 (strong)
   try {
     if (window.Android && Android.haptic) Android.haptic(kind, level);
@@ -592,9 +592,12 @@ function monthDay(d) {
   if (x.getFullYear() !== new Date().getFullYear()) o.year = "numeric";
   return x.toLocaleDateString(DATE_LOC, o);
 }
-/* the time of day of timestamp ts (when an entry was written down), on the clock Settings → Region chose */
-const clockTime = ts =>
-  new Date(ts).toLocaleTimeString(DATE_LOC, { hour: "numeric", minute: "2-digit", hour12: S.settings.clock === "12" });
+/* the time of day of timestamp ts (when an entry was written down), written as every time is (timeLabel: 09:05 or
+   9:05 AM, on the clock Settings → Region chose) */
+const clockTime = ts => {
+  const d = new Date(ts);
+  return timeLabel(pad(d.getHours()) + ":" + pad(d.getMinutes()));
+};
 /* ISO dates (YYYY-MM-DD) sort as plain strings; localeCompare runs ICU collation on every comparison */
 const cmpDay = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 /* oldest first: by day, then by when written (the order balances add entries up in) */
