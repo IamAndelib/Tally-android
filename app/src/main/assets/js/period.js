@@ -18,7 +18,8 @@ const V = {
   rs: null,
   re: null,
   cur: null,
-  showArchived: false,
+  showArchived: false, // Assets' archived accounts shown
+  showArchCards: false, // Liabilities' archived cards shown
   sel: null,
   find: false, // search mode (search.js): History with a field in its top bar
   open: "", // the entry whose row is opened in place (txOpenView), one at a time

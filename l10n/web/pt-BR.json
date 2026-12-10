@@ -59,7 +59,6 @@
     "new": "Nova conta",
     "typeNow": "Digite o que você tem agora",
     "matches": "Já confere",
-    "matchesFull": "Já confere.",
     "setTo": "Saldo de {{name}}: {{amount}}",
     "fixAdds": "Soma {{amount}} como ajuste de saldo.",
     "fixRemoves": "Tira {{amount}} como ajuste de saldo.",
@@ -68,19 +67,14 @@
     "opening": "Saldo inicial",
     "balanceNow": "Saldo agora",
     "openingHint": "Antes do seu primeiro lançamento aqui.",
-    "cardHint": "Cartão de crédito? Digite o que você deve como número negativo.",
     "curLockedAria": "Moeda: {{currency}}. Travada: esta conta tem lançamentos",
     "add": "Adicionar conta",
     "delete": "Excluir conta",
     "nameIt": "Dê um nome à conta",
     "notNumber": "Esse saldo não é um número",
-    "saved": "Conta salva",
     "added": "{{name}} adicionada",
     "belowZero": "Começar abaixo de zero?",
     "belowZeroQ": "Em geral, só cartões de crédito ficam abaixo de zero. Salvar {{name}} com {{amount}}?",
-    "deleteQ": "Excluir esta conta?",
-    "deleteBody": "Ela não tem lançamentos, então nada mais muda.",
-    "deleted": "Conta excluída",
     "archivedSt": "Arquivada"
   },
   "asset": {
@@ -498,7 +492,6 @@
     "allArchived": "Todas as contas estão arquivadas",
     "allArchivedHint": "Traga uma de volta em Ativos ou adicione uma nova.",
     "showArchived": "Mostrar contas arquivadas",
-    "addAccount": "Adicionar uma conta",
     "accounts": "Contas",
     "backToday": "Voltar para hoje",
     "total": "Total",
@@ -615,8 +608,7 @@
     "title": "Comece seu caderno",
     "body": "Adicione cada conta com quanto ela tem agora.",
     "notChosen": "ainda não escolhida",
-    "chooseCur": "Escolha sua moeda",
-    "addFirst": "Adicionar primeira conta"
+    "chooseCur": "Escolha sua moeda"
   },
   "category": {
     "exampleOut": "ex.: Pets, Academia",

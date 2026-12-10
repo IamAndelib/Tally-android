@@ -270,10 +270,13 @@ function dragBegin() {
     if (LP.to) document.querySelectorAll('.dropbox[data-zone="' + LP.to + '"]').forEach(z => z.classList.add("dropok"));
   }
 }
-/* where a row may be dropped (source list data-src -> slot data-zone): archived <-> accounts, cleared -> open (clearing stays explicit) */
+/* where a row may be dropped (source list data-src -> slot data-zone): archived <-> accounts (Assets) or cards
+   (Liabilities), cleared <-> open */
 const ZONE_TO = {
   acc: "arch",
   arch: "acc",
+  cards: "card-arch",
+  "card-arch": "cards",
   "lend-done": "lend-open",
   "borrow-done": "borrow-open",
   "lend-open": "lend-done",
@@ -292,7 +295,7 @@ function rowDrop() {
     const [type, id] = L.el.dataset.drag.split(":");
     S.settings.dragTip = true;
     buzz("confirm");
-    if (type === "acc") setArchived(id, L.to === "arch");
+    if (type === "acc") setArchived(id, /arch$/.test(L.to));
     else if (/-done$/.test(L.to)) clearLoan(id);
     else reopenLoan(id);
     return;

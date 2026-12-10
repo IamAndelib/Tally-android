@@ -705,6 +705,15 @@ function inspect() {
     if (r.height > vh + 1 || r.top < -1) out.push("layer taller than the screen " + Math.round(r.height) + " > " + vh);
     if (r.width > vw + 1) out.push("layer wider than the screen");
   }
+  // 7. an amount field's grey hint (a balance) fits the field, set smaller if need be, never cut
+  const cv = document.createElement("canvas").getContext("2d");
+  for (const inp of layer.querySelectorAll(".amtwrap input")) {
+    if (inp.value || !inp.placeholder || !vis(inp)) continue;
+    const ps = getComputedStyle(inp, "::placeholder");
+    cv.font = ps.fontWeight + " " + ps.fontSize + " " + ps.fontFamily;
+    if (cv.measureText(inp.placeholder).width > inp.clientWidth + 1)
+      out.push("hint cut: " + name(inp) + " " + inp.placeholder);
+  }
   return [...new Set(out)];
 }
 
@@ -1473,6 +1482,15 @@ function inspect() {
       "account-form",
       ev(() => accForm("b"))
     );
+    /* a credit card: "Doesn't match?" asks the amount owed, a long one typed; New account as a card */
+    await shot("account-card", async () => {
+      await page.evaluate(() => accOpen("k"));
+      await page.fill("#f-actual", "123456.78");
+    });
+    await shot(
+      "account-form-card",
+      ev(() => accForm(null, null, "card"))
+    );
     await shot(
       "lend-form",
       ev(() => loanForm("lend"))
@@ -1882,6 +1900,36 @@ function inspect() {
       V.showArchived = false;
       V.showCleared = false;
     });
+    /* Liabilities with a card in credit and an archived card shown; then Assets and Liabilities with every section but
+       the accounts empty: their starter cards */
+    await shot(
+      "liabilities-all",
+      ev(() => {
+        S.accounts.push(
+          { id: "k2", name: "Store card in credit", type: "card", currency: "USD", opening: 1234.5, archived: false },
+          { id: "k3", name: "Old card", type: "card", currency: "USD", opening: -12.5, archived: true }
+        );
+        V.showArchCards = true;
+        V.screen = "liabs";
+        render();
+      })
+    );
+    const kept = await page.evaluate(() => JSON.stringify({ loans: S.loans, assets: S.assets, accounts: S.accounts }));
+    for (const s of ["assets", "liabs"])
+      await shot(s + "-starters", () =>
+        page.evaluate(s => {
+          S.loans = [];
+          S.assets = [];
+          S.accounts = S.accounts.filter(a => a.type !== "card");
+          V.screen = s;
+          render();
+        }, s)
+      );
+    await page.evaluate(k => {
+      Object.assign(S, JSON.parse(k));
+      V.showArchCards = false;
+      render();
+    }, kept);
     await shot(
       "history-select",
       ev(() => {

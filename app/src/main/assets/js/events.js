@@ -492,6 +492,9 @@ document.addEventListener(
       case "acc-form":
         accForm(v);
         break;
+      case "card-new": // Liabilities' "Add credit card"
+        accForm(null, null, "card");
+        break;
       case "f-type":
         pickType(v);
         break;
@@ -611,13 +614,19 @@ document.addEventListener(
       case "acc-del":
         deleteAccount();
         break;
-      case "toggle-arch":
-        V.showArchived = !V.showArchived;
+      case "toggle-arch": // Assets' archived accounts, or (v "cards") Liabilities' archived cards
+        if (v === "cards") V.showArchCards = !V.showArchCards;
+        else V.showArchived = !V.showArchived;
         render();
         break;
-      case "show-arch": // Home with every account archived
-        V.screen = "assets";
-        V.showArchived = true;
+      case "show-arch": // Home with every account archived: where they are (archived cards are on Liabilities)
+        if (S.accounts.some(a => a.archived && a.type !== "card")) {
+          V.screen = "assets";
+          V.showArchived = true;
+        } else {
+          V.screen = "liabs";
+          V.showArchCards = true;
+        }
         render();
         break;
       case "hp-open":
@@ -1108,8 +1117,9 @@ function hideAgain() {
     });
   } else if (F.kind === "accf" || F.kind === "assetf") {
     const el = $(F.kind === "accf" ? "#f-open" : "#f-aval"),
-      kept = F.id && (F.kind === "accf" ? acc(F.id).opening : (S.assets.find(x => x.id === F.id) || {}).value);
-    if (el && el.value.trim() && typeof kept === "number" && evalAmt(el.value) === kept) {
+      kept = F.id && (F.kind === "accf" ? acc(F.id).opening : (S.assets.find(x => x.id === F.id) || {}).value),
+      way = F.kind === "accf" && F.type === "card" ? -1 : 1; // a card's field shows what it owes
+    if (el && el.value.trim() && typeof kept === "number" && evalAmt(el.value) === way * kept) {
       el.value = "";
       el.placeholder = HIDE_DOTS;
       F.keep = true;

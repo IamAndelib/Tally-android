@@ -59,7 +59,6 @@
     "new": "Nueva cuenta",
     "typeNow": "Escribe lo que tienes ahora",
     "matches": "Ya coincide",
-    "matchesFull": "Ya coincide.",
     "setTo": "Saldo de {{name}}: {{amount}}",
     "fixAdds": "Suma {{amount}} como ajuste de saldo.",
     "fixRemoves": "Resta {{amount}} como ajuste de saldo.",
@@ -68,19 +67,14 @@
     "opening": "Saldo inicial",
     "balanceNow": "Saldo actual",
     "openingHint": "Antes de tu primer movimiento aquí.",
-    "cardHint": "¿Tarjeta de crédito? Escribe lo que debes como número negativo.",
     "curLockedAria": "Moneda: {{currency}}. Bloqueada: esta cuenta tiene movimientos",
     "add": "Añadir cuenta",
     "delete": "Eliminar cuenta",
     "nameIt": "Ponle un nombre a la cuenta",
     "notNumber": "Ese saldo no es un número",
-    "saved": "Cuenta guardada",
     "added": "Se añadió {{name}}",
     "belowZero": "¿Empezar por debajo de cero?",
     "belowZeroQ": "Normalmente solo las tarjetas de crédito bajan de cero. ¿Guardar {{name}} con {{amount}}?",
-    "deleteQ": "¿Eliminar esta cuenta?",
-    "deleteBody": "No tiene movimientos, así que no cambia nada más.",
-    "deleted": "Cuenta eliminada",
     "archivedSt": "Archivada"
   },
   "asset": {
@@ -498,7 +492,6 @@
     "allArchived": "Todas las cuentas están archivadas",
     "allArchivedHint": "Recupera una desde Activos, o añade una nueva.",
     "showArchived": "Mostrar cuentas archivadas",
-    "addAccount": "Añadir una cuenta",
     "accounts": "Cuentas",
     "backToday": "Volver a hoy",
     "total": "Total",
@@ -615,8 +608,7 @@
     "title": "Empieza tu cuaderno",
     "body": "Añade cada cuenta con lo que tiene ahora.",
     "notChosen": "aún sin elegir",
-    "chooseCur": "Elige tu moneda",
-    "addFirst": "Añadir primera cuenta"
+    "chooseCur": "Elige tu moneda"
   },
   "category": {
     "exampleOut": "p. ej., Mascotas, Gimnasio",

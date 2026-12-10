@@ -950,6 +950,7 @@ const ok = (c, m) => {
           inline: Math.abs(mid(b) - mid(n)) < 6 && Math.abs(mid(f) - mid(b)) < 6,
           right: Math.abs(R.right - parseFloat(getComputedStyle(r).paddingRight) - f.right) < 1.5,
           after: b.right <= f.left + 1 || b.bottom <= f.top + 1,
+          below: b.top >= n.bottom - 2, // the balance on a line under the name
         };
       })
     );
@@ -959,47 +960,90 @@ const ok = (c, m) => {
     "where a long name pushes them below, the balance and Fix stay on the right; a name stays beside its icon " +
       JSON.stringify(rows)
   );
-  const ck = await browser.newContext({ viewport: { width: 393, height: 852 }, locale: "en-US" });
-  await ck.addInitScript(() => {
-    window.Android = {
-      setReminders() {},
-      takeActions: () => "[]",
-      getColors: () => null,
-      setBars() {},
-      fontScale: () => 1.1,
-    };
-  });
-  const mp = await ck.newPage();
-  mp.on("pageerror", e => errors.push(e.message));
-  await mp.goto(appUrl);
-  await mp.evaluate(
-    y =>
-      localStorage.setItem(
-        "tally:v1",
-        JSON.stringify({
-          v: 6,
-          settings: { cur: "BDT", clock: "24", lastCheck: y, dragTip: true, remind: { checkTime: "00:00" } },
-          accounts: [
-            ["City Bank", 99259],
-            ["Bkash", 2910],
-            ["Wallet", 910],
-            ["Brac Joint", 64177],
-          ].map(([name, opening], i) => ({ id: "a" + i, name, type: "bank", currency: "BDT", opening })),
-          txns: [],
-          loans: [],
-          assets: [],
-        })
-      ),
-    await page.evaluate(() => addDays(today(), -1))
+  /* one layout per card: every row on one line, or (when any row's name, balance and Fix don't fit on one) every row
+     with the name on its own line and the balance and Fix under it on the right; at 360, 393 and 412 px and text 1,
+     1.1 and 1.3, and with names that fit, every row on one line */
+  const yday = await page.evaluate(() => addDays(today(), -1));
+  const ckLook = async (w, scale, accounts) => {
+    const ck = await browser.newContext({ viewport: { width: w, height: 852 }, locale: "en-US" });
+    await ck.addInitScript(s => {
+      window.Android = {
+        setReminders() {},
+        takeActions: () => "[]",
+        getColors: () => null,
+        setBars() {},
+        fontScale: () => s,
+      };
+    }, scale);
+    const mp = await ck.newPage();
+    mp.on("pageerror", e => errors.push(e.message));
+    await mp.goto(appUrl);
+    await mp.evaluate(
+      ([y, accounts]) =>
+        localStorage.setItem(
+          "tally:v1",
+          JSON.stringify({
+            v: 6,
+            settings: { cur: "BDT", clock: "24", lastCheck: y, dragTip: true, remind: { checkTime: "00:00" } },
+            accounts: accounts.map(([name, opening], i) => ({
+              id: "a" + i,
+              name,
+              type: "bank",
+              currency: "BDT",
+              opening,
+            })),
+            txns: [],
+            loans: [],
+            assets: [],
+          })
+        ),
+      [yday, accounts]
+    );
+    await mp.reload();
+    await mp.waitForTimeout(200);
+    const r = await ckRows(mp);
+    await ck.close();
+    return r;
+  };
+  const mixed = [
+    ["City Bank", 99259],
+    ["Bkash", 2910],
+    ["Wallet", 910],
+    ["Brac Joint", 64177],
+  ];
+  const looks = {};
+  for (const w of [360, 393, 412])
+    for (const sc of [1, 1.1, 1.3]) {
+      rows = await ckLook(w, sc, mixed);
+      const one = rows.every(x => x.inline),
+        two = rows.every(x => x.below);
+      looks[w + "@" + sc] = one ? "one line" : two ? "two lines" : "mixed";
+      ok(
+        rows.length === 4 && (one || two) && rows.every(x => x.beside && x.right && x.after),
+        "balance check at " +
+          w +
+          "px, text " +
+          sc +
+          ": every row the same way (" +
+          looks[w + "@" + sc] +
+          ") " +
+          (one || two ? "" : JSON.stringify(rows))
+      );
+    }
+  ok(
+    looks["393@1.1"] === "two lines",
+    "at 393px, text 1.1, “City Bank” and its balance can't share a line: every row stacks"
   );
-  await mp.reload();
-  await mp.waitForTimeout(200);
-  rows = await ckRows(mp);
+  rows = await ckLook(412, 1, [
+    ["Bank", 925],
+    ["Bkash", 291],
+    ["Wallet", 910],
+    ["Cash", 417],
+  ]);
   ok(
     rows.length === 4 && rows.every(x => x.beside && x.inline && x.right && x.after),
     "names that fit keep their balance and Fix on their own line, Fix at the right " + JSON.stringify(rows)
   );
-  await ck.close();
   await sp.evaluate(() => {
     V.screen = "settings";
     render();

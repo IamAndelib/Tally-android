@@ -392,7 +392,7 @@ html[dir="rtl"] .strip.fade {
 }
 /* a balance check row: the icon with the name, then the balance with Fix, each pair moving as one. A name too long to
    sit beside the balance gets the whole line (keeping its words, beside its icon), and the balance and Fix go below it,
-   on the right */
+   on the right; then every row of the card does the same (.ckstack), so the card keeps one layout */
 .ckrow {
   display: flex;
   flex-wrap: wrap;
@@ -409,6 +409,10 @@ html[dir="rtl"] .strip.fade {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+/* one row doesn't fit on a line: every row of the card takes two (fitFigures) */
+.check.ckstack .ckrow .ckn {
+  flex-basis: 100%;
 }
 .ckrow .nm {
   min-width: 0;
@@ -1367,6 +1371,11 @@ input:focus-visible {
   border: 0;
   padding: 0;
 }
+/* a long number as the hint (the account sheet's balance at a large text size) is set smaller to fit, as a figure
+   (fitFigures: --phf), never cut */
+.amtwrap input::placeholder {
+  font-size: var(--phf, 1em);
+}
 .amtwrap input:focus-visible {
   outline: 0;
 }
@@ -2290,6 +2299,11 @@ mark.hl {
 .tx .a small.xtra {
   color: var(--got);
 }
+/* a card in credit on Liabilities: "+$20.00" and the words "In credit" in green */
+.tx .a small.credit {
+  color: var(--got);
+  font-weight: 600;
+}
 .tx .s .st {
   margin-right: 2px;
   vertical-align: 1px;
@@ -2408,6 +2422,15 @@ mark.hl {
 .hero .t {
   font-size: 0.85rem;
   color: var(--on-surface-variant);
+}
+/* under a card's figure: "Owed", or "In credit" in green (the word says it) */
+.hero .hcap {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+}
+.hero .hcap.credit {
+  color: var(--got);
 }
 .hero .v {
   font-size: 2.2rem;
@@ -2932,6 +2955,31 @@ body.hasnav .snack {
   font-size: 1.7rem;
   font-weight: 700;
   letter-spacing: -0.02em;
+}
+/* an empty section on Assets or Liabilities: its emblem, one line and its add button on a tint of its colour (set
+   inline, the colour with a 12% alpha), the text in the page's own colour (AA over the light tint in both themes) */
+.starter {
+  border-radius: 24px;
+  padding: 16px;
+  margin-top: 4px;
+}
+.starter .sttop {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.starter .stemb {
+  width: 52px;
+  height: 52px;
+}
+.starter p {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  color: var(--on-surface);
+}
+.starter .btn {
+  margin-top: 14px;
 }
 /* settings rows + switch */
 .setrow {

@@ -137,6 +137,7 @@ const colDot = (x, sel) =>
   esc(colName(x)) +
   '"></button>';
 const LOAN_EMB = { borrow: { i: "handshake", c: "#6a3fb5" }, lend: { i: "volunteer_activism", c: "#0288d1" } };
+const ASSET_EMB = { i: "diamond", c: "#c98500" }; // Other assets' starter card (an asset's own emblem is the user's)
 const XFER_EMB = { i: "swap_horiz", c: "#5f7389" }; // a transfer, and a transfer's fee
 /* search: every word must match the start of a word in the name or tags; whole-word matches rank first */
 function iconSearch(q) {
@@ -262,6 +263,7 @@ function typeDialog() {
 }
 function pickType(v) {
   if (!F || F.kind !== "accf") return;
+  openFlip(F.type, v); // to or from a card: the opening field turns round (sheets.js)
   F.type = v;
   setPressed("f-type", v);
   if (!F.iSet) {

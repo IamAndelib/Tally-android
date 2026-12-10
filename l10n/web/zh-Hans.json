@@ -59,7 +59,6 @@
     "new": "新账户",
     "typeNow": "输入现在有多少",
     "matches": "已经一致",
-    "matchesFull": "已经一致。",
     "setTo": "{{name}}已设为{{amount}}",
     "fixAdds": "将以余额校正增加{{amount}}。",
     "fixRemoves": "将以余额校正减少{{amount}}。",
@@ -68,19 +67,14 @@
     "opening": "初始余额",
     "balanceNow": "当前余额",
     "openingHint": "在这里记第一笔之前。",
-    "cardHint": "信用卡？请把欠款输入为负数。",
     "curLockedAria": "货币：{{currency}}。已锁定：这个账户已有记录",
     "add": "添加账户",
     "delete": "删除账户",
     "nameIt": "请给账户起个名字",
     "notNumber": "余额不是有效的数字",
-    "saved": "账户已保存",
     "added": "已添加{{name}}",
     "belowZero": "初始余额为负？",
     "belowZeroQ": "通常只有信用卡会低于零。仍以{{amount}}保存{{name}}？",
-    "deleteQ": "删除这个账户？",
-    "deleteBody": "它没有任何记录，其他内容不受影响。",
-    "deleted": "账户已删除",
     "archivedSt": "已归档"
   },
   "asset": {
@@ -494,7 +488,6 @@
     "allArchived": "所有账户都已归档",
     "allArchivedHint": "可以在“资产”里恢复一个，或添加新账户。",
     "showArchived": "显示已归档的账户",
-    "addAccount": "添加账户",
     "accounts": "账户",
     "backToday": "回到今天",
     "total": "总计",
@@ -607,8 +600,7 @@
     "title": "开始你的账本",
     "body": "添加每个账户，并填上它现在有多少。",
     "notChosen": "尚未选择",
-    "chooseCur": "选择你的货币",
-    "addFirst": "添加第一个账户"
+    "chooseCur": "选择你的货币"
   },
   "category": {
     "exampleOut": "如：宠物、健身",

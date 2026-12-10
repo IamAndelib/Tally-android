@@ -37,6 +37,7 @@ const J = JSON.stringify;
       accounts: [
         { id: "c", name: "Cash", type: "cash", currency: "USD", opening: 2443 },
         { id: "k", name: "Card", type: "card", currency: "USD", opening: -120.5 },
+        { id: "o", name: "Overdrawn", type: "bank", currency: "USD", opening: -120.5 },
       ],
       txns: [],
       loans: [],
@@ -97,7 +98,7 @@ const J = JSON.stringify;
   await drag(0.6, 0);
   f = await field();
   ok(
-    f.value === "2,443.00" && f.focus && f.caret === 8 && f.preview === "Already matches.",
+    f.value === "2,443.00" && f.focus && f.caret === 8 && f.preview === "Already matches",
     "a swipe to the right fills in the balance, caret at the end " + J(f)
   );
   await open();
@@ -181,14 +182,17 @@ const J = JSON.stringify;
   ok(c.expr === "2443.00" && c.value === "2,443.00", "a swipe with the keypad open fills its sum " + J(c));
   await page.evaluate(() => calcClose("f-actual", calcToggleBtn("f-actual")));
 
-  // 7. below zero: − first is still a minus sign (a card's balance is typed as it is); + starts from the balance
+  // 7. a card's hint is what it owes; below zero, − first is still a minus sign; + starts from the balance
   await open("k");
   f = await field();
-  ok(f.hint === "-120.50" && f.fill === "-120.50", "a card's hint " + J(f));
+  ok(f.hint === "120.50" && f.fill === "120.50", "a card's hint is what it owes " + J(f));
+  await open("o");
+  f = await field();
+  ok(f.hint === "-120.50" && f.fill === "-120.50", "an overdrawn account's hint " + J(f));
   await page.focus("#f-actual");
   await page.keyboard.type("-");
   ok((await field()).value === "-", "the keyboard's − types a minus sign");
-  await open("k");
+  await open("o");
   await page.click('[data-act="calc-toggle"][data-v="f-actual"]');
   await key("−");
   c = await page.evaluate(() => CALC && CALC.expr);

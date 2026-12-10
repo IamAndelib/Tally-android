@@ -59,7 +59,6 @@
     "new": "Yeni hesap",
     "typeNow": "Şu an ne kadar var, yaz",
     "matches": "Zaten tutuyor",
-    "matchesFull": "Zaten tutuyor.",
     "setTo": "{{name}} artık {{amount}}",
     "fixAdds": "Bakiye düzeltmesi olarak {{amount}} ekler.",
     "fixRemoves": "Bakiye düzeltmesi olarak {{amount}} düşer.",
@@ -68,19 +67,14 @@
     "opening": "Başlangıç bakiyesi",
     "balanceNow": "Şu anki bakiye",
     "openingHint": "Buradaki ilk kayıttan önce.",
-    "cardHint": "Kredi kartı mı? Borcunu eksi sayı olarak gir.",
     "curLockedAria": "Para birimi: {{currency}}. Kilitli: bu hesapta kayıt var",
     "add": "Hesap ekle",
     "delete": "Hesabı sil",
     "nameIt": "Hesaba bir ad ver",
     "notNumber": "Bu bakiye bir sayı değil",
-    "saved": "Hesap kaydedildi",
     "added": "{{name}} eklendi",
     "belowZero": "Sıfırın altında mı başlasın?",
     "belowZeroQ": "Genelde yalnızca kredi kartları sıfırın altına iner. {{name}} {{amount}} olarak kaydedilsin mi?",
-    "deleteQ": "Bu hesap silinsin mi?",
-    "deleteBody": "Hiç kaydı yok, yani başka hiçbir şey değişmez.",
-    "deleted": "Hesap silindi",
     "archivedSt": "Arşivde"
   },
   "asset": {
@@ -496,7 +490,6 @@
     "allArchived": "Tüm hesaplar arşivde",
     "allArchivedHint": "Varlıklar’dan birini geri getir ya da yeni bir hesap ekle.",
     "showArchived": "Arşivdeki hesapları göster",
-    "addAccount": "Hesap ekle",
     "accounts": "Hesaplar",
     "backToday": "Bugüne dön",
     "total": "Toplam",
@@ -611,8 +604,7 @@
     "title": "Defterine başla",
     "body": "Her hesabı şu an içindeki tutarla ekle.",
     "notChosen": "henüz seçilmedi",
-    "chooseCur": "Para birimini seç",
-    "addFirst": "İlk hesabı ekle"
+    "chooseCur": "Para birimini seç"
   },
   "category": {
     "exampleOut": "ör. Evcil hayvan, Spor salonu",

@@ -335,7 +335,7 @@ const ok = (c, m) => {
   ok(!S.settings.hiddenCols.includes("#15a06f"), "typing a removed palette colour brings it back");
   await tap('#sheet [data-act="close"]');
 
-  // ---- 3. confirms are Material: delete account, wipe (cancel), restore
+  // ---- 3. confirms are Material: wipe (cancel), restore; deleting an unused account acts at once, with Undo
   await tap('[data-act="home"]');
   await tap('[data-act="tab"][data-v="assets"]');
   await tap('[data-act="acc-form"]');
@@ -345,14 +345,15 @@ const ok = (c, m) => {
   await tap(`[data-src="acc"] [data-v="${tmp.id}"]`);
   await tap('#sheet [data-act="acc-form"]');
   await tap('#sheet [data-act="acc-del"]');
-  await tap('#pop [data-act="pd-close"]');
+  ok(!(await state()).accounts.some(a => a.id === tmp.id), "an unused account is deleted at once");
+  await tap('#snack [data-act="undo"]');
   ok(
-    (await state()).accounts.some(a => a.id === tmp.id) && (await page.isVisible("#sheet .p")),
-    "Cancel keeps the account"
+    (await state()).accounts.some(a => a.id === tmp.id),
+    "Undo brings it back"
   );
+  await tap(`[data-src="acc"] [data-v="${tmp.id}"]`);
+  await tap('#sheet [data-act="acc-form"]');
   await tap('#sheet [data-act="acc-del"]');
-  await tap('#pop [data-act="ask-ok"]');
-  ok(!(await state()).accounts.some(a => a.id === tmp.id), "delete account via Material dialog");
   // negative opening for a non-card warns
   await tap('[data-act="acc-form"]');
   await page.fill("#f-name", "Neg");

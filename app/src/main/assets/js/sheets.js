@@ -85,8 +85,8 @@ function saveAsset() {
   const data = { name, i: F.i, e: F.e, c: F.col, ...(F.keep && !raw ? {} : { value: val }), currency: F.cur },
     id = F.id;
   closeSheet();
-  /* "Saved" with Undo, as every other change: a new value typed over the old one can be taken back */
-  withUndo(T("common.saved"), () => {
+  /* "Gold added" for a new one, "Saved" for a change, with Undo: a new value typed over the old one can be taken back */
+  withUndo(T(id ? "common.saved" : "asset.added", { name }), () => {
     const x = id && S.assets.find(a => a.id === id);
     if (x) Object.assign(x, data);
     else S.assets.push(Object.assign({ id: newId() }, data));
@@ -1112,7 +1112,9 @@ function accOpen(id) {
   if (!a) return;
   const bal = balances()[id],
     start = balances(today())[id],
-    own = "acc:" + id; // its own sheet: its figures show (PEEK, core.js)
+    own = "acc:" + id, // its own sheet: its figures show (PEEK, core.js)
+    card = a.type === "card", // a card is typed as what it owes (-balance): 250 owed is a balance of −250
+    now = card ? -bal : bal;
   F = { kind: "acc", id };
   let h =
     '<div class="hero">' +
@@ -1121,24 +1123,33 @@ function accOpen(id) {
     esc(typeName(a.type)) +
     " · " +
     esc(a.currency) +
-    (a.archived ? " · " + TH("account.archivedTag") : "") +
+    (a.archived ? " · " + TH("account.archivedSt") : "") +
     '</div><div class="v">' +
-    figHTML(money(bal, a.currency), own) +
+    figHTML(card ? cardFig(bal, a.currency) : money(bal, a.currency), own) +
     "</div>" +
+    /* a card speaks in what it owes, as on Liabilities: "Owed" or "In credit" under the figure (not while hidden: the
+       word would tell which way it goes) */
+    (card && !hidden(own)
+      ? '<div class="hcap' +
+        (shown(bal, a.currency) > 0 ? ' credit">' + TH("liabs.inCredit") : '">' + TH("account.owedCap")) +
+        "</div>"
+      : "") +
     (start !== bal && !hidden(own) // hidden: what it started the day with would show what it holds
-      ? '<div class="t">' + TH("account.startedWith", { amount: money(start, a.currency) }) + "</div>"
+      ? '<div class="t">' +
+        TH("account.startedWith", { amount: card ? cardFig(start, a.currency) : money(start, a.currency) }) +
+        "</div>"
       : "") +
     "</div>";
   h +=
     '<div class="card"><h3>' +
     TH("account.mismatch") +
     '</h3><p class="muted small" style="margin:0">' +
-    TH("account.mismatchHint") +
+    TH(card ? "account.owedHint" : "account.mismatchHint") +
     "</p>" +
     amtField("f-actual", a.currency, "", {
-      label: T("account.actual"),
-      placeholder: hidden(own) ? "" : groupDigits(amtPre(bal, a.currency)),
-      fill: hidden(own) ? "" : amtPre(bal, a.currency), // a swipe or an operator starts from it (hintFill)
+      label: T(card ? "account.owed" : "account.actual"),
+      placeholder: hidden(own) ? "" : groupDigits(amtPre(now, a.currency)),
+      fill: hidden(own) ? "" : amtPre(now, a.currency), // a swipe or an operator starts from it (hintFill)
     }) +
     '<div class="preview" id="fix-prev"></div><div class="gap"></div><button class="btn" data-act="fix-save">' +
     TH("account.update") +
@@ -1163,11 +1174,17 @@ function accOpen(id) {
     "</button>";
   openSheet(a.name, h);
 }
-/* "Set actual balance": records the difference as a balance fix dated today; one already set today takes it as one
+/* the balance "Doesn't match?" asks for: what was typed, or for a card what it owes (250 owed: −250); null when it
+   isn't a number */
+function fixTarget(a) {
+  const v = evalAmt($("#f-actual").value);
+  return v == null ? null : a.type === "card" ? rnd(-v) + 0 : v;
+}
+/* "Doesn't match?": records the difference as a balance fix dated today; one already set today takes it as one
    more step (fixFold: one fix per account per day) */
 function saveFix() {
   const a = acc(F.id),
-    val = evalAmt($("#f-actual").value);
+    val = fixTarget(a);
   if (val == null) {
     snack(T("account.typeNow"));
     return;
@@ -1186,26 +1203,37 @@ function saveFix() {
       if (f) fixFold(f, x, S.txns);
       else S.txns.push(x);
     };
-  saveChecked(mutate, today(), T("account.setTo", { name: a.name, amount: hideFig(money(val, a.currency)) }), {
-    row: id,
-  });
+  /* a card's says what it owes now, or what it holds in credit (hidden balances: neither, the way it went would show) */
+  const msg =
+    a.type !== "card" || hidden()
+      ? T("account.setTo", { name: a.name, amount: hideFig(money(val, a.currency)) })
+      : shown(val, a.currency) > 0
+        ? T("account.cardFixedCredit", { name: a.name, amount: money(val, a.currency) })
+        : T("account.cardFixedOwe", { name: a.name, amount: money(-val, a.currency) });
+  saveChecked(mutate, today(), msg, { row: id });
 }
 function fixPreview() {
   const el = $("#fix-prev");
   if (!el || !F || F.kind !== "acc") return;
   const a = acc(F.id),
-    v = evalAmt($("#f-actual").value);
+    v = fixTarget(a);
   if (v == null) {
     el.textContent = "";
     return;
   }
-  const d = rnd(v - balances()[F.id]);
+  const d = rnd(v - balances()[F.id]),
+    amount = money(Math.abs(d), a.currency),
+    card = a.type === "card"; // in what it owes: a fix up takes some off
   el.textContent =
     shown(d, a.currency) === 0
-      ? T("account.matchesFull")
+      ? T("account.matches")
       : hidden("acc:" + F.id) // the fix's size would give the balance away: only which way it goes
-        ? T(d > 0 ? "fix.optUp" : "fix.optDown", { account: a.name })
-        : T(d > 0 ? "account.fixAdds" : "account.fixRemoves", { amount: money(Math.abs(d), a.currency) });
+        ? card
+          ? T(d > 0 ? "account.cardLess" : "account.cardMore")
+          : T(d > 0 ? "fix.optUp" : "fix.optDown", { account: a.name })
+        : card
+          ? T(d > 0 ? "account.cardTakes" : "account.cardAdds", { amount })
+          : T(d > 0 ? "account.fixAdds" : "account.fixRemoves", { amount });
 }
 /* the main currency: from Settings and the welcome card, and asked first when a new notebook's first account or
    asset is added before one was chosen */
@@ -1221,10 +1249,11 @@ function pickMainCur(next) {
     T(S.settings.cur ? "settings.mainCur" : "welcome.yourCur")
   );
 }
-/* then: what to go on with once a new account is saved (the entry, transfer or loan that needed it) */
-function accForm(id, then) {
-  if (!id && !S.settings.cur) return pickMainCur(() => accForm(id, then));
-  const a = id ? acc(id) : { name: "", type: firstType(), currency: S.settings.cur, opening: "" };
+/* then: what to go on with once a new account is saved (the entry, transfer or loan that needed it); type: a new
+   one's type (Liabilities' "Add credit card") */
+function accForm(id, then, type) {
+  if (!id && !S.settings.cur) return pickMainCur(() => accForm(id, then, type));
+  const a = id ? acc(id) : { name: "", type: type || firstType(), currency: S.settings.cur, opening: "" };
   const used = id && S.txns.some(t => t.account === id || t.to === id);
   /* balances hidden: an account's starting balance starts empty, and kept as it is unless one is typed (saveAccount) */
   const keep = !!id && hidden("acc:" + id);
@@ -1242,6 +1271,8 @@ function accForm(id, then) {
     keep,
   };
   if (!F.i && !F.e) F.i = typeIcon(a.type);
+  /* a card's field is what it owes: its opening balance the other way round (−350 shows as 350 owed) */
+  const typedOpen = keep || a.opening === "" ? "" : a.type === "card" ? rnd(-a.opening) + 0 : a.opening;
   let h =
     emblemEditor({ i: F.i, e: F.e, c: F.col }) +
     '<label class="field"><span>' +
@@ -1272,14 +1303,15 @@ function accForm(id, then) {
     "</span>" +
     (used ? ic("lock") : ic("down")) +
     "</button></div>" +
-    '<label class="field"><span>' +
-    TH(id ? "account.opening" : "account.balanceNow") +
+    '<label class="field"><span id="f-open-l">' +
+    TH(openLabel(a.type)) +
     '</span><input id="f-open" inputmode="decimal" autocomplete="off" value="' +
-    esc(keep || a.opening === "" ? "" : a.opening) +
+    esc(typedOpen) +
     '" placeholder="' +
     (keep ? HIDE_DOTS : "0") +
     '"></label></div>';
-  h += '<p class="hint">' + TH(id ? "account.openingHint" : "account.cardHint") + "</p>";
+  const hint = openHint(a.type);
+  h += '<p class="hint" id="f-open-h"' + (hint ? ">" + TH(hint) : " hidden>") + "</p>";
   h +=
     '<div class="gap"></div><button class="btn" data-act="acc-save">' +
     TH(id ? "common.save" : "account.add") +
@@ -1290,6 +1322,24 @@ function accForm(id, then) {
   }
   openSheet(T(id ? "account.edit" : "account.new"), h);
 }
+/* the opening field's label and hint for an account of that type: a card's is what it owes */
+const openLabel = type =>
+  type === "card" ? (F.id ? "account.owedStart" : "account.owed") : F.id ? "account.opening" : "account.balanceNow";
+const openHint = type => (F.id ? "account.openingHint" : type === "card" ? "account.owedNowHint" : "");
+/* the form's type changed to or from a card: the opening field turns round (250 a bank has is −250 a card owes), so the
+   balance stays what it was, and says what it holds now */
+function openFlip(was, now) {
+  const inp = $("#f-open"),
+    l = $("#f-open-l"),
+    h = $("#f-open-h");
+  if (!inp || (was === "card") === (now === "card")) return;
+  const n = inp.value.trim() ? evalAmt(inp.value) : null;
+  if (n != null) inp.value = groupDigits(String(rnd(-n) + 0));
+  l.textContent = T(openLabel(now));
+  const hint = openHint(now);
+  h.textContent = hint ? T(hint) : "";
+  h.hidden = !hint;
+}
 function saveAccount() {
   const name = $("#f-name").value.trim();
   if (!name) {
@@ -1298,11 +1348,13 @@ function saveAccount() {
   }
   /* its starting balance was hidden and nothing typed: it stays as it was, never 0 (every balance would move) */
   const raw = $("#f-open").value.trim(),
-    o = raw ? evalAmt(raw) : F.keep ? acc(F.id).opening : 0;
-  if (o == null) {
+    typed = raw ? evalAmt(raw) : null;
+  if (raw && typed == null) {
     snack(T("account.notNumber"));
     return;
   }
+  /* a card's is what it owes, kept as its balance the other way round (250 owed: −250; −20 owed: 20 in credit) */
+  const o = raw ? (F.type === "card" ? rnd(-typed) + 0 : typed) : F.keep ? acc(F.id).opening : 0;
   const data = {
       name,
       type: F.type,
@@ -1318,7 +1370,7 @@ function saveAccount() {
     /* an edit: "Saved" with Undo, as an asset's (a starting balance typed over the old one can be taken back) */
     if (was) {
       closeSheet();
-      withUndo(T("account.saved"), () => Object.assign(acc(was), data));
+      withUndo(T("common.saved"), () => Object.assign(acc(was), data));
       return;
     }
     const first = !activeAccounts().length;
@@ -1341,22 +1393,15 @@ function saveAccount() {
     );
   else go();
 }
-/* only accounts without entries can be deleted (deleting would change other balances through transfers); the rest are archived */
+/* only accounts without entries can be deleted (deleting would change other balances through transfers); the rest are
+   archived. Nothing else changes, so it goes at once, with Undo, as an asset does */
 function deleteAccount() {
   const id = F.id;
   if (S.txns.some(t => t.account === id || t.to === id)) return;
-  askDialog(
-    T("account.deleteQ"),
-    T("account.deleteBody"),
-    T("common.delete"),
-    () => {
-      S.accounts = S.accounts.filter(a => a.id !== id);
-      closeSheet();
-      commit();
-      snack(T("account.deleted"));
-    },
-    { danger: true }
-  );
+  closeSheet();
+  withUndo(T("common.deleted"), () => {
+    S.accounts = S.accounts.filter(a => a.id !== id);
+  });
 }
 /* then: after a new one is saved, gets its id (the entry form's Add, txQuickAdd) */
 function catForm(id, kind, then) {

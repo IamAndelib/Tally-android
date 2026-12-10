@@ -59,7 +59,6 @@
     "new": "Akun baru",
     "typeNow": "Ketik saldo saat ini",
     "matches": "Sudah cocok",
-    "matchesFull": "Sudah cocok.",
     "setTo": "Saldo {{name}} jadi {{amount}}",
     "fixAdds": "Menambah {{amount}} sebagai koreksi saldo.",
     "fixRemoves": "Mengurangi {{amount}} sebagai koreksi saldo.",
@@ -68,19 +67,14 @@
     "opening": "Saldo awal",
     "balanceNow": "Saldo saat ini",
     "openingHint": "Sebelum transaksi pertamamu di sini.",
-    "cardHint": "Kartu kredit? Masukkan tagihanmu sebagai angka negatif.",
     "curLockedAria": "Mata uang: {{currency}}. Terkunci: akun ini punya transaksi",
     "add": "Tambah akun",
     "delete": "Hapus akun",
     "nameIt": "Beri nama akun",
     "notNumber": "Saldo itu bukan angka",
-    "saved": "Akun disimpan",
     "added": "{{name}} ditambahkan",
     "belowZero": "Mulai di bawah nol?",
     "belowZeroQ": "Biasanya hanya kartu kredit yang di bawah nol. Simpan {{name}} dengan {{amount}}?",
-    "deleteQ": "Hapus akun ini?",
-    "deleteBody": "Akun ini belum punya transaksi, jadi tidak ada yang berubah.",
-    "deleted": "Akun dihapus",
     "archivedSt": "Diarsipkan"
   },
   "asset": {
@@ -494,7 +488,6 @@
     "allArchived": "Semua akun diarsipkan",
     "allArchivedHint": "Batalkan pengarsipan salah satunya dari Aset, atau tambah yang baru.",
     "showArchived": "Tampilkan akun yang diarsipkan",
-    "addAccount": "Tambah akun",
     "accounts": "Akun",
     "backToday": "Kembali ke hari ini",
     "total": "Total",
@@ -607,8 +600,7 @@
     "title": "Mulai buku catatanmu",
     "body": "Tambahkan setiap akun beserta isinya saat ini.",
     "notChosen": "belum dipilih",
-    "chooseCur": "Pilih mata uangmu",
-    "addFirst": "Tambah akun pertama"
+    "chooseCur": "Pilih mata uangmu"
   },
   "category": {
     "exampleOut": "mis. Hewan peliharaan, Gym",

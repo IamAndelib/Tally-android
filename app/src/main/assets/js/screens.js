@@ -236,7 +236,7 @@ function homeView() {
       "</button>" +
       '<div class="gap"></div><button class="btn" data-act="acc-form">' +
       ic("add") +
-      TH("home.addAccount") +
+      TH("account.add") +
       "</button></div>"
     );
   if (!act.length) {
@@ -259,7 +259,7 @@ function homeView() {
       ic("down") +
       '</button><button class="btn" data-act="acc-form">' +
       ic("add") +
-      TH("welcome.addFirst") +
+      TH("account.add") +
       "</button></div>"
     );
   }
@@ -505,6 +505,7 @@ function perCur(add) {
    here (again once the font has loaded): a list narrower than 20rem is tight (its rows stack, .list.tight); Home's
    period loses its ‹ › where the date doesn't fit beside them; Lend and Borrow put their icon above the word when a
    word doesn't fit beside it; a name that wrapped gets a box as wide as its longest line (fitWrapped). */
+let PH_CTX = null; // a canvas to measure amount hints with (fitFigures)
 const FIGS = ".txo .bval, .txo .lpv, .txo .lhead b, .rcpt .rl b, .hero .lpv, .fxo .s b";
 function fitFigures(root) {
   root
@@ -527,6 +528,29 @@ function fitFigures(root) {
     if ([...r.children].some(b => b.scrollWidth > b.clientWidth + 1)) r.classList.add("stack");
   });
   fitWrapped(root, ".acc .n > span:last-child, .chip .chn");
+  /* an amount field's grey hint (the account sheet's balance at a large text size): set smaller to fit, as a typed
+     figure would be, never cut (css: --phf on ::placeholder) */
+  root.querySelectorAll(".amtwrap input[placeholder]").forEach(inp => {
+    inp.style.removeProperty("--phf");
+    const room = inp.clientWidth;
+    if (!room || !inp.placeholder) return;
+    const cs = getComputedStyle(inp),
+      c = (PH_CTX = PH_CTX || document.createElement("canvas").getContext("2d"));
+    c.font = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
+    const need = c.measureText(inp.placeholder).width;
+    if (need > room) inp.style.setProperty("--phf", Math.max(0.55, Math.floor((room / need) * 100) / 100) + "em");
+  });
+  /* Home's balance check: one layout for the whole card, as a tight list's rows: when any row's name, balance and Fix
+     don't fit on one line, every row puts its name on a line of its own and the balance and Fix under it (.ckstack) */
+  root.querySelectorAll(".check").forEach(c => {
+    c.classList.remove("ckstack");
+    const wraps = [...c.querySelectorAll(".ckrow")].some(r => {
+      const n = r.querySelector(".ckn"),
+        v = r.querySelector(".ckv");
+      return n && v && v.getBoundingClientRect().top >= n.getBoundingClientRect().bottom - 2;
+    });
+    if (wraps) c.classList.add("ckstack");
+  });
   /* tabs too wide for one row together (a sideways phone's narrow dialog, a large text size): two rows of two */
   root.querySelectorAll(".seg").forEach(g => {
     g.classList.remove("two");
@@ -654,7 +678,13 @@ function netWorth() {
     });
   });
 }
-function accRow(a, b) {
+/* a card's balance as what it owes ($350.00 for −350), or in credit as "+$20.00" (Liabilities, the card's sheet) */
+const cardFig = (v, cur) => (shown(v, cur) > 0 ? signed(v, cur) : money(-v, cur));
+/* an account's row; owed: a card on Liabilities, shown as what it owes (cardFig), in credit with the words "In credit"
+   in green under it (while balances are hidden, only the dots) */
+function accRow(a, b, owed) {
+  const v = b[a.id],
+    credit = owed && shown(v, a.currency) > 0;
   return (
     '<button class="tx stk' +
     (FX.row === a.id ? " flash" : "") +
@@ -669,7 +699,8 @@ function accRow(a, b) {
     '</div><div class="s">' +
     esc(typeName(a.type) + " · " + a.currency) +
     '</div></span><span class="a">' +
-    figHTML(money(b[a.id], a.currency)) +
+    figHTML(owed ? cardFig(v, a.currency) : money(v, a.currency)) +
+    (credit && !hidden() ? '<small class="credit">' + TH("liabs.inCredit") + "</small>" : "") +
     (a.archived ? '<small><span class="st">' + TH("account.archivedSt") + "</span></small>" : "") +
     "</span></button>"
   );
@@ -681,12 +712,40 @@ const dropBox = (z, label, icon) =>
 const zoneList = (z, rows) => '<div class="list" data-src="' + z + '">' + rows + "</div>";
 const dragTip = () =>
   S.settings.dragTip ? "" : '<p class="hint" style="margin:8px 4px 0">' + TH("assets.dragTip") + "</p>";
+/* a section's "+ Add …" button under its rows (act, v: what it opens), or (tonal) in its starter card */
+const addBtn = (act, v, label, tonal) =>
+  '<button class="btn ' +
+  (tonal ? "tonal" : "text") +
+  '" data-act="' +
+  act +
+  '"' +
+  (v ? ' data-v="' + v + '"' : "") +
+  (tonal ? "" : ' style="margin-top:4px"') +
+  ">" +
+  ic("add") +
+  esc(label) +
+  "</button>";
+/* an empty section on Assets or Liabilities: a card tinted in the section's colour (its hex with a 12% alpha: WebView 87
+   has no color-mix()) with its emblem, one line and the section's add button */
+const starter = (emb, text, act, v, label) =>
+  '<div class="starter" style="background:' +
+  emb.c +
+  '1f"><div class="sttop">' +
+  emblem(emb, "stemb") +
+  "<p>" +
+  esc(text) +
+  "</p></div>" +
+  addBtn(act, v, label, true) +
+  "</div>";
+/* the totals at the top of Assets and Liabilities: none before a currency is chosen (a new notebook has nothing yet) */
+const sumCard = (key, m) =>
+  S.settings.cur ? '<div class="sumcard soft"><div class="t">' + TH(key) + "</div>" + curLines(m) + "</div>" : "";
 function assetsView() {
   const b = balances();
   let h = "";
-  h += '<div class="sumcard soft"><div class="t">' + TH("assets.netWorth") + "</div>" + curLines(netWorth()) + "</div>";
+  h += sumCard("assets.netWorth", netWorth());
   const accs = activeAccounts().filter(a => a.type !== "card"),
-    arch = S.accounts.filter(a => a.archived);
+    arch = S.accounts.filter(a => a.archived && a.type !== "card"); // archived cards stay on Liabilities
   h +=
     '<div class="sec">' +
     TH("home.accounts") +
@@ -731,16 +790,14 @@ function assetsView() {
               "</span></button>"
           )
           .join("") +
-        "</div>"
-      : '<p class="hint" style="margin:0 4px">' + TH("assets.otherHint") + "</p>") +
-    '<button class="btn text" data-act="asset-edit" style="margin-top:4px">' +
-    ic("add") +
-    TH("asset.add") +
-    "</button>";
+        "</div>" +
+        addBtn("asset-edit", "", T("asset.add"))
+      : starter(ASSET_EMB, T("assets.otherHint"), "asset-edit", "", T("asset.add")));
   return tabBar(T("nav.assets"), true) + panes(left, h);
 }
-/* one kind of loan on Assets (lend) or Liabilities (borrow): the open ones (or a hint) and a button for a new one, then
-   the cleared ones behind "Show cleared"; open and cleared are drop zones, to drag a loan between them */
+/* one kind of loan on Assets (lend) or Liabilities (borrow): the open ones and a button for a new one (none: a starter
+   card with the button), then the cleared ones behind "Show cleared"; open and cleared are drop zones, to drag a loan
+   between them */
 function loanSection(kind, title, none, add) {
   const mine = S.loans.filter(l => l.kind === kind).map(l => [l, loanInfo(l)]),
     open = mine.filter(x => x[1].open),
@@ -749,16 +806,9 @@ function loanSection(kind, title, none, add) {
     '<div class="sec">' +
     esc(title) +
     "</div>" +
-    (open.length
-      ? zoneList(kind + "-open", open.map(([l, i]) => loanRow(l, i)).join(""))
-      : '<p class="hint" style="margin:0 4px">' + esc(none) + "</p>") +
+    (open.length ? zoneList(kind + "-open", open.map(([l, i]) => loanRow(l, i)).join("")) : "") +
     dropBox(kind + "-open", T("loans.dropActive"), ic("reset")) +
-    '<button class="btn text" data-act="loan-new" data-v="' +
-    kind +
-    '" style="margin-top:4px">' +
-    ic("add") +
-    esc(add) +
-    "</button>" +
+    (open.length ? addBtn("loan-new", kind, add) : starter(LOAN_EMB[kind], none, "loan-new", kind, add)) +
     dropBox(kind + "-done", T("loans.dropCleared"), ic("check"));
   if (done.length) {
     h +=
@@ -783,12 +833,30 @@ function liabsView() {
       if (b[a.id] < 0) add(a.currency, -b[a.id]);
     });
   });
-  h += '<div class="sumcard soft"><div class="t">' + TH("liabs.owe") + "</div>" + curLines(owed) + "</div>";
+  h += sumCard("liabs.owe", owed);
   h += loanSection("borrow", T("liabs.loans"), T("liabs.loansHint"), T("liabs.borrowBtn"));
-  /* two panes: what you owe and the loans | credit cards */
-  const right = cards.length
-    ? '<div class="sec">' + TH("liabs.cards") + "</div>" + zoneList("cards", cards.map(a => accRow(a, b)).join(""))
-    : "";
+  /* two panes: what you owe and the loans | credit cards: shown as what they owe, "+ Add credit card" (none: a starter
+     card), and the archived ones behind "Show archived"; cards and archived cards are drop zones, as on Assets */
+  const arch = S.accounts.filter(a => a.archived && a.type === "card");
+  let right =
+    '<div class="sec">' +
+    TH("liabs.cards") +
+    "</div>" +
+    (cards.length ? zoneList("cards", cards.map(a => accRow(a, b, true)).join("")) : "") +
+    dropBox("cards", T("assets.dropShow"), icUnarchive()) +
+    (cards.length
+      ? addBtn("card-new", "", T("liabs.addCard"))
+      : starter({ i: typeIcon("card"), c: typeCol("card") }, T("liabs.cardsHint"), "card-new", "", T("liabs.addCard")));
+  if (arch.length)
+    right +=
+      '<button class="btn text" data-act="toggle-arch" data-v="cards">' +
+      TH(V.showArchCards ? "assets.hideArchived" : "assets.showArchived", { count: arch.length }) +
+      "</button>";
+  right +=
+    dropBox("card-arch", T("assets.dropArchive"), icArchive()) +
+    (arch.length && V.showArchCards
+      ? zoneList("card-arch", arch.map(a => accRow(a, b, true)).join("")) + dragTip()
+      : "");
   return tabBar(T("nav.liabs"), true) + panes(h, right);
 }
 /* Home's balance bar: what a tap opens ("4 entries ›") on the left, the totals on the right: with one currency "Total in

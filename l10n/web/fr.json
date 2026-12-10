@@ -59,7 +59,6 @@
     "new": "Nouveau compte",
     "typeNow": "Saisissez ce que vous avez maintenant",
     "matches": "Ça correspond déjà",
-    "matchesFull": "Ça correspond déjà.",
     "setTo": "Solde de {{name}} : {{amount}}",
     "fixAdds": "Ajoute {{amount}} comme correction de solde.",
     "fixRemoves": "Retire {{amount}} comme correction de solde.",
@@ -68,19 +67,14 @@
     "opening": "Solde de départ",
     "balanceNow": "Solde actuel",
     "openingHint": "Avant votre première opération ici.",
-    "cardHint": "Carte de crédit ? Saisissez ce que vous devez en nombre négatif.",
     "curLockedAria": "Devise : {{currency}}. Verrouillée : ce compte a des opérations",
     "add": "Ajouter le compte",
     "delete": "Supprimer le compte",
     "nameIt": "Donnez un nom au compte",
     "notNumber": "Ce solde n’est pas un nombre",
-    "saved": "Compte enregistré",
     "added": "Compte ajouté : {{name}}",
     "belowZero": "Commencer sous zéro ?",
     "belowZeroQ": "En général, seules les cartes de crédit passent sous zéro. Enregistrer {{name}} à {{amount}} ?",
-    "deleteQ": "Supprimer ce compte ?",
-    "deleteBody": "Il n’a aucune opération, donc rien d’autre ne change.",
-    "deleted": "Compte supprimé",
     "archivedSt": "Archivé"
   },
   "asset": {
@@ -498,7 +492,6 @@
     "allArchived": "Tous les comptes sont archivés",
     "allArchivedHint": "Désarchivez-en un depuis Avoirs, ou ajoutez-en un nouveau.",
     "showArchived": "Afficher les comptes archivés",
-    "addAccount": "Ajouter un compte",
     "accounts": "Comptes",
     "backToday": "Revenir à aujourd’hui",
     "total": "Total",
@@ -615,8 +608,7 @@
     "title": "Commencez votre carnet",
     "body": "Ajoutez chaque compte avec ce qu’il contient maintenant.",
     "notChosen": "pas encore choisie",
-    "chooseCur": "Choisir votre devise",
-    "addFirst": "Ajouter un premier compte"
+    "chooseCur": "Choisir votre devise"
   },
   "category": {
     "exampleOut": "Ex. : Animaux, Sport",

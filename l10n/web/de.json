@@ -59,7 +59,6 @@
     "new": "Neues Konto",
     "typeNow": "Gib ein, was du jetzt hast",
     "matches": "Passt schon",
-    "matchesFull": "Passt schon.",
     "setTo": "{{name}} auf {{amount}} gesetzt",
     "fixAdds": "Bucht {{amount}} als Korrektur dazu.",
     "fixRemoves": "Bucht {{amount}} als Korrektur ab.",
@@ -68,19 +67,14 @@
     "opening": "Anfangsstand",
     "balanceNow": "Stand jetzt",
     "openingHint": "Vor deinem ersten Eintrag hier.",
-    "cardHint": "Kreditkarte? Gib ein, was du schuldest, als negative Zahl.",
     "curLockedAria": "Währung: {{currency}}. Gesperrt: Dieses Konto hat Einträge",
     "add": "Konto hinzufügen",
     "delete": "Konto löschen",
     "nameIt": "Gib dem Konto einen Namen",
     "notNumber": "Der Kontostand ist keine Zahl",
-    "saved": "Konto gespeichert",
     "added": "{{name}} hinzugefügt",
     "belowZero": "Unter null starten?",
     "belowZeroQ": "Meist gehen nur Kreditkarten unter null. {{name}} mit {{amount}} speichern?",
-    "deleteQ": "Dieses Konto löschen?",
-    "deleteBody": "Es hat keine Einträge, also ändert sich sonst nichts.",
-    "deleted": "Konto gelöscht",
     "archivedSt": "Archiviert"
   },
   "asset": {
@@ -496,7 +490,6 @@
     "allArchived": "Alle Konten sind archiviert",
     "allArchivedHint": "Hol eins unter Vermögen zurück oder leg ein neues an.",
     "showArchived": "Archivierte Konten zeigen",
-    "addAccount": "Konto hinzufügen",
     "accounts": "Konten",
     "backToday": "Zurück zu heute",
     "total": "Gesamt",
@@ -611,8 +604,7 @@
     "title": "Starte dein Notizbuch",
     "body": "Füg jedes Konto mit dem hinzu, was gerade drauf ist.",
     "notChosen": "noch nicht gewählt",
-    "chooseCur": "Wähle deine Währung",
-    "addFirst": "Erstes Konto hinzufügen"
+    "chooseCur": "Wähle deine Währung"
   },
   "category": {
     "exampleOut": "z. B. Haustiere, Fitness",
