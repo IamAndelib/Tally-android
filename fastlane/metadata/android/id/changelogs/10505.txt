@@ -1,0 +1,2 @@
+- Geser ke bawah untuk menutup panel yang muncul dari bawah.
+- Tombol pilihan lebih ramping (akun, jenis): lebih banyak muat dalam satu baris.

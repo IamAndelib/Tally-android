@@ -1,0 +1,2 @@
+- Swipe down to close a panel that slides up from the bottom.
+- Slimmer choice buttons (accounts, types): more fit on a line.

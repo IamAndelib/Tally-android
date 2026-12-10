@@ -1,0 +1,2 @@
+- Desliza hacia abajo para cerrar los paneles que suben desde abajo.
+- Botones de elección más estrechos (cuentas, tipos): caben más en una línea.

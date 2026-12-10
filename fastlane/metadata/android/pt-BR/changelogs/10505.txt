@@ -1,0 +1,2 @@
+- Deslize para baixo para fechar os painéis que sobem da parte de baixo.
+- Botões de escolha mais estreitos (contas, tipos): cabem mais em uma linha.
