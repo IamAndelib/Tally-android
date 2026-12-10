@@ -42,7 +42,7 @@ people ask for once they use it, and small additions that fit it.
 
 1. **1.5.5 · Sheets close with a swipe down, and slimmer chips** · patch, before Plan (maintainer, 2026-12-10)
    - Every sheet (an account's sheet, the entry forms and the rest) follows the finger down from its handle and top,
-     and closes past a third of its height or on a fling, as Android's own bottom sheets do; the sheet's own scroll
+     and closes past a third of its height or on a flick, as Android's own bottom sheets do; the sheet's own scroll
      comes first.
    - Back, the ✕ and TalkBack unchanged (the handle stays decorative; the ✕ is the accessible way).
    - Chips 12px after the name instead of 16, everywhere: on a 360px phone Credit card fits beside Bank and Cash

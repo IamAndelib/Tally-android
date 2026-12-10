@@ -164,8 +164,9 @@ links that would need the internet.
 ## 6. Chips and buttons
 
 - **Chips fit their content**, never stretched to fill a row (2026-11-05). A chip moves to the next line only when the
-  line can't hold it; its words wrap inside it rather than being cut. A chip has 16 px before its emblem and 12 px
-  after its name (Material's 16 left a name like "Credit card" a few pixels short of a 360 px phone's line, 1.5.5).
+  line can't hold it; its words wrap inside it rather than being cut. A chip has 16 px before its name (8 px before a
+  leading emblem) and 12 px after it (Material's 16 left a name like "Credit card" a few pixels short of a 360 px
+  phone's line, 1.5.5).
 - **Kinds of chip:**
   - *choice chips* in forms (account, type): emblem + name; picked = tonal fill (an account in its own colour) with a
     ✓ in place of the emblem; the category chip (▾) is the same on Spent and Received;

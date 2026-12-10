@@ -1,2 +1,2 @@
-- Von unten aufgehende Fenster schließen sich mit einem Wisch nach unten.
-- Schmalere Auswahlknöpfe (Konten, Arten): mehr passen in eine Zeile.
+- Von unten eingeblendete Fenster schließen sich mit einem Wisch nach unten.
+- Schmalere Auswahl-Schaltflächen (Konten, Typen): mehr passen in eine Zeile.

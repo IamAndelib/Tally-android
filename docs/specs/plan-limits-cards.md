@@ -181,6 +181,7 @@ an open question: the entry form says Spent · Received, which reads oddly for m
   - a one-off is a repeat with `times: 1`.
 - Entries written for one keep `txn.rep` and `txn.due` (PR #55). Due dates are always derived (`repInfo()`), never
   stored.
+- `S.settings.monthStart` (1–31 or "last", §5.2).
 - Silenced suggestion payees go in `S.settings.noSuggest[]`. Accounts left out of Free to spend go in
   `S.settings.freeSkip[]` (by default, every savings account).
 - Tests:
@@ -602,6 +603,8 @@ on the review page "Tally Plan tab: polish round". Where this section and §4 di
 - **A day strip** in the banner, from today to payday: a dot on each day something is due, in its emblem's colour;
   today marked; a **flag** in the primary colour at the end for payday (never the pay's category emblem: Income's
   banknote is the Cash account's icon, so it read as cash). Hidden from screen readers; it folds away with the banner.
+
+- **✓ opens the filled form** to check and save (replaces §4.2's one tap; maintainer, 2026-12-05).
 
 **Agreed without a choice ("good work").**
 - **Plan something** (+) in Plan's bar, opening the plan form (§4.3).

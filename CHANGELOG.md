@@ -5,13 +5,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [1.5.5] — Unreleased
+## [1.5.5] — 2026-12-10
 
 ### Added
 
-- Swipe down to close a panel that slides up from the bottom (a form, a picker, an account), as in Android's own
-  apps: drag its handle or title, or the panel itself once it is scrolled to the top, and let go past a third of the
-  way or with a flick. Back and ✕ work as before.
+- Swipe down to close a panel that slides up from the bottom (a form, a picker, an account's details), as in
+  Android's own apps: drag its handle or title, or the panel itself once it is scrolled to the top, and let go past a
+  third of its height or with a flick. Back and ✕ work as before.
 
 ### Changed
 

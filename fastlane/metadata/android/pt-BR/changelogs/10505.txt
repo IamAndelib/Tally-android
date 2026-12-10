@@ -1,2 +1,2 @@
-- Deslize para baixo para fechar os painéis que sobem da parte de baixo.
+- Deslize para baixo para fechar os painéis que sobem da parte inferior da tela.
 - Botões de escolha mais estreitos (contas, tipos): cabem mais em uma linha.
