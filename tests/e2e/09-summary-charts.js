@@ -534,7 +534,7 @@ const ok = (c, m) => {
     await open([[1, 250]], "d");
     ok(
       (await page.$$("#sm .smchart")).length === 0 &&
-        (await txt("#sm .empty")).trim() === "Nothing spent that day." &&
+        (await txt("#sm .empty")).trim() === "Nothing spent that day" &&
         (await page.$$("#sm .smtop")).length === 0,
       "days: nothing today, no pie and the empty text, though yesterday has spending"
     );
@@ -883,7 +883,7 @@ const ok = (c, m) => {
       };
     });
     ok(
-      arch.open && arch.line === "Every entry is archived." && arch.muted && arch.rows === 0 && arch.h >= 30,
+      arch.open && arch.line === "Every entry is archived" && arch.muted && arch.rows === 0 && arch.h >= 30,
       "a part whose every entry is archived opens to one muted line saying so " + JSON.stringify(arch)
     );
     await page.evaluate(() => closeSheet());

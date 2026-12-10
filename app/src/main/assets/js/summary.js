@@ -169,7 +169,7 @@ function smPartRows(k) {
     .map(g => ({ ...g, amount: rnd(g.amount) }))
     .sort((a, b) => cmpDay(b.date, a.date) || (b.t.ts || 0) - (a.t.ts || 0));
 }
-/* History's filters and period for part k on screen: the category on Spent, or the Charges kind (which also lists the
+/* History's filters and period for part k on screen: the category on Spending, or the Charges kind (which also lists the
    purchases with a charge, counted here in their categories); the day, the week (a date range), the month or the year */
 function smHist(k) {
   const [s, e] = SM.span,

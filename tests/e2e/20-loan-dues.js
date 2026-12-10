@@ -293,7 +293,7 @@ const ok = (c, m) => {
   const xline = (await page.textContent("#sheet .aoline")).replace(/\u2060/g, "").trim();
   ok(
     (await page.inputValue("#f-amt")) === "350.00" &&
-      xline === "bKash +" + (await m(350)) + " · lending " + (await m(300)) + " + extra " + (await m(50)),
+      xline === "bKash +" + (await m(350)) + " · " + (await m(300)) + " lending + " + (await m(50)) + " extra",
     "the payment card: prefilled with the 350 due, the line naming the extra it covers " + JSON.stringify(xline)
   );
 

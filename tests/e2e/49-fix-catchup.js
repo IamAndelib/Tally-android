@@ -1,5 +1,5 @@
 // A backdated entry and a balance fix (docs/specs/plan-limits-cards.md §6.2, §10.5; issue #65). The entry form shows a
-// switch, "Part of the Jun 14 fix", when the entry's account has a balance fix dated on or after its day that moves
+// switch, "Part of the fix on Jun 14", when the entry's account has a balance fix dated on or after its day that moves
 // money the same way: on, Save takes the entry out of the fix (the fix's amount is lowered, its first amount kept in
 // `was`, the entry linked by `fromFix` and `fixAmt`), so the balance stays as the person set it; off, the balance
 // moves. Its line says what Save leaves. Off for a new entry, on while catching up on a fix that already took one in
@@ -164,8 +164,8 @@ function oldBalances(S) {
     !!c &&
       c.role === "BUTTON switch" &&
       c.on === "false" &&
-      c.title === "Part of the Jun 14 fix" &&
-      c.label === "Part of the Jun 14 fix" &&
+      c.title === "Part of the fix on Jun 14" &&
+      c.label === "Part of the fix on Jun 14" &&
       c.line === "Cash becomes $82.10" &&
       c.desc === c.line &&
       c.h >= 56,
@@ -259,7 +259,7 @@ function oldBalances(S) {
   ok(
     J(rc.lines) ===
       J([
-        ["top", "Fixed by", "−$20.00"],
+        ["top", "Balance fix", "−$20.00"],
         ["sub", "Farmers market · Jun 12", "−$12.40"],
         ["rest", "Not found yet", "−$7.60"],
       ]) && rc.day === "nowrap",
@@ -267,7 +267,8 @@ function oldBalances(S) {
   );
   ok(
     rc.role === "UL list" &&
-      J(rc.items) === J(["LI Fixed by, −$20.00", "LI Farmers market · Jun 12, −$12.40", "LI Not found yet, −$7.60"]) &&
+      J(rc.items) ===
+        J(["LI Balance fix, −$20.00", "LI Farmers market · Jun 12, −$12.40", "LI Not found yet, −$7.60"]) &&
       J(rc.boxes) === J(["Before$102.10", "After$94.50"]),
     "a list TalkBack reads line by line, then Before | After " + J(rc)
   );
@@ -381,7 +382,7 @@ function oldBalances(S) {
       f.amount === -20 &&
       !("was" in f) &&
       d.bal.c === 82.1 &&
-      said.startsWith("Out of the fix · Cash now $82.10"),
+      said.startsWith("Out of the fix · Cash is now $82.10"),
     "saved off: out of the fix, the fix −20 again, Cash $82.10, and the snackbar says so " + J({ f, t, said })
   );
   await tap('#snack [data-act="undo"]');
@@ -398,7 +399,7 @@ function oldBalances(S) {
     !("fromFix" in t) && f.amount === -20 && !("was" in f) && d.bal.c === 82.1,
     "dated after the fix: the link ends, the fix is −20 again and Cash $82.10 " + J({ f, t, bal: d.bal })
   );
-  ok(said.startsWith("Out of the fix · Cash now $82.10"), "the snackbar says so: " + said);
+  ok(said.startsWith("Out of the fix · Cash is now $82.10"), "the snackbar says so: " + said);
   // deleting a linked entry gives the money back to the fix
   await load(seed());
   await entryForm({ acc: "c", amount: "12.40", date: "2026-06-12" });
@@ -478,7 +479,7 @@ function oldBalances(S) {
   ok(
     J(rc.lines) ===
       J([
-        ["top", "Fixed by", "−$20.00"],
+        ["top", "Balance fix", "−$20.00"],
         ["sub", "Groceries · Jun 12", "−$20.00"],
         ["rest", "Fully explained", ""],
       ]) && J(rc.boxes) === "[]",
@@ -499,7 +500,7 @@ function oldBalances(S) {
   await entryForm({ type: "income", acc: "e", amount: "10", date: "2026-06-12" });
   c = await card();
   ok(
-    !!c && c.title === "Part of the Jun 15 fix" && c.line === "Everyday becomes $4,160.00",
+    !!c && c.title === "Part of the fix on Jun 15" && c.line === "Everyday becomes $4,160.00",
     "money in: its own fix " + J(c)
   );
   await flip();
@@ -516,9 +517,9 @@ function oldBalances(S) {
   let cs = await cards();
   ok(
     cs.length === 2 &&
-      cs[0].title === "Part of the Jun 14 fix" &&
+      cs[0].title === "Part of the fix on Jun 14" &&
       cs[0].line === "Cash becomes $84.50" &&
-      cs[1].title === "Part of the Jun 15 fix" &&
+      cs[1].title === "Part of the fix on Jun 15" &&
       cs[1].line === "Everyday becomes $4,180.00" &&
       cs.every(c => c.on === "false"),
     "a transfer Cash → Everyday: one switch for each side's fix, both off " + J(cs)
@@ -895,7 +896,7 @@ function oldBalances(S) {
     await page.evaluate(() => applyTextScale());
     await page.setViewportSize({ width: 393, height: 852 });
   }
-  // a backup's step without a time is kept (its receipt line reads "Fixed by"); version 1's untracked transfers, one
+  // a backup's step without a time is kept (its receipt line reads "Balance fix"); version 1's untracked transfers, one
   // fix row each, stay apart
   const t1100 = new Date(2026, 5, 11, 11, 0).getTime();
   const v1 = {
@@ -931,10 +932,10 @@ function oldBalances(S) {
   ok(
     J(rc.lines.slice(0, 2)) ===
       J([
-        ["top", "Fixed by", "−$4.00"],
+        ["top", "Balance fix", "−$4.00"],
         ["top", "Fixed at 11:00", "−$1.00"],
       ]),
-    "its receipt: the step without a time reads Fixed by " + J(rc.lines)
+    "its receipt: the step without a time reads Balance fix " + J(rc.lines)
   );
 
   // pre-release review: migrate() folds only fixes Tally saved, each with others archived alike; a version 1 one-sided
@@ -999,7 +1000,7 @@ function oldBalances(S) {
   ok(
     J(asks) ===
       J([
-        "The balance stays: it goes back to the fix.",
+        "The balance stays: the amount goes back into the fix.",
         "Deleting changes the account balance.",
         "Deleting changes the account balances.",
       ]),

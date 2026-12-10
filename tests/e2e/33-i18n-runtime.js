@@ -223,7 +223,7 @@ const EN = {
     ]);
     ok(r[0] === "Kein Ordner gewählt." && r[1] === "Gesichert als „Tally backup (new).json“.", "codes said in German");
     ok(
-      r[2] === "Tally can't open the backup folder any more." && r[3] === "That isn't a Tally backup file",
+      r[2] === "Tally can't open the backup folder any more." && r[3] === "That isn’t a Tally backup file",
       "old sentences and gaps"
     );
     await ctx.close();

@@ -69,7 +69,6 @@
     "openingHint": "Sebelum transaksi pertamamu di sini.",
     "curLockedAria": "Mata uang: {{currency}}. Terkunci: akun ini punya transaksi",
     "add": "Tambah akun",
-    "delete": "Hapus akun",
     "nameIt": "Beri nama akun",
     "notNumber": "Saldo itu bukan angka",
     "added": "{{name}} ditambahkan",
@@ -84,8 +83,7 @@
     "add": "Tambah aset",
     "edit": "Ubah aset",
     "new": "Aset baru",
-    "notNumber": "Nilai itu bukan angka",
-    "deleted": "Aset dihapus"
+    "notNumber": "Nilai itu bukan angka"
   },
   "transfer": {
     "untracked": "Transfer (tidak dicatat)",
@@ -157,7 +155,6 @@
     "kept": {
       "title": "Data yang tak terbaca disimpan",
       "body": "Data yang tidak bisa dibuka Tally masih ada di ponsel ini. Simpan sebagai file, atau hapus saja.",
-      "delete": "Hapus",
       "deleteQ": "Hapus data yang disimpan ini?",
       "deleteBody": "Lakukan ini hanya setelah datanya disimpan sebagai file, atau kalau kamu yakin tidak memerlukannya."
     },
@@ -355,7 +352,6 @@
     "spend": "{{amount}} + biaya {{charge}}"
   },
   "loan": {
-    "noDueYet": "Belum ada jatuh tempo",
     "st": {
       "active": "Aktif",
       "partly": "Dibayar sebagian",
@@ -388,7 +384,6 @@
     "gotBackQ": "Uangnya sudah kembali?",
     "paidBackQ": "Sudah bayar sebagian?",
     "partOk": "Sebagian juga tidak apa-apa.",
-    "noPayAccount": "Tidak ada akun dalam {{cur}} untuk mencatatnya: tambahkan satu, atau batalkan pengarsipan salah satu akun.",
     "record": "Catat pembayaran",
     "drawLent": "Dipinjamkan dari {{account}} pada {{date}}",
     "drawBorrowed": "Dipinjam, masuk ke {{account}} pada {{date}}",
@@ -402,8 +397,6 @@
     "reopen": "Buka lagi",
     "writeOffRest": "Ikhlaskan sisanya",
     "forgive": "Tandai dibebaskan",
-    "delLend": "Hapus piutang",
-    "delBorrow": "Hapus utang",
     "dueBefore": "Tanggal itu sebelum tanggal pinjamannya",
     "payBefore": "Ada pembayaran pada {{date}} sebelum itu",
     "alreadyPaid": "Sudah dibayar {{amount}}",
@@ -412,7 +405,6 @@
     "whoBorrow": "Kamu pinjam dari siapa?",
     "feeNote": "Biaya pembayaran",
     "noAccountIn": "Tidak ada akun dalam {{cur}}",
-    "noAccountRecord": "Tidak ada akun dalam {{cur}} untuk mencatatnya",
     "msg": {
       "lent": "{{amount}} dipinjamkan ke {{who}}",
       "lentOwes": "{{amount}} dipinjamkan ke {{who}} · {{who}} berutang {{owed}}",
@@ -452,7 +444,6 @@
       "youOwe": "Kamu masih berutang {{amount}} pada {{who}}.",
       "into": "Diterima ke {{account}}.",
       "from": "Dibayar dari {{account}}.",
-      "noAccount": "Tidak ada akun dalam {{cur}} untuk mencatat pembayaran.",
       "gotAll": "Sudah kembali semua",
       "paidAll": "Sudah dibayar semua",
       "writeOff": "Ikhlaskan saja",
@@ -511,7 +502,6 @@
   },
   "fix": {
     "title": "Koreksi saldo",
-    "deleted": "Koreksi dihapus",
     "setBy": "Dikoreksi",
     "at": "Dikoreksi pukul {{time}}",
     "line": "{{what}} · {{day}}",
@@ -859,8 +849,6 @@
   },
   "restore": {
     "btn": "Pulihkan dari cadangan",
-    "notBackup": "Itu bukan file cadangan Tally",
-    "unreadable": "Cadangan itu tidak bisa dibaca",
     "accounts_other": "{{count}} akun",
     "entries_other": "{{count}} transaksi",
     "autoQ": "Pulihkan {{file}}?",
@@ -871,8 +859,7 @@
     "newer": "Cadangan ini dibuat oleh versi Tally yang lebih baru: perbarui Tally dulu agar tidak ada yang terlewat.",
     "ok": "Pulihkan",
     "done": "Cadangan dipulihkan",
-    "other": "Pilih file lain",
-    "cantRead": "File itu tidak bisa dibaca"
+    "other": "Pilih file lain"
   },
   "perms": {
     "title": "Izin",

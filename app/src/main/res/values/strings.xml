@@ -1,16 +1,16 @@
 <resources>
     <string name="app_name" translatable="false">Tally</string>
-    <string name="w_name">Tally today</string>
-    <string name="w_desc">Today\'s balance and spending, with a quick +</string>
+    <string name="w_name">Tally · Today</string>
+    <string name="w_desc">Today’s balance and spending, with a quick +</string>
     <string name="w_label">Tally · Today</string>
     <string name="w_spent">Spent today</string>
     <string name="w_open">Open Tally</string>
     <string name="w_add">Quick add</string>
     <string name="qa_title">Quick add</string>
-    <string name="qa_out">Spent</string>
+    <string name="qa_out">Spending</string>
     <string name="qa_in">Received</string>
     <string name="qa_tr">Transfer</string>
-    <string name="page_stopped">Tally\'s screen keeps stopping. Everything you saved is kept.</string>
+    <string name="page_stopped">Tally’s screen keeps stopping. Everything you saved is kept.</string>
     <string name="try_again">Try again</string>
     <string name="no_webview">Tally needs Android System WebView, which is missing or being updated right now. Please try again in a moment.</string>
 
@@ -20,7 +20,7 @@
     <string name="ch_dues">Due days</string>
     <string name="ch_backup">Backup problems</string>
     <string name="n_nudge_title">Nothing written in Tally today</string>
-    <string name="n_nudge_text">Take a minute to note what you spent.</string>
+    <string name="n_nudge_text">Take a minute to note what you spent</string>
     <string name="n_check_title">Do your balances still match?</string>
     <!-- %1$s: the person, %2$s: the amount due -->
     <string name="n_owes_you">%1$s owes you %2$s</string>
@@ -46,21 +46,21 @@
     <string name="pub_nudge">Evening nudge</string>
 
     <!-- auto backup (BackupReceiver) -->
-    <string name="bk_failed">Tally couldn\'t back up</string>
+    <string name="bk_failed">Tally couldn’t back up</string>
     <string name="bk_tap_folder">Tap to pick the folder again.</string>
     <string name="bk_tap_settings">Tap to open Settings.</string>
-    <string name="bk_err_no_folder">No folder is chosen.</string>
-    <string name="bk_err_not_ready">Tally\'s copy of your data isn\'t ready yet. Try again in a moment.</string>
-    <string name="bk_err_nothing">There\'s nothing to back up yet.</string>
-    <string name="bk_err_unwritable">The folder can\'t be written to.</string>
-    <string name="bk_err_write_failed">The backup couldn\'t be written.</string>
+    <string name="bk_err_no_folder">No folder picked.</string>
+    <string name="bk_err_not_ready">Tally’s copy of your data isn’t ready yet. Try again in a moment.</string>
+    <string name="bk_err_nothing">There’s nothing to back up yet.</string>
+    <string name="bk_err_unwritable">The folder can’t be written to.</string>
+    <string name="bk_err_write_failed">The backup couldn’t be written.</string>
     <!-- %1$s: the file name, "Tally backup (new).json" -->
-    <string name="bk_err_saved_temp">The backup was saved as \"%1$s\".</string>
-    <string name="bk_err_no_access">Tally can\'t open the backup folder any more.</string>
-    <string name="bk_err_folder_gone">The backup folder can\'t be found.</string>
+    <string name="bk_err_saved_temp">The backup was saved as “%1$s”.</string>
+    <string name="bk_err_no_access">Tally can’t open the backup folder any more.</string>
+    <string name="bk_err_folder_gone">The backup folder can’t be found.</string>
     <!-- %1$s: the file name, "Tally backup.json" -->
-    <string name="bk_err_no_file">There\'s no \"%1$s\" in the backup folder.</string>
-    <string name="bk_err_read_failed">The backup file can\'t be read.</string>
+    <string name="bk_err_no_file">There’s no “%1$s” in the backup folder.</string>
+    <string name="bk_err_read_failed">Can’t read the backup file.</string>
     <!-- where the backup folder is, in Settings -->
     <string name="bk_folder_phone">Phone storage</string>
     <string name="bk_folder_docs">Documents</string>
@@ -68,12 +68,12 @@
     <string name="bk_folder_sd">SD card</string>
     <!-- %1$s: the folder's path on the card, such as "Backups" -->
     <string name="bk_folder_sd_path">SD card/%1$s</string>
-    <string name="bk_folder_other">Chosen folder</string>
+    <string name="bk_folder_other">Picked folder</string>
     <!-- App lock (MainActivity): the lock screen and Android's prompt -->
     <string name="lock_title">Tally is locked</string>
     <string name="lock_sub">Unlock to see your notebook</string>
     <string name="lock_unlock">Unlock</string>
     <string name="lock_prompt">Unlock Tally</string>
-    <string name="lock_prompt_change">Confirm it\'s you</string>
+    <string name="lock_prompt_change">Confirm it’s you</string>
     <string name="lock_prompt_how">Fingerprint, face or your screen lock</string>
 </resources>

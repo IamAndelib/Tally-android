@@ -69,7 +69,6 @@
     "openingHint": "Buradaki ilk kayıttan önce.",
     "curLockedAria": "Para birimi: {{currency}}. Kilitli: bu hesapta kayıt var",
     "add": "Hesap ekle",
-    "delete": "Hesabı sil",
     "nameIt": "Hesaba bir ad ver",
     "notNumber": "Bu bakiye bir sayı değil",
     "added": "{{name}} eklendi",
@@ -84,8 +83,7 @@
     "add": "Varlık ekle",
     "edit": "Varlığı düzenle",
     "new": "Yeni varlık",
-    "notNumber": "Bu değer bir sayı değil",
-    "deleted": "Varlık silindi"
+    "notNumber": "Bu değer bir sayı değil"
   },
   "transfer": {
     "untracked": "Transfer (izlenmedi)",
@@ -157,7 +155,6 @@
     "kept": {
       "title": "Okunamayan veriler saklandı",
       "body": "Tally’nin açamadığı kayıtlı veriler bu telefonda saklanıyor. Korumak için dosya olarak kaydet ya da sil.",
-      "delete": "Sil",
       "deleteQ": "Saklanan veriler silinsin mi?",
       "deleteBody": "Bunu yalnızca dosya olarak kaydettikten sonra ya da gerekmediğinden eminsen yap."
     },
@@ -356,7 +353,6 @@
     "spend": "{{amount}} + masraf {{charge}}"
   },
   "loan": {
-    "noDueYet": "Henüz vade yok",
     "st": {
       "active": "Açık",
       "partly": "Kısmen ödendi",
@@ -389,7 +385,6 @@
     "gotBackQ": "Para geri geldi mi?",
     "paidBackQ": "Bir kısmını ödedin mi?",
     "partOk": "Bir kısmı da olur.",
-    "noPayAccount": "Kaydetmek için {{cur}} hesabı yok: bir tane ekle ya da bir hesabı arşivden çıkar.",
     "record": "Ödemeyi kaydet",
     "drawLent": "{{date}}: {{account}} hesabından verildi",
     "drawBorrowed": "{{date}}: {{account}} hesabına alındı",
@@ -403,8 +398,6 @@
     "reopen": "Yeniden aç",
     "writeOffRest": "Kalanından vazgeç",
     "forgive": "Affedildi say",
-    "delLend": "Alacağı sil",
-    "delBorrow": "Borcu sil",
     "dueBefore": "Bu tarih borcun kendisinden önce",
     "payBefore": "{{date}} tarihli bir ödeme bundan önce geliyor",
     "alreadyPaid": "Zaten {{amount}} geri ödendi",
@@ -413,7 +406,6 @@
     "whoBorrow": "Sana kim borç verdi?",
     "feeNote": "Ödeme masrafı",
     "noAccountIn": "{{cur}} hesabı yok",
-    "noAccountRecord": "Kaydetmek için {{cur}} hesabı yok",
     "msg": {
       "lent": "{{amount}} borç verdin · {{who}}",
       "lentOwes": "{{who}} kişisine {{amount}} borç verdin · {{who}} {{owed}} borçlu",
@@ -453,7 +445,6 @@
       "youOwe": "{{who}}: hâlâ {{amount}} borcun var.",
       "into": "Para {{account}} hesabına girer.",
       "from": "{{account}} hesabından ödenir.",
-      "noAccount": "Ödemeyi kaydetmek için {{cur}} hesabı yok.",
       "gotAll": "Hepsini geri aldım",
       "paidAll": "Hepsini ödedim",
       "writeOff": "Vazgeç",
@@ -514,7 +505,6 @@
   },
   "fix": {
     "title": "Bakiye düzeltme",
-    "deleted": "Düzeltme silindi",
     "setBy": "Düzeltme",
     "at": "{{time}} düzeltmesi",
     "line": "{{what}} · {{day}}",
@@ -872,8 +862,6 @@
   },
   "restore": {
     "btn": "Yedekten geri yükle",
-    "notBackup": "Bu bir Tally yedek dosyası değil",
-    "unreadable": "Bu yedek okunamadı",
     "accounts_one": "{{count}} hesap",
     "accounts_other": "{{count}} hesap",
     "entries_one": "{{count}} kayıt",
@@ -887,8 +875,7 @@
     "newer": "Tally’nin daha yeni bir sürümüyle yapılmış: hiçbir şey dışarıda kalmasın diye önce Tally’yi güncelle.",
     "ok": "Geri yükle",
     "done": "Yedek geri yüklendi",
-    "other": "Başka dosya seç",
-    "cantRead": "Bu dosya okunamadı"
+    "other": "Başka dosya seç"
   },
   "perms": {
     "title": "İzinler",

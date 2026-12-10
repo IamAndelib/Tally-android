@@ -678,7 +678,7 @@ const ok = (c, m) => {
     render();
   });
   for (const [name, open, layer, kinds, group, focus] of [
-    ["Spent", () => txSheet(null, "expense", "food"), "#sheet", ["charge"], "Charge", "f-charge"],
+    ["Spending", () => txSheet(null, "expense", "food"), "#sheet", ["charge"], "Charge", "f-charge"],
     ["a lending's payment", () => loanOpen("L"), "#sheet", ["extra"], "Extra", "f-extra"],
     ["a loan's payment", () => loanOpen("M"), "#sheet", ["xcharge"], "Transfer charge", "f-charge"],
     [
@@ -836,7 +836,7 @@ const ok = (c, m) => {
       rcpt.list === "UL list" &&
       JSON.stringify(rcpt.items) ===
         JSON.stringify([
-          "LI Fixed by, −$20.00",
+          "LI Balance fix, −$20.00",
           "LI Market · " + (await page.evaluate(d => shortDay(d), d5)) + ", −$12.40",
           "LI Not found yet, −$7.60",
         ]) &&

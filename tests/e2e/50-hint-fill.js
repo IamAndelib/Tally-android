@@ -147,15 +147,12 @@ const J = JSON.stringify;
   }
   await page.keyboard.type("43");
   f = await field();
-  ok(
-    f.value === "2,443.00÷43" && f.preview === "Removes $2,386.19 as a balance fix.",
-    "and goes on from there " + J(f)
-  );
+  ok(f.value === "2,443.00÷43" && f.preview === "Removes $2,386.19 as a balance fix", "and goes on from there " + J(f));
   await open();
   await page.focus("#f-actual");
   await page.keyboard.type("-43");
   f = await field();
-  ok(f.value === "2,443.00-43" && f.preview === "Removes $43.00 as a balance fix.", "2,443.00 − 43 " + J(f));
+  ok(f.value === "2,443.00-43" && f.preview === "Removes $43.00 as a balance fix", "2,443.00 − 43 " + J(f));
   // a digit first types itself
   await open();
   await page.focus("#f-actual");
@@ -173,7 +170,7 @@ const J = JSON.stringify;
   ok(c.expr === "2443.00−43" && c.value === "2,443.00−43", "the keypad's − starts from the balance " + J(c));
   await page.evaluate(() => calcClose("f-actual", calcToggleBtn("f-actual")));
   f = await field();
-  ok(f.value === "2,400" && f.preview === "Removes $43.00 as a balance fix.", "= 2,400 " + J(f));
+  ok(f.value === "2,400" && f.preview === "Removes $43.00 as a balance fix", "= 2,400 " + J(f));
   await open();
   await page.click('[data-act="calc-toggle"][data-v="f-actual"]');
   await page.waitForTimeout(300); // the keypad settles, the field scrolled above it

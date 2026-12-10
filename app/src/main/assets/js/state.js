@@ -33,7 +33,7 @@ function blank() {
       remind: { daily: true, time: "21:00", dues: true, dueTime: "09:00", check: true, checkTime: "08:00" },
       backup: { on: false, time: "23:00" },
       hiddenPeople: [], // folded names taken out of the people suggestions (Lend, Borrow)
-      hiddenPayees: [], // … and out of the payee suggestions (Spent, Money in)
+      hiddenPayees: [], // … and out of the payee suggestions (Spending, Received)
       /* the received Other's emblem is the spending Other's (1.5.6): set once migrate() has moved an older notebook's
          add_circle over, so one picked again later stays. settings.goneCats (only when there are some): the built-in
          categories deleted (1.5.6), which migrate() doesn't give back; an older Tally drops the list and gives them

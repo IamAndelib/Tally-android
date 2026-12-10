@@ -69,7 +69,6 @@
     "openingHint": "在这里记第一笔之前。",
     "curLockedAria": "货币：{{currency}}。已锁定：这个账户已有记录",
     "add": "添加账户",
-    "delete": "删除账户",
     "nameIt": "请给账户起个名字",
     "notNumber": "余额不是有效的数字",
     "added": "已添加{{name}}",
@@ -84,8 +83,7 @@
     "add": "添加资产",
     "edit": "编辑资产",
     "new": "新资产",
-    "notNumber": "价值不是有效的数字",
-    "deleted": "资产已删除"
+    "notNumber": "价值不是有效的数字"
   },
   "transfer": {
     "untracked": "转账（未记账）",
@@ -157,7 +155,6 @@
     "kept": {
       "title": "已保留无法读取的数据",
       "body": "Tally 无法打开的已保存数据仍保留在这部手机上。可以把它保存为文件，或者删除。",
-      "delete": "删除它",
       "deleteQ": "删除保留的数据？",
       "deleteBody": "请确认已经保存为文件，或者确定不再需要它，再删除。"
     },
@@ -355,7 +352,6 @@
     "spend": "{{amount}} + 费用{{charge}}"
   },
   "loan": {
-    "noDueYet": "还没有到期日",
     "st": {
       "active": "进行中",
       "partly": "部分已还",
@@ -388,7 +384,6 @@
     "gotBackQ": "收到还款了？",
     "paidBackQ": "还了一些？",
     "partOk": "只还一部分也可以。",
-    "noPayAccount": "没有{{cur}}账户可以记录：请添加一个，或将已归档的账户取消归档。",
     "record": "记录还款",
     "drawLent": "{{date}}从{{account}}借出",
     "drawBorrowed": "{{date}}借入到{{account}}",
@@ -402,8 +397,6 @@
     "reopen": "重新打开",
     "writeOffRest": "剩余记为坏账",
     "forgive": "标记为免还",
-    "delLend": "删除借出",
-    "delBorrow": "删除借入",
     "dueBefore": "这个日期早于借款日期",
     "payBefore": "{{date}}有一笔还款早于这个日期",
     "alreadyPaid": "已还{{amount}}",
@@ -412,7 +405,6 @@
     "whoBorrow": "谁借给你的？",
     "feeNote": "还款手续费",
     "noAccountIn": "没有{{cur}}账户",
-    "noAccountRecord": "没有{{cur}}账户可以记录",
     "msg": {
       "lent": "已借给{{who}}{{amount}}",
       "lentOwes": "已借给{{who}}{{amount}} · {{who}}欠{{owed}}",
@@ -452,7 +444,6 @@
       "youOwe": "你还欠{{who}}{{amount}}。",
       "into": "收回到{{account}}。",
       "from": "从{{account}}付款。",
-      "noAccount": "没有{{cur}}账户可以记录还款。",
       "gotAll": "已全部收回",
       "paidAll": "已全部还清",
       "writeOff": "记为坏账",
@@ -511,7 +502,6 @@
   },
   "fix": {
     "title": "余额校正",
-    "deleted": "校正已删除",
     "setBy": "校正金额",
     "at": "{{time}}校正",
     "line": "{{what}} · {{day}}",
@@ -859,8 +849,6 @@
   },
   "restore": {
     "btn": "从备份恢复",
-    "notBackup": "这不是 Tally 备份文件",
-    "unreadable": "无法读取这个备份",
     "accounts_other": "{{count}}个账户",
     "entries_other": "{{count}}条记录",
     "autoQ": "恢复“{{file}}”？",
@@ -871,8 +859,7 @@
     "newer": "这个备份来自更新版本的 Tally：请先更新 Tally，以免遗漏内容。",
     "ok": "恢复",
     "done": "备份已恢复",
-    "other": "选择其他文件",
-    "cantRead": "无法读取这个文件"
+    "other": "选择其他文件"
   },
   "perms": {
     "title": "权限",

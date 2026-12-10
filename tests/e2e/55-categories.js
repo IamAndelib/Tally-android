@@ -352,7 +352,10 @@ const coffee = () => [
     x("fx", 50, "2026-06-14", "adjust", -6, "c", { was: -10 }),
     x("k1", 100, "2026-06-13", "expense", 4, "c", { cat: "ccoffee", fromFix: "fx", fixAmt: 4 }),
   ]);
-  ok(r && r[0] === "1 entry uses it ($4.00). The balance stays: it goes back to the fix.", "taken from a fix " + J(r));
+  ok(
+    r && r[0] === "1 entry uses it ($4.00). The balance stays: the amount goes back into the fix.",
+    "taken from a fix " + J(r)
+  );
   await page.evaluate(() => closePop());
 
   // 7. Delete it and its entries: entries (with the charge) and the category go, the money goes back; Undo restores all

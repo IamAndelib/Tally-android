@@ -212,7 +212,7 @@ const ok = (c, m) => {
   for (let k = 0; k < 2; k++) await tap('#sheet [data-act="sm-nav"][data-v="-1"]');
   dv = await dayView();
   ok(
-    !dv.pie && dv.empty.includes("Nothing spent that day.") && dv.smd.includes("BDT 0.00"),
+    !dv.pie && dv.empty === "Nothing spent that day" && dv.smd.includes("BDT 0.00"),
     "a day with nothing spent: no pie, its total and the message " + JSON.stringify(dv)
   );
   await tap('#sheet [data-act="sm-open"]');

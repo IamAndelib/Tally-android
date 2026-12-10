@@ -175,7 +175,7 @@ function loanChips(l, i) {
 /* "Due · $150.00": the amount only when part of the tab is due then (the date is in the field below), and not while
    balances are hidden */
 function dueHead(l, i) {
-  if (!i.nextDue) return T("loan.noDueYet");
+  if (!i.nextDue) return T("loan.noDue");
   return T("tx.due") + (i.dueAmt < i.left && !hidden("loan:" + l.id) ? " · " + money(i.dueAmt, i.cur) : "");
 }
 function stLabel(l, st) {
@@ -534,7 +534,7 @@ function loanOpen(id, focusPay, redraw) {
       "</div>" +
       (payAccs.length
         ? accChips("f-acc", F.account, null, payAccs)
-        : '<p class="hint">' + TH("loan.noPayAccount", { cur: i.cur }) + "</p>") +
+        : '<p class="hint">' + TH("loan.noAccountIn", { cur: i.cur }) + "</p>") +
       '<div class="field"><span>' +
       TH("common.date") +
       "</span>" +
@@ -576,7 +576,7 @@ function loanOpen(id, focusPay, redraw) {
       '<button class="btn tonal" data-act="loan-writeoff">' +
       TH(l.status === "writeoff" ? "loan.reopen" : lend ? "loan.writeOffRest" : "loan.forgive") +
       '</button><div class="gap"></div>';
-  h += '<button class="btn danger" data-act="loan-del">' + TH(lend ? "loan.delLend" : "loan.delBorrow") + "</button>";
+  h += '<button class="btn danger" data-act="loan-del">' + TH("common.delete") + "</button>";
   openSheet(loanWho(l), h);
   loanTitle(l);
   loanPreviews();
@@ -748,7 +748,7 @@ function loanDrawEdit(txnId) {
       '<div class="field"><span>' +
       TH("tx.due") +
       "</span>" +
-      dateField("ed-due", t.due || "", { min: t.date, opt: true, none: T("loan.noDue") }) +
+      dateField("ed-due", t.due || "", { min: t.date, opt: true, none: T("loan.pickDay") }) +
       "</div>";
   /* the form's buttons and cards, open for the add-ons it has (docs/specs/charges.md, "The loan sheet") */
   h += addOnLine() + loanAddOnCard(l, t, i.cur, "ed");
@@ -1111,7 +1111,9 @@ function loanPreview(l, sc, pre, accId, t) {
       owes = rnd(amt + x + (lend ? ao.extra || 0 : ao.charges || 0)),
       all = Math.max(0, rnd(i.total - (i.owes[t.id] || 0) + owes - i.paid)),
       v = { who: loanWho(l), amount: { html: b(hideFig(money(all, cur), "loan:" + l.id)) } };
-    return lend ? line(-(amt + x), TH("prev.wouldOweYou", v)) : line(amt, TH("prev.youdOwe", v));
+    // nothing left once it's changed: the loan's own word for that, not "would owe you $0.00 in all"
+    const owe = all > 0 ? TH(lend ? "prev.wouldOweYou" : "prev.youdOwe", v) : TH("loan.st.cleared");
+    return line(lend ? -(amt + x) : amt, owe);
   }
   const d = sc.querySelector("#" + pre + "-date"),
     top = payCovers(l, amt, (d && d.dataset.v) || today(), t ? t.id : null);
@@ -1266,7 +1268,7 @@ function clearLoan(id) {
     ts = Date.now();
   const paid = () => {
     if (!account) {
-      snack(T("loan.noAccountRecord", { cur: i.cur }));
+      snack(T("loan.noAccountIn", { cur: i.cur }));
       return;
     }
     /* everything left, the amounts on top included, with a payment's message */
@@ -1295,7 +1297,7 @@ function clearLoan(id) {
     T(lend ? "loan.clear.titleLend" : "loan.clear.titleBorrow", v),
     sentences(
       T(lend ? "loan.clear.owesYou" : "loan.clear.youOwe", v),
-      T(account ? (lend ? "loan.clear.into" : "loan.clear.from") : "loan.clear.noAccount", v)
+      account ? T(lend ? "loan.clear.into" : "loan.clear.from", v) : T("loan.noAccountIn", v)
     ),
     account ? T(lend ? "loan.clear.gotAll" : "loan.clear.paidAll") : offText,
     account ? paid : off,

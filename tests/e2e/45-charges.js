@@ -3094,7 +3094,8 @@ function variedV7() {
         (await page.inputValue("#sheet #f-amt"))
     );
     ok(
-      (await txt("#sheet .aoline")) === "Bkash " + tk(1250, "+") + " · lending " + tk(1100) + " + extra " + tk(150),
+      (await txt("#sheet .aoline")) ===
+        "Bkash " + tk(1250, "+") + " · " + tk(1100) + " lending + " + tk(150) + " extra",
       "the line under the date: ● Bkash +৳1,250.00 · lending ৳1,100.00 + extra ৳150.00 " + (await txt("#sheet .aoline"))
     );
     await typeIn("#sheet #f-amt", "500");
@@ -3131,16 +3132,16 @@ function variedV7() {
     await tap('#sheet [data-act="loan-pay"]');
     d = await db();
     ok(
-      (await snackText()).includes("An extra can't be negative") && !d.txns.some(t => t.loan === "TM" && !t.principal),
+      (await snackText()).includes("An extra can’t be negative") && !d.txns.some(t => t.loan === "TM" && !t.principal),
       "a negative extra is refused " + (await snackText())
     );
     await typeIn("#sheet #f-extra", "12+");
     await tap('#sheet [data-act="loan-pay"]');
-    ok((await snackText()).includes("That extra isn't a number"), "one that isn't a number too " + (await snackText()));
+    ok((await snackText()).includes("That extra isn’t a number"), "one that isn't a number too " + (await snackText()));
     await typeIn("#sheet #f-extra", "150");
     ok(
       (await txt("#sheet .aocard .aoprev")) ===
-        "Bkash " + tk(3150, "+") + " · lending " + tk(3000) + " + extra " + tk(150) &&
+        "Bkash " + tk(3150, "+") + " · " + tk(3000) + " lending + " + tk(150) + " extra" &&
         (await txt("#sheet .aoline")) === "",
       "in the card: ● Bkash +৳3,150.00 · lending ৳3,000.00 + extra ৳150.00 " + (await txt("#sheet .aocard .aoprev"))
     );
@@ -3231,7 +3232,7 @@ function variedV7() {
     await typeIn("#sheet #f-charge", "200");
     ok(
       (await txt("#sheet .aocard .aoprev")) ===
-        "Bank " + tk(5200, "-") + " · loan " + tk(5000) + " + transfer charge " + tk(200),
+        "Bank " + tk(5200, "-") + " · " + tk(5000) + " loan + " + tk(200) + " transfer charge",
       "in the card: ● Bank −৳5,200.00 · loan ৳5,000.00 + transfer charge ৳200.00 " +
         (await txt("#sheet .aocard .aoprev"))
     );
@@ -3292,7 +3293,8 @@ function variedV7() {
     );
     ok(
       (await page.inputValue("#sheet #f-amt")) === "1,100.00" &&
-        (await txt("#sheet .aoline")) === "Bank " + tk(1100, "-") + " · loan " + tk(1000) + " + charges " + tk(100),
+        (await txt("#sheet .aoline")) ===
+          "Bank " + tk(1100, "-") + " · " + tk(1000) + " loan + " + tk(100) + " charges",
       "prefilled ৳1,100.00, the line: ● Bank −৳1,100.00 · loan ৳1,000.00 + charges ৳100.00 " +
         (await txt("#sheet .aoline"))
     );
@@ -3300,7 +3302,7 @@ function variedV7() {
     await typeIn("#sheet #f-charge", "20");
     ok(
       (await txt("#sheet .aocard .aoprev")) ===
-        "Bank " + tk(1120, "-") + " · loan " + tk(1000) + " + charges " + tk(100) + " + transfer charge " + tk(20),
+        "Bank " + tk(1120, "-") + " · " + tk(1000) + " loan + " + tk(100) + " charges + " + tk(20) + " transfer charge",
       "with a transfer charge too: … + transfer charge ৳20.00 " + (await txt("#sheet .aocard .aoprev"))
     );
     await tap('#sheet [data-act="addon-remove"][data-v="xcharge"]');
@@ -3325,7 +3327,7 @@ function variedV7() {
         (await txt("#sheet2 .aocard .aol")) === "Charge" &&
         !(await visible('#sheet2 [data-act="addon-add"][data-v="extra"]')) &&
         (await txt("#sheet2 .aocard .aoprev")) ===
-          "Cash " + tk(2990, "+") + " · lending " + tk(3000) + " − charge " + tk(10),
+          "Cash " + tk(2990, "+") + " · " + tk(3000) + " lending − " + tk(10) + " charge",
       "its edit: the Charge card, ● Cash +৳2,990.00 · lending ৳3,000.00 − charge ৳10.00, no + Add an extra " +
         (await txt("#sheet2 .aocard .aoprev"))
     );
@@ -3367,9 +3369,8 @@ function variedV7() {
       "Rafi's draw: one card, Transfer charge and Extra"
     );
     ok(
-      (await txt("#sheet2 .aocard .aoprev")) ===
-        "Bkash " + tk(1100, "-") + " · Rafi would owe you " + tk(0) + " in all",
-      "… its preview: ● Bkash −৳1,100.00 · Rafi would owe you ৳0.00 in all (all of it is paid back) " +
+      (await txt("#sheet2 .aocard .aoprev")) === "Bkash " + tk(1100, "-") + " · Cleared",
+      "… its preview: ● Bkash −৳1,100.00 · Cleared (all of it is paid back, not “would owe you ৳0.00”) " +
         (await txt("#sheet2 .aocard .aoprev"))
     );
     await typeIn("#sheet2 #ed-charge", "120");
@@ -3418,16 +3419,16 @@ function variedV7() {
     ok(
       (await page.inputValue("#sheet2 #ed-charge")) === "100.00" &&
         (await txt("#sheet2 .aocard .aol")) === "Charges" &&
-        (await txt("#sheet2 .aocard .aoprev")) === "Bank " + tk(1000, "+") + " · You’d owe Sam " + tk(0) + " in all",
-      "Sam's draw: the Charges card, ● Bank +৳1,000.00 · You’d owe Sam ৳0.00 in all (all of it is paid back) " +
+        (await txt("#sheet2 .aocard .aoprev")) === "Bank " + tk(1000, "+") + " · Cleared",
+      "Sam's draw: the Charges card, ● Bank +৳1,000.00 · Cleared (all of it is paid back) " +
         (await txt("#sheet2 .aocard .aoprev"))
     );
     await page.evaluate(() => closeSheet2());
     // a refused add-on on a draw's edit is named by its own field: the extra's words, or the transfer charge's (a
     // stand-in setAddOn refuses one kind, as it does past what a field takes); nothing is saved
     for (const [kind, said] of [
-      ["top", "That extra isn't a number"],
-      ["charge", "That charge isn't a number"],
+      ["top", "That extra isn’t a number"],
+      ["charge", "That charge isn’t a number"],
     ]) {
       await open("R");
       await page.evaluate(() => loanDrawEdit("rD"));
@@ -3489,7 +3490,7 @@ function variedV7() {
     await tap('#sheet [data-act="loan-pay"]');
     d = await db();
     ok(
-      (await snackText()).includes("That charge isn't a number") && !d.txns.some(t => t.loan === "MY" && !t.principal),
+      (await snackText()).includes("That charge isn’t a number") && !d.txns.some(t => t.loan === "MY" && !t.principal),
       "a payment whose charge is refused is not saved " + (await snackText())
     );
     await page.evaluate(() => closeSheet());
@@ -3501,7 +3502,7 @@ function variedV7() {
     await tap('#sheet [data-act="tr-save"]');
     d = await db();
     ok(
-      (await snackText()).includes("That charge isn't a number") && !d.txns.some(t => t.type === "transfer"),
+      (await snackText()).includes("That charge isn’t a number") && !d.txns.some(t => t.type === "transfer"),
       "nor a transfer whose charge is refused " + (await snackText())
     );
     await page.evaluate(() => {
@@ -3774,15 +3775,15 @@ function variedV7() {
     await tap('#sheet [data-act="loan-save"]');
     d = await db();
     ok(
-      (await snackText()).includes("That extra isn't a number") && d.loans.length === 1,
-      "an unreadable extra: “That extra isn't a number”, nothing saved " + (await snackText())
+      (await snackText()).includes("That extra isn’t a number") && d.loans.length === 1,
+      "an unreadable extra: “That extra isn’t a number”, nothing saved " + (await snackText())
     );
     await page.evaluate(() => ($("#f-extra").value = "−5"));
     await tap('#sheet [data-act="loan-save"]');
     d = await db();
     ok(
-      (await snackText()).includes("An extra can't be negative") && d.loans.length === 1,
-      "a negative extra: “An extra can't be negative” " + (await snackText())
+      (await snackText()).includes("An extra can’t be negative") && d.loans.length === 1,
+      "a negative extra: “An extra can’t be negative” " + (await snackText())
     );
     await page.evaluate(() => ($("#f-extra").value = "0"));
     await tap('#sheet [data-act="loan-save"]');
@@ -3807,7 +3808,7 @@ function variedV7() {
     await tap('#sheet [data-act="loan-save"]');
     d = await db();
     ok(
-      (await snackText()).includes("That charge isn't a number") && d.loans.length === 1,
+      (await snackText()).includes("That charge isn’t a number") && d.loans.length === 1,
       "a lend whose charge is refused is not saved " + (await snackText())
     );
     await page.evaluate(() => (setAddOn = window.__setAddOn));
@@ -4080,9 +4081,9 @@ function variedV7() {
     );
     await typeIn("#sheet #f-charge", "150");
     ok(
-      (await prev()) === "Credit card " + tk(1150, "-") + " · " + tk(1000) + " + charge " + tk(150) &&
+      (await prev()) === "Credit card " + tk(1150, "-") + " · " + tk(1000) + " + " + tk(150) + " charge" &&
         (await line()) === "",
-      "● Credit card −৳1,150.00 · ৳1,000.00 + charge ৳150.00, in the card only " + (await prev())
+      "● Credit card −৳1,150.00 · ৳1,000.00 + ৳150.00 charge, in the card only " + (await prev())
     );
     ok(
       await page.evaluate(() =>
@@ -4106,7 +4107,7 @@ function variedV7() {
       )
       .then(b => b.map(([n, p]) => [n, cl(p)]));
     ok(
-      bars[0][0] === "Charge" && bars[1][0] === "Amount" && bars[0][1].includes("+ charge " + tk(155)),
+      bars[0][0] === "Charge" && bars[1][0] === "Amount" && bars[0][1].includes("+ " + tk(155) + " charge"),
       "the keypad's bar names Charge (and its sum counts in the preview), then Amount " + J(bars)
     );
     await typeIn("#sheet #f-charge", "150");
@@ -4160,7 +4161,7 @@ function variedV7() {
         J(lk.rows) === J(["charge"]) &&
         J(lk.adds) === J([]) &&
         (await page.inputValue("#sheet #f-charge")) === "150.00" &&
-        (await prev()) === "Credit card " + tk(1150, "-") + " · " + tk(1000) + " + charge " + tk(150),
+        (await prev()) === "Credit card " + tk(1150, "-") + " · " + tk(1000) + " + " + tk(150) + " charge",
       "the charge opens its purchase, the card open with ৳150.00 and its preview " +
         J(lk) +
         " " +
@@ -4225,8 +4226,8 @@ function variedV7() {
 
     // checks: not a number, negative, 0
     for (const [v, said] of [
-      ["abc", "That charge isn't a number"],
-      ["-5", "A charge can't be negative"],
+      ["abc", "That charge isn’t a number"],
+      ["-5", "A charge can’t be negative"],
     ]) {
       await fresh("expense", "food");
       await typeIn("#sheet #f-amt", "100");
@@ -4278,8 +4279,8 @@ function variedV7() {
     await page.evaluate(() => (setAddOn = window.__setAddOn));
     d = await db();
     ok(
-      d.txns.length === 0 && (await snackText()).startsWith("That charge isn't a number"),
-      "refused by setAddOn(): “That charge isn't a number”, nothing saved " + J(d.txns)
+      d.txns.length === 0 && (await snackText()).startsWith("That charge isn’t a number"),
+      "refused by setAddOn(): “That charge isn’t a number”, nothing saved " + J(d.txns)
     );
     // deleting the purchase deletes its charge
     await fresh("expense", "food");
@@ -4741,10 +4742,10 @@ function variedV7() {
 
     // an add-on refused by setAddOn(): a message, and nothing saved half-way
     for (const [id, amt, accId, addOn, label, msg] of [
-      ["MY", 35500, "a", null, "Track as charge", "That charge isn't a number"],
-      ["MY", 35500, "a", ["xcharge", 20], "Track as lending", "That charge isn't a number"],
-      ["S", 5150, "k", null, "Track as extra", "That extra isn't a number"],
-      ["S", 5150, "k", ["extra", 50], "Track as loan", "That extra isn't a number"],
+      ["MY", 35500, "a", null, "Track as charge", "That charge isn’t a number"],
+      ["MY", 35500, "a", ["xcharge", 20], "Track as lending", "That charge isn’t a number"],
+      ["S", 5150, "k", null, "Track as extra", "That extra isn’t a number"],
+      ["S", 5150, "k", ["extra", 50], "Track as loan", "That extra isn’t a number"],
     ]) {
       await pay(id, amt, accId, addOn);
       await page.evaluate(() => {

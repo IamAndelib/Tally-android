@@ -69,7 +69,6 @@
     "openingHint": "Avant votre première opération ici.",
     "curLockedAria": "Devise : {{currency}}. Verrouillée : ce compte a des opérations",
     "add": "Ajouter le compte",
-    "delete": "Supprimer le compte",
     "nameIt": "Donnez un nom au compte",
     "notNumber": "Ce solde n’est pas un nombre",
     "added": "Compte ajouté : {{name}}",
@@ -84,8 +83,7 @@
     "add": "Ajouter un bien",
     "edit": "Modifier le bien",
     "new": "Nouveau bien",
-    "notNumber": "Cette valeur n’est pas un nombre",
-    "deleted": "Bien supprimé"
+    "notNumber": "Cette valeur n’est pas un nombre"
   },
   "transfer": {
     "untracked": "Virement (non suivi)",
@@ -157,7 +155,6 @@
     "kept": {
       "title": "Données illisibles conservées",
       "body": "Des données que Tally n’a pas pu ouvrir sont gardées sur ce téléphone. Enregistrez-les dans un fichier pour les garder, ou supprimez-les.",
-      "delete": "Les supprimer",
       "deleteQ": "Supprimer les données conservées ?",
       "deleteBody": "Ne le faites qu’une fois qu’elles sont enregistrées dans un fichier, ou si vous n’en avez vraiment pas besoin."
     },
@@ -357,7 +354,6 @@
     "spend": "{{amount}} + frais {{charge}}"
   },
   "loan": {
-    "noDueYet": "Pas encore d’échéance",
     "st": {
       "active": "En cours",
       "partly": "En partie remboursé",
@@ -390,7 +386,6 @@
     "gotBackQ": "On vous a remboursé ?",
     "paidBackQ": "Vous avez remboursé ?",
     "partOk": "Même une partie, c’est bien.",
-    "noPayAccount": "Aucun compte en {{cur}} pour l’enregistrer : ajoutez-en un, ou désarchivez-en un.",
     "record": "Noter le remboursement",
     "drawLent": "Prêté depuis {{account}} le {{date}}",
     "drawBorrowed": "Emprunté sur {{account}} le {{date}}",
@@ -404,8 +399,6 @@
     "reopen": "Rouvrir",
     "writeOffRest": "Abandonner le reste",
     "forgive": "Marquer comme effacée",
-    "delLend": "Supprimer le prêt",
-    "delBorrow": "Supprimer l’emprunt",
     "dueBefore": "Cette date est avant le début du prêt",
     "payBefore": "Un remboursement du {{date}} passe avant cette date",
     "alreadyPaid": "{{amount}} déjà remboursé",
@@ -414,7 +407,6 @@
     "whoBorrow": "Qui vous a prêté l’argent ?",
     "feeNote": "Frais de remboursement",
     "noAccountIn": "Aucun compte en {{cur}}",
-    "noAccountRecord": "Aucun compte en {{cur}} pour l’enregistrer",
     "msg": {
       "lent": "{{amount}} prêté à {{who}}",
       "lentOwes": "{{amount}} prêté à {{who}} · {{who}} doit {{owed}}",
@@ -454,7 +446,6 @@
       "youOwe": "Vous devez encore {{amount}} à {{who}}.",
       "into": "Récupéré sur {{account}}.",
       "from": "Payé depuis {{account}}.",
-      "noAccount": "Aucun compte en {{cur}} pour enregistrer un remboursement.",
       "gotAll": "Tout récupéré",
       "paidAll": "Tout remboursé",
       "writeOff": "Abandonner",
@@ -517,7 +508,6 @@
   },
   "fix": {
     "title": "Correction de solde",
-    "deleted": "Correction supprimée",
     "setBy": "Corrigé de",
     "at": "Corrigé à {{time}}",
     "line": "{{what}} · {{day}}",
@@ -885,8 +875,6 @@
   },
   "restore": {
     "btn": "Restaurer une sauvegarde",
-    "notBackup": "Ce n’est pas un fichier de sauvegarde Tally",
-    "unreadable": "Impossible de lire cette sauvegarde",
     "accounts_one": "{{count}} compte",
     "accounts_many": "{{count}} de comptes",
     "accounts_other": "{{count}} comptes",
@@ -903,8 +891,7 @@
     "newer": "Elle a été créée par une version plus récente de Tally : mettez d’abord Tally à jour pour ne rien perdre.",
     "ok": "Restaurer",
     "done": "Sauvegarde restaurée",
-    "other": "Choisir un autre fichier",
-    "cantRead": "Impossible de lire ce fichier"
+    "other": "Choisir un autre fichier"
   },
   "perms": {
     "title": "Autorisations",

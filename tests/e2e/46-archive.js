@@ -537,9 +537,9 @@ const seed = () => ({
     ok((await marked()) === "p1,p1t", "unarchived: the entry and its charge lose the mark " + (await marked()));
   }
 
-  // ---- 10. empty states: the entries sheet and Home's two-pane list say "Every entry is archived." when every entry
+  // ---- 10. empty states: the entries sheet and Home's two-pane list say "Every entry is archived" when every entry
   // of the period is archived (Ruling J); so does the entries sheet right after its last row is archived from it. A
-  // period with no entries still says "Nothing written down yet." as before
+  // period with no entries still says "Nothing written down yet" as before
   {
     await load();
     await page.evaluate(() => {
@@ -563,7 +563,7 @@ const seed = () => ({
     ok(
       (await marked()) === "bus,sp,spc" &&
         !(await page.$("#sheet .tx[data-v]")) &&
-        (await page.textContent("#sheet .empty").catch(() => "")) === "Every entry is archived.",
+        (await page.textContent("#sheet .empty").catch(() => "")) === "Every entry is archived",
       "archiving the last row from the entries sheet leaves its empty state"
     );
     await page.evaluate(() => {
@@ -572,7 +572,7 @@ const seed = () => ({
     });
     await pause();
     ok(
-      (await page.textContent("#sheet .empty").catch(() => "")) === "Every entry is archived.",
+      (await page.textContent("#sheet .empty").catch(() => "")) === "Every entry is archived",
       "the entries sheet with only archived entries shows its empty state"
     );
     const none = await page.evaluate(() => {
@@ -586,7 +586,7 @@ const seed = () => ({
       render();
       return e;
     });
-    ok(none === "Nothing written down yet.", "a day with no entries: “Nothing written down yet.” " + J(none));
+    ok(none === "Nothing written down yet", "a day with no entries: “Nothing written down yet.” " + J(none));
     await page.evaluate(() => closeSheet());
     await page.setViewportSize({ width: 1000, height: 852 });
     await page.evaluate(() => {
@@ -600,7 +600,7 @@ const seed = () => ({
       empty: (document.querySelector("#app .empty") || {}).textContent,
     }));
     ok(
-      wide.panes && !wide.rows && wide.empty === "Every entry is archived.",
+      wide.panes && !wide.rows && wide.empty === "Every entry is archived",
       "Home's two-pane list at 1000px with only archived entries shows its empty state " + J(wide)
     );
     const wideNone = await page.evaluate(() => {
@@ -612,7 +612,7 @@ const seed = () => ({
       return e;
     });
     ok(
-      wideNone === "Nothing written down yet.",
+      wideNone === "Nothing written down yet",
       "…and a day with no entries: “Nothing written down yet.” " + J(wideNone)
     );
     await page.setViewportSize({ width: 393, height: 852 });
@@ -961,7 +961,7 @@ const seed = () => ({
     const e = await emptyText();
     ok(
       (await page.evaluate(() => V.screen)) === "archive" &&
-        J(e) === J(["Nothing archived.", "Entries you archive wait here, with every balance as it is."]) &&
+        J(e) === J(["Nothing archived", "Entries you archive wait here, with every balance as it is"]) &&
         (await title()) === "Archived",
       how + ": the screen stays, with its empty state's two lines " + J(e)
     );
@@ -1047,7 +1047,7 @@ const seed = () => ({
     ok((await snap()) === s0, "Undo restores the exact state");
   }
 
-  // ---- 17. every entry archived: History doesn't say "Nothing written down yet."; its icon leads to them
+  // ---- 17. every entry archived: History doesn't say "Nothing written down yet"; its icon leads to them
   {
     await load();
     await page.evaluate(() => {
@@ -1060,7 +1060,7 @@ const seed = () => ({
       render();
     });
     const e = await emptyText();
-    ok(J(e) === J(["Every entry is archived."]), "History says every entry is archived " + J(e));
+    ok(J(e) === J(["Every entry is archived"]), "History says every entry is archived " + J(e));
     ok(
       J(await bar()) === J(["home:Back", "search-open:Search"]) &&
         !!(await page.$('#app .hbar [data-act="arch-open"]')),
@@ -1283,7 +1283,7 @@ const seed = () => ({
         s0.on === "false" &&
         s0.name === "Archived entries in search" &&
         s0.title === "Archived entries in search" &&
-        s0.hint === "Search also finds entries you archived.",
+        s0.hint === "Search also finds entries you archived",
       "its switch: “Archived entries in search”, its hint, off " + J(s0)
     );
     const off = await find("green");

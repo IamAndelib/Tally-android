@@ -202,7 +202,7 @@ const ok = (c, m) => {
   await page.click('#sheet [data-act="tx-save"]');
   await settle(300);
   ok(
-    (await page.textContent("#pop")).includes("Couldn't save on this phone") &&
+    (await page.textContent("#pop")).includes("Couldn’t save on this phone") &&
       (await page.isVisible('#pop [data-act="ask-ok"]')),
     "a save that fails says so in a dialog (with Save backup), not under the change's own message"
   );
@@ -758,7 +758,7 @@ const ok = (c, m) => {
   await bp.evaluate(() => onFolderPicked(""));
   await bp.waitForTimeout(100);
   ok(
-    (await bpop()).includes("can't read the backup in this folder") && !(await bp.evaluate(() => S.settings.backup.on)),
+    (await bpop()).includes("Can’t read the backup in this folder") && !(await bp.evaluate(() => S.settings.backup.on)),
     "a backup there that can't be read is asked about, not written over"
   );
   await bp.evaluate(() => closePop());
@@ -795,7 +795,7 @@ const ok = (c, m) => {
         '"loans":[{"id":"L","kind":"Borrow"}],"assets":[{"name":"no id"}]}'
     )
   );
-  ok((await bpop()).includes("2 items in it can't be read"), "Restore counts the loans and assets it leaves out");
+  ok((await bpop()).includes("2 items in it can’t be read"), "Restore counts the loans and assets it leaves out");
   await bp.evaluate(() => closePop());
   await bset({ status: { folder: "Docs", usable: true, last: 5, error: "" } });
   await bp.evaluate(() => {
@@ -1247,8 +1247,8 @@ const ok = (c, m) => {
   });
   await settle();
   ok(
-    card.includes("No account in EUR to record it") &&
-      (await page.textContent("#pop")).includes("no account in EUR") &&
+    card.includes("No account in EUR") &&
+      (await page.textContent("#pop")).includes("Ana still owes you €20.00. No account in EUR") &&
       (await page.textContent('#pop [data-act="ask-ok"]')).includes("Write it off"),
     "no account left in a loan's currency: the card says so, and clearing offers only Write it off"
   );

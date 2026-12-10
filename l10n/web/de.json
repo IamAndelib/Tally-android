@@ -69,7 +69,6 @@
     "openingHint": "Vor deinem ersten Eintrag hier.",
     "curLockedAria": "Währung: {{currency}}. Gesperrt: Dieses Konto hat Einträge",
     "add": "Konto hinzufügen",
-    "delete": "Konto löschen",
     "nameIt": "Gib dem Konto einen Namen",
     "notNumber": "Der Kontostand ist keine Zahl",
     "added": "{{name}} hinzugefügt",
@@ -84,8 +83,7 @@
     "add": "Sachwert hinzufügen",
     "edit": "Sachwert bearbeiten",
     "new": "Neuer Sachwert",
-    "notNumber": "Der Wert ist keine Zahl",
-    "deleted": "Sachwert gelöscht"
+    "notNumber": "Der Wert ist keine Zahl"
   },
   "transfer": {
     "untracked": "Umbuchung (nicht erfasst)",
@@ -157,7 +155,6 @@
     "kept": {
       "title": "Unlesbare Daten aufbewahrt",
       "body": "Gespeicherte Daten, die Tally nicht öffnen konnte, liegen auf diesem Handy. Speichere sie als Datei oder lösche sie.",
-      "delete": "Löschen",
       "deleteQ": "Aufbewahrte Daten löschen?",
       "deleteBody": "Tu das erst, wenn sie als Datei gespeichert sind oder du sicher bist, dass du sie nicht brauchst."
     },
@@ -356,7 +353,6 @@
     "spend": "{{amount}} + Gebühr {{charge}}"
   },
   "loan": {
-    "noDueYet": "Noch keine Frist",
     "st": {
       "active": "Läuft",
       "partly": "Teils bezahlt",
@@ -389,7 +385,6 @@
     "gotBackQ": "Geld zurückbekommen?",
     "paidBackQ": "Etwas zurückgezahlt?",
     "partOk": "Ein Teil geht auch.",
-    "noPayAccount": "Kein Konto in {{cur}} zum Erfassen: Leg eins an oder heb die Archivierung eines Kontos auf.",
     "record": "Zahlung erfassen",
     "drawLent": "Von {{account}} verliehen am {{date}}",
     "drawBorrowed": "Auf {{account}} geliehen am {{date}}",
@@ -403,8 +398,6 @@
     "reopen": "Wieder öffnen",
     "writeOffRest": "Rest abschreiben",
     "forgive": "Als erlassen markieren",
-    "delLend": "Darlehen löschen",
-    "delBorrow": "Schuld löschen",
     "dueBefore": "Das Datum liegt vor dem Leihdatum",
     "payBefore": "Eine Zahlung vom {{date}} liegt davor",
     "alreadyPaid": "Schon {{amount}} zurückgezahlt",
@@ -413,7 +406,6 @@
     "whoBorrow": "Wer hat dir das Geld geliehen?",
     "feeNote": "Zahlungsgebühr",
     "noAccountIn": "Kein Konto in {{cur}}",
-    "noAccountRecord": "Kein Konto in {{cur}} zum Erfassen",
     "msg": {
       "lent": "{{amount}} an {{who}} verliehen",
       "lentOwes": "{{amount}} an {{who}} verliehen · {{who}} schuldet {{owed}}",
@@ -453,7 +445,6 @@
       "youOwe": "Du schuldest {{who}} noch {{amount}}.",
       "into": "Zurück auf {{account}}.",
       "from": "Bezahlt von {{account}}.",
-      "noAccount": "Es gibt kein Konto in {{cur}}, um eine Zahlung zu erfassen.",
       "gotAll": "Alles zurückbekommen",
       "paidAll": "Alles zurückgezahlt",
       "writeOff": "Abschreiben",
@@ -514,7 +505,6 @@
   },
   "fix": {
     "title": "Korrektur",
-    "deleted": "Korrektur gelöscht",
     "setBy": "Korrigiert um",
     "at": "Korrigiert um {{time}}",
     "line": "{{what}} · {{day}}",
@@ -872,8 +862,6 @@
   },
   "restore": {
     "btn": "Aus Backup wiederherstellen",
-    "notBackup": "Das ist keine Tally-Backup-Datei",
-    "unreadable": "Das Backup konnte nicht gelesen werden",
     "accounts_one": "{{count}} Konto",
     "accounts_other": "{{count}} Konten",
     "entries_one": "{{count}} Eintrag",
@@ -887,8 +875,7 @@
     "newer": "Es stammt aus einer neueren Tally-Version: Aktualisiere Tally zuerst, damit nichts fehlt.",
     "ok": "Wiederherstellen",
     "done": "Backup wiederhergestellt",
-    "other": "Andere Datei wählen",
-    "cantRead": "Die Datei konnte nicht gelesen werden"
+    "other": "Andere Datei wählen"
   },
   "perms": {
     "title": "Berechtigungen",

@@ -89,7 +89,7 @@ links that would need the internet.
   From 600 px: a side rail. From 840 px: two panes on Home, Assets and Liabilities, and sheets become centred dialogs.
   A phone held sideways gets the ring alone on the left at full height and everything else on the right.
 - **Home, top to bottom:** app bar (period, search, history, settings) → balance chips (swipe sideways) → the
-  category ring around the day's donut → the balance bar → − / Transfer / + → Borrow money / Lend money. The ring is
+  category ring around the day's donut → the balance bar → − / Transfer / + → Borrow / Lend. The ring is
   the main input; it is as big as the pane allows (`RINGW`). The chip row fades at an edge where more chips wait.
 - **Charges on Home:** when the period has charges that are not part of a purchase, the ring gets one grey slice and a
   corner label (a grey dot, "Charges", its amount); the label moves above the ring when a tile would touch it.
@@ -123,7 +123,7 @@ links that would need the internet.
 - **Signs carry direction.** "−" money left an account, "+" money arrived; a transfer has no sign and is drawn with
   "→" between its two accounts. The minus is always the true minus, U+2212 (also in negative balances and in the
   calculator). Amount fields start with the currency's own decimals ("4,167.50").
-- **Chart labels are whole amounts** on the bars of the Weeks and Year tabs (Days and Months are pies without
+- **Chart labels are whole amounts** on the bars of the Weeks and Year tabs (Day and Month are pies without
   labels); a compact form ("12.4K") appears only from five digits, and
   only where the language has one.
 - **Two currencies are never added together.** They are listed side by side, each in its own symbol.
@@ -169,22 +169,23 @@ links that would need the internet.
   phone's line, 1.5.5).
 - **Kinds of chip:**
   - *choice chips* in forms (account, type): emblem + name; picked = tonal fill (an account in its own colour) with a
-    ✓ in place of the emblem; the category chip (▾) is the same on Spent and Received;
+    ✓ in place of the emblem; the category chip (▾) is the same on Spending and Received;
   - *filter chips* in the Filters sheet: compact (34 dp to see, 48 dp to tap), a count after the name, ✓ first when
     picked, dimmed and `aria-disabled` at 0;
   - *input chips* beside History's Filters button: full size (48 dp) with ✕, because people tap them often; they
     continue on the Filters line and wrap only when it is full, with Clear all as the last one;
-  - *name suggestions* (people under Lend money / Borrow money, payees under Paid to / Received from): compact, each
+  - *name suggestions* (people under Lend / Borrow, payees under Paid to / Received from): compact, each
     with its own ✕ that removes the name from the suggestions (its entries keep it) and offers Undo;
   - *dropdown chips* end in ▾ (category in the entry form, period chip, From/To).
 - **Buttons, by weight:** one filled button per sheet or dialog (Save, Transfer, Record payment, Show N entries);
   tonal for secondary actions that are still common (Archive, History, Allow); text buttons for light actions
-  (Add a charge, Add an extra, Open full history); outlined red for destructive actions at the end of a sheet
-  (Delete loan, Delete all data).
+  (Add a charge, Add an extra, Open History); outlined red for destructive actions at the end of a sheet
+  (Delete, Delete all data). A delete button says "Delete" alone (the sheet's title or the dialog's question says
+  what), and its snackbar "Deleted" ("Deleted 3 entries" when several go at once).
 - **A charge or extra is a soft card inside the form** (label, figure with its currency code, a calculator button and
   ✕, then a one-line preview of what it adds up to), opened by a text button under the amount.
 - **Main button last and full width**, at the bottom of the sheet, with an icon only when it adds meaning (✓ Save).
-- **Verbs on buttons**, saying what happens: "Record payment", "Update balance", "Show 96 entries". Not "OK" or "Yes"
+- **Verbs on buttons**, saying what happens: "Record payment", "Fix balance", "Show 96 entries". Not "OK" or "Yes"
   where a verb fits.
 - **48 dp touch targets** everywhere, even where the visible shape is smaller (period ‹ ›, chip ✕).
 
@@ -200,12 +201,12 @@ links that would need the internet.
   ("● Bank after this", a part beside its charge or extra, Before / After, the loan's bar), then Edit and Delete,
   centred (Edit on a loan's entry opens that entry's own form). The loan sheet lists its entries as the same rows, an
   opened one showing "Still owed" and "● Bank after this". A figure is one word: it never breaks across lines; a box too narrow for it moves to its
-  own line. A balance fix entries were taken out of shows a small receipt: "Fixed by" and its first amount, one line
+  own line. A balance fix entries were taken out of shows a small receipt: "Balance fix" and its first amount, one line
   per entry (its name and day, and what it took), a hairline, then "Not found yet" and what is left, or "Fully
   explained".
 - **Grouped by day under month headings**, newest first. The month and day headings carry a stacked column: "+"
   received (green) over "−" spent (red), one line per currency, the notebook's own first. The Transfers filter says
-  "Transferred" and "Charges" in words instead, and the Lent filter adds "Extras".
+  "Transferred" and "Charges" in words instead, and the Lending filter adds "Extras".
 - **The header stays while the entries scroll:** the app bar (or the search field), the period / Filters row and the
   heading of the month in view, with a thin line under it, until the next month's heading pushes it up. While
   selecting only the bar and the dimmed Filters row stay. A phone held sideways keeps the bar and the month on one
@@ -255,7 +256,7 @@ links that would need the internet.
 ## 9. Empty and error states
 
 - **An empty state is one short line and the one action that fills it, in the middle of the window** within the
-  thumb's reach: "Nothing matches these filters" + Clear all; "Start your notebook" + Choose your currency + Add first
+  thumb's reach: "Nothing matches these filters" + Clear all; "Start your notebook" + Pick your currency + Add first
   account.
 - **A near miss gets a button, never an automatic change:** "Nothing matches “cofee”" then "Search “coffee” · 19
   entries".
@@ -280,7 +281,7 @@ links that would need the internet.
 
 ## 11. Accessibility
 
-- **Every control has a name TalkBack can read**, in whole sentences from the catalogue ("Choose a period: June 2026",
+- **Every control has a name TalkBack can read**, in whole sentences from the catalogue ("Pick a period: June 2026",
   "Remove filter: Cash").
 - **48 dp targets**, labelled; nothing smaller than 10 px text (9 px only for a full ring's names).
 - **WCAG AA contrast** in light and dark; account tints are checked against every palette colour.
@@ -294,7 +295,7 @@ links that would need the internet.
 
 ## 12. Language and wording
 
-- **Short, plain, everyday words.** "Paid to", "Received from", "Doesn't match?", "Still owed". No accounting jargon
+- **Short, plain, everyday words.** "Paid to", "Received from", "Doesn’t match?", "Still owed". No accounting jargon
   where a plain word exists.
 - **Read at a glance** (maintainer, 2026-11-29: "long texts confuse people. Not everyone will read"). Hints, sub-lines,
   empty states and dialog answers are one short line, usually under 8 words. Lead with the figure or the verb. A longer
@@ -303,21 +304,26 @@ links that would need the internet.
   glued together in English order.
 - **One name per thing, everywhere.** The same concept keeps the same word on Home, in forms, in History, in
   notifications and in Settings, and in every language's glossary: "Account" (never "Paid from" or "Into" on one
-  form and "Account" on another), "Received" for money in (Spent | Received, Received categories), "Due" for a payback
-  day, "Borrow money" and "Lend money". Helper texts are one short sentence, and every note field reads the same.
+  form and "Account" on another), "Spending" and "Received" (Spending | Received, Received categories; "Income" is
+  only the built-in category), "Due" for a payback day, "Borrow" and "Lend", "Pick" (never "Choose"), "Fix balance"
+  and a "balance fix". Helper texts are one short sentence, and every note field reads the same.
+- **Punctuation:** no full stop after a one-sentence hint, error, empty state or snackbar ("Nothing archived"); full
+  stops where sentences are joined into one paragraph (a dialog's body, a notification that adds "Tap to …").
+  Curly apostrophes and quotes (’ “ ”), never straight ones: `npm run lint` checks `en.json` and Android's English
+  `strings.xml`.
 - **Write what will happen, not how it works.** "Archived accounts are left out of your totals; their entries stay in
   History."
 - **Stored data stays as written.** A built-in category keeps its English name in the data; `catName()` translates it
   on screen. A renamed category keeps its id.
 - **Dates and times the phone's way**, week start and clock from Settings; a date shown as the date itself
   ("Added Jun 16 at 9:03 AM"), not "Yesterday", where precision matters.
-- **No exclamation marks, no blame, no cheerfulness.** "That balance isn't a number", not "Oops!".
+- **No exclamation marks, no blame, no cheerfulness.** "That balance isn’t a number", not "Oops!".
 
 ## 13. What Tally deliberately does NOT do
 
 - **No budgets** (until 1.6.0's planned budgeting/planning work), **no statement import**, no bank connections.
 - **No network, analytics, ads, accounts or sign-up**, ever. No remote content.
-- **No charts to study.** Summary shows bars (or, in its Days and Months tabs, a pie) and a category list with one comparison;
+- **No charts to study.** Summary shows bars (or, in its Day and Month tabs, a pie) and a category list with one comparison;
   nothing more.
 - **Transfers, loan movements and balance fixes never count as spending or income;** a charge paid with them is
   spending, an extra received on top is income.

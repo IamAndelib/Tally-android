@@ -95,7 +95,7 @@ function saveAsset() {
 function deleteAsset() {
   const id = F.id;
   closeSheet();
-  withUndo(T("asset.deleted"), () => {
+  withUndo(T("common.deleted"), () => {
     S.assets = S.assets.filter(x => x.id !== id);
   });
 }
@@ -265,7 +265,7 @@ function pickPayee(name) {
   $("#f-payee-sug").hidden = true;
 }
 /* draft: the form as it was before Add category / Add account (txQuickAdd), filled back in over everything else.
-   Spent has "+ Add a charge" and its card under the account chips (docs/specs/charges.md, "The buttons"), open from
+   Spending has "+ Add a charge" and its card under the account chips (docs/specs/charges.md, "The buttons"), open from
    the start for a purchase that has one; Received has none. */
 function txSheet(id, type, catId, draft) {
   if (!id && !activeAccounts().length) {
@@ -382,7 +382,7 @@ function txSheet(id, type, catId, draft) {
   txPreview();
   if (!id && F.cat) focusAmt();
 }
-/* Spent's preview, at the bottom of its charge's card, the figures in bold: "● Credit card −৳1,150.00 · ৳1,000.00 +
+/* Spending's preview, at the bottom of its charge's card, the figures in bold: "● Credit card −৳1,150.00 · ৳1,000.00 +
    charge ৳150.00"; none until the amount and the charge are figures a save keeps (keptAmt()) */
 function txPreview() {
   fixOptSync();
@@ -609,7 +609,7 @@ function pickAccount(id) {
     }
     personSuggest(($("#f-person") || {}).value || "");
   }
-  formPreview(); // a lend's or borrow's with its hint, Spent's with the card's code
+  formPreview(); // a lend's or borrow's with its hint, Spending's with the card's code
 }
 function readVals() {
   const g = id => {
@@ -805,7 +805,7 @@ function formPreview() {
   else if (F && F.kind === "loanf") loanFormPreview();
   else if (F && F.kind === "tx") txPreview();
 }
-/* the From and To a new transfer starts from: the last saved transfer's (as Spent and Received start from the account
+/* the From and To a new transfer starts from: the last saved transfer's (as Spending and Received start from the account
    they last used), each while it is open (not archived, not deleted); else the first open account and the next one */
 function trStart() {
   const last = S.txns.reduce(
@@ -1327,7 +1327,7 @@ function accForm(id, then, type) {
     "</button>";
   if (id) {
     if (!used)
-      h += '<div class="gap"></div><button class="btn danger" data-act="acc-del">' + TH("account.delete") + "</button>";
+      h += '<div class="gap"></div><button class="btn danger" data-act="acc-del">' + TH("common.delete") + "</button>";
   }
   openSheet(T(id ? "account.edit" : "account.new"), h);
 }
@@ -1712,7 +1712,7 @@ function saveTx() {
     withUndo(said, m, { row: id || nid, cat: t.cat });
   });
 }
-/* Spent's or Received's change: entry t (an edit of entry id gives what it took out of a balance fix back first, as its
+/* Spending's or Received's change: entry t (an edit of entry id gives what it took out of a balance fix back first, as its
    switch may take it out again; a new one gets nid and ts), then a purchase's charge fee (its account, day and
    category; false when it is refused) */
 const txMutate = (id, t, fee, nid, ts) =>

@@ -96,7 +96,7 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
   Allow; whatever you leave off stays in Settings with a button.
 - **Home-screen widget** with today's balance, today's spending and a quick-add button.
 - **Material You:** follows your wallpaper colours on Android 12+, light and dark themes, and an emblem and colour for
-  every category, account and asset. Choose what the middle of the donut shows.
+  every category, account and asset. Pick what the middle of the donut shows.
 - **Phones, foldables and tablets:** the layout adapts from small phones to tablets (a side rail and two panes on
   wide screens), and follows the phone's text size.
 - **Region settings:** your main currency, what Home opens on (today, this month or this year), the first day of the

@@ -104,11 +104,11 @@ function backupData(t) {
 function restorePlan(t) {
   const o = backupData(t);
   let n = null;
-  if (!o) return { err: "restore.notBackup" };
+  if (!o) return { err: "native.err.not_backup" };
   try {
     n = migrate(o);
   } catch (e) {
-    return { err: "restore.unreadable" };
+    return { err: "native.err.cant_read" };
   }
   /* what will really be restored: an entry, account, loan or asset that can't be read (or on a missing account) is
      left out, and said so */
@@ -158,7 +158,7 @@ function restoreBody(plan, when) {
   return sentences(T(what.when ? "restore.bodySaved" : "restore.body", what), ...plan.notes);
 }
 /* A backup's text (a chosen file, or the auto backup): checked, then one confirmation, then it replaces everything.
-   auto: {when} for the auto backup file, whose dialog also offers "Choose another file". False when the text isn't a
+   auto: {when} for the auto backup file, whose dialog also offers "Pick another file". False when the text isn't a
    backup that can be read. */
 function restoreText(t, auto) {
   const plan = restorePlan(t);
@@ -166,7 +166,7 @@ function restoreText(t, auto) {
     snack(T(plan.err));
     return false;
   }
-  /* each as its layout does (design.md): with the auto backup's file, stacked, Restore / Choose another file / Cancel
+  /* each as its layout does (design.md): with the auto backup's file, stacked, Restore / Pick another file / Cancel
      (Cancel last, as every stacked dialog); a file just picked, a row, Cancel | Restore (the way out left) */
   const yes = { role: "keep", label: T("restore.ok"), run: () => plan.run() },
     no = { role: "out", label: T("common.cancel") };
@@ -184,11 +184,11 @@ function restoreFile(input) {
   if (!f) return;
   f.text().then(
     t => restoreText(t),
-    () => snack(T("restore.cantRead"))
+    () => snack(T("native.err.cant_read"))
   );
 }
 /* Restore on Android: the shell reads the file itself (WebView's own File could refuse a document whose size the
-   picker reports wrongly). With auto backup on, its file first, with "Choose another file" beside it. */
+   picker reports wrongly). With auto backup on, its file first, with "Pick another file" beside it. */
 const canRestore = () => !!(window.Android && Android.pickRestoreFile);
 function restoreStart() {
   // while the saved data can't be read, the shell's own setting says whether auto backup runs

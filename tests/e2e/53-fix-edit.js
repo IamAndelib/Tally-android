@@ -5,7 +5,7 @@
 // with "Saved · Undo", and the balance follows; Undo restores it exactly. An amount below what entries already took out
 // of it, or the other way while they hold, is refused with a line under the field, and 0 points to Delete. "+ Add what
 // it was" opens the Spending form (Received for a fix that added money) on the fix's account and day with "Part of the
-// fix" on; once saved, the fix sheet is back with the entry under "Fixed by". Search finds a fix by its figure without
+// fix" on; once saved, the fix sheet is back with the entry under "Balance fix". Search finds a fix by its figure without
 // its sign.
 const { chromium, appUrl, launchOptions } = require("./harness");
 let fails = 0;
@@ -224,7 +224,7 @@ const seed = more => ({
   ok(
     !!s.rcpt &&
       s.rcpt.length === 3 &&
-      /Fixed by/.test(s.rcpt[0]) &&
+      /Balance fix/.test(s.rcpt[0]) &&
       /Market/.test(s.rcpt[1]) &&
       /Not found yet/.test(s.rcpt[2]),
     "the receipt shows under the field " + J(s.rcpt)
@@ -315,7 +315,7 @@ const seed = more => ({
     type: F.type,
   }));
   ok(
-    f.kind === "tx" && f.type === "expense" && f.title === "Spent" && f.acc === "c" && f.date === "2026-06-14",
+    f.kind === "tx" && f.type === "expense" && f.title === "Spending" && f.acc === "c" && f.date === "2026-06-14",
     "the Spending form, on Cash and the fix's day " + J(f)
   );
   await tap('#sheet [data-act="f-cat"][data-v="groceries"]');
@@ -339,7 +339,7 @@ const seed = more => ({
   ok(d.bal.c === 94.5, "Cash stays $94.50 " + J(d.bal));
   ok(
     !!s && s.title === "Edit balance fix" && !!s.rcpt && s.rcpt.some(l => /Corner Café/.test(l)) && s.amt === "20.00",
-    "back on the fix sheet, the entry under Fixed by " + J(s)
+    "back on the fix sheet, the entry under Balance fix " + J(s)
   );
   ok(s.add === "Add what it was", "something still to find: the button stays");
   // closed without saving: back to the fix sheet too

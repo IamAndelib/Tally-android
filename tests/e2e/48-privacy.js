@@ -349,7 +349,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   ok(await page.evaluate(() => checkText() === T("privacy.checkHidden")), "the balance check's text has no figures");
   await page.evaluate(() => syncReminders());
   let r = await lastRem();
-  ok(r.check.text === "Tap to check." && !/\d/.test(r.check.text), "the shell gets that text " + J(r.check));
+  ok(r.check.text === "Tap to check" && !/\d/.test(r.check.text), "the shell gets that text " + J(r.check));
   ok(
     r.dues.length === 2 && r.dues.every(x => x.amount === DOTS && !x.total),
     "the loan reminders' amounts are hidden " + J(r.dues)

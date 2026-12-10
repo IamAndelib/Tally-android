@@ -69,7 +69,7 @@ const ok = (c, m) => {
     await sact("acc-save");
   }
   // a new notebook starts by choosing its currency on the welcome card
-  ok((await page.textContent(".welcome .fieldbtn")).includes("Choose your currency"), "welcome asks for a currency");
+  ok((await page.textContent(".welcome .fieldbtn")).includes("Pick your currency"), "welcome asks for a currency");
   await act("pick-maincur");
   await page.fill("#cur-q", "canad");
   await settle();

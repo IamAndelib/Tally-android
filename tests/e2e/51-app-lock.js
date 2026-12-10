@@ -142,7 +142,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     }));
     ok(!out.hide, "Hide balances stays off: two separate switches");
     ok(out.w.balance === DOTS && out.w.said === "balance hidden", 'the widget shows dots, read as "balance hidden"');
-    ok(out.r.check.text === "Tap to check.", "the balance check's notification carries no names or figures");
+    ok(out.r.check.text === "Tap to check", "the balance check's notification carries no names or figures");
     ok(
       out.r.dues.length > 0 && out.r.dues.every(d => d.who === "" && d.amount === DOTS && !d.total),
       "loan reminders carry no names or amounts"
@@ -179,7 +179,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     }));
     ok(r.on === "false" && r.after.length === 0, "turned off, Lock after goes");
     ok(
-      back.w.balance !== DOTS && back.r.dues.some(d => d.who) && back.r.check.text !== "Tap to check.",
+      back.w.balance !== DOTS && back.r.dues.some(d => d.who) && back.r.check.text !== "Tap to check",
       "names and figures leave Tally again"
     );
 
@@ -211,7 +211,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
       r: window.__r[window.__r.length - 1],
     }));
     ok(
-      r.on === "false" && r.after.length === 0 && r.hint === "Set a screen lock in your phone's settings first",
+      r.on === "false" && r.after.length === 0 && r.hint === "Set a screen lock in your phone’s settings first",
       "back without a screen lock: the switch is off, its line says to set one"
     );
     ok(out.w.balance !== DOTS && out.r.dues.some(d => d.who), "and the widget and reminders show their figures again");
@@ -231,7 +231,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     await page.waitForTimeout(250);
     ok(
       (await page.evaluate(() => document.querySelector("#snack").textContent)).includes(
-        "Set a screen lock in your phone's settings first"
+        "Set a screen lock in your phone’s settings first"
       ),
       "a message says to set a screen lock"
     );
@@ -253,7 +253,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
       "TalkBack reads the line with the switch"
     );
     ok(
-      r.hint === "Set a screen lock in your phone's settings first",
+      r.hint === "Set a screen lock in your phone’s settings first",
       "its line says to set a screen lock first: " + r.hint
     );
     await page.click('#app [data-act="lock"]');

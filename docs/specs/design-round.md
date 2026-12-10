@@ -43,10 +43,10 @@ building"). "NEW DEMO" marks items whose final form was drawn in that last set.
      says "+ $2.50 fee").
    - Transfers filter: **"Transferred $1,830.00"** and **"Fees $2.50"**, in words (no icons), on month and day.
    - Lent / borrowed filters: the rows' signs (lent −, got back +; borrowed +, paid back −).
-4. Unreadable backup: Choose another folder (filled) / Overwrite (red, asks again) / Cancel.
+4. Unreadable backup: Pick another folder (filled) / Overwrite (red, asks again) / Cancel.
 5. Paying back more than owed: the likely answer filled, the other tonal, Go back outlined; the loan's fee choice is
    "Track as interest" (C7).
-6. Restoring a file: Restore (green) / Choose another file (tonal) / Cancel.
+6. Restoring a file: Restore (green) / Pick another file (tonal) / Cancel.
 7. Delete all data: Save backup / Delete without a backup / Cancel, then the final Cancel | Delete (kept).
 8. One name per thing, including "Account" on Spent, "Received
    categories" in Settings, "At the start of today: $4,182.50", shorter helper texts, one note style.

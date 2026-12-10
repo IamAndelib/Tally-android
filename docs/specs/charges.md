@@ -25,9 +25,9 @@ listed at the end and folded into every section.
 | Transfer | + Add a transfer charge | Transfer charge |
 | Paying back a loan ("Paid some back?") | + Add a transfer charge | Transfer charge |
 | Being paid back a lending ("Got money back?") | + Add an extra (an unplanned tip) | Extra |
-| Lend money | + Add a transfer charge, + Add an extra | Transfer charge, Extra (one card when both) |
-| Borrow money | + Add charges | Charges |
-| Spent | + Add a charge | Charge |
+| Lend | + Add a transfer charge, + Add an extra | Transfer charge, Extra (one card when both) |
+| Borrow | + Add charges | Charges |
+| Spending | + Add a charge | Charge |
 | Received | nothing: you write down what arrived | — |
 
 ### What each one does
@@ -236,9 +236,9 @@ field) and closes the calculator if it was open (1.4.4). A button goes once its 
 | Paying back a loan (the loan sheet's card) | + Add a transfer charge | under the date, above Record payment |
 | Being paid back a lending (the loan sheet's card) | + Add an extra | under the date, above Record payment |
 | Editing a payment or a draw (the loan sheet's Edit) | as its form has them | under the date (and Due, for a draw), above Save |
-| Lend money | + Add a transfer charge and + Add an extra, side by side (wrapping onto two lines when they don't fit) | under the account chips, above Date and Due |
-| Borrow money | + Add charges | under the account chips, above Date and Due |
-| Spent | + Add a charge | under the account chips, above note and date |
+| Lend | + Add a transfer charge and + Add an extra, side by side (wrapping onto two lines when they don't fit) | under the account chips, above Date and Due |
+| Borrow | + Add charges | under the account chips, above Date and Due |
+| Spending | + Add a charge | under the account chips, above note and date |
 | Received | none | — |
 
 On a form opened for an entry that has an add-on, its card is open from the start. The old labels go: "Add a fee
@@ -289,12 +289,12 @@ opens, then at the bottom of the card** (never twice):
 | Lend with both | (in the card) | ● Bkash −৳1,100.00 · Rafi owes ৳1,250.00 |
 | Borrow | the account chips | ● Bank +৳1,000.00 · you owe Rafi ৳1,000.00 |
 | Borrow with charges | (in the card) | ● Bank +৳1,000.00 · you owe Rafi ৳1,100.00 |
-| Paying back a loan with a transfer charge | (in the card) | ● Bank −৳5,200.00 · loan ৳5,000.00 + transfer charge ৳200.00 |
-| Paying back a loan, covering its charges | the date | ● Bank −৳1,100.00 · loan ৳1,000.00 + charges ৳100.00 |
-| Being paid back, covering the extra | the date | ● Bkash +৳1,250.00 · lending ৳1,100.00 + extra ৳150.00 |
-| Being paid back with a tip on top | (in the card) | ● Bkash +৳3,150.00 · lending ৳3,000.00 + extra ৳150.00 |
-| A lending payment's older paid fee (its edit) | (in the card) | ● Cash +৳2,990.00 · lending ৳3,000.00 − charge ৳10.00 |
-| Spent with a charge | (in the card) | ● Credit card −৳1,150.00 · ৳1,000.00 + charge ৳150.00 |
+| Paying back a loan with a transfer charge | (in the card) | ● Bank −৳5,200.00 · ৳5,000.00 loan + ৳200.00 transfer charge |
+| Paying back a loan, covering its charges | the date | ● Bank −৳1,100.00 · ৳1,000.00 loan + ৳100.00 charges |
+| Being paid back, covering the extra | the date | ● Bkash +৳1,250.00 · ৳1,100.00 lending + ৳150.00 extra |
+| Being paid back with a tip on top | (in the card) | ● Bkash +৳3,150.00 · ৳3,000.00 lending + ৳150.00 extra |
+| A lending payment's older paid fee (its edit) | (in the card) | ● Cash +৳2,990.00 · ৳3,000.00 lending − ৳10.00 charge |
+| Spending with a charge | (in the card) | ● Credit card −৳1,150.00 · ৳1,000.00 + ৳150.00 charge |
 
 - "Someone owes …" / "you owe …" until a name is typed.
 - A lend or borrow that adds to an open tab (the form's merge hint) says what the tab owes after it, in the preview and
@@ -302,7 +302,7 @@ opens, then at the bottom of the card** (never twice):
 - On the payment card, a line under the date shows only when the payment would cover part of an extra or of charges
   (the amounts are the share-out `loanInfo()` would make); a tip on top adds to the extra's figure ("+ extra ৳300.00"
   when ৳150.00 is planned and ৳150.00 is a tip); a transfer charge adds its own "+ transfer charge ৳20.00".
-- Spent and the payment cards have no preview when nothing is added or covered; Received has none.
+- Spending and the payment cards have no preview when nothing is added or covered; Received has none.
 - A preview is empty until the amount is a number; a card that is empty or not yet a number adds nothing.
 
 ### Saving
@@ -350,20 +350,20 @@ would then be cut stacks as a tight list's rows do: the title whole, then the am
 
 Opened: **never a total beside one of its parts** ("Paid in all" and "Reached you" go everywhere). The first box may
 repeat the row's own figure, so the boxes read "this, plus that". Then "● Bkash after this" (the balance after the
-entry and its add-on, the account in the caption; written "Left after" below).
+entry and its add-on, the account in the caption; written "after this" below).
 
 | Entry | Opened |
 |---|---|
-| Transfer | Sent ৳1,000.00 · Transfer charge ৳10.00; then both Left after |
-| Spending | Charge ৳150.00 · Left after |
-| Paid back a loan | the loan's box; Paid back ৳5,000.00 · Transfer charge ৳200.00; Left after |
-| Paid back a loan, covering its charges | the loan's box; Charges ৳100.00 with "counted as spending" under it; Left after |
-| Lent | the loan's box ("Rafi owes you ৳1,250.00", its bar, "৳0.00 of ৳1,250.00 back") with three chips inside it: Lent ৳1,000.00 · Transfer charge ৳100.00 · Extra ৳150.00; then Left after ৳33,100.00 in ● Bkash |
-| Borrowed | the loan's box with two chips inside it: Borrowed ৳1,000.00 · Charges ৳100.00; then Left after |
-| A lending paid back, covering its extra | the loan's box; Extra +৳150.00 (green) with "counted as income" under it; Left after |
-| A lending paid back in part | the loan's box ("Rafi owes you ৳750.00", "৳500.00 of ৳1,250.00 back") and under its bar two chips, what is left in the order it is paid: First the money ৳600.00 · Then the extra ৳150.00; Left after |
-| A lending paid back with a tip on top | the loan's box; Got back ৳3,000.00 · Extra +৳150.00 (green) with "counted as income" under it; Left after |
-| A lending paid back, older paid fee | the loan's box; Got back ৳3,000.00 · Charge ৳10.00; Left after |
+| Transfer | Sent ৳1,000.00 · Transfer charge ৳10.00; then both accounts' "after this" |
+| Spending | Charge ৳150.00 · "after this" |
+| Paid back a loan | the loan's box; Paid back ৳5,000.00 · Transfer charge ৳200.00; "after this" |
+| Paid back a loan, covering its charges | the loan's box; Charges ৳100.00 with "counted as spending" under it; "after this" |
+| Lent | the loan's box ("Rafi owes you ৳1,250.00", its bar, "৳0.00 of ৳1,250.00 back") with three chips inside it: Lent ৳1,000.00 · Transfer charge ৳100.00 · Extra ৳150.00; then ● Bkash after this ৳33,100.00 |
+| Borrowed | the loan's box with two chips inside it: Borrowed ৳1,000.00 · Charges ৳100.00; then "after this" |
+| A lending paid back, covering its extra | the loan's box; Extra +৳150.00 (green) with "counted as income" under it; "after this" |
+| A lending paid back in part | the loan's box ("Rafi owes you ৳750.00", "৳500.00 of ৳1,250.00 back") and under its bar two chips, what is left in the order it is paid: First the money ৳600.00 · Then the extra ৳150.00; "after this" |
+| A lending paid back with a tip on top | the loan's box; Got back ৳3,000.00 · Extra +৳150.00 (green) with "counted as income" under it; "after this" |
+| A lending paid back, older paid fee | the loan's box; Got back ৳3,000.00 · Charge ৳10.00; "after this" |
 
 - A chip is a small outlined box, a label over a bold figure; the chips wrap (at 360 px with 1.3× text "Extra" goes to
   a second line). A chip is shown only when its amount isn't 0. The lend's chips show the draw's own parts.
@@ -382,16 +382,16 @@ entry and its add-on, the account in the caption; written "Left after" below).
   ৳120.00" in words (charges paid back plus transfer charges on payments).
 - **Transfers filter:** "Transferred ৳1,830.00" and **"Charges ৳2.50"** (today "Fees ৳2.50").
 - Words lines are always in the plural (they are totals) and only when their amount isn't 0.
-- **Spent filter:** it also lists the entries that carry spending inside them (transfers and loan payments with a
+- **Spending filter:** it also lists the entries that carry spending inside them (transfers and loan payments with a
   transfer charge, loan payments covering charges, a written-off lend's draw), and only that spending counts in its
-  heading, so Spent's total is the same as Home's, Summary's and the default heading's. Their rows look as anywhere
+  heading, so Spending's total is the same as Home's, Summary's and the default heading's. Their rows look as anywhere
   else.
 - **Received filter:** it also lists the lending payments that carry an extra (covered or tipped), and only the extra
   counts in its heading.
 - **Category filter:** a purchase's charge follows its purchase, so "Eating out" counts ৳1,150.00 (as the ring).
 - Kind and category counts in the Filters sheet follow the same rules as the list.
 - Credit from an earlier payment that covers a later draw's extra or charges counts on that draw's day. Every filter
-  that keeps the payment (an account, Spent or Received, a person, a search) also lists that draw, so its day is drawn
+  that keeps the payment (an account, Spending or Received, a person, a search) also lists that draw, so its day is drawn
   with its heading.
 
 ### Search
@@ -447,7 +447,7 @@ Spending only, as in C-summary:
   archived entry is not listed, as in History. The entries span the card with the part row's inset on both sides. A
   tap opens an entry in place as in History (its boxes, then Edit and Delete, Undo included); after its form or an
   Undo the Summary comes back with the same part open. "Show in History", or past 5 "Show all 8 in History", opens
-  History on the tab's period (a week as a date range) with Spent and that category, or the Charges kind for Charges;
+  History on the tab's period (a week as a date range) with Spending and that category, or the Charges kind for Charges;
   the number is what History will list (History has no currency filter, and its Charges kind also lists purchases with
   a charge); a part whose every entry is archived has no button (History would list none). A charge whose
   transfer was deleted (an orphan fee, from old data) is in Summary's Charges part but not in History's Charges kind.
@@ -623,7 +623,7 @@ because `autoNote()` recognises the notes 1.4.1 and earlier wrote by their value
     reopening undoes both; forgiving a borrow after ৳600.00 back: ৳400.00 let go, the charges never spending;
   - net worth on the lend's day is +৳150.00 against the day before.
 - **Counting:** one notebook with every add-on, in two currencies: Home's figures, the ring's parts and the corner
-  label, Summary's every tab, History's default headings and the Lent, Borrowed, Transfers, Spent and Received
+  label, Summary's every tab, History's default headings and the Lending, Borrowing, Transfers, Spending and Received
   headings, `spentOn()` and the widget agree; a purchase's charge is in its category; extras are in received and never
   on the ring or in Summary; renaming the Fees category ("Food") never moves a charge.
 - **Forms:** each form's buttons, cards (the lend's two-row card), previews and their place, checks and messages;
@@ -642,7 +642,7 @@ because `autoNote()` recognises the notes 1.4.1 and earlier wrote by their value
 
 ## Decided by the maintainer (2026-11-07)
 
-- **D1** The Spent filter also lists the entries that carry spending inside them, counting only that; Received does
+- **D1** The Spending filter also lists the entries that carry spending inside them, counting only that; Received does
   the same for extras.
 - **D2, D3, D4 (extras)** Money on top of what you lend is an extra: income, never negative. "+ Add an extra" on the
   "Got money back?" card is an unplanned tip; the overpaid lending asks "Track as extra" / "Track as loan" / "Go back",

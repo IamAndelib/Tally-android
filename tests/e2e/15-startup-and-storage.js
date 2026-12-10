@@ -111,7 +111,7 @@ const daysFromNow = n => {
   await seed(broken);
   ok(!!(await page.$(".welcome")), "unreadable data: the app still starts (welcome screen)");
   ok(
-    (await page.textContent("#pop")).includes("Couldn't open your saved data"),
+    (await page.textContent("#pop")).includes("Couldn’t open your saved data"),
     "a dialog says the saved data could not be opened"
   );
   const kept = await page.evaluate(() =>
@@ -272,7 +272,7 @@ const daysFromNow = n => {
   });
   await settle();
   ok(
-    (await page.textContent("#snack")).includes("isn't a Tally backup"),
+    (await page.textContent("#snack")).includes("isn’t a Tally backup"),
     "a JSON file that is not a backup is refused"
   );
   S = await state();

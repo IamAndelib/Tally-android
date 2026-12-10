@@ -152,13 +152,13 @@ const ok = (c, m) => {
   await page.fill("#f-charge", "12+");
   await click('#sheet [data-act="loan-pay"]');
   ok(
-    (await page.textContent("#snack")).includes("That charge isn't a number") && (await state()).txns.length === n0,
+    (await page.textContent("#snack")).includes("That charge isn’t a number") && (await state()).txns.length === n0,
     "a charge that isn't a number is refused"
   );
   await page.fill("#f-charge", "-2");
   await click('#sheet [data-act="loan-pay"]');
   ok(
-    (await page.textContent("#snack")).includes("A charge can't be negative") && (await state()).txns.length === n0,
+    (await page.textContent("#snack")).includes("A charge can’t be negative") && (await state()).txns.length === n0,
     "a negative one too"
   );
   await page.fill("#f-charge", "20");

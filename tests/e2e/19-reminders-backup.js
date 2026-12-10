@@ -381,7 +381,7 @@ const stub = () => {
   });
   ok(
     (await page.$$('.rhealth [data-act="rem-fix"]')).length === 1 &&
-      (await page.textContent(".rhealth")).includes("Reminders can't show without them"),
+      (await page.textContent(".rhealth")).includes("Reminders can’t show without them"),
     "notifications denied: just that row"
   );
   await act("rem-fix", "notif");
@@ -702,7 +702,7 @@ const stub = () => {
     dlg.includes("Restore Tally backup.json?") &&
       dlg.includes("2 accounts and 1 entry") &&
       /saved [A-Z][a-z]{2}, [A-Z][a-z]{2} \d+, \d\d:\d\d/.test(dlg) && // a date inside the sentence, not "Today"
-      dlg.includes("Choose another file"),
+      dlg.includes("Pick another file"),
     "Restore offers the auto backup with its counts and date: " + dlg
   );
   await page.click("#pop .cd-keep");
@@ -733,7 +733,7 @@ const stub = () => {
   await page.evaluate(() => window.tallyRestore(null, "Couldn't read that file"));
   ok((await page.textContent("#snack")).includes("Couldn't read that file"), "an unreadable file says so");
   await page.evaluate(() => window.tallyRestore('{"hello":1}', null));
-  ok((await page.textContent("#snack")).includes("isn't a Tally backup"), "a file that isn't a backup says so");
+  ok((await page.textContent("#snack")).includes("isn’t a Tally backup"), "a file that isn't a backup says so");
   // auto backup file missing: straight to the picker
   await page.evaluate(() => {
     window.__cfg.auto = { error: "There's no file" };
@@ -822,7 +822,7 @@ const stub = () => {
   await page.reload();
   await settle();
   ok(
-    !(await page.$("#pp-rows")) && (await page.textContent("#pop")).includes("Couldn't open your saved data"),
+    !(await page.$("#pp-rows")) && (await page.textContent("#pop")).includes("Couldn’t open your saved data"),
     "unreadable data: its dialog, not the permissions one"
   );
   page = await newPage({ health: { notif: false, exact: false, battery: false } });
@@ -989,7 +989,7 @@ const stub = () => {
   };
   const FOUND = [
     "This folder already has a Tally backup",
-    "Restore it on this phone, or overwrite it with this phone's data?",
+    "Restore it on this phone, or overwrite it with this phone’s data?",
   ];
 
   // the backup folder: Restore green / Overwrite red / Cancel, each of the first two asks again
@@ -1009,7 +1009,7 @@ const stub = () => {
   await cd("keep");
   await shape(
     "Restore this backup?",
-    "This phone's data will be replaced by the backup's: 1 account and 0 entries.",
+    "This phone’s data will be replaced by the backup’s: 1 account and 0 entries.",
     [
       ["cd-out", "Cancel"],
       ["cd-keep", "Restore"],
@@ -1027,7 +1027,7 @@ const stub = () => {
   await cd("destroy");
   await shape(
     "Overwrite this backup?",
-    "This backup's data will be lost, replaced by this phone's.",
+    "This backup’s data will be lost, replaced by this phone’s.",
     [
       ["cd-out", "Cancel"],
       ["cd-destroy", "Overwrite"],
@@ -1090,10 +1090,10 @@ const stub = () => {
   // a backup that can't be read: Choose another folder / Overwrite (asks again) / Cancel
   await folder('{"v":6,"accounts":[{"id":"a"');
   await shape(
-    "Tally can't read the backup in this folder",
+    "Can’t read the backup in this folder",
     "It may be damaged, or made by a newer version of Tally.",
     [
-      ["cd-main", "Choose another folder"],
+      ["cd-main", "Pick another folder"],
       ["cd-destroy", "Overwrite"],
       ["cd-out", "Cancel"],
     ],
@@ -1107,7 +1107,7 @@ const stub = () => {
   await cd("destroy");
   await shape(
     "Overwrite this backup?",
-    "It can't be read, so whatever it holds will be lost.",
+    "It can’t be read, so whatever it holds will be lost.",
     [
       ["cd-out", "Cancel"],
       ["cd-destroy", "Overwrite"],
@@ -1142,11 +1142,11 @@ const stub = () => {
   ok(
     rd &&
       rd.title === "Restore Tally backup.json?" &&
-      /^This phone's data will be replaced by the backup's: 1 account and 0 entries, saved .+\.$/.test(rd.text) &&
+      /^This phone’s data will be replaced by the backup’s: 1 account and 0 entries, saved .+\.$/.test(rd.text) &&
       JSON.stringify(rd.btns) ===
         JSON.stringify([
           ["cd-keep", "Restore"],
-          ["cd-alt", "Choose another file"],
+          ["cd-alt", "Pick another file"],
           ["cd-out", "Cancel"],
         ]) &&
       rd.tall &&
@@ -1159,7 +1159,7 @@ const stub = () => {
   await settle();
   await shape(
     "Restore this backup?",
-    "This phone's data will be replaced by the backup's: 1 account and 0 entries.",
+    "This phone’s data will be replaced by the backup’s: 1 account and 0 entries.",
     [
       ["cd-out", "Cancel"],
       ["cd-keep", "Restore"],

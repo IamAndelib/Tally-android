@@ -195,7 +195,7 @@ const ok = (c, m) => {
     ok(
       JSON.stringify(back) ===
         JSON.stringify({
-          lendIn: ["$20.00 got back"],
+          lendIn: ["Got $20.00 back"],
           lendOut: ["$20.00 lent"],
           borIn: ["$20.00 borrowed"],
           borOut: ["$20.00 paid back"],
@@ -364,7 +364,7 @@ const ok = (c, m) => {
     ok(J(h.mon[0].lines) === J(["+$20.00", "−$50.00"]), "Lent month: got back +, lent −: " + J(h.mon[0].lines));
     ok(J(h.day.map(d => d.lines)) === J([["+$20.00"], ["−$50.00"]]), "Lent days: " + J(h.day.map(d => d.lines)));
     ok(
-      h.mon[0].label === "June 2026, $20.00 got back, $50.00 lent",
+      h.mon[0].label === "June 2026, Got $20.00 back, $50.00 lent",
       "the Lent month reads as one sentence: " + h.mon[0].label
     );
     h = await heads("borrow");
@@ -494,7 +494,7 @@ const ok = (c, m) => {
     );
     ok(r.filters.trim() === "Filters", "Filters unfilled: " + r.filters);
     ok(
-      (await page.getAttribute('#app [data-act="hp-open"]', "aria-label")).startsWith("Choose a period"),
+      (await page.getAttribute('#app [data-act="hp-open"]', "aria-label")).startsWith("Pick a period"),
       "the period chip's label is named"
     );
     ok(await page.evaluate(() => !document.querySelector("#app .hfsum")), "no visible summary line under the chips");
@@ -739,7 +739,7 @@ const ok = (c, m) => {
     const tap = (a, v) => page.click(`#sheet [data-act="${a}"]` + (v === undefined ? "" : `[data-v="${v}"]`));
     await page.click('#app [data-act="hf-open"]');
     let r = await sheet();
-    ok(r.secs.join() === "Account,Transactions", "sections without a kind: " + r.secs);
+    ok(r.secs.join() === "Account,Entries", "sections without a kind: " + r.secs);
     ok(
       r.acc.map(x => x.t.split(" ")[0]).join() === "All,Everyday,Cash,Credit,Savings,Old",
       "every account, archived one with entries: " + r.acc.map(x => x.t)
@@ -747,7 +747,7 @@ const ok = (c, m) => {
     ok(r.acc.find(x => x.v === "o").t.includes("archived"), "the archived one is marked");
     ok(r.acc[0].on, "All accounts is picked");
     ok(
-      r.kind.map(x => x.t).join("|") === "All|Spent 8|Received 1|Transfers 4|Lent 3|Charges 1", // Spent and Charges: the transfer with a fee
+      r.kind.map(x => x.t).join("|") === "All|Spending 8|Received 1|Transfers 4|Lending 3|Charges 1", // Spent and Charges: the transfer with a fee
       "Transactions with counts, no Borrowed, no Balance fixes, no Extras (never had): " +
         r.kind.map(x => x.t).join("|")
     );
@@ -783,7 +783,7 @@ const ok = (c, m) => {
     await tap("hfs-acc", "s");
     r = await sheet();
     ok(
-      r.kind.find(x => x.v === "out").dim && r.kind.find(x => x.v === "out").t === "Spent 0",
+      r.kind.find(x => x.v === "out").dim && r.kind.find(x => x.v === "out").t === "Spending 0",
       "Savings: Spent is 0 and dimmed: " + r.kind.map(x => x.t).join("|")
     );
     await page.click('#sheet [data-act="hfs-kind"][data-v="out"]', { force: true }); // dimmed: ignored
@@ -794,7 +794,7 @@ const ok = (c, m) => {
     r = await sheet();
     ok(r.kind.find(x => x.v === "out").on && !r.kind.find(x => x.v === "out").dim, "a picked kind is never dimmed");
     // Spent: categories, most used first
-    ok(r.secs.join() === "Account,Transactions,Category", "Spent adds Category: " + r.secs);
+    ok(r.secs.join() === "Account,Entries,Category", "Spent adds Category: " + r.secs);
     ok(
       /^All\|\S.* 5\|\S.* 2$/.test(r.sub.map(x => x.t).join("|")) && r.sub[1].v === "food",
       "categories most used first: " + r.sub.map(x => x.t).join("|")
@@ -807,7 +807,7 @@ const ok = (c, m) => {
     // Lent
     await tap("hfs-kind", "lend");
     r = await sheet();
-    ok(r.secs.join() === "Account,Transactions,Lent to", "Lent adds Lent to: " + r.secs);
+    ok(r.secs.join() === "Account,Entries,Lent to", "Lent adds Lent to: " + r.secs);
     ok(
       r.sub.map(x => x.t).join("|") === "Everyone|Priya 2|Sam 1",
       "Everyone and each person, a settled tab too: " + r.sub.map(x => x.t).join("|")
@@ -818,7 +818,7 @@ const ok = (c, m) => {
     // Transfers, no account: From ▾ ⇄ To ▾
     await tap("hfs-kind", "xfer");
     r = await sheet();
-    ok(r.secs.join() === "Account,Transactions,Between", "Transfers adds Between: " + r.secs);
+    ok(r.secs.join() === "Account,Entries,Between", "Transfers adds Between: " + r.secs);
     ok(
       /From any account/.test(r.from) && /To any account/.test(r.to) && !r.hint,
       "From any account, To any account, no hint: " + r.from + " / " + r.to

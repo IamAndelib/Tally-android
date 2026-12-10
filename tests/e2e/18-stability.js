@@ -358,7 +358,7 @@ const ago = n => {
   // ---- 11. restore: a file that can't be read
   await page.evaluate(() => restoreFile({ files: [{ text: () => Promise.reject(new Error("io")) }], value: "x" }));
   await settle();
-  ok((await snackText()).includes("Couldn't read that file"), "a file that can't be read says so");
+  ok((await snackText()).includes("Can’t read that file"), "a file that can't be read says so");
 
   // ---- 12. Today in the Day | Range | Month picker always means today, even from the Month tab
   await seed({
@@ -627,7 +627,7 @@ const ago = n => {
   }
   ok(
     JSON.stringify(modes.map(m => m[0])) === '["none","out","in","both"]' &&
-      modes.map(m => m[1]).join("/") === "No stats/Spending/Income/Spending + income" &&
+      modes.map(m => m[1]).join("/") === "No stats/Spending/Received/Both" &&
       modes.every(m => m[2] > 0),
     "tapping the Settings donut cycles what the middle shows, with a haptic each time " + JSON.stringify(modes)
   );

@@ -1064,13 +1064,13 @@ const partChips = (parts, cur) =>
 function fixReceiptHTML(rc, cur) {
   if (!rc) return "";
   const line = (cls, html, fig) => ({ cls, html, fig });
-  /* what set it: one save ("Fixed by"), or each save of the day with its time */
+  /* what set it: one save ("Balance fix"), or each save of the day with its time */
   const lines = (
     rc.steps
       ? rc.steps.map(x =>
           line(
             "top",
-            x.ts // an old save without a time: "Fixed by"
+            x.ts // an old save without a time: "Balance fix"
               ? TH("fix.at", { time: { html: '<span class="rd">' + esc(clockTime(x.ts)) + "</span>" } })
               : TH("fix.setBy"),
             signed(x.amount, cur)
@@ -1696,7 +1696,7 @@ function settingsView() {
         TH("common.saveFile") +
         "</button>" +
         '<button class="btn tonal" data-act="kept-del">' +
-        TH("data.kept.delete") +
+        TH("common.delete") +
         '</button></div></div><div class="gap"></div>'
       : "") +
     (autoOn

@@ -67,7 +67,7 @@ const ok = (c, m) => {
   // ---- 1. a new notebook: no currency until one is chosen
   let S = await page.evaluate(() => S);
   ok(S.settings.cur === "" && S.settings.week === 1 && S.settings.clock === "24", "new: no currency, Monday, 24-hour");
-  ok((await page.textContent(".welcome .fieldbtn")).includes("Choose your currency"), "welcome asks for a currency");
+  ok((await page.textContent(".welcome .fieldbtn")).includes("Pick your currency"), "welcome asks for a currency");
   await page.screenshot({ path: OUT + "/welcome.png" });
   // "Add first account" first asks for the currency, then opens the form in it
   await act("acc-form");

@@ -469,7 +469,7 @@ document.addEventListener(
         const id = F.id;
         deleteAsk([id], arch => {
           closeSheet();
-          withUndo(T(arch ? "entries.archived" : "fix.deleted"), () =>
+          withUndo(T(arch ? "entries.archived" : "common.deleted"), () =>
             arch ? archiveEntries([id], true) : deleteEntries([id])
           );
         });

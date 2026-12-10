@@ -1165,8 +1165,6 @@ function recentDel(i) {
   const list = recentList(),
     before = recentLoad();
   if (i < 0 || i >= list.length) return;
-  const r = recentSug(list[i]),
-    text = r ? recentText(r) + (r.rest ? " · " + r.rest : "") : list[i];
   list.splice(i, 1);
   recentSave(list);
   findDraw();
@@ -1174,7 +1172,7 @@ function recentDel(i) {
     inp = $("#find-q");
   const to = list.length ? next : inp;
   if (to) to.focus({ preventScroll: true });
-  recentUndo(before, T("search.forgotten", { text }));
+  recentUndo(before, T("search.forgotten"));
 }
 /* Clear all: the list is emptied and the field takes the focus */
 function recentClear() {
