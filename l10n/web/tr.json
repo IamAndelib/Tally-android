@@ -549,8 +549,6 @@
   },
   "fix": {
     "title": "Bakiye düzeltme",
-    "about": "Tally gerçekte elinde olanla tutsun diye yapılan bir düzeltme. Harcama ya da gelir sayılmaz.",
-    "delete": "Bu düzeltmeyi sil",
     "deleted": "Düzeltme silindi",
     "setBy": "Düzeltme",
     "at": "{{time}} düzeltmesi",

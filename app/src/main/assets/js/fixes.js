@@ -2,8 +2,8 @@
  * fixes.js — A backdated entry taken out of a later balance fix (docs/specs/plan-limits-cards.md §6.2, §10.5; #65):
  * the fix an entry could explain (fixFor), the entry form's switch for it (fixOptOn, fixOptions, fixSave), moving
  * money between an entry and its fix (fixApply, fixGiveBack, fixUnlinkGone), one fix per account per day (fixFold),
- * the links migrate() keeps (fixLinksCheck), and what opened rows show: a fix's receipt (fixReceipt) and, on an
- * entry, the fixes it is part of (partOfFixes).
+ * the links migrate() keeps (fixLinksCheck), editing a fix's amount (fixTook, fixFrom, fixSetFirst), and what opened
+ * rows show: a fix's receipt (fixReceipt) and, on an entry, the fixes it is part of (partOfFixes).
  *
  * Stored so that an older Tally shows the same balances: the fix's `amount` is lowered (towards 0, never past it) and
  * its first amount kept in `was`; the entry keeps a link to the fix and what it took, as flat fields (Undo copies
@@ -123,6 +123,36 @@ function fixLinksCheck(txns) {
 /* fix f's first amount (all it set, before entries were taken out of it), and the saves it was set in (fixFold) */
 const fixFirst = f => (f.was != null ? f.was : f.amount);
 const fixSteps = f => (f.steps && f.steps.length > 1 ? f.steps : [{ ts: f.ts, amount: fixFirst(f) }]);
+/* what the entries linked to fix f took out of it, in all (0 and up) */
+const fixTook = f =>
+  rnd(
+    fixLinked(f.id).reduce(
+      (s, t) => s + (t.fromFix === f.id ? +t.fixAmt || 0 : 0) + (t.fromFix2 === f.id ? +t.fixAmt2 || 0 : 0),
+      0
+    )
+  );
+/* The balance fix f started from (the Edit balance fix sheet's line): its account's balance just before it, with what
+   entries counted before it took out of it put back, so that what it starts from plus its first amount is what it set.
+   null when its account isn't counted. */
+function fixFrom(f) {
+  const r = runBal()[f.id];
+  if (!r) return null;
+  const early = fixLinked(f.id)
+    .filter(t => byOldest(t, f) < 0)
+    .reduce((s, t) => s + (t.fromFix === f.id ? +t.fixAmt || 0 : 0) + (t.fromFix2 === f.id ? +t.fixAmt2 || 0 : 0), 0);
+  return rnd(r.a - f.amount - Math.sign(fixFirst(f)) * early);
+}
+/* Edit balance fix's Save: fix f's first amount becomes n (not 0; the same way as before, and at least what its entries
+   took, while they hold: the sheet refuses anything else). Its entries stay linked and keep what they took, so what is
+   left of it follows; set once now, its saves of the day (steps) go. The same n changes nothing. */
+function fixSetFirst(f, n) {
+  if (n === fixFirst(f)) return;
+  const k = fixTook(f);
+  f.amount = rnd(n - Math.sign(n) * k);
+  if (k > 0) f.was = n;
+  else delete f.was;
+  delete f.steps;
+}
 /* a fix entries (or a later save that day) took all the way to 0: it stays, dim, "Fully explained" */
 const fixExplained = f => f.type === "adjust" && f.amount === 0 && (f.was != null || !!f.steps);
 /* Folds fix x into fix f, a fix of the same account and day (x the later one: a new save, or one migrate() finds): the

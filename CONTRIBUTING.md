@@ -83,7 +83,7 @@ tools/gen_i18n.py         regenerates js/i18n/ from l10n/web/
 | `js/core.js` | built-in categories and account types, icons, DOM/date/number helpers, money formatting, snackbar |
 | `js/currencies.js` | every currency's English name and its countries (Unicode CLDR), for the currency picker |
 | `js/state.js` | the data `S`, `migrate()`, load/save, balances, `withUndo()`, `guardOverdraw()`, `deleteEntries()` |
-| `js/fixes.js` | a backdated entry taken out of a later balance fix: `fixFor()`, the entry form's switch for it (`fixOptions()`, `fixSave()`; the card is `fixOptSync()` in `js/sheets.js`), `fixApply()` / `fixGiveBack()`, one fix per day (`fixFold()`), the opened row's receipt (`fixReceipt()`) |
+| `js/fixes.js` | a backdated entry taken out of a later balance fix: `fixFor()`, the entry form's switch for it (`fixOptions()`, `fixSave()`; the card is `fixOptSync()` in `js/sheets.js`), `fixApply()` / `fixGiveBack()`, one fix per day (`fixFold()`), editing a fix's amount (`fixSetFirst()`; the sheet is `adjSheet()` in `js/sheets.js`), the opened row's receipt (`fixReceipt()`) |
 | `js/theme.js` | Material 3 colour roles from the phone's palette |
 | `js/period.js` | what Home (`V`) and History (`HP`) show: day / range / month / year and the period dialog |
 | `js/layers.js` | bottom sheets, dialogs (`askDialog`, `choiceDialog`), date/time and currency pickers |

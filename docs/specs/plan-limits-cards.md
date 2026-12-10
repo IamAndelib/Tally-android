@@ -292,6 +292,17 @@ an open question: the entry form says Spent · Received, which reads oddly for m
   Tally wrote) and only with others archived alike: a version 1 one-sided transfer row keeps its note and stays its own
   row; a save from before entries had a time is a step without one ("Fixed by"). Older versions ignore `steps` and see one ordinary fix; they also drop a link between an entry and a
   fix on the same day (1.5.2 linked only a fix on a later day), which changes no balance.
+- Editing a fix (1.5.6, from a long-use review): Edit on a fix opens **Edit balance fix**: its account and day on a
+  line (they can't change), a switch **Adds | Removes**, the fix's own amount (`was`, else `amount`: what it was set
+  to, not what is left once entries were taken out of it), its receipt once entries were, and a live line "● Bank:
+  $10,880.00 → $10,430.00" (the balance it started from, what entries took put back → what it sets; while balances
+  are hidden only "Bank goes down / up / stays as it is"). ✓ Save changes sets the fix's first amount ("Saved" ·
+  Undo) and the balance follows: its entries stay linked with what they took, `amount` is the rest, `was` stays while
+  they hold, and its steps go (set once now). An amount below what they took, or the other way while they hold, is
+  refused with "Removes at least $12.40: entries already took that from it" under the field; 0 says "Use Delete to
+  remove the fix". **"+ Add what it was"** (while some of it is not found, not on an archived account) opens Spent
+  (Received for a fix that added money) on the fix's account and day with the switch on; saved or closed, the fix
+  sheet comes back with the entry in its receipt. Delete is as before.
 - It is presented as the way to catch up after missing days: "Missed a few days? Fix the balance today and add the
   receipts as you find them." Its own line goes in the README.
 

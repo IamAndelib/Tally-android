@@ -554,8 +554,6 @@
   },
   "fix": {
     "title": "Correction de solde",
-    "about": "Une correction pour que Tally corresponde à ce que vous aviez vraiment. Elle ne compte ni comme dépense ni comme rentrée.",
-    "delete": "Supprimer cette correction",
     "deleted": "Correction supprimée",
     "setBy": "Corrigé de",
     "at": "Corrigé à {{time}}",

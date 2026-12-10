@@ -544,8 +544,6 @@
   },
   "fix": {
     "title": "Koreksi saldo",
-    "about": "Koreksi agar Tally sesuai dengan yang benar-benar kamu punya. Tidak dihitung sebagai pengeluaran atau pemasukan.",
-    "delete": "Hapus koreksi ini",
     "deleted": "Koreksi dihapus",
     "setBy": "Dikoreksi",
     "at": "Dikoreksi pukul {{time}}",

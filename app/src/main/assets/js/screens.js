@@ -500,12 +500,12 @@ function perCur(add) {
 /* Text wraps rather than shrinks or loses letters (a label, a name, a tile, a tab); only a figure too wide for its
    place (a long balance at a large text size on a small phone) is set smaller, a tenth at a time down to 60%: the
    summary cards' totals (still too wide: they wrap), a row's amount where the row can't hold it, and an opened row's
-   or the loan sheet's and the entry form's fix option's figures (they never break: FIGS, fitted again when a row
+   or the loan sheet's, a fix's receipt's and the entry form's fix option's figures (they never break: FIGS, fitted again when a row
    opens or the option is drawn). Also, measured
    here (again once the font has loaded): a list narrower than 20rem is tight (its rows stack, .list.tight); Home's
    period loses its ‹ › where the date doesn't fit beside them; Lend and Borrow put their icon above the word when a
    word doesn't fit beside it; a name that wrapped gets a box as wide as its longest line (fitWrapped). */
-const FIGS = ".txo .bval, .txo .lpv, .txo .lhead b, .txo .rl b, .hero .lpv, .fxo .s b";
+const FIGS = ".txo .bval, .txo .lpv, .txo .lhead b, .rcpt .rl b, .hero .lpv, .fxo .s b";
 function fitFigures(root) {
   root
     .querySelectorAll(".sumcard .big[style], .tx .a[style], .hcol[style], .balbar b[style]")

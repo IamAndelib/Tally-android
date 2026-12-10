@@ -443,6 +443,17 @@ document.addEventListener(
       case "tr-save":
         saveTr();
         break;
+      case "adj-way":
+        F.way = +v;
+        setPressed("adj-way", v);
+        adjPreview();
+        break;
+      case "adj-save":
+        saveAdj();
+        break;
+      case "adj-add":
+        adjAdd();
+        break;
       case "adj-del": {
         const id = F.id;
         deleteAsk([id], arch => {
@@ -861,6 +872,7 @@ document.addEventListener(
     else if (F && F.kind === "tx" && ["f-amt", "f-charge"].includes(id)) txPreview();
     else if (F && F.kind === "loan" && ["f-amt", "f-charge", "f-extra", "ed-amt", "ed-charge", "ed-extra"].includes(id))
       loanPreviews();
+    else if (F && F.kind === "adj" && id === "f-amt") adjPreview();
     else if (id === "f-actual") fixPreview();
     else if (id === "cur-q") curList(ev.target.value);
     else if (id === "ic-q") icList(ev.target.value);
@@ -920,6 +932,7 @@ document.addEventListener(
         tx: "tx-save",
         tr: "tr-save",
         acc: "fix-save",
+        adj: "adj-save",
         accf: "acc-save",
         catf: "cat-save",
         loanf: "loan-save",

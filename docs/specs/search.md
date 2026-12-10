@@ -65,8 +65,8 @@ never drops it. A month's or a kind's name matches from three letters (the whole
   depended on it, as the Filters sheet does.
 - The amount is shown in the notebook's currency when every account has it, else as a plain number in the phone's
   format; it compares the figure the entry's row shows (a transfer: the amount sent or received; a purchase: its price with
-  its charge), in the list of a typed `>50` / `<50` as in the suggestion. A number alone also finds the figures in the
-  opened row (docs/specs/charges.md, "Search").
+  its charge; a balance fix: its figure without the sign), in the list of a typed `>50` / `<50` as in the suggestion.
+  A number alone also finds the figures in the opened row (docs/specs/charges.md, "Search"; a fix's "Fixed by").
 - A payee is one name whatever its capitals or accents (the newest spelling shown), as today.
 
 ## The list

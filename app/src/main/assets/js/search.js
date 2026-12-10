@@ -262,15 +262,17 @@ function srWarm() {
 /* The figures a number finds an entry by (docs/specs/charges.md, "Search"): what its row and its opened part show of it,
    its own amounts (a transfer: what was sent and what arrived), its add-on's (a charge, a tip, a lend's transfer
    charge), a purchase's total with its charge, a draw's amount on top (a chip) and what a payment covered on top (with
-   a tip, the Extra box's sum). srRowFigs: the row's figure (a purchase: with its charge), which "more than" and "less
-   than" compare. */
+   a tip, the Extra box's sum); a balance fix's without its sign, and the amount it was set to (its receipt's "Fixed
+   by"). srRowFigs: the row's figure (a purchase: with its charge), which "more than" and "less than" compare. */
 function srRowFigs(t) {
   const a = addOnOf(t);
+  if (t.type === "adjust") return [Math.abs(t.amount)];
   return [t.type === "expense" && a && a.type === "expense" ? rnd(t.amount + a.amount) : t.amount, t.toAmount].filter(
     v => v != null
   );
 }
 function srFigs(t) {
+  if (t.type === "adjust") return [Math.abs(t.amount), Math.abs(fixFirst(t))];
   const a = addOnOf(t),
     out = srRowFigs(t).concat(t.amount);
   if (a) out.push(a.amount);

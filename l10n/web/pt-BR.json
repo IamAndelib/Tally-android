@@ -554,8 +554,6 @@
   },
   "fix": {
     "title": "Ajuste de saldo",
-    "about": "Uma correção para o Tally bater com o que você realmente tinha. Não conta como gasto nem como entrada.",
-    "delete": "Excluir este ajuste",
     "deleted": "Ajuste excluído",
     "setBy": "Ajustado em",
     "at": "Ajustado às {{time}}",

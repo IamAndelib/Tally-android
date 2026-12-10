@@ -869,6 +869,20 @@ function inspect() {
       "balance-fix",
       ev(() => adjSheet(S.txns.find(t => t.type === "adjust").id))
     );
+    /* Edit balance fix with an amount it refuses (below what its entries took): the line under the field */
+    await shot(
+      "balance-fix-refused",
+      ev(() => {
+        adjSheet(S.txns.find(t => t.type === "adjust").id);
+        $("#f-amt").value = "5";
+        adjPreview();
+      })
+    );
+    /* a fix its entries fully explain: no "Add what it was" */
+    await shot(
+      "balance-fix-explained",
+      ev(() => adjSheet(S.txns.find(t => t.type === "adjust" && t.amount === 0 && t.was != null).id))
+    );
     await shot(
       "assets",
       ev(() => {

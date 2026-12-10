@@ -549,8 +549,6 @@
   },
   "fix": {
     "title": "Korrektur",
-    "about": "Eine Korrektur, damit Tally zu dem passt, was du wirklich hattest. Sie zählt nicht als Ausgabe oder Einnahme.",
-    "delete": "Diese Korrektur löschen",
     "deleted": "Korrektur gelöscht",
     "setBy": "Korrigiert um",
     "at": "Korrigiert um {{time}}",

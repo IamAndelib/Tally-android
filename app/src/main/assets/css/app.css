@@ -1619,6 +1619,13 @@ input {
   padding: 0 12px;
   text-align: start;
 }
+/* Edit balance fix's "+ Add what it was": as the form's "+ Add a charge" */
+.btn.adjadd {
+  width: auto;
+  max-width: 100%;
+  padding: 0 12px;
+  text-align: start;
+}
 /* its label wraps, hyphenated in the page's language, a word longer than the card ("Überweisungsgebühr" in the loan
    sheet's card at 320 px, 1.3×) breaking only as a last resort: never cut, never smaller */
 .aoadd .aoat {
@@ -2040,9 +2047,10 @@ mark.hl {
   color: var(--on-surface);
   overflow-wrap: anywhere;
 }
-/* a balance fix's receipt (fixReceiptHTML): the fix, the entries taken out of it, a hairline, what is still not found;
-   words on the left wrap, figures in one column on the right never do (fitFigures sets one too wide smaller) */
-.txo .rcpt {
+/* a balance fix's receipt (fixReceiptHTML; in its opened row and the Edit balance fix sheet): the fix, the entries
+   taken out of it, a hairline, what is still not found; words on the left wrap, figures in one column on the right
+   never do (fitFigures sets one too wide smaller) */
+.rcpt {
   background: var(--surface-low);
   border-radius: 14px;
   padding: 10px 14px;
@@ -2052,41 +2060,41 @@ mark.hl {
   flex-direction: column;
   gap: 6px;
 }
-.txo .rl {
+.rcpt .rl {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
 }
-.txo .rl > span {
+.rcpt .rl > span {
   min-width: 0;
   overflow-wrap: break-word;
   color: var(--on-surface);
 }
-.txo .rl > b {
+.rcpt .rl > b {
   flex: none;
   white-space: nowrap;
   font-weight: 700;
 }
-.txo .rl.top > span {
+.rcpt .rl.top > span {
   font-weight: 600;
 }
-.txo .rl.top > b {
+.rcpt .rl.top > b {
   font-size: 1.05rem;
 }
-.txo .rl.sub {
+.rcpt .rl.sub {
   padding-inline-start: 12px;
   font-size: 0.9rem;
 }
-.txo .rl.sub > span {
+.rcpt .rl.sub > span {
   color: var(--on-surface-variant);
 }
-.txo .rl.rest {
+.rcpt .rl.rest {
   border-top: 1px solid var(--outline-variant);
   padding-top: 6px;
 }
 /* a day is one fact: it never splits ("Jun" / "13") */
-.txo .rl .rd {
+.rcpt .rl .rd {
   white-space: nowrap;
 }
 .txo .frow {

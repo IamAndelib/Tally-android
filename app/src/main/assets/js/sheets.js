@@ -903,28 +903,136 @@ function trPreview() {
       b(got > 0 ? signed(got, ta.currency) : "+ ?")
   );
 }
-/* view / delete a balance fix */
+/* Edit balance fix: its account and day (they stay), which way it moved money (Adds | Removes) and its own amount (what
+   it was set to, its first amount: entries taken out of it later don't change it), the balance it started from → what
+   it sets, its receipt once entries were taken out of it, "+ Add what it was" while some of it is still not found (not
+   on an archived account), Save changes, Delete. */
 function adjSheet(id) {
   const t = entry(id);
   if (!t) return;
-  const a = acc(t.account);
-  F = { kind: "adj", id };
-  openSheet(
-    T("fix.title"),
+  const a = acc(t.account),
+    cur = a ? a.currency : "",
+    first = fixFirst(t);
+  F = { kind: "adj", id, way: first < 0 ? -1 : 1 };
+  const way = (v, k) =>
+    '<button data-act="adj-way" data-v="' + v + '" aria-pressed="' + (F.way === v) + '">' + TH(k) + "</button>";
+  let h =
     '<div class="hero"><div class="t">' +
-      accTag(a) +
-      " · " +
-      esc(dayLabel(t.date)) +
-      '</div><div class="v">' +
-      esc(signed(t.amount, a ? a.currency : "")) +
-      "</div></div>" +
-      '<p class="muted small" style="text-align:center">' +
-      TH("fix.about") +
-      "</p>" +
-      '<button class="btn danger" data-act="adj-del">' +
-      TH("fix.delete") +
-      "</button>"
-  );
+    accTag(a) +
+    " · " +
+    esc(dayLabel(t.date)) +
+    '</div></div><div class="seg" role="group" aria-label="' +
+    TH("fix.title") +
+    '">' +
+    way(1, "fix.adds") +
+    way(-1, "fix.removes") +
+    "</div>" +
+    amtField("f-amt", cur, first ? amtPre(Math.abs(first), cur) : "") +
+    '<p class="hint" id="adj-hint" aria-live="polite" hidden></p>';
+  const rc = fixReceipt(t);
+  if (rc) h += '<div class="gap"></div>' + fixReceiptHTML(rc, cur);
+  h += '<div class="preview" id="adj-prev"></div>';
+  if (a && !a.archived && !t.archived && t.amount !== 0)
+    h +=
+      '<div class="gap"></div><button class="btn text adjadd" data-act="adj-add">' +
+      ic("add") +
+      TH("fix.addWhat") +
+      "</button>";
+  h +=
+    '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="adj-save">' +
+    ic("check") +
+    TH("common.saveChanges") +
+    '</button><div class="gap"></div><button class="btn danger" data-act="adj-del">' +
+    TH("common.delete") +
+    "</button>";
+  openSheet(T("fix.edit"), h);
+  adjPreview();
+}
+/* the fix sheet's amount as it stands: {n} the fix's new first amount (signed by the switch; null while nothing is
+   typed), {err} why Save refuses it (said under the field) */
+function adjRead() {
+  const t = entry(F.id),
+    a = t && acc(t.account),
+    cur = a ? a.currency : "",
+    v = evalAmt(($("#f-amt") || { value: "" }).value);
+  if (!t || v == null) return { t, a, n: null, err: "" };
+  const n = rnd(F.way * Math.abs(v)),
+    k = fixTook(t),
+    first = fixFirst(t);
+  /* entries took some of it: it stays the way it was, at least what they took */
+  if (k > 0 && (n < 0 !== first < 0 || Math.abs(n) < k - 0.0005))
+    return { t, a, n, err: T(first < 0 ? "fix.atLeastOut" : "fix.atLeastIn", { amount: money(k, cur) }) };
+  if (!(shown(Math.abs(n), cur) > 0)) return { t, a, n, err: T("fix.zero") };
+  return { t, a, n, err: "" };
+}
+/* the line under the field (why Save refuses the amount) and the live line: "● Cash: $114.50 → $94.50", or with the
+   balances hidden only which way the balance goes from where it is now (the fix's own amount shows: an opened item's
+   figure) */
+function adjPreview() {
+  const hint = $("#adj-hint"),
+    prev = $("#adj-prev");
+  if (!hint || !prev || !F || F.kind !== "adj") return;
+  const { t, a, n, err } = adjRead();
+  hint.textContent = err;
+  hint.hidden = !err;
+  const from = t && a && n != null && !err ? fixFrom(t) : null;
+  if (from == null) {
+    prev.innerHTML = "";
+    return;
+  }
+  const cur = a.currency,
+    d = shown(n - fixFirst(t), cur),
+    account = { html: accTag(a) };
+  prev.innerHTML = hidden("acc:" + a.id)
+    ? TH(d === 0 ? "fix.optStaysHidden" : d > 0 ? "fix.optUp" : "fix.optDown", { account })
+    : TH("fix.editLine", {
+        account,
+        before: money(from, cur),
+        after: { html: "<b>" + esc(money(rnd(from + n), cur)) + "</b>" },
+      });
+}
+/* Save changes: the fix's new first amount (fixSetFirst), with "Saved" and Undo; refused, the line under the field
+   says why (nothing typed: the snackbar) */
+function saveAdj() {
+  const { t, n, err } = adjRead();
+  if (!t) {
+    closeSheet();
+    snack(T("entry.gone"));
+    return;
+  }
+  if (n == null || err) {
+    if (!err) snack(T("common.enterAmount"));
+    focusAmt();
+    return;
+  }
+  const id = t.id;
+  saveChecked(() => fixSetFirst(entry(id), n), t.date, T("common.saved"), { row: id });
+}
+/* "+ Add what it was": the Spending form (Received for a fix that added money) on the fix's account and day, "Part of
+   the fix" on; saved or closed, back to the fix sheet, drawn again (and from there wherever it was opened from) */
+function adjAdd() {
+  const t = entry(F.id);
+  if (!t) return;
+  const id = t.id,
+    back = BACKTO;
+  BACKTO = {
+    screen: V.screen,
+    open: () => {
+      adjSheet(id);
+      BACKTO = back;
+    },
+  };
+  sheetSwap = true;
+  txSheet(null, t.amount > 0 ? "income" : "expense", null, {
+    cat: null,
+    account: t.account,
+    amt: "",
+    note: "",
+    payee: "",
+    date: t.date,
+    now: false,
+    fixOpt: [{ id, on: true }],
+  });
 }
 /* account: live balance, set actual balance, transfer, edit */
 function accOpen(id) {
