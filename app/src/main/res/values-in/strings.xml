@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="w_name">Tally hari ini</string>
+    <string name="w_name">Tally · Hari ini</string>
     <string name="w_desc">Saldo dan pengeluaran hari ini, dengan tombol + cepat</string>
     <string name="w_label">Tally · Hari ini</string>
     <string name="w_spent">Keluar hari ini</string>
@@ -17,10 +17,10 @@
     <!-- notifikasi (ReminderReceiver) -->
     <string name="ch_nudge">Pengingat malam</string>
     <string name="ch_check">Cek saldo</string>
-    <string name="ch_dues">Jatuh tempo utang &amp; piutang</string>
+    <string name="ch_dues">Jatuh tempo</string>
     <string name="ch_backup">Masalah cadangan</string>
-    <string name="n_nudge_title">Belum ada catatan di Tally hari ini</string>
-    <string name="n_nudge_text">Luangkan semenit untuk mencatat pengeluaranmu.</string>
+    <string name="n_nudge_title">Belum ada yang dicatat di Tally hari ini</string>
+    <string name="n_nudge_text">Luangkan semenit untuk mencatat pengeluaranmu</string>
     <string name="n_check_title">Saldomu masih cocok?</string>
     <!-- %1$s: orangnya, %2$s: jumlah yang jatuh tempo -->
     <string name="n_owes_you">%1$s berutang %2$s padamu</string>
@@ -29,7 +29,7 @@
     <!-- %1$s: tanggal, misalnya "Sen, 15 Jun" -->
     <string name="n_due_was">Sudah jatuh tempo %1$s</string>
     <!-- %1$s: seluruh jumlah yang masih terutang -->
-    <string name="n_in_all">Total %1$s</string>
+    <string name="n_in_all">total %1$s</string>
     <string name="n_record">Catat pembayaran</string>
     <string name="n_plus_day">+1 hari</string>
     <string name="n_plus_week">+1 minggu</string>
@@ -41,9 +41,9 @@
     <string name="n_someone">Seseorang</string>
     <!-- di layar kunci yang menyembunyikan isi notifikasi: hanya jenisnya -->
     <string name="pub_check">Cek saldo</string>
-    <string name="pub_dues">Pengingat utang atau piutang</string>
+    <string name="pub_dues">Jatuh tempo</string>
     <string name="pub_backup">Masalah cadangan</string>
-    <string name="pub_nudge">Belum ada catatan hari ini</string>
+    <string name="pub_nudge">Pengingat malam</string>
 
     <!-- cadangan otomatis (BackupReceiver) -->
     <string name="bk_failed">Tally tidak bisa mencadangkan</string>
@@ -70,9 +70,9 @@
     <string name="bk_folder_sd_path">Kartu SD/%1$s</string>
     <string name="bk_folder_other">Folder pilihan</string>
     <string name="lock_title">Tally terkunci</string>
-    <string name="lock_sub">Buka kunci untuk melihat catatan Anda</string>
+    <string name="lock_sub">Buka kunci untuk melihat buku catatanmu</string>
     <string name="lock_unlock">Buka kunci</string>
     <string name="lock_prompt">Buka kunci Tally</string>
-    <string name="lock_prompt_change">Pastikan ini Anda</string>
-    <string name="lock_prompt_how">Gunakan sidik jari, wajah, atau kunci layar</string>
+    <string name="lock_prompt_change">Pastikan ini kamu</string>
+    <string name="lock_prompt_how">Sidik jari, wajah, atau kunci layar</string>
 </resources>

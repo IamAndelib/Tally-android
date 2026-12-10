@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="w_name">Tally сегодня</string>
+    <string name="w_name">Tally · Сегодня</string>
     <string name="w_desc">Баланс и расходы за сегодня и быстрая кнопка +</string>
     <string name="w_label">Tally · Сегодня</string>
     <string name="w_spent">Потрачено сегодня</string>
@@ -17,10 +17,10 @@
     <!-- уведомления (ReminderReceiver) -->
     <string name="ch_nudge">Вечернее напоминание</string>
     <string name="ch_check">Сверка балансов</string>
-    <string name="ch_dues">Сроки долгов</string>
+    <string name="ch_dues">Сроки</string>
     <string name="ch_backup">Проблемы с копией</string>
     <string name="n_nudge_title">Сегодня в Tally ничего не записано</string>
-    <string name="n_nudge_text">Уделите минутку и запишите, что потратили.</string>
+    <string name="n_nudge_text">Уделите минутку и запишите, что потратили</string>
     <string name="n_check_title">Балансы всё ещё сходятся?</string>
     <!-- %1$s: человек, %2$s: сумма к возврату -->
     <string name="n_owes_you">%1$s: вам должны %2$s</string>
@@ -29,7 +29,7 @@
     <!-- %1$s: дата, например «пн, 15 июн.» -->
     <string name="n_due_was">Срок был %1$s</string>
     <!-- %1$s: вся сумма, которую ещё должны -->
-    <string name="n_in_all">Всего %1$s</string>
+    <string name="n_in_all">всего %1$s</string>
     <string name="n_record">Записать платёж</string>
     <string name="n_plus_day">+1 день</string>
     <string name="n_plus_week">+1 неделя</string>
@@ -41,9 +41,9 @@
     <string name="n_someone">Кто-то</string>
     <!-- на экране блокировки, который скрывает текст уведомлений: только их вид -->
     <string name="pub_check">Сверка балансов</string>
-    <string name="pub_dues">Напоминание о долге</string>
+    <string name="pub_dues">Срок долга</string>
     <string name="pub_backup">Проблема с копией</string>
-    <string name="pub_nudge">Сегодня ничего не записано</string>
+    <string name="pub_nudge">Вечернее напоминание</string>
 
     <!-- автокопирование (BackupReceiver) -->
     <string name="bk_failed">Tally не удалось сделать копию</string>
@@ -60,7 +60,7 @@
     <string name="bk_err_folder_gone">Папка с копиями не найдена.</string>
     <!-- %1$s: имя файла, «Tally backup.json» -->
     <string name="bk_err_no_file">В папке с копиями нет файла «%1$s».</string>
-    <string name="bk_err_read_failed">Файл копии не читается.</string>
+    <string name="bk_err_read_failed">Не удаётся прочитать файл копии.</string>
     <!-- где лежит папка для копий, в настройках -->
     <string name="bk_folder_phone">Память телефона</string>
     <string name="bk_folder_docs">Документы</string>
@@ -74,5 +74,5 @@
     <string name="lock_unlock">Разблокировать</string>
     <string name="lock_prompt">Разблокировать Tally</string>
     <string name="lock_prompt_change">Подтвердите, что это вы</string>
-    <string name="lock_prompt_how">Используйте отпечаток, лицо или блокировку экрана</string>
+    <string name="lock_prompt_how">Отпечаток, лицо или блокировка экрана</string>
 </resources>

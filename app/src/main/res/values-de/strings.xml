@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="w_name">Tally heute</string>
+    <string name="w_name">Tally · Heute</string>
     <string name="w_desc">Stand und Ausgaben von heute, mit schnellem +</string>
     <string name="w_label">Tally · Heute</string>
     <string name="w_spent">Heute ausgegeben</string>
@@ -17,10 +17,10 @@
     <!-- Benachrichtigungen (ReminderReceiver) -->
     <string name="ch_nudge">Abend-Erinnerung</string>
     <string name="ch_check">Kontostand-Check</string>
-    <string name="ch_dues">Fällige Rückzahlungen</string>
+    <string name="ch_dues">Fälligkeiten</string>
     <string name="ch_backup">Backup-Probleme</string>
     <string name="n_nudge_title">Heute nichts in Tally notiert</string>
-    <string name="n_nudge_text">Nimm dir kurz Zeit und notier, was du ausgegeben hast.</string>
+    <string name="n_nudge_text">Nimm dir kurz Zeit und notier, was du ausgegeben hast</string>
     <string name="n_check_title">Stimmen deine Kontostände noch?</string>
     <!-- %1$s: die Person, %2$s: der fällige Betrag -->
     <string name="n_owes_you">%1$s schuldet dir %2$s</string>
@@ -41,15 +41,15 @@
     <string name="n_someone">Jemand</string>
     <!-- auf einem Sperrbildschirm, der Inhalte verbirgt: nur die Art -->
     <string name="pub_check">Kontostand-Check</string>
-    <string name="pub_dues">Erinnerung an eine Rückzahlung</string>
+    <string name="pub_dues">Eine Fälligkeit</string>
     <string name="pub_backup">Backup-Problem</string>
-    <string name="pub_nudge">Heute nichts notiert</string>
+    <string name="pub_nudge">Abend-Erinnerung</string>
 
     <!-- Auto-Backup (BackupReceiver) -->
     <string name="bk_failed">Tally konnte nicht sichern</string>
     <string name="bk_tap_folder">Tippe, um den Ordner neu zu wählen.</string>
     <string name="bk_tap_settings">Tippe, um die Einstellungen zu öffnen.</string>
-    <string name="bk_err_no_folder">Es ist kein Ordner gewählt.</string>
+    <string name="bk_err_no_folder">Kein Ordner gewählt.</string>
     <string name="bk_err_not_ready">Tallys Kopie deiner Daten ist noch nicht bereit. Versuch es gleich noch mal.</string>
     <string name="bk_err_nothing">Es gibt noch nichts zu sichern.</string>
     <string name="bk_err_unwritable">In den Ordner kann nicht geschrieben werden.</string>
@@ -60,7 +60,7 @@
     <string name="bk_err_folder_gone">Der Backup-Ordner ist nicht auffindbar.</string>
     <!-- %1$s: der Dateiname, „Tally backup.json“ -->
     <string name="bk_err_no_file">„%1$s“ fehlt im Backup-Ordner.</string>
-    <string name="bk_err_read_failed">Die Backup-Datei kann nicht gelesen werden.</string>
+    <string name="bk_err_read_failed">Die Backup-Datei ist nicht lesbar.</string>
     <!-- wo der Backup-Ordner liegt, in den Einstellungen -->
     <string name="bk_folder_phone">Interner Speicher</string>
     <string name="bk_folder_docs">Dokumente</string>
@@ -74,5 +74,5 @@
     <string name="lock_unlock">Entsperren</string>
     <string name="lock_prompt">Tally entsperren</string>
     <string name="lock_prompt_change">Bestätige, dass du es bist</string>
-    <string name="lock_prompt_how">Nutze Fingerabdruck, Gesicht oder Displaysperre</string>
+    <string name="lock_prompt_how">Fingerabdruck, Gesicht oder Displaysperre</string>
 </resources>

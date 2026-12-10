@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="w_name">Tally hoy</string>
+    <string name="w_name">Tally · Hoy</string>
     <string name="w_desc">Saldo y gastos de hoy, con un + rápido</string>
     <string name="w_label">Tally · Hoy</string>
     <string name="w_spent">Gastado hoy</string>
@@ -17,10 +17,10 @@
     <!-- notificaciones (ReminderReceiver) -->
     <string name="ch_nudge">Aviso de la noche</string>
     <string name="ch_check">Revisión de saldos</string>
-    <string name="ch_dues">Pagos de préstamos y deudas</string>
+    <string name="ch_dues">Vencimientos</string>
     <string name="ch_backup">Problemas con la copia</string>
     <string name="n_nudge_title">Hoy no anotaste nada en Tally</string>
-    <string name="n_nudge_text">Tómate un minuto para anotar lo que gastaste.</string>
+    <string name="n_nudge_text">Tómate un minuto para anotar lo que gastaste</string>
     <string name="n_check_title">¿Siguen coincidiendo tus saldos?</string>
     <!-- %1$s: la persona, %2$s: la cantidad que se debe -->
     <string name="n_owes_you">%1$s te debe %2$s</string>
@@ -36,20 +36,20 @@
     <string name="n_still_owes_you">%1$s todavía te debe %2$s</string>
     <string name="n_you_still_owe">Todavía le debes %2$s a %1$s</string>
     <string name="n_lent_on">Prestado el %1$s · sin fecha de pago</string>
-    <string name="n_borrowed_on">Pedido el %1$s · sin fecha de pago</string>
+    <string name="n_borrowed_on">Recibido el %1$s · sin fecha de pago</string>
     <string name="n_set_due">Fijar fecha de pago</string>
     <string name="n_someone">Alguien</string>
     <!-- en una pantalla de bloqueo que oculta el contenido: solo el tipo -->
     <string name="pub_check">Revisión de saldos</string>
-    <string name="pub_dues">Aviso de un préstamo o una deuda</string>
+    <string name="pub_dues">Un vencimiento</string>
     <string name="pub_backup">Problema con la copia</string>
-    <string name="pub_nudge">Hoy no anotaste nada</string>
+    <string name="pub_nudge">Aviso de la noche</string>
 
     <!-- copia automática (BackupReceiver) -->
     <string name="bk_failed">Tally no pudo hacer la copia</string>
     <string name="bk_tap_folder">Toca para volver a elegir la carpeta.</string>
     <string name="bk_tap_settings">Toca para abrir los Ajustes.</string>
-    <string name="bk_err_no_folder">No hay ninguna carpeta elegida.</string>
+    <string name="bk_err_no_folder">Ninguna carpeta elegida.</string>
     <string name="bk_err_not_ready">Los datos de Tally aún no están listos. Vuelve a intentarlo en un momento.</string>
     <string name="bk_err_nothing">Aún no hay nada que copiar.</string>
     <string name="bk_err_unwritable">No se puede escribir en la carpeta.</string>
@@ -70,9 +70,9 @@
     <string name="bk_folder_sd_path">Tarjeta SD/%1$s</string>
     <string name="bk_folder_other">Carpeta elegida</string>
     <string name="lock_title">Tally está bloqueado</string>
-    <string name="lock_sub">Desbloquea para ver tu libreta</string>
+    <string name="lock_sub">Desbloquea para ver tu cuaderno</string>
     <string name="lock_unlock">Desbloquear</string>
     <string name="lock_prompt">Desbloquear Tally</string>
     <string name="lock_prompt_change">Confirma que eres tú</string>
-    <string name="lock_prompt_how">Usa tu huella, tu cara o el bloqueo de pantalla</string>
+    <string name="lock_prompt_how">Huella, cara o tu bloqueo de pantalla</string>
 </resources>
