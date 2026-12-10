@@ -181,6 +181,7 @@ an open question: the entry form says Spent · Received, which reads oddly for m
   - a one-off is a repeat with `times: 1`.
 - Entries written for one keep `txn.rep` and `txn.due` (PR #55). Due dates are always derived (`repInfo()`), never
   stored.
+- `S.settings.monthStart` (1–31 or "last", §5.2).
 - Silenced suggestion payees go in `S.settings.noSuggest[]`. Accounts left out of Free to spend go in
   `S.settings.freeSkip[]` (by default, every savings account).
 - Tests:
@@ -189,7 +190,7 @@ an open question: the entry form says Spent · Received, which reads oddly for m
   - balances stay identical;
   - PR #55's v7/v9 numbering clash is fixed as the roadmap says.
 
-## 5. Spending limits and the payday month (1.7.0, issues #58, #24, #56)
+## 5. Spending limits (1.7.0, issues #58, #24) and the payday month (1.6.0, #56)
 
 ### 5.1 Limits
 - **A limit on a category or on a whole account.** An account limit counts everything spent from that account, which
@@ -219,7 +220,7 @@ an open question: the entry form says Spent · Received, which reads oddly for m
   never rewrite history (Cashew's top complaint).
 - **Not in 1.7.0:** carrying what's left into next month, and limit alerts. Both wait for people to ask.
 
-### 5.2 A month that starts on payday
+### 5.2 A month that starts on payday (moved to 1.6.0, §12)
 - Settings → Region: **Month starts on: The 1st · Payday (day 1–31) · The last day**. Days 29–31 fall on a shorter
   month's last day.
 - Home's period label shows the dates ("Jun 15 – Jul 14"). The Month picker names each month after the calendar
@@ -227,10 +228,10 @@ an open question: the entry form says Spent · Received, which reads oddly for m
   limits all follow.
 - The rule lives once, in `period.js`, written so that weekly or fortnightly pay periods can come later. A Year stays
   a calendar year.
-- It is offered where it matters: on the first-limit screen. A one-line hint appears the first time someone picks
-  Month.
-- Data (v10): `settings.monthStart` (1–31 or "last") and `S.limits[] = {id, ts, cat?|account?, cur, unit: w|m|y,
-  amounts: [{from, amount}]}`.
+- It is offered where it matters: in Settings → Region, and a one-line hint the first time someone picks Month (and,
+  from 1.7.0, on the first-limit screen).
+- Data: `settings.monthStart` (1–31 or "last") in v9 (1.6.0); `S.limits[] = {id, ts, cat?|account?, cur, unit:
+  w|m|y, amounts: [{from, amount}]}` in v10 (1.7.0).
 
 ## 6. Your balances, private and right (1.5.3)
 
@@ -572,3 +573,52 @@ Before copying, check each source's license file in its repository at that momen
 - **Credit-card rules:** follow the published rules the credit-card research cites (central banks, consumer
   regulators). They are facts, not code.
 
+## 12. The polish round (2026-12-10)
+
+Four design reviews (structure, look, everyday use, other apps) of the round 2 mock-ups, then the maintainer's picks
+on the review page "Tally Plan tab: polish round". Where this section and §4 disagree, this section wins.
+
+**Picked.**
+- **After payday** (replaces §4.1's Later and Repeating): Due as before, then a **payday line** ("Payday · Wed, Jul
+  1", with the flag below) and **one heading per month** after it, as History groups the past. Each item shows once,
+  at its next date ("Fri, Jul 3 · every month · ● Card"); undated ones go last under **No date yet**. Every repeat is
+  summed up in **one line at the end** ("8 repeats · +$3,250.00 −$1,414.99 a month ›"), which opens the list of
+  repeats to pause, change or stop each. With no pay planned, the line reads "End of June".
+- **Tapping a row opens it in place** (replaces §4.2's choices sheet): History's opened-row layout, full width: how
+  often on one line, two boxes **Last time** (amount, date) and **Then next** (date), then **Skip this time** (tonal)
+  and **Edit plan** (text). A repeating item's opened row has Pause in Edit plan. "Paid on its day" is in the form ✓
+  opens (its date field), not a separate choice.
+- **The receipt** (replaces §4.5's text receipt): the figure first, "until payday, Wed, Jul 1 · ≈ $267 a day", then
+  one bar like the phone's Storage screen: what's in the accounts that count, each due item a slice in its emblem's
+  colour, the rest (free to spend) in the primary colour; "Due −$350.00" and "In your accounts $4,090.51" under it.
+  Then each due line with its emblem, then each account that counts. **Not counted** is one line opening its reasons.
+  Two chips: **Accounts that count** (a switch per account; savings start off) and **Payday** (any repeating money
+  in, or the end of the month; the largest pay is picked at first). The bar is decorative (hidden from screen
+  readers); the lines say the same.
+- **Home's due line** stays under the balance bar (§4.6) and is **highlighted**: the tertiary container colour, words
+  in bold. It shows only when something is due today or tomorrow.
+- **After ✓**: the ticked row **stays until tomorrow**, faded and crossed out, "Paid today", so the person sees what
+  happened (Free to spend doesn't move) and can open it after the Undo bar has gone.
+- **The ✓ circle** stays plain (no emblem badge).
+- **A day strip** in the banner, from today to payday: a dot on each day something is due, in its emblem's colour;
+  today marked; a **flag** in the primary colour at the end for payday (never the pay's category emblem: Income's
+  banknote is the Cash account's icon, so it read as cash). Hidden from screen readers; it folds away with the banner.
+
+- **✓ opens the filled form** to check and save (replaces §4.2's one tap; maintainer, 2026-12-05).
+
+**Agreed without a choice ("good work").**
+- **Plan something** (+) in Plan's bar, opening the plan form (§4.3).
+- Rows sorted by date in each group; no "Today" under the Today heading; account names with their colour dot.
+- "About" amounts as "≈ −$60.00" on the figure, never the word on the second line.
+- Group headings carry their totals, History's "+ over −" column.
+- The banner's second line: "≈ $267 a day · 14 days".
+- An overdue row with several dates: the grey "2 missed" pill, and the amount owed for all of them.
+- **Missed dates**: each date a row with its ✓ and Skip; one main button, **Paid both · −$70.00** ("Paid all 3"),
+  writing one entry per ticked date with one Undo; Stop repeating under it.
+- **When the real amount differs**: the form ✓ opens shows, once the amount or account is changed, a switch **Use
+  $49.99 from now on** ("The plan says $45.00"), off by default, as the balance fix's switch.
+- **An empty Plan**: one sentence, four starters (Your pay, Rent, Phone bill, A subscription; each opens the plan form
+  filled in), then **Plan something else**.
+
+**Also from this round.**
+- **A month that starts on payday** (#56, §5.2) ships with 1.6.0 (maintainer, 2026-12-10).

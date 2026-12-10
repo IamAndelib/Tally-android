@@ -5,6 +5,19 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.5] — 2026-12-10
+
+### Added
+
+- Swipe down to close a panel that slides up from the bottom (a form, a picker, an account's details), as in
+  Android's own apps: drag its handle or title, or the panel itself once it is scrolled to the top, and let go past a
+  third of its height or with a flick. Back and ✕ work as before.
+
+### Changed
+
+- Choice buttons (accounts, types, filters) are a little slimmer after the name, so more fit on a line: on a small
+  phone Credit card now sits beside Bank and Cash instead of starting a new line.
+
 ## [1.5.4] — 2026-12-05
 
 ### Added

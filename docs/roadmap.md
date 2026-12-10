@@ -40,47 +40,54 @@ people ask for once they use it, and small additions that fit it.
 
 ## Next, in order
 
-1. **1.6.0 · Plan: what's coming** (#26, #44, #57, #63, #64, #68) · minor: a new tab, data v9, a new habit · spec §4.1–4.7
+1. **1.5.5 · Sheets close with a swipe down, and slimmer chips** · patch, before Plan (maintainer, 2026-12-10)
+   - Every sheet (an account's sheet, the entry forms and the rest) follows the finger down from its handle and top,
+     and closes past a third of its height or on a flick, as Android's own bottom sheets do; the sheet's own scroll
+     comes first.
+   - Back, the ✕ and TalkBack unchanged (the handle stays decorative; the ✕ is the accessible way).
+   - Chips 12px after the name instead of 16, everywhere: on a 360px phone Credit card fits beside Bank and Cash
+     (it missed by 8px in the entry, transfer and loan forms) and Borrowed beside Transfers and Lent in Filters
+     (3px). A chip still moves down only when it doesn't fit.
+2. **1.6.0 · Plan: what's coming** (#26, #44, #56, #57, #63, #64, #68) · minor: a new tab, data v9, a new habit · spec §4.1–4.7, §5.2, §12
    - First, under the hood:
      - the file splits (`rows.js`, `addons.js`, `settings.js`), the near-copies merged, shared test scaffolding in
        `harness.js`;
      - carry PR #55 in with kur0gir1's name, its format renumbered to v9, with a test restoring a real 1.4.3 backup.
    - **Plan:**
      - Free to spend until payday, with its receipt;
-     - due items grouped Overdue / Today / This week / Before payday / Later;
-     - ✓ ticks off in one tap with Undo;
+     - due items grouped Overdue / Today / This week / Before payday, then a payday line and the months after it,
+       with every repeat summed up in one line at the end (spec §12);
+     - ✓ opens the filled entry to check and save (maintainer, 2026-12-05);
      - one plan form for once and repeating (no date yet, "about" amounts, every 2 weeks, twice a month, the last
        (working) day, "3 of 10");
      - an empty state with an example.
    - **The entry form:** a future day turns the button into Add to Plan; the "This is the Rent due today" chip.
-   - **Home:** the quiet due line.
-   - **Sheets close with a swipe down** from their top, as Android's own bottom sheets do (maintainer, 2026-12-03:
-     an account's sheet, the entry forms and every other sheet; the demo first, then built for every sheet at once,
-     with Back and the ✕ unchanged).
+   - **Home:** the due line, highlighted.
+   - **Month starts on** the 1st, payday (1–31) or the last day (#56, maintainer, 2026-12-10: it ships with Plan),
+     followed by Home, History, the Summary and the Year view (spec §5.2).
    - **Reminders** for planned items (#57, #68):
      - one a day for everything due, private on the lock screen, gone once ticked off;
      - Remind me: on the day, or the day before (maintainer, 2026-12-05, for #68's subscriptions);
      - a reminder missed while the phone was off comes when it's back on (JUnit).
    - CONTRIBUTING's "no budgets" line is rewritten.
-2. **1.6.x · Plan, polished** · patches
+3. **1.6.x · Plan, polished** · patches
    - 1.6.1, **suggestions from your entries** (spec §4.8): "Oak Street Rentals · −$1,200 · every month · Add"; one
      at a time, never added by itself.
    - Then fixes and what people ask for once they use Plan.
-3. **1.7.0 · Budgeting: limits and your own month** (#58, #24, #56) · minor: new things to keep (data v10), months
-   that move · spec §5
+4. **1.7.0 · Budgeting: limits** (#58, #24) · minor: new things to keep (data v10) · spec §5.1
    - **Limits** on a category or an account, by week, month or year:
      - rows with "left", a pace mark and On track / A bit fast / Over;
      - a one-screen start pre-filled from past spending;
      - the quiet line in the entry form;
      - dated changes ("June and after").
-   - **Month starts on** the 1st, payday (1–31) or the last day, followed by Home, History, the Summary and limits.
-     The "last 30 days" Range shortcut (#41's open part) comes with it.
+   - Limits follow the month start that came with 1.6.0. The "last 30 days" Range shortcut (#41's open part).
    - **Free to spend** subtracts what's kept for limits.
-4. **1.7.x · Budgeting, polished** · patches
+5. **1.7.x · Budgeting, polished** · patches
    - an account filter in the Summary (#33);
+   - Received in the Summary (#71): where money comes from, by category, as a pie like Spent's;
    - weekly or fortnightly pay periods;
    - fixes and feedback.
-5. **1.8.0 · Credit cards** (#52) · minor: new card settings (data v11), bills, instalments · spec §7, checked
+6. **1.8.0 · Credit cards** (#52) · minor: new card settings (data v11), bills, instalments · spec §7, checked
    against the credit-card research first
    - Optional setup: limit, closing and due days, "Not sure? 1st and 21st".
    - The card's sheet: what you owe, the limit, the bill to pay, the next bills.
@@ -88,13 +95,15 @@ people ask for once they use it, and small additions that fit it.
    - Liabilities and Plan rows, and a reminder 2 days before the due day.
    - **Instalments:** full spending today, the whole price off the limit, one part per bill.
    - "Move to the bill due …".
-6. **1.8.x · Cards, polished** · patches: fixes, and what card users ask for.
-7. **1.9.0 · Privacy and backups** (#42) · minor: a new backup format · docs/specs/42-protected-backups.md
+7. **1.8.x · Cards, polished** · patches: fixes, and what card users ask for.
+8. **1.9.0 · Privacy and backups** (#42) · minor: a new backup format · docs/specs/42-protected-backups.md
    - Password-protected backups.
    - Several dated backups kept.
    - A security review before release.
-8. **1.9.x · Small additions** · patches
-   - assets by quantity (#60: gold by weight × a price typed in);
+9. **1.9.x · Small additions** · patches
+   - assets by quantity (#60: gold by weight × a price typed in), crypto included (#72: 0.05 BTC × a price typed in;
+     a coin's quantity can need 8 decimals, more than the 3 amounts keep);
+   - the widget shows the total or one chosen account (#72's comment);
    - "I paid for the group" (one entry that writes the spending and the lendings).
 
 ## Later (each needs its own design round first)

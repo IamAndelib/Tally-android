@@ -1,0 +1,2 @@
+- Glissez vers le bas pour fermer les panneaux qui montent du bas de l’écran.
+- Boutons de choix plus fins (comptes, types) : plus de choix tiennent sur une ligne.

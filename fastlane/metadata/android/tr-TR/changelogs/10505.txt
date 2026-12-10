@@ -1,0 +1,2 @@
+- Alttan açılan paneller aşağı kaydırılarak kapanır.
+- Daha ince seçim düğmeleri (hesaplar, türler): bir satıra daha fazlası sığar.

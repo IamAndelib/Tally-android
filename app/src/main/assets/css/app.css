@@ -938,11 +938,13 @@ html[dir="rtl"] .strip.fade {
   width: 18px;
   height: 18px;
 }
-/* Material 3 filter chip: 16px either side, 8px before a leading emblem or icon and between it and the name */
+/* Material 3 filter chip: 16px before, 8px before a leading emblem or icon and between it and the name; 12px after
+   (Material's 16 left a name like "Credit card" a few pixels short of a 360px phone's line) */
 .chip {
   min-height: 48px;
   max-width: 100%;
-  padding: 0 16px;
+  padding: 0;
+  padding-inline: 16px 12px;
   border-radius: 10px;
   border: 1px solid var(--outline-variant);
   display: inline-flex;
@@ -978,7 +980,7 @@ html[dir="rtl"] .strip.fade {
   margin-inline-start: -8px;
 }
 .chip > .emb.sm {
-  margin-right: 0;
+  margin-inline-end: 0; /* (not margin-right: in a right-to-left page that would undo the -8px above) */
 }
 .chip > .emb > .ic,
 .chip[aria-pressed="true"] > .emb > :not(.ic) {
