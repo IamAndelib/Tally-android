@@ -1,0 +1,4 @@
+- Elimina una cuenta aunque tenga movimientos: muévelos a otra cuenta o elimínalos también.
+- Un interruptor deja igual los saldos de tus otras cuentas.
+- Deshacer lo recupera todo.
+- Todos los botones Archivar llevan ahora su icono.

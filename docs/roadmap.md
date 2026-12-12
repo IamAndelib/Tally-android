@@ -37,6 +37,9 @@ demo.
   - categories hide, or delete with their entries moved or deleted, with Undo;
   - Liabilities' Credit cards section, starter cards in empty sections, transfers that swap both amounts;
   - one word for each thing in all 9 languages, and independent pre-release reviews.
+- **1.5.7** · Delete an account
+  - an account with entries can be deleted: they move to another account with its money, or go with it, with Undo;
+  - the archive icon on every Archive button.
 
 ## How releases are cut
 

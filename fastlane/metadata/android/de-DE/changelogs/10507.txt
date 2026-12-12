@@ -1,0 +1,4 @@
+- Konten löschen, auch mit Einträgen: verschiebe sie auf ein anderes Konto oder lösche sie mit.
+- Ein Schalter lässt die Stände deiner anderen Konten unverändert.
+- Rückgängig holt alles zurück.
+- Jede Archivieren-Taste hat jetzt ihr Symbol.

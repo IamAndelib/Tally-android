@@ -1,0 +1,4 @@
+- Hapus akun meski ada transaksinya: pindahkan ke akun lain, atau hapus juga.
+- Satu sakelar menjaga saldo akunmu yang lain tetap sama.
+- Urungkan mengembalikan semuanya.
+- Setiap tombol Arsipkan kini punya ikonnya.

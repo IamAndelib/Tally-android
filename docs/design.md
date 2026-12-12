@@ -56,13 +56,15 @@ Tally never files an entry under a category by itself, never changes a balance s
 without saying so. Where a choice changes money, the person is asked, in words that say what each answer does.
 *Example:* when someone pays back more than they owed, Tally asks what the extra is: a charge or an extra on that
 payment, or a new loan or lending the other way (`overpay()` in `loans.js`). Deleting an entry says what Delete
-changes ("Deleting changes the account balance.") and offers Archive instead, which hides the entry from History and
-changes no balance, loan or total.
+changes ("Deleting changes the account balance.") and offers Archive, which hides the entry from History and changes no
+balance, loan or total. Deleting an account that money was transferred to or from has a switch, "Keep Bank’s balance",
+whose line says what Bank comes to either way.
 
 **9. Every change can be undone, and nothing is lost.**
-Every change to entries goes through Undo. Accounts with entries are archived, never deleted. Unreadable saved data is
-kept and offered as a file.
-*Example:* deleting an account is only offered when it has no entries; otherwise the action is Archive.
+Every change to entries goes through Undo. An account with entries is deleted only after a question that says what
+happens to them. Unreadable saved data is kept and offered as a file.
+*Example:* an account's Delete offers to move its entries to another account (the money goes with them), to delete them
+too, or to archive it; one that a loan uses can only be moved or archived.
 
 **10. One pattern per job.**
 A new screen uses the app's own patterns (sheets, chips, rows, figure boxes, `askDialog`, `choiceDialog`) before
@@ -243,13 +245,14 @@ links that would need the internet.
   person needs to decide (the amount, the date, what is kept), then the actions. Two actions sit on one line: the way
   out on the left, the action on the right, red when it destroys something.
 - **More than two answers** is a sign the question needs rethinking; where it is truly needed (`choiceDialog`: the
-  backup folder that already holds a backup, a backup that can't be read, restoring a file, Delete all data, Delete
-  an entry), the answers are stacked full width and each says its consequence by its colour: green keeps data, red
-  loses it, tonal is a side road, outlined is the way out. The same stack is used for a two-answer question that sits
-  beside those (deleting an archived entry offers only Delete and Cancel). Where an answer is the last step before data
-  is lost (restoring over the current data, Delete all data), it asks again in a second step, where Cancel and
-  Android's Back both close the whole dialog. Deleting an entry does not: Delete and Archive instead act at once and
-  the snackbar's Undo is the way back.
+  backup folder that already holds a backup, a backup that can't be read, restoring a file, Delete all data, Delete an
+  entry, a category or an account), the answers are stacked full width and each says its consequence by its colour:
+  green keeps data, red loses it, tonal is a side road, outlined is the way out. Where Archive is the side road, it sits
+  beside Cancel on the last line, with its icon, which every Archive button carries. The same stack is used for a
+  two-answer question that sits beside those (deleting an archived entry offers only Delete and Cancel). Where an answer
+  is the last step before data is lost (restoring over the current data, Delete all data), it asks again in a second
+  step, where Cancel and Android's Back both close the whole dialog. Deleting an entry or an account does not: Delete
+  and Archive act at once and the snackbar's Undo is the way back.
 - **Pickers** (date, time, period, currency, emblem) share one look: a tabbed or gridded body and "Today" / "Cancel" at
   the foot; picking a value is the confirmation where that's unambiguous (date, month, year), "OK" only on a wheel.
 

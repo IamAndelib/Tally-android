@@ -74,6 +74,8 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
   its colour; a charge or extra sits inside its entry. Months and days carry what was received over what was spent, and
   the bar, Filters and the month you're in stay at the top as you scroll. Tap an entry to open it in place; hold one to
   select several and delete or archive them together.
+- **Delete or archive an account.** Deleting one asks whether its entries move to another account, with its money, or go
+  too; a switch keeps your other accounts' balances as they are. With Undo.
 - **Archive instead of deleting:** an archived entry leaves History's list and changes nothing else; every balance,
   loan and total still counts it. The Archived button beside Filters lists them, each with Unarchive and Delete.
 - **Search** inside History, from any tab: type a word, a number or a month and pick a suggestion (who was paid, who

@@ -1,0 +1,4 @@
+- Delete an account, even one with entries: move them to another account, or delete them too.
+- A switch keeps your other accounts’ balances as they are.
+- Undo brings everything back.
+- Every Archive button now has its icon.

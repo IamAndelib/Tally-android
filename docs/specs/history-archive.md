@@ -28,7 +28,8 @@ Where the build changed something, a dated note says so.
 1. **Archiving hides an entry from History and changes nothing else:** every balance, loan, total and chart stays as
    it is. Every kind of entry can be archived, loan paybacks included.
 2. **The delete question:** "Delete this entry?" / "Delete these 2 entries?" (plural keys), with a line that warns
-   about Delete only, then Delete (filled red), Archive instead (tonal), Cancel (outlined):
+   about Delete only, then Delete (filled red), Archive instead (tonal), Cancel (outlined) (1.5.7: Delete, then
+   Cancel | Archive side by side, Archive with its icon):
    - an entry: "Deleting changes the account balance."
    - a transfer: "Deleting changes both accounts’ balances." (1.5.6)
    - a loan or lending entry: "Deleting changes the account balance and the loan."
@@ -43,7 +44,7 @@ Where the build changed something, a dated note says so.
 5. **The Archived screen:** titled "Archived"; History's rows with their month and day headings, without totals. An
    opened row offers "Unarchive" and Delete; "Unarchive" gives "Back in History" with Undo. (Changed 2026-11-12:
    one word for one action, so an archived account's "Show again" became "Unarchive" too.) Delete there asks "Delete
-   this entry?" with the same warning line, Delete and Cancel (no Archive instead). Empty: "Nothing archived." and
+   this entry?" with the same warning line, Delete and Cancel (no Archive). Empty: "Nothing archived." and
    "Entries you archive wait here, with every balance as it is."
 6. **Selecting** in History adds "Archive selected" (the archive icon, `icArchive()`) beside "Delete selected".
 7. **Archived entries still count** in History's month and day totals, Home's donut and balance bar, Summary and

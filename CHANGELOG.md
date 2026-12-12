@@ -5,6 +5,19 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.7] — 2026-12-13
+
+### Added
+
+- An account with entries can be deleted, from its own panel. Move its entries, and its money, to another account in the
+  same currency, or delete them with it. If money was transferred to or from other accounts, a switch keeps their
+  balances as they are. Everything comes back with Undo. An account that a loan or lending uses can be moved or archived.
+
+### Changed
+
+- Every Archive button carries the archive icon, and deleting an entry asks with Cancel and Archive side by side.
+- Delete moved from Edit account to the account's panel, beside Edit account.
+
 ## [1.5.6] — 2026-12-12
 
 ### Added
