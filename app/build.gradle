@@ -78,6 +78,14 @@ android {
         }
     }
 
+    // Robolectric reads the app's manifest and texts, and closes files in a way newer JDKs must be told to allow
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            all { jvmArgs '--add-opens=java.base/java.io=ALL-UNNAMED' }
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
@@ -95,6 +103,8 @@ androidComponents {
 
 dependencies {
     implementation 'androidx.webkit:webkit:1.11.0'
-    // plain-Java tests of the shell's date rules (app/src/test, `gradle testDebugUnitTest`); never in the APK
+    // the shell's tests (app/src/test, `gradle testDebugUnitTest`): its date rules in plain Java, and the backup and the
+    // reminders against Robolectric's Android; never in the APK
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.18.1'
 }

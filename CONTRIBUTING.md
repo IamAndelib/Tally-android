@@ -215,8 +215,10 @@ suites starting with 15). They run on a fixed date, 2026-06-17, so results don't
 (`TALLY_TODAY=YYYY-MM-DD npm test` runs them on another; some suites assume a day in the middle of a month). Screenshots
 go to `tests/e2e/output/`. Add or extend a suite for every fix and feature.
 
-The Android shell's date rules live in plain-Java classes (no Android types, such as `MonthlyDue.java`), tested with
-JUnit in `app/src/test/` (`./gradlew testDebugUnitTest`; CI runs it with every build).
+The Android shell is tested with JUnit in `app/src/test/` (`./gradlew testDebugUnitTest`; CI runs it with every build).
+Its date rules live in plain-Java classes (no Android types, such as `MonthlyDue.java`); the backup, the shell's copy of
+the saved data and the reminders run against [Robolectric](https://robolectric.org)'s Android, on the oldest version
+Tally supports and the one it targets (`robolectric.properties`), with `FakeFolder` as a backup folder that can fail.
 
 ## Pull requests
 
