@@ -73,6 +73,8 @@ people ask for once they use it, and small additions that fit it.
 2. **1.6.x · Plan, polished** · patches
    - 1.6.1, **suggestions from your entries** (spec §4.8): "Oak Street Rentals · −$1,200 · every month · Add"; one
      at a time, never added by itself.
+   - **Lend again** (a user's request): a cleared loan's or lending's sheet gets a button that adds new money to it, so
+     a person's whole history stays in one place. Today a new amount joins only a loan that is still open.
    - Then fixes and what people ask for once they use Plan.
 3. **1.7.0 · Budgeting: limits** (#58, #24) · minor: new things to keep (data v10) · spec §5.1
    - **Limits** on a category or an account, by week, month or year:
@@ -99,8 +101,16 @@ people ask for once they use it, and small additions that fit it.
 7. **1.9.0 · Privacy and backups** (#42) · minor: a new backup format · docs/specs/42-protected-backups.md
    - Password-protected backups.
    - Several dated backups kept.
+   - **A daily copy in your own cloud** (a user's request: Google Drive, OneDrive), off until turned on:
+     - Tally writes the file through Android's file picker and the cloud's own app sends it, so Tally still has no
+       internet permission and no account. Today Save backup can already put one there by hand;
+     - checked first: which cloud apps let a file be rewritten every day without asking again;
+     - offered together with the password, as the file leaves the phone;
+     - a short "Moving to a new phone" guide: save, install, restore.
    - A security review before release.
 8. **1.9.x · Small additions** · patches
+   - **Export what you see** (a user's request): the CSV export takes a period and History's filters; the same list as
+     a PDF, with Android's Share; and one person's loans as a statement to send them. Made on the phone, no network;
    - assets by quantity (#60: gold by weight × a price typed in), crypto included (#72: 0.05 BTC × a price typed in;
      a coin's quantity can need 8 decimals, more than the 3 amounts keep);
    - the widget shows the total or one chosen account (#72's comment);
@@ -126,4 +136,6 @@ people ask for once they use it, and small additions that fit it.
   budgets".
 - **#31 one expense from two accounts:** a transfer, then the expense, does it.
 - **Bank sync, accounts, ads, analytics:** never.
+- **Live sync between several phones:** it would need an account, a server or internet access. The copy in your own
+  cloud (1.9.0) covers a lost or new phone.
 - **Dropped:** #47's holding a category on Home (its author: tapping the donut is enough).
