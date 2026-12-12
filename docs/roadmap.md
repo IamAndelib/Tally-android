@@ -32,6 +32,11 @@ demo.
 - **1.5.5** · Sheets close with a swipe down, and slimmer chips (2026-12-10)
   - every sheet follows the finger down from its handle and top, as Android's own bottom sheets do;
   - chips 12px after the name, so Credit card fits beside Bank and Cash on a 360px phone.
+- **1.5.6** · Small nuisances, one way everywhere (2026-12-12), from a long-use review of 1.5.5
+  - a balance fix and a loan entry each edit their own amount; a loan can be renamed;
+  - categories hide, or delete with their entries moved or deleted, with Undo;
+  - Liabilities' Credit cards section, starter cards in empty sections, transfers that swap both amounts;
+  - one word for each thing in all 9 languages, and independent pre-release reviews.
 
 ## How releases are cut
 
@@ -43,17 +48,7 @@ people ask for once they use it, and small additions that fit it.
 
 ## Next, in order
 
-1. **1.5.6 · Small nuisances, one way everywhere** · patch, before Plan (maintainer, 2026-12-10)
-   - From a long-use review of 1.5.5: a balance fix's Edit changes its amount (and adds what it was); a loan entry's
-     Edit opens its own form; a loan can be renamed; the loan sheet's rows as History's; deletes in a loan ask and
-     say what goes.
-   - Categories: Hide (bring back later) and Delete (move its entries or delete them, with Undo), hidden ones under
-     each kind.
-   - Liabilities: a Credit cards section with "+ Add credit card", cards as what you owe; empty sections with starter
-     cards; transfers swap both amounts and remember the last accounts.
-   - One word for each thing in all 9 languages (Delete, Fix balance, Spending / Received, Borrow / Lend, Due days,
-     Pick), whole phrases around every figure, 09:05 times, one punctuation style with a lint check.
-2. **1.6.0 · Plan: what's coming** (#26, #44, #56, #57, #63, #64, #68) · minor: a new tab, data v9, a new habit · spec §4.1–4.7, §5.2, §12
+1. **1.6.0 · Plan: what's coming** (#26, #44, #56, #57, #63, #64, #68) · minor: a new tab, data v9, a new habit · spec §4.1–4.7, §5.2, §12
    - First, under the hood:
      - the file splits (`rows.js`, `addons.js`, `settings.js`), the near-copies merged, shared test scaffolding in
        `harness.js`;
@@ -75,11 +70,11 @@ people ask for once they use it, and small additions that fit it.
      - Remind me: on the day, or the day before (maintainer, 2026-12-05, for #68's subscriptions);
      - a reminder missed while the phone was off comes when it's back on (JUnit).
    - CONTRIBUTING's "no budgets" line is rewritten.
-3. **1.6.x · Plan, polished** · patches
+2. **1.6.x · Plan, polished** · patches
    - 1.6.1, **suggestions from your entries** (spec §4.8): "Oak Street Rentals · −$1,200 · every month · Add"; one
      at a time, never added by itself.
    - Then fixes and what people ask for once they use Plan.
-4. **1.7.0 · Budgeting: limits** (#58, #24) · minor: new things to keep (data v10) · spec §5.1
+3. **1.7.0 · Budgeting: limits** (#58, #24) · minor: new things to keep (data v10) · spec §5.1
    - **Limits** on a category or an account, by week, month or year:
      - rows with "left", a pace mark and On track / A bit fast / Over;
      - a one-screen start pre-filled from past spending;
@@ -87,12 +82,12 @@ people ask for once they use it, and small additions that fit it.
      - dated changes ("June and after").
    - Limits follow the month start that came with 1.6.0. The "last 30 days" Range shortcut (#41's open part).
    - **Free to spend** subtracts what's kept for limits.
-5. **1.7.x · Budgeting, polished** · patches
+4. **1.7.x · Budgeting, polished** · patches
    - an account filter in the Summary (#33);
    - Received in the Summary (#71): where money comes from, by category, as a pie like Spent's;
    - weekly or fortnightly pay periods;
    - fixes and feedback.
-6. **1.8.0 · Credit cards** (#52) · minor: new card settings (data v11), bills, instalments · spec §7, checked
+5. **1.8.0 · Credit cards** (#52) · minor: new card settings (data v11), bills, instalments · spec §7, checked
    against the credit-card research first
    - Optional setup: limit, closing and due days, "Not sure? 1st and 21st".
    - The card's sheet: what you owe, the limit, the bill to pay, the next bills.
@@ -100,12 +95,12 @@ people ask for once they use it, and small additions that fit it.
    - Liabilities and Plan rows, and a reminder 2 days before the due day.
    - **Instalments:** full spending today, the whole price off the limit, one part per bill.
    - "Move to the bill due …".
-7. **1.8.x · Cards, polished** · patches: fixes, and what card users ask for.
-8. **1.9.0 · Privacy and backups** (#42) · minor: a new backup format · docs/specs/42-protected-backups.md
+6. **1.8.x · Cards, polished** · patches: fixes, and what card users ask for.
+7. **1.9.0 · Privacy and backups** (#42) · minor: a new backup format · docs/specs/42-protected-backups.md
    - Password-protected backups.
    - Several dated backups kept.
    - A security review before release.
-9. **1.9.x · Small additions** · patches
+8. **1.9.x · Small additions** · patches
    - assets by quantity (#60: gold by weight × a price typed in), crypto included (#72: 0.05 BTC × a price typed in;
      a coin's quantity can need 8 decimals, more than the 3 amounts keep);
    - the widget shows the total or one chosen account (#72's comment);

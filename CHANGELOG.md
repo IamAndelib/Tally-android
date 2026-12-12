@@ -5,7 +5,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [1.5.6]
+## [1.5.6] — 2026-12-12
 
 ### Added
 
@@ -31,7 +31,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - A backup folder Tally can't reach says so once, with one button: Pick folder.
 - Delete all data keeps what Home opens on; Export and Save backup are off while the notebook is empty.
 - Every 24-hour time has two digits (09:05).
-- One name for each thing, in all 9 languages: Spending and Received ("Income" is only a category), Lend and Borrow,
+- One name for each thing, in all 9 languages: Spending and Received, Lend and Borrow,
   Fix balance, Pick, Entries, Due days; buttons say "Delete" and the message "Deleted". Notifications word things as
   the app does. Many translations read more naturally, and the bank-fees category no longer shares its name with
   Charges in German, French, Portuguese, Russian, Turkish and Indonesian.
