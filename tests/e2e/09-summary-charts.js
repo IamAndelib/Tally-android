@@ -616,7 +616,7 @@ const ok = (c, m) => {
     await page.evaluate(() => {
       closeSheet();
       const t = today(),
-        now = Date.now(),
+        now = new Date().setHours(12, 0, 0, 0), // noon: "minutes ago" stays today, also just after midnight
         e = (id, min, amount, cat, extra) =>
           Object.assign(
             { id, ts: now - min * 60000, date: t, type: "expense", amount, account: "k", cat, note: "" },
