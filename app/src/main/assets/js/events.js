@@ -245,6 +245,7 @@ document.addEventListener(
         const f = ASK;
         closePop();
         if (f) f();
+        if ($("#pop").innerHTML) sheetSwap = true; // it asked the next question in this same tap (choiceTap)
         break;
       }
       case "cd":
@@ -613,7 +614,10 @@ document.addEventListener(
         break;
       }
       case "acc-del":
-        deleteAccount();
+        deleteAccount(F.id);
+        break;
+      case "acc-keep":
+        accKeepToggle();
         break;
       case "toggle-arch": // Assets' archived accounts, or (v "cards") Liabilities' archived cards
         if (v === "cards") V.showArchCards = !V.showArchCards;
@@ -834,7 +838,8 @@ document.addEventListener(
         deleteCat();
         break;
       case "cat-mv":
-        catMoveTo(v);
+      case "acc-mv":
+        pickMoveTo(act, v);
         break;
       case "export":
         exportCsv();

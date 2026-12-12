@@ -417,13 +417,13 @@ const ok = (c, m) => {
     ],
   });
   await go("assets");
-  await ev(() => accForm("n"));
+  await ev(() => accOpen("n"));
   await settle();
   await act("acc-del");
   ok(!(await page.$("#pop .dialog")), "no question");
   ok(!(await ev(() => S.accounts.some(a => a.id === "n"))), "the account is gone at once");
   ok((await snack()) === "Deleted", "the snackbar says Deleted: " + (await snack()));
-  ok(!(await page.$("#sheet .p")), "its form is closed");
+  ok(!(await page.$("#sheet .p")), "its panel is closed");
   /* the focus goes to the next account, not to the page (TalkBack), and back to the account on Undo */
   const focused = () =>
     ev(() => {
@@ -438,7 +438,10 @@ const ok = (c, m) => {
     (await ev(() => S.accounts.map(a => a.id).join())) === "b,n,c",
     "Undo brings it back in its place: " + (await ev(() => S.accounts.map(a => a.id).join()))
   );
-  ok(!(await ev(() => (accForm("c"), !!$('#sheet [data-act="acc-del"]')))), "an account with entries has no Delete");
+  ok(
+    !(await ev(() => (accForm("n"), !!$('#sheet [data-act="acc-del"]')))),
+    "Edit account has no Delete: it is on the panel"
+  );
   await ev(() => closeSheet());
 
   // ---- 6. c6: before a currency is chosen, no figures

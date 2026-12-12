@@ -1115,7 +1115,7 @@ function adjAdd() {
     fixOpt: [{ id, on: true }],
   });
 }
-/* account: live balance, set actual balance, transfer, edit */
+/* account: live balance, set actual balance, archive, history, edit, delete */
 function accOpen(id) {
   const a = acc(id);
   if (!a) return;
@@ -1175,12 +1175,15 @@ function accOpen(id) {
     TH("common.history") +
     "</button></div>";
   h +=
-    '<div class="gap"></div><button class="btn text" data-act="acc-form" data-v="' +
+    '<div class="gap"></div><div class="row"><button class="btn text" data-act="acc-form" data-v="' +
     a.id +
     '">' +
     ic("edit") +
     TH("account.edit") +
-    "</button>";
+    '</button><button class="btn text dng" data-act="acc-del">' +
+    ic("delete") +
+    TH("common.delete") +
+    "</button></div>";
   openSheet(a.name, h);
 }
 /* the balance "Doesn't match?" asks for: what was typed, or for a card what it owes (250 owed: −250); null when it
@@ -1325,10 +1328,6 @@ function accForm(id, then, type) {
     '<div class="gap"></div><button class="btn" data-act="acc-save">' +
     TH(id ? "common.save" : "account.add") +
     "</button>";
-  if (id) {
-    if (!used)
-      h += '<div class="gap"></div><button class="btn danger" data-act="acc-del">' + TH("common.delete") + "</button>";
-  }
   openSheet(T(id ? "account.edit" : "account.new"), h);
 }
 /* the opening field's label and hint for an account of that type: a card's is what it owes */
@@ -1402,20 +1401,159 @@ function saveAccount() {
     );
   else go();
 }
-/* only accounts without entries can be deleted (deleting would change other balances through transfers); the rest are
-   archived. Nothing else changes, so it goes at once, with Undo, as an asset does */
-function deleteAccount() {
-  const id = F.id;
-  if (S.txns.some(t => t.account === id || t.to === id)) return;
-  const card = (acc(id) || {}).type === "card";
-  closeSheet();
-  withUndo(
-    T("common.deleted"),
-    () => {
-      S.accounts = S.accounts.filter(a => a.id !== id);
-    },
-    aroundTile("acc-open", id, [card ? '[data-act="card-new"]' : '[data-act="acc-form"]'])
+/* Delete, on the account's panel (docs/design.md, dialogs): an unused account goes at once, with Undo; a used one asks
+   first: Move its entries to… (accMovePick), Delete it and its entries, Cancel or Archive. Where transfers link it with
+   other accounts, a switch keeps their balances as they are (dropAccount's keep), on at first, and its line says what
+   they become either way. One with a loan's entries can't be deleted with them, only moved or archived: the loan would
+   lose its draws or payments. History's filter on it goes with it; Undo (withUndo) restores the rest exactly. */
+let ACC_DEL = /** @type {{id: string, keep: boolean, after: any} | null} */ (null);
+const accGoneFx = id =>
+  aroundTile("acc-open", id, [acc(id).type === "card" ? '[data-act="card-new"]' : '[data-act="acc-form"]']);
+function accUnfilter(id) {
+  ["acc", "from", "to"].forEach(k => {
+    if (HF[k] === id) HF[k] = "";
+  });
+}
+/* the open accounts whose entries another's could be: in its currency */
+const accMoveTo = id => activeAccounts().filter(a => a.id !== id && a.currency === acc(id).currency);
+function deleteAccount(id) {
+  const a = acc(id);
+  if (!a) return;
+  const { name } = a,
+    count = accUsers(id).length,
+    fx = accGoneFx(id),
+    loans = accLoans(id),
+    one = count === 1,
+    go = (msg, keep) => {
+      closeSheet();
+      withUndo(
+        msg,
+        () => {
+          dropAccount(id, keep);
+          accUnfilter(id);
+        },
+        fx
+      );
+    };
+  if (!count) return go(T("common.deleted"), false);
+  ACC_DEL = { id, keep: true, after: loans.length ? balances() : balancesAfter(() => dropAccount(id, false)) };
+  const has = k => S.txns.some(t => t.type === k && t.account === id),
+    others = accDelOthers(), // none with a loan: nothing can be deleted
+    buttons = [];
+  if (accMoveTo(id).length)
+    buttons.push({ role: "keep", label: T(one ? "account.moveOne" : "account.moveAll"), run: () => accMovePick(id) });
+  if (!loans.length)
+    buttons.push({
+      role: "destroy",
+      label: T("account.deleteAll", { count }),
+      run: () => go(T("account.deletedAll", { name, count }), others.length > 0 && !!ACC_DEL && ACC_DEL.keep),
+    });
+  buttons.push({ role: "out", label: T("common.cancel") });
+  if (!a.archived)
+    buttons.push({
+      role: "alt",
+      label: T("account.archive"),
+      icon: icArchive(),
+      run: () => {
+        closeSheet();
+        setArchived(id, true);
+      },
+    });
+  choiceDialog(
+    T("account.deleteQ", { name }),
+    loans.length > 1
+      ? T("account.usedByLoans", { count: loans.length })
+      : loans.length
+        ? T(loans[0].kind === "lend" ? "account.usedByLend" : "account.usedByLoan", { who: loanWho(loans[0]) })
+        : T("account.uses", { count }) +
+          (has("expense")
+            ? " " + T(one ? "account.delSpendOne" : "account.delSpend")
+            : has("income")
+              ? " " + T(one ? "account.delGotOne" : "account.delGot")
+              : ""),
+    buttons,
+    {
+      pair: !a.archived,
+      html: others.length
+        ? '<button class="fxo cdsw" role="switch" data-act="acc-keep" aria-describedby="cdsw-s"><span class="mid"><span class="t">' +
+          (others.length > 1 ? TH("account.keepOthers") : TH("account.keepOne", { account: others[0].name })) +
+          '</span><span class="s" id="cdsw-s"></span></span><span class="sw" aria-hidden="true"></span></button>'
+        : "",
+    }
   );
+  accKeepSync();
+}
+/* the other accounts whose balance would change if the transfers went too */
+function accDelOthers() {
+  const b = balances(),
+    { id, after } = ACC_DEL;
+  return S.accounts.filter(a => a.id !== id && Math.abs(after[a.id] - b[a.id]) > 0.0005);
+}
+/* the switch in that question, tapped */
+function accKeepToggle() {
+  if (!ACC_DEL) return;
+  ACC_DEL.keep = !ACC_DEL.keep;
+  accKeepSync();
+}
+/* its line: what the other accounts come to; balances hidden, only whether they stay */
+function accKeepSync() {
+  const el = $("#pop .cdsw");
+  if (!el || !ACC_DEL) return;
+  const { keep, after } = ACC_DEL,
+    others = accDelOthers(),
+    [x, y] = others,
+    now = balances()[x.id],
+    b = keep ? now : after[x.id],
+    amount = x.type === "card" ? cardFig(b, x.currency) : money(b, x.currency);
+  el.setAttribute("aria-checked", String(keep));
+  el.querySelector(".s").textContent =
+    others.length > 2
+      ? T(keep ? "account.manyStay" : "account.manyChange", { count: others.length })
+      : y
+        ? T(keep ? "account.twoStay" : "account.twoChange", { a: x.name, b: y.name })
+        : hidden()
+          ? T(keep ? "fix.optStaysHidden" : b > now ? "fix.optUp" : "fix.optDown", { account: x.name })
+          : T(keep ? "account.staysAt" : "account.backTo", { account: x.name, amount });
+}
+/* Move its entries to…: the other open accounts in its currency; Move (on once one is picked, the only one already is)
+   joins the two (moveAccount), asking first when that takes the other one below zero, as a save does */
+function accMovePick(id) {
+  const a = acc(id),
+    { name } = a,
+    count = accUsers(id).length,
+    fx = accGoneFx(id),
+    to = accMoveTo(id),
+    bal = balances()[id],
+    amount = money(Math.abs(bal), a.currency);
+  MOVE_TO = null;
+  askDialog(
+    T("category.moveTitle", { count }),
+    hidden() || !shown(bal, a.currency)
+      ? T("account.moveThen", { name })
+      : T(bal > 0 ? "account.moveHas" : "account.moveOwes", { name, amount }),
+    T("category.move"),
+    () => {
+      const into = MOVE_TO;
+      if (!into) return;
+      guardOverdraw(
+        () => moveAccount(id, into),
+        today(),
+        () => {
+          closeSheet();
+          withUndo(
+            T("account.moved", { name, count }),
+            () => {
+              moveAccount(id, into);
+              accUnfilter(id);
+            },
+            fx
+          );
+        }
+      );
+    },
+    { html: accChips("acc-mv", "", null, to), off: true }
+  );
+  if (to.length === 1) pickMoveTo("acc-mv", to[0].id);
 }
 /* then: after a new one is saved, gets its id (the entry form's Add, txQuickAdd) */
 function catForm(id, kind, then) {
@@ -1549,8 +1687,8 @@ function deleteCat() {
   ]);
 }
 /* what a used category's entries hold and what deleting them does: "3 entries use it ($12.00 in all). Deleting them
-   puts $12.00 back in Cash." The money is what the balances would really change by (tried on copies, as
-   guardOverdraw() does: a purchase's charge goes too, and what an entry took from a balance fix goes back to the fix),
+   puts $12.00 back in Cash." The money is what the balances would really change by
+   (balancesAfter(): a purchase's charge goes too, and what an entry took from a balance fix goes back to the fix),
    in the account it changes or "their accounts". With balances hidden, or more than one currency, no figures. */
 function catUseText(c, list) {
   const count = list.length,
@@ -1558,18 +1696,7 @@ function catUseText(c, list) {
     all = list.concat(list.map(addOnOf).filter(a => a && a.type === "expense")),
     curs = new Set(all.map(curOf)),
     b0 = balances(),
-    txs = S.txns,
-    L = S.loans;
-  let b1;
-  S.txns = txs.map(t => ({ ...t }));
-  S.loans = L.map(l => ({ ...l }));
-  try {
-    deleteEntries(list.map(t => t.id));
-    b1 = balances();
-  } finally {
-    S.txns = txs;
-    S.loans = L;
-  }
+    b1 = balancesAfter(() => deleteEntries(list.map(t => t.id)));
   const moved = S.accounts.filter(a => Math.abs(b1[a.id] - b0[a.id]) > 0.0005),
     one = curs.size === 1 && !hidden() && [...curs][0],
     sum = rnd(all.reduce((s, t) => s + t.amount, 0)),
@@ -1598,7 +1725,6 @@ function catUseText(c, list) {
 }
 /* Move its entries to…: the other shown categories of its kind as the entry form's grid; Move (on once one is picked)
    files every entry under it, a purchase's charge with its purchase, so no balance moves, then deletes the category */
-let CAT_MV = /** @type {string | null} */ (null);
 function catMovePick(c, count, gone, fx) {
   const name = catName(c),
     tiles = S.cats
@@ -1614,13 +1740,13 @@ function catMovePick(c, count, gone, fx) {
           "</span></button>"
       )
       .join("");
-  CAT_MV = null;
+  MOVE_TO = null;
   askDialog(
     T("category.moveTitle", { count }),
     T("category.moveThen", { name }),
     T("category.move"),
     () => {
-      const to = CAT_MV;
+      const to = MOVE_TO;
       if (!to) return;
       closeSheet();
       withUndo(
@@ -1639,10 +1765,11 @@ function catMovePick(c, count, gone, fx) {
     { html: '<div class="catgrid mvgrid">' + tiles + "</div>", off: true }
   );
 }
-/* a category picked in the Move picker: marked, and Move goes on */
-function catMoveTo(id) {
-  CAT_MV = id;
-  setPressed("cat-mv", id, "#pop");
+/* a category or an account picked in a Move picker (catMovePick, accMovePick): marked, and Move goes on */
+let MOVE_TO = /** @type {string | null} */ (null);
+function pickMoveTo(act, id) {
+  MOVE_TO = id;
+  setPressed(act, id, "#pop");
   const b = $('#pop [data-act="ask-ok"]');
   if (b) b.disabled = false;
 }

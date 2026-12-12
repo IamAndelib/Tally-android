@@ -318,6 +318,365 @@ const wallet = (t1 = T1, more = []) => [t1, ...SPENT, E5, ...more].filter(Boolea
   await page.evaluate(() => closePop());
   await page.setViewportSize({ width: 393, height: 852 });
 
+  // ---- 7. Delete on the account's panel: the questions, word for word, by taps
+  const tap = async sel => {
+    await page.click(sel);
+    await page.waitForTimeout(260);
+  };
+  const cd = label => page.locator("#pop .cd-btns .btn", { hasText: label }).first();
+  const panel = async id => {
+    await page.evaluate(id => accOpen(id), id);
+    await page.waitForTimeout(260);
+  };
+  const del = async id => {
+    await panel(id);
+    await tap('#sheet [data-act="acc-del"]');
+  };
+  const pop = () =>
+    page.evaluate(() => {
+      const d = $("#pop .dialog"),
+        sw = d && d.querySelector(".cdsw");
+      return (
+        d && {
+          t: d.querySelector(".dlg-t").textContent,
+          x: (d.querySelector(".dlg-x") || {}).textContent || "",
+          sw: sw && [
+            sw.querySelector(".t").textContent,
+            sw.querySelector(".s").textContent,
+            sw.getAttribute("aria-checked"),
+          ],
+          b: [...d.querySelectorAll(".cd-btns .btn")].map(b => b.textContent),
+        }
+      );
+    });
+  const same = async (want, what) => {
+    const got = await pop();
+    ok(J(got) === J(want), what + " " + J(got));
+  };
+  const snackText = () => page.evaluate(() => ($("#snack .snack span") || $("#snack")).textContent);
+  const all = () =>
+    page.evaluate(() => JSON.stringify({ t: S.txns, l: S.loans, a: S.accounts, c: S.cats, s: S.settings }));
+  const focused = () =>
+    page.evaluate(() => (document.activeElement.dataset.act || "") + ":" + (document.activeElement.dataset.v || ""));
+  /* Undo gives everything back and the focus returns to the account */
+  const undo = async (was, what, id = "o") => {
+    await tap('#snack [data-act="undo"]');
+    ok((await all()) === was, what + ": Undo restores everything");
+    ok((await focused()) === "acc-open:" + id, what + ": the focus is on the account again " + (await focused()));
+  };
+  const B5 = ["Move its entries to…", "Delete it and its 5 entries", "Cancel", "Archive"];
+  const USES5 = "5 entries use it. Deleting them changes past spending.";
+
+  await load(wallet());
+  let was = await all();
+  await panel("o");
+  let foot = await page.evaluate(() => {
+    const [a, b] = ["acc-form", "acc-del"].map(x => $('#sheet [data-act="' + x + '"]')),
+      [p, q] = [a, b].map(n => n.getBoundingClientRect());
+    return {
+      t: [a.textContent, b.textContent],
+      row: p.top === q.top && p.right <= q.left + 1,
+      tall: Math.min(p.height, q.height) >= 40,
+      icons: [a, b].every(n => n.querySelector("svg.ic")),
+      red: getComputedStyle(b).color !== getComputedStyle(a).color,
+    };
+  });
+  ok(
+    J(foot) === J({ t: ["Edit account", "Delete"], row: true, tall: true, icons: true, red: true }),
+    "Edit account | Delete " + J(foot)
+  );
+  await tap('#sheet [data-act="acc-del"]');
+  const ON = {
+    t: "Delete Old wallet?",
+    x: USES5,
+    sw: ["Keep Bank’s balance", "Bank stays at $1,658.00", "true"],
+    b: B5,
+  };
+  await same(ON, "the question, the switch on");
+  await tap("#pop .cdsw");
+  const OFF = { ...ON, sw: [ON.sw[0], "Bank goes back to $1,758.00", "false"] };
+  await same(OFF, "the switch off");
+  await page.focus("#pop .cdsw");
+  await page.keyboard.press("Space");
+  await same(ON, "Space turns it on again");
+  ok(await page.evaluate(() => document.activeElement.matches("#pop .cdsw")), "the focus stays on the switch");
+  await cd("Cancel").click();
+  await page.waitForTimeout(260);
+  ok(
+    !(await pop()) && (await all()) === was && !!(await page.$("#sheet .p")),
+    "Cancel changes nothing, the panel is still there"
+  );
+  await tap('#sheet [data-act="acc-del"]');
+  await page.evaluate(() => goBack());
+  ok(!(await pop()) && (await all()) === was, "Back changes nothing");
+
+  for (const [on, want] of [
+    [true, 1658],
+    [false, 1758],
+  ]) {
+    await del("o");
+    if (!on) await tap("#pop .cdsw");
+    await cd("Delete it").click();
+    await page.waitForTimeout(260);
+    const b = await bal();
+    ok(
+      near(b, { b: want, c: 120 }) && !("o" in b) && !(await page.$("#sheet .p")),
+      "deleted, the switch " + on + ": " + J(b)
+    );
+    ok((await snackText()).includes("Old wallet and 5 entries deleted"), "it says so: " + (await snackText()));
+    await undo(was, "deleted, the switch " + on);
+  }
+
+  // moving
+  await del("o");
+  await cd("Move its").click();
+  await page.waitForTimeout(260);
+  const picker = () =>
+    page.evaluate(() => ({
+      t: $("#pop .dlg-t").textContent,
+      x: $("#pop .dlg-x").textContent,
+      chips: [...document.querySelectorAll('#pop [data-act="acc-mv"]')].map(
+        b => b.textContent + ":" + b.getAttribute("aria-pressed")
+      ),
+      ok: $('#pop [data-act="ask-ok"]').textContent + ":" + !$('#pop [data-act="ask-ok"]').disabled,
+    }));
+  let pk = await picker();
+  const PICK = {
+    t: "Move 5 entries to",
+    x: "The $24.00 in Old wallet moves too, then Old wallet is deleted",
+    chips: ["Bank:false", "Cash:false"],
+    ok: "Move:false",
+  };
+  ok(J(pk) === J(PICK), "Move: the accounts in its currency, none picked " + J(pk));
+  await tap('#pop [data-act="acc-mv"][data-v="c"]');
+  pk = await picker();
+  ok(J(pk.chips) === J(["Bank:false", "Cash:true"]) && pk.ok === "Move:true", "Cash picked: Move is on " + J(pk));
+  await tap('#pop [data-act="ask-ok"]');
+  ok(near(await bal(), { b: 1658, c: 144 }), "Cash is $144 " + J(await bal()));
+  ok((await page.textContent("#app")).includes("$1,802.00"), "net worth stays $1,802.00");
+  ok((await snackText()).includes("Old wallet deleted · 5 entries moved"), "it says so: " + (await snackText()));
+  await undo(was, "moved");
+
+  // Archive in the question: asks, as it holds money
+  await del("o");
+  await cd("Archive").click();
+  await page.waitForTimeout(260);
+  ok(/Archive Old wallet\?/.test((await pop()).t), "Archive asks as before: " + (await pop()).t);
+  await page.waitForTimeout(700);
+  await tap('#pop [data-act="ask-ok"]');
+  ok(await page.evaluate(() => acc("o").archived), "archived");
+  await del("o");
+  ok(J((await pop()).b) === J(B5.slice(0, 3)), "an archived account: no Archive button " + J(await pop()));
+  await page.evaluate(() => closePop());
+
+  // no transfers, one entry, only received or neither
+  await load(wallet(null));
+  await del("o");
+  await same(
+    {
+      t: "Delete Old wallet?",
+      x: "4 entries use it. Deleting them changes past spending.",
+      sw: null,
+      b: ["Move its entries to…", "Delete it and its 4 entries", "Cancel", "Archive"],
+    },
+    "no transfers: no switch"
+  );
+  await load([SPENT[0]]);
+  await del("o");
+  ok(
+    J([(await pop()).x, (await pop()).b.slice(0, 2)]) ===
+      J(["1 entry uses it. Deleting it changes past spending.", ["Move its entry to…", "Delete it and its 1 entry"]]),
+    "one entry " + J(await pop())
+  );
+  await load([x("i1", 1, "2026-06-02", "income", 9, "o", { cat: "salary" }), T1]);
+  await del("o");
+  ok(
+    (await pop()).x === "2 entries use it. Deleting them changes what you received.",
+    "received only: " + (await pop()).x
+  );
+  await load([T1]);
+  await del("o");
+  ok(
+    (await pop()).x === "1 entry uses it." && (await pop()).sw[0] === "Keep Bank’s balance",
+    "a transfer alone " + J(await pop())
+  );
+
+  // several accounts
+  const C1 = x("t2", 110, "2026-06-03", "transfer", 10, "c", { to: "o" }),
+    C2 = x("t3", 120, "2026-06-03", "transfer", 5, "o", { to: "c" }),
+    E1 = x("t4", 130, "2026-06-03", "transfer", 5, "o", { to: "e", toAmount: 4 });
+  await load(wallet(T1, [C1, C2]));
+  await del("o");
+  await same(
+    {
+      t: "Delete Old wallet?",
+      x: USES5.replace("5", "7"),
+      sw: ["Keep other balances", "Bank and Cash stay as they are", "true"],
+      b: B5.map(b => b.replace("5", "7")),
+    },
+    "two other accounts"
+  );
+  await tap("#pop .cdsw");
+  ok((await pop()).sw[1] === "Bank and Cash change", "off: " + (await pop()).sw[1]);
+  await load(wallet(T1, [C1, E1]));
+  await del("o");
+  const on3 = (await pop()).sw[1];
+  await tap("#pop .cdsw");
+  ok(
+    J([on3, (await pop()).sw[1]]) === J(["3 accounts stay as they are", "3 accounts change"]),
+    "three: " + J([on3, (await pop()).sw])
+  );
+
+  // Review: transfers that cancel out leave nothing to choose
+  await load(wallet(T1, [x("t9", 150, "2026-06-03", "transfer", 100, "o", { to: "b" })]));
+  await del("o");
+  ok((await pop()).sw === null, "$100 in and $100 out: no switch " + J(await pop()));
+  await cd("Delete it").click();
+  await page.waitForTimeout(260);
+  ok(near(await bal(), { b: 1758 }) && (await page.evaluate(() => S.txns.length)) === 1, "and both transfers go");
+
+  // a card on the other side speaks in what it owes
+  await load(wallet({ ...T1, account: "c" }), { c: { type: "card", opening: -20 } });
+  await del("o");
+  const c1 = (await pop()).sw[1];
+  await tap("#pop .cdsw");
+  ok(
+    J([c1, (await pop()).sw[1]]) === J(["Cash stays at $120.00", "Cash goes back to $20.00"]),
+    "a card: " + J([c1, (await pop()).sw])
+  );
+
+  // a loan or a lending: move or archive only
+  await load(wallet(T1, lent), {}, lend);
+  await del("o");
+  await same(
+    {
+      t: "Delete Old wallet?",
+      x: "Maya’s lending uses it, so its entries can’t be deleted",
+      sw: null,
+      b: ["Move its entries to…", "Cancel", "Archive"],
+    },
+    "a lending"
+  );
+  await page.evaluate(() => {
+    S.loans[0].kind = "borrow";
+    closePop();
+    deleteAccount("o");
+  });
+  ok((await pop()).x === "Maya’s loan uses it, so its entries can’t be deleted", "a loan: " + (await pop()).x);
+  await page.evaluate(() => {
+    S.loans.push({ ...S.loans[0], id: "M" });
+    S.txns.push({ ...S.txns.find(t => t.id === "l1"), id: "l9", loan: "M" });
+    S.txns = S.txns.slice();
+    closePop();
+    deleteAccount("o");
+  });
+  ok((await pop()).x === "2 loans use it, so its entries can’t be deleted", "two: " + (await pop()).x);
+
+  // a hand-made file: a loan filed under an account none of its entries use: the loan follows its entries
+  await load(
+    wallet(null, [{ ...lent[0], account: "b" }]).filter(t => t.account === "b"),
+    {},
+    lend
+  );
+  await page.evaluate(() => deleteAccount("o"));
+  ok(
+    J(await page.evaluate(() => [S.accounts.some(a => a.id === "o"), S.loans[0].account])) === J([false, "b"]),
+    "a loan without entries on it goes back to its entries' account"
+  );
+
+  // unused: at once; the only one in its currency: no Move; one to move to: picked already
+  await load(wallet());
+  was = await all();
+  await del("e");
+  ok(!(await pop()) && !("e" in (await bal())), "an unused account goes at once");
+  await undo(was, "unused", "e");
+  await load(wallet(T1, [E1]));
+  await del("e");
+  ok(
+    J((await pop()).b) === J(["Delete it and its 1 entry", "Cancel", "Archive"]),
+    "nowhere to move: no Move " + J(await pop())
+  );
+  await load(wallet(), { c: { archived: true } });
+  await del("o");
+  await cd("Move its").click();
+  await page.waitForTimeout(260);
+  pk = await picker();
+  ok(J([pk.chips, pk.ok]) === J([["Bank:true"], "Move:true"]), "one account to move to: picked already " + J(pk));
+
+  // Review: a card that owes, moved into Cash: below zero, so it asks; a card takes it without asking
+  await load([x("e1", 200, "2026-06-02", "expense", 200, "o", { cat: "food" })], {
+    o: { type: "card" },
+    b: { type: "card" },
+  });
+  was = await all();
+  const toIt = async v => {
+    await page.evaluate(() => {
+      closePop();
+      closeSheet();
+      V.screen = "liabs";
+      render();
+      accOpen("o");
+      deleteAccount("o");
+    });
+    await page.waitForTimeout(260);
+    await cd("Move its").click();
+    await page.waitForTimeout(260);
+    const t = await picker();
+    await tap('#pop [data-act="acc-mv"][data-v="' + v + '"]');
+    await tap('#pop [data-act="ask-ok"]');
+    return t;
+  };
+  pk = await toIt("c");
+  ok(pk.x === "The $200.00 Old wallet owes moves too, then Old wallet is deleted", "what it owes moves: " + pk.x);
+  ok(
+    (await pop()).t === "Not enough in Cash" &&
+      (await pop()).x === "Cash has $120.00. This would make it −\u2060$80.00." &&
+      (await all()) === was,
+    "below zero asks first " + J(await pop())
+  );
+  await page.waitForTimeout(700);
+  await tap('#pop [data-act="pd-close"]');
+  ok(!(await pop()) && (await all()) === was, "Go back: nothing moved");
+  await toIt("c");
+  await page.waitForTimeout(700);
+  await tap('#pop [data-act="ask-ok"]');
+  ok(near(await bal(), { c: -80 }), "Save anyway: moved " + J(await bal()));
+  await undo(was, "moved below zero");
+  await toIt("b");
+  ok(!(await pop()) && near(await bal(), { b: 1600 }), "into a card: no question " + J(await bal()));
+
+  // Review: balances hidden: no figure, no hint of one
+  await load(wallet());
+  await page.evaluate(() => {
+    S.settings.hide = true;
+    commit();
+  });
+  await del("o");
+  const h1 = await pop();
+  await tap("#pop .cdsw");
+  const h2 = await pop();
+  ok(J([h1.sw[1], h2.sw[1]]) === J(["Bank stays as it is", "Bank goes up"]), "hidden: the switch " + J([h1.sw, h2.sw]));
+  ok(!/[$\d]/.test([h1.x, h1.sw, h2.sw].join(" ").replace("5 entries", "")), "hidden: no figure in the question");
+  await cd("Move its").click();
+  await page.waitForTimeout(260);
+  ok((await picker()).x === "Then Old wallet is deleted", "hidden: the Move text " + (await picker()).x);
+  await page.evaluate(() => closePop());
+
+  // Review: History filtered by it: the filter goes with it
+  for (const f of [{ acc: "o" }, { kind: "xfer", from: "b", to: "o" }, { kind: "xfer", from: "o" }]) {
+    await load(wallet());
+    await page.evaluate(f => {
+      openHistory(f);
+      accOpen("o");
+    }, f);
+    await page.waitForTimeout(260);
+    await tap('#sheet [data-act="acc-del"]');
+    await cd("Delete it").click();
+    await page.waitForTimeout(260);
+    const left = await page.evaluate(() => [HF.acc, HF.from, HF.to].includes("o"));
+    ok(!left, "History's filter on it is dropped " + J(f));
+  }
+
   ok(errors.length === 0, "no page errors " + J(errors));
   await browser.close();
   console.log(fails ? fails + " FAILED" : "ALL PASSED");

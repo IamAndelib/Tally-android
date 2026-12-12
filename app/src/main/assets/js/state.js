@@ -933,25 +933,30 @@ function tryChange(change) {
     S.loans = L;
   }
 }
+/* every account's balance as it would be after a change, tried on copies so the real data is never touched */
+function balancesAfter(change) {
+  const { txns, loans, accounts } = S;
+  /* entries, loans and accounts are flat objects: copying each is a deep copy, ~10x quicker than a JSON round trip */
+  S.txns = txns.map(t => ({ ...t }));
+  S.loans = loans.map(l => ({ ...l }));
+  S.accounts = accounts.map(a => ({ ...a }));
+  try {
+    change();
+    return balances();
+  } finally {
+    Object.assign(S, { txns, loans, accounts });
+  }
+}
 /* Money sources (not credit cards) shouldn't go below zero. Try the change on a copy first; if it would take an account
    below zero (now, or at the end of that day) and lower than it already was, ask before saving. */
 function guardOverdraw(mutate, date, proceed) {
+  let d1 = /** @type {any} */ ({}); // balances by account id
   const b0 = balances(),
     d0 = balances(addDays(date, 1)),
-    txs = S.txns,
-    L = S.loans;
-  let b1, d1;
-  /* entries and loans are flat objects: copying each is a deep copy, ~10x quicker than a JSON round trip */
-  S.txns = txs.map(t => ({ ...t }));
-  S.loans = L.map(l => ({ ...l }));
-  try {
-    mutate();
-    b1 = balances();
-    d1 = balances(addDays(date, 1));
-  } finally {
-    S.txns = txs;
-    S.loans = L;
-  }
+    b1 = balancesAfter(() => {
+      mutate();
+      d1 = balances(addDays(date, 1));
+    });
   const low = (n, o) => n < -0.0005 && n < o - 0.0005;
   const bad = S.accounts.find(a => a.type !== "card" && (low(b1[a.id], b0[a.id]) || low(d1[a.id], d0[a.id])));
   if (!bad) {
@@ -1007,8 +1012,7 @@ const accUsers = id => {
   return S.txns.filter(t => on(t) && !(t.feeOf && on(entry(t.feeOf))));
 };
 /* the loans and lendings that hold account id: one with an entry on it, cleared ones too */
-const accLoans = id =>
-  S.loans.filter(l => l.account === id || S.txns.some(t => t.type === "loan" && t.loan === l.id && t.account === id));
+const accLoans = id => S.loans.filter(l => S.txns.some(t => t.type === "loan" && t.loan === l.id && t.account === id));
 /* transfer t is going, but the money its charge cost stays spent: the charge stands on its own, as migrate() leaves one
    that lost its entry */
 function freeCharge(t) {
@@ -1073,6 +1077,7 @@ function dropAccount(id, keep) {
         delete t.toAmount;
       });
   deleteEntries(S.txns.filter(t => t.account === id || t.to === id).map(t => t.id));
+  S.loans.filter(l => l.account === id).forEach(l => relinkLoan(l.id)); // one filed here with no entry on it
   S.accounts = S.accounts.filter(a => a.id !== id);
 }
 /* Archiving hides entries from History and changes nothing else (docs/specs/history-archive.md, B): on sets each one's
