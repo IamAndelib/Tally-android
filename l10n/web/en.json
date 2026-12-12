@@ -512,7 +512,7 @@
   "home": {
     "nothingYet": "Nothing written down yet",
     "allArchived": "Every account is archived",
-    "allArchivedHint": "Bring one back from Assets, or add a new one",
+    "allArchivedHint": "Bring one back, or add a new one",
     "showArchived": "Show archived accounts",
     "accounts": "Accounts",
     "backToday": "Back to today",

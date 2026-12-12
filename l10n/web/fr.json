@@ -519,7 +519,7 @@
   "home": {
     "nothingYet": "Rien de noté pour l’instant",
     "allArchived": "Tous les comptes sont archivés",
-    "allArchivedHint": "Désarchivez-en un depuis Avoirs, ou ajoutez-en un nouveau",
+    "allArchivedHint": "Désarchivez-en un, ou ajoutez-en un nouveau",
     "showArchived": "Afficher les comptes archivés",
     "accounts": "Comptes",
     "backToday": "Revenir à aujourd’hui",

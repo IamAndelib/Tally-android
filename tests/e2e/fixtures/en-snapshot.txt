@@ -610,7 +610,7 @@ title "Tally"
 @aria-label="Settings"
 "🗄️"
 "Every account is archived"
-"Bring one back from Assets, or add a new one"
+"Bring one back, or add a new one"
 "Show archived accounts"
 "Add account"
 #nav

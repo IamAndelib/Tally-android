@@ -505,7 +505,7 @@
   "home": {
     "nothingYet": "还没有任何记录",
     "allArchived": "所有账户都已归档",
-    "allArchivedHint": "可以在“资产”里恢复一个，或添加新账户",
+    "allArchivedHint": "可以恢复一个，或添加新账户",
     "showArchived": "显示已归档的账户",
     "accounts": "账户",
     "backToday": "回到今天",

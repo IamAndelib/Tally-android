@@ -519,7 +519,7 @@
   "home": {
     "nothingYet": "Aún no has anotado nada",
     "allArchived": "Todas las cuentas están archivadas",
-    "allArchivedHint": "Recupera una desde Activos, o añade una nueva",
+    "allArchivedHint": "Recupera una, o añade una nueva",
     "showArchived": "Mostrar cuentas archivadas",
     "accounts": "Cuentas",
     "backToday": "Volver a hoy",

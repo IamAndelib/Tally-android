@@ -2879,7 +2879,7 @@ body.hasnav .snack {
 .loanbtns.stack .fbtn {
   flex-direction: column;
   gap: 4px;
-  padding: 10px 12px;
+  padding: 10px 4px;
   overflow-wrap: break-word;
 }
 .todayrow {

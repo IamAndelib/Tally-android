@@ -512,7 +512,7 @@
   "home": {
     "nothingYet": "Henüz hiçbir şey yazılmadı",
     "allArchived": "Tüm hesaplar arşivde",
-    "allArchivedHint": "Varlıklar’dan birini geri getir ya da yeni bir hesap ekle",
+    "allArchivedHint": "Birini geri getir ya da yeni bir hesap ekle",
     "showArchived": "Arşivdeki hesapları göster",
     "accounts": "Hesaplar",
     "backToday": "Bugüne dön",
