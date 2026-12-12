@@ -9,6 +9,7 @@
 //   CHROMIUM_PATH  Chromium binary to use instead of Playwright's own download
 //   TALLY_TODAY    the date the suites run on (default 2026-06-17, a mid-month Wednesday), e.g. 2026-10-01 to
 //                  check the first of a month
+//   TALLY_TIME     the time of day a suite starts at (default: the real one), e.g. 00:05 to check just after midnight
 //
 // Language: every page shows Tally's English texts unless a context asks for others with `uiLang` (the browser's
 // languages, e.g. { uiLang: "de" } or { uiLang: ["nb", "de"] }); the context's `locale` still sets how numbers and
@@ -16,8 +17,8 @@
 // the suite.
 //
 // Test clock: so results don't depend on the day they run, both the suites (Node) and every page see TALLY_TODAY as
-// today, at the real time of day. Only the date moves; time still passes normally. Every context also gets Node's
-// time zone (unless a suite asks for another with `timezoneId`), so both sides agree on where midnight falls.
+// today, at the real time of day (or from TALLY_TIME on); time still passes normally. Every context also gets Node's time
+// zone (unless a suite asks for another with `timezoneId`), so both sides agree on where midnight falls.
 
 const fs = require("fs");
 const path = require("path");
@@ -28,6 +29,8 @@ const launchOptions = process.env.CHROMIUM_PATH ? { executablePath: process.env.
 
 const today = process.env.TALLY_TODAY || "2026-06-17";
 if (!/^\d{4}-\d{2}-\d{2}$/.test(today)) throw new Error("TALLY_TODAY must be YYYY-MM-DD, not " + today);
+const time = process.env.TALLY_TIME || "";
+if (time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new Error("TALLY_TIME must be HH:MM, not " + time);
 /* the same wall-clock time on TALLY_TODAY (setFullYear keeps it across a daylight-saving change, where a difference of
    midnights would move it by an hour, onto the wrong day near midnight) */
 const shift = (() => {
@@ -35,6 +38,7 @@ const shift = (() => {
     now = new Date(),
     then = new Date(now.getTime());
   then.setFullYear(y, m - 1, d);
+  if (time) then.setHours(...time.split(":").map(Number), 0, 0);
   return then.getTime() - now.getTime();
 })();
 /* the same Date, moved by `shift` ms whenever it means "now"; runs in Node and, as a string, in every page */

@@ -30,6 +30,7 @@ Where the build changed something, a dated note says so.
 2. **The delete question:** "Delete this entry?" / "Delete these 2 entries?" (plural keys), with a line that warns
    about Delete only, then Delete (filled red), Archive instead (tonal), Cancel (outlined):
    - an entry: "Deleting changes the account balance."
+   - a transfer: "Deleting changes both accounts’ balances." (1.5.6)
    - a loan or lending entry: "Deleting changes the account balance and the loan."
    - several: "Deleting changes the account balances."
    "Change the account balance" and "Keep the current balance" go: archiving replaces keeping the balance, and

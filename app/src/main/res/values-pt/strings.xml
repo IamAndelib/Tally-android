@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="w_name">Tally hoje</string>
+    <string name="w_name">Tally · Hoje</string>
     <string name="w_desc">Saldo e gastos de hoje, com um + rápido</string>
     <string name="w_label">Tally · Hoje</string>
     <string name="w_spent">Gasto hoje</string>
@@ -9,7 +9,7 @@
     <string name="qa_title">Adição rápida</string>
     <string name="qa_out">Gasto</string>
     <string name="qa_in">Entrada</string>
-    <string name="qa_tr">Transferir</string>
+    <string name="qa_tr">Transferência</string>
     <string name="page_stopped">A tela do Tally está parando. Tudo o que você salvou está guardado.</string>
     <string name="try_again">Tentar de novo</string>
     <string name="no_webview">O Tally precisa do Android System WebView, que está faltando ou sendo atualizado agora. Tente de novo daqui a pouco.</string>
@@ -17,10 +17,10 @@
     <!-- notificações (ReminderReceiver) -->
     <string name="ch_nudge">Lembrete da noite</string>
     <string name="ch_check">Conferir saldos</string>
-    <string name="ch_dues">Vencimentos de dívidas e empréstimos</string>
+    <string name="ch_dues">Vencimentos</string>
     <string name="ch_backup">Problemas no backup</string>
     <string name="n_nudge_title">Nada anotado no Tally hoje</string>
-    <string name="n_nudge_text">Tire um minuto para anotar o que você gastou.</string>
+    <string name="n_nudge_text">Tire um minuto para anotar o que você gastou</string>
     <string name="n_check_title">Seus saldos ainda conferem?</string>
     <!-- %1$s: a pessoa, %2$s: o valor devido -->
     <string name="n_owes_you">%1$s deve %2$s a você</string>
@@ -41,15 +41,15 @@
     <string name="n_someone">Alguém</string>
     <!-- na tela de bloqueio que oculta o conteúdo das notificações: só o tipo -->
     <string name="pub_check">Conferir saldos</string>
-    <string name="pub_dues">Lembrete de uma dívida ou um empréstimo</string>
+    <string name="pub_dues">Um vencimento</string>
     <string name="pub_backup">Problema no backup</string>
-    <string name="pub_nudge">Nada anotado hoje</string>
+    <string name="pub_nudge">Lembrete da noite</string>
 
     <!-- backup automático (BackupReceiver) -->
     <string name="bk_failed">O Tally não conseguiu fazer o backup</string>
     <string name="bk_tap_folder">Toque para escolher a pasta de novo.</string>
     <string name="bk_tap_settings">Toque para abrir as Configurações.</string>
-    <string name="bk_err_no_folder">Nenhuma pasta foi escolhida.</string>
+    <string name="bk_err_no_folder">Nenhuma pasta escolhida.</string>
     <string name="bk_err_not_ready">A cópia dos seus dados no Tally ainda não está pronta. Tente de novo daqui a pouco.</string>
     <string name="bk_err_nothing">Ainda não há nada para fazer backup.</string>
     <string name="bk_err_unwritable">Não é possível gravar na pasta.</string>
@@ -74,5 +74,5 @@
     <string name="lock_unlock">Desbloquear</string>
     <string name="lock_prompt">Desbloquear o Tally</string>
     <string name="lock_prompt_change">Confirme que é você</string>
-    <string name="lock_prompt_how">Use sua digital, seu rosto ou o bloqueio de tela</string>
+    <string name="lock_prompt_how">Digital, rosto ou seu bloqueio de tela</string>
 </resources>

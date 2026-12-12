@@ -23,16 +23,6 @@ function exportCsv() {
     }
     return t.type === "loan" ? (loan(t.loan) && loan(t.loan).kind === "lend" ? "lend" : "loan") + "-" + t.dir : t.type;
   };
-  /* what an add-on's note says when the user wrote none */
-  const wordOf = {
-    "loan-fee": "loan.feeNote",
-    "transfer-fee": "transfer.feeNote",
-    "expense-fee": "csv.chargeNote",
-    "lend-fee": "csv.xchargeNote",
-    "loan-extra": "csv.extraNote",
-    "lend-extra": "csv.extraNote",
-    "borrow-fee": "csv.chargesNote",
-  };
   const lines = [
     [
       "date",
@@ -82,7 +72,7 @@ function exportCsv() {
             ? catName(cat(t.cat))
             : ""
         ),
-        q(t.type === "adjust" ? noteShown(t, "fix.title") : t.feeOf ? noteShown(t, wordOf[kind(t)]) : t.note),
+        q(t.type === "adjust" ? noteShown(t, "fix.title") : t.feeOf ? noteShown(t, addOnWord(t)) : t.note),
         to ? to.currency : "",
         q(l ? l.person : ""),
         q(t.payee || ""),
@@ -114,11 +104,11 @@ function backupData(t) {
 function restorePlan(t) {
   const o = backupData(t);
   let n = null;
-  if (!o) return { err: "restore.notBackup" };
+  if (!o) return { err: "native.err.not_backup" };
   try {
     n = migrate(o);
   } catch (e) {
-    return { err: "restore.unreadable" };
+    return { err: "native.err.cant_read" };
   }
   /* what will really be restored: an entry, account, loan or asset that can't be read (or on a missing account) is
      left out, and said so */
@@ -168,7 +158,7 @@ function restoreBody(plan, when) {
   return sentences(T(what.when ? "restore.bodySaved" : "restore.body", what), ...plan.notes);
 }
 /* A backup's text (a chosen file, or the auto backup): checked, then one confirmation, then it replaces everything.
-   auto: {when} for the auto backup file, whose dialog also offers "Choose another file". False when the text isn't a
+   auto: {when} for the auto backup file, whose dialog also offers "Pick another file". False when the text isn't a
    backup that can be read. */
 function restoreText(t, auto) {
   const plan = restorePlan(t);
@@ -176,7 +166,8 @@ function restoreText(t, auto) {
     snack(T(plan.err));
     return false;
   }
-  /* with the auto backup's file: Restore / Choose another file / Cancel; a file just picked: Cancel | Restore */
+  /* each as its layout does (design.md): with the auto backup's file, stacked, Restore / Pick another file / Cancel
+     (Cancel last, as every stacked dialog); a file just picked, a row, Cancel | Restore (the way out left) */
   const yes = { role: "keep", label: T("restore.ok"), run: () => plan.run() },
     no = { role: "out", label: T("common.cancel") };
   choiceDialog(
@@ -193,11 +184,11 @@ function restoreFile(input) {
   if (!f) return;
   f.text().then(
     t => restoreText(t),
-    () => snack(T("restore.cantRead"))
+    () => snack(T("native.err.cant_read"))
   );
 }
 /* Restore on Android: the shell reads the file itself (WebView's own File could refuse a document whose size the
-   picker reports wrongly). With auto backup on, its file first, with "Choose another file" beside it. */
+   picker reports wrongly). With auto backup on, its file first, with "Pick another file" beside it. */
 const canRestore = () => !!(window.Android && Android.pickRestoreFile);
 function restoreStart() {
   // while the saved data can't be read, the shell's own setting says whether auto backup runs
@@ -275,14 +266,15 @@ function wipeConfirm() {
     { row: true }
   );
 }
-/* the wipe itself; keeps the preferences: main currency, week start, time format, theme, reminders, haptics, the
-   donut's middle, archived entries in search, Hide balances and auto backup (which never overwrites its file with an
+/* the wipe itself; keeps the preferences: main currency, week start, time format, what Home opens on, theme,
+   reminders, haptics, the donut's middle, archived entries in search, Hide balances and auto backup (which never overwrites its file with an
    empty notebook) */
 function wipeNow() {
   const keep = {
     cur: S.settings.cur,
     week: S.settings.week,
     clock: S.settings.clock,
+    home: S.settings.home,
     theme: S.settings.theme,
     remind: S.settings.remind,
     haptics: S.settings.haptics,

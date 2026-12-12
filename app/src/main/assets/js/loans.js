@@ -175,7 +175,7 @@ function loanChips(l, i) {
 /* "Due · $150.00": the amount only when part of the tab is due then (the date is in the field below), and not while
    balances are hidden */
 function dueHead(l, i) {
-  if (!i.nextDue) return T("loan.noDueYet");
+  if (!i.nextDue) return T("loan.noDue");
   return T("tx.due") + (i.dueAmt < i.left && !hidden("loan:" + l.id) ? " · " + money(i.dueAmt, i.cur) : "");
 }
 function stLabel(l, st) {
@@ -214,20 +214,46 @@ function loanBlock(ids) {
   }
   return "";
 }
-/* Delete on a row of the loan sheet (never the loan's only draw, nor one already paid back) */
+/* Delete on a loan entry, on its row in the loan sheet or at its form's foot: the question History asks for one entry
+   (deleteAsk: Delete / Archive instead / Cancel; the loan's only draw: what goes with it, the whole loan), refused when
+   loanBlock() says so. On the loan sheet it stays open, drawn again (unless the whole loan went); from History or
+   search, back there. Undo restores all of it, and the loan sheet it was on. */
 function deleteLoanEntry(id) {
   const t = entry(id),
     l = t && t.type === "loan" && loan(t.loan);
-  if (!l || (t.principal && loanInfo(l).draws.length <= 1)) return;
-  const no = loanBlock([id]);
-  if (no) {
-    snack(no);
-    return;
-  }
-  closeSheet();
-  withUndo(T(t.principal ? "common.deleted" : "loan.payDeleted"), () => {
-    deleteEntries([id]); // a payment's fee goes with it
-  });
+  if (!l) return;
+  const over = loanSheetOn(l.id), // the loan's sheet is open (the row's Delete, or its form's over it)
+    to = !over && !BACKTO && rowsAround([id]);
+  deleteAsk(
+    [id],
+    arch => {
+      const no = !arch && loanBlock([id]); // archiving never changes a loan: only Delete can be refused
+      if (no) {
+        snack(no);
+        return;
+      }
+      const whole = !arch && t.principal && loanInfo(l).draws.length <= 1,
+        back = over && loanBack(l.id);
+      let n = 0; // the rows that went, as History counts them: the only draw takes its payments too
+      closeSheet2();
+      if (!over || whole) closeSheet();
+      withUndo(
+        () => (arch ? T("entries.archived") : n > 1 ? T("history.deleted", { count: n }) : T("common.deleted")),
+        () => {
+          n = entryRows(S.txns).length;
+          if (arch) archiveEntries([id], true);
+          else deleteEntries([id]); // a payment's fee goes with it; the only draw takes its loan
+          n -= entryRows(S.txns).length;
+          if (V.open === id) V.open = "";
+        },
+        over ? { row: l.id } : null,
+        back || undefined
+      );
+      if (over && !whole) loanRedraw();
+      if (to) landFocus(to);
+    },
+    { archive: !t.archived }
+  );
 }
 /* "person | what's left", then "● Everyday · Due Tue, Jun 30 | status": the account's dot and name, when it's due (a loan
    that is over: when it was made), the status under the amount. How much of it is due is on the loan's own sheet. */
@@ -408,13 +434,23 @@ function loanForm(kind) {
     if (el) el.focus();
   }, 60);
 }
-function loanOpen(id, focusPay) {
+/* whether loan id's own sheet is open (not one of its entries' forms opened on its own, from History or search) */
+const loanSheetOn = id => !!(F && F.kind === "loan" && !F.solo && F.id === id && $("#sheet .lhist"));
+/* The loan's own sheet: its title the person's name, a button that renames it in place (loanRename); the hero; the
+   due and payment cards while it is open; its entries as History's rows (txLine), each opening in place with what was
+   still owed after it, its account's balance, Edit and Delete (txOpenView); the loan's note; Reopen, Write off, Delete.
+   Its own figures show while balances are hidden (PEEK, core.js), however it was opened (Assets or Liabilities,
+   History's and search's rows, a due reminder). redraw: drawn again where it is (after a change made on it, or hidden
+   again by hideAgain()): PEEK as it is, the row that was opened opened again. */
+function loanOpen(id, focusPay, redraw) {
   RBC = LPC = null;
   const l = loan(id);
   if (!l) {
     snack(T("loan.gone"));
     return;
   }
+  const was = redraw && F && F.kind === "loan" && !F.solo && F.id === id ? F : null;
+  if (!redraw) PEEK = "loan:" + id;
   const i = loanInfo(l),
     lend = l.kind === "lend",
     pct = i.total ? Math.min(100, Math.round((i.paid / i.total) * 100)) : 0,
@@ -423,14 +459,20 @@ function loanOpen(id, focusPay) {
     kind: "loan",
     id,
     account: payAccount(l, i),
+    account0: payAccount(l, i), // as it opened: another one was picked (keepTyped)
+    open: was && entry(was.open) ? was.open : "", // the row opened in its list (loanRowToggle)
+    editTxn: was ? was.editTxn : null, // an entry's form over it (loanDrawEdit)
+    editAcc: was ? was.editAcc : null,
+    edLayer: was ? was.edLayer : null,
   };
+  /* one draw: where and when the money went ("Lent from ● Bank on Wed, Jun 17"); more: how many times since when */
   const heroLine =
     i.draws.length <= 1
-      ? TH(lend ? "loan.youLent" : "loan.youBorrowed", {
+      ? TH(lend ? "loan.drawLent" : "loan.drawBorrowed", {
           account: { html: accTag(acc(l.account)) },
           date: dayLabel(l.date),
         })
-      : TH(lend ? "loan.lendingsSince" : "loan.loansSince", { count: i.draws.length, date: dayLabel(l.date) });
+      : TH(lend ? "loan.lentTimes" : "loan.borrowedTimes", { count: i.draws.length, date: dayLabel(l.date) });
   let h =
     '<div class="hero"><div class="t">' +
     heroLine +
@@ -497,8 +539,10 @@ function loanOpen(id, focusPay) {
       "</div>" +
       (payAccs.length
         ? accChips("f-acc", F.account, null, payAccs)
-        : '<p class="hint">' + TH("loan.noPayAccount", { cur: i.cur }) + "</p>") +
-      '<div style="margin-top:12px">' +
+        : '<p class="hint">' + TH("loan.noAccountIn", { cur: i.cur }) + "</p>") +
+      '<div class="field"><span>' +
+      TH("common.date") +
+      "</span>" +
       dateField("f-date", today(), { min: i.draws.length ? i.draws[0].date : "", max: today(), now: true }) +
       "</div>" +
       addOnLine() +
@@ -508,88 +552,23 @@ function loanOpen(id, focusPay) {
       TH("loan.record") +
       "</button></div>";
   }
-  /* a lend's transfer charge is part of its draw: on the draw's line, never a line of its own */
+  /* its entries, newest first, as History's rows (a lend's transfer charge is part of its draw: inside its row) */
   const hist = S.txns.filter(t => t.type === "loan" && t.loan === l.id && !isAddOn(t)).sort(byNewest);
   h +=
     '<div class="sec">' +
     TH("common.history") +
-    '</div><div class="list">' +
-    hist
-      .map(t => {
-        const a = acc(t.account),
-          f = t.feeId && entry(t.feeId);
-        const r = runBal()[t.id] || {},
-          canDel = !t.principal || i.draws.length > 1,
-          name = { html: accTag(a) },
-          amt = n => ({ amount: money(n, i.cur) }),
-          top = t.principal ? 0 : topPaidOf(t.id),
-          /* what a line adds (docs/specs/charges.md, "The loan sheet"): a draw's transfer charge and what it owes on
-             top; what a payment carries (its transfer charge, a tip, an older paid fee) or covered on top */
-          more = (
-            t.principal
-              ? [
-                  TH(lend ? "loan.drawLent" : "loan.drawBorrowed", { account: name, date: dayLabel(t.date) }),
-                  f && f.type === "loan" && TH("loan.xchargeAmt", amt(f.amount)),
-                  t.onTop > 0 && TH(lend ? "loan.extraAmt" : "loan.chargesAmt", amt(t.onTop)),
-                  t.due && TH("loan.dueOn", { date: dayLabel(t.due) }),
-                  i.open &&
-                    (i.rem[t.id] > 0
-                      ? !hidden(own) && TH("loan.leftAmt", { amount: money(i.rem[t.id], i.cur) })
-                      : TH("loan.paidOff")),
-                  t.note && esc(t.note),
-                ]
-              : [
-                  esc(dayLabel(t.date)),
-                  TH(lend ? "loan.intoAcc" : "loan.fromAcc", { account: name }),
-                  f && f.type === "expense" && TH(lend ? "loan.chargeAmt" : "loan.xchargeAmt", amt(f.amount)),
-                  top > 0 && TH(lend ? "loan.extraIncl" : "loan.chargesIncl", amt(top)),
-                  f && f.type === "income" && TH("loan.tipAmt", amt(f.amount)),
-                  r.ls === "cleared"
-                    ? TH(lend ? "loan.clearedLend" : "loan.clearedBorrow")
-                    : !hidden(own) && TH("loan.leftAfter", { amount: money(r.left || 0, i.cur) }),
-                ]
-          )
-            .filter(Boolean)
-            .join(" · ");
-        return (
-          /* the row's head is the button that opens its details (they hold buttons of their own) */
-          '<div class="tx exp"><button class="txh" data-act="row-exp" aria-expanded="false">' +
-          emblem(t.principal ? LOAN_EMB[l.kind] : { i: "paid", c: "#15a06f" }, "em") +
-          '<span class="mid"><div class="d" dir="auto">' +
-          TH("loan.row." + (t.principal ? (lend ? "lent" : "borrowed") : lend ? "gotBack" : "paidBack")) +
-          "</div>" +
-          (t.principal ? "" : '<div class="s">' + loanPill(t) + "</div>") +
-          "</span>" +
-          '<span class="a ' +
-          (t.dir === "in" ? "got" : "spent") +
-          '">' +
-          esc(money(t.amount, i.cur)) +
-          "</span>" +
-          '<span class="chev">' +
-          ic("down") +
-          "</span></button>" +
-          '<div class="more">' +
-          more +
-          '<div class="medit"><button class="btn text" data-act="loandraw-edit" data-v="' +
-          t.id +
-          '">' +
-          ic("edit") +
-          TH("common.edit") +
-          "</button>" +
-          (canDel
-            ? '<button class="btn text dng" data-act="loanpay-del" data-v="' +
-              t.id +
-              '">' +
-              ic("delete") +
-              TH(t.principal ? "loan.delEntry" : "loan.delPayment") +
-              "</button>"
-            : "") +
-          "</div></div></div>"
-        );
-      })
-      .join("") +
+    '</div><div class="list lhist">' +
+    hist.map(t => txLine(t, { loan: true, open: F.open })).join("") +
     "</div>";
-  if (l.note) h += '<p class="muted small" style="margin:12px 4px 0">' + esc(l.note) + "</p>";
+  /* the loan's note, edited here (saved when the field is left: loanNoteSave) */
+  h +=
+    '<label class="field lnote"><input id="l-note" placeholder="' +
+    TH("entry.notePh") +
+    '" aria-label="' +
+    TH("common.note") +
+    '" maxlength="80" value="' +
+    esc(l.note || "") +
+    '"></label>';
   h += '<div class="gap"></div><div class="gap"></div>';
   if (i.st === "cleared" && i.pays.length)
     h +=
@@ -602,8 +581,9 @@ function loanOpen(id, focusPay) {
       '<button class="btn tonal" data-act="loan-writeoff">' +
       TH(l.status === "writeoff" ? "loan.reopen" : lend ? "loan.writeOffRest" : "loan.forgive") +
       '</button><div class="gap"></div>';
-  h += '<button class="btn danger" data-act="loan-del">' + TH(lend ? "loan.delLend" : "loan.delBorrow") + "</button>";
+  h += '<button class="btn danger" data-act="loan-del">' + TH("common.delete") + "</button>";
   openSheet(loanWho(l), h);
+  loanTitle(l);
   loanPreviews();
   if (focusPay)
     setTimeout(() => {
@@ -614,42 +594,181 @@ function loanOpen(id, focusPay) {
       }
     }, 60);
 }
-function loanDrawEdit(txnId) {
-  if (!F || F.kind !== "loan") return;
-  const l = loan(F.id);
+/* The loan sheet's title: the person's name, centred, with a pencil beside it; the whole is a button that renames them
+   in place (loanRename), named "Rename: Maya" for screen readers */
+function loanTitle(l) {
+  const head = $("#sheet .p .h"),
+    h2 = head && head.querySelector("h2");
+  if (!h2) return;
+  head.classList.add("lhead");
+  head.parentElement.setAttribute("aria-label", loanWho(l));
+  h2.innerHTML =
+    '<button class="lname" data-act="loan-rename" aria-label="' +
+    esc(T("common.labelValue", { label: T("loan.rename"), value: loanWho(l) })) +
+    '"><bdi>' +
+    esc(loanWho(l)) +
+    "</bdi>" +
+    ic("edit") +
+    "</button>";
+}
+/* the title tapped: the name in a field, in its place; Enter or leaving it saves (loanRenameDone), Escape keeps it */
+function loanRename() {
+  const l = F && F.kind === "loan" && loan(F.id),
+    h2 = $("#sheet .p .h h2");
+  if (!l || !h2) return;
+  h2.innerHTML =
+    '<input id="l-person" class="lname-in" maxlength="40" autocomplete="off" dir="auto" aria-label="' +
+    TH("common.name") +
+    '" value="' +
+    esc(l.person || "") +
+    '">';
+  const el = $("#l-person");
+  el.focus();
+  el.select();
+}
+/* the rename done: saved (keep) with "Saved · Undo", as the person's name everywhere it shows (History, search, the
+   reminders), or the title back as it was; an empty name is refused, and the field stays (blur: the title back) */
+function loanRenameDone(keep, blur) {
+  const el = $("#l-person"),
+    l = F && F.kind === "loan" && loan(F.id);
+  if (!el || !l) return;
+  const name = el.value.trim(),
+    id = l.id;
+  if (keep && !name) {
+    snack(T(l.kind === "lend" ? "loan.whoLend" : "loan.whoBorrow"));
+    if (!blur) return el.focus();
+    keep = false;
+  }
+  el.id = ""; // answered: the field leaving with the title below is not a second answer (focusout)
+  if (!keep || name === l.person) {
+    loanTitle(l);
+    if (!blur) $('#sheet [data-act="loan-rename"]').focus();
+    return;
+  }
+  const back = loanBack(id);
+  withUndo(
+    T("common.saved"),
+    () => {
+      loan(id).person = name;
+    },
+    { row: id },
+    back
+  );
+  loanTitle(loan(id));
+  if (!blur) $('#sheet [data-act="loan-rename"]').focus();
+}
+/* the loan's note, left changed: saved with "Saved · Undo". A draw holding the note it was saved with (saveLoan writes
+   it on both, and the sheet shows it once) keeps holding the loan's. */
+function loanNoteSave(el) {
+  const l = F && F.kind === "loan" && loan(F.id);
   if (!l) return;
-  const t = entry(txnId);
-  if (!t) return;
-  const i = loanInfo(l),
-    lend = l.kind === "lend";
+  const note = el.value.trim(),
+    old = l.note || "",
+    id = l.id;
+  if (note === old) return;
+  withUndo(
+    T("common.saved"),
+    () => {
+      S.txns.forEach(t => {
+        if (old && t.type === "loan" && t.loan === id && t.principal && !isAddOn(t) && t.note === old) t.note = note;
+      });
+      loan(id).note = note;
+    },
+    { row: id },
+    loanBack(id)
+  );
+}
+/* a row of the loan sheet tapped: it opens in place (the one open before closes), or closes, as History's (rowToggle) */
+function loanRowToggle(row, id) {
+  const list = row.closest(".lhist"),
+    t = entry(id);
+  if (!list || !F) return;
+  const was = F.open === id;
+  rowsClose(list);
+  F.open = was || !t ? "" : id;
+  if (!F.open) return;
+  row.setAttribute("aria-expanded", "true");
+  row.insertAdjacentHTML("afterend", txOpenView(t, true));
+  const o = row.nextElementSibling;
+  if (!o) return;
+  fitFigures(o);
+  if (o.scrollIntoView) o.scrollIntoView({ block: "nearest" });
+}
+/* the loan sheet drawn again in place after a change made on it (where it was scrolled to, the opened row open, a
+   payment being typed kept) */
+function loanRedraw() {
+  if (!F || F.kind !== "loan" || F.solo || !$("#sheet .lhist")) return;
+  const p = $("#sheet .p"),
+    top = p ? p.scrollTop : 0,
+    id = F.id;
+  keepTyped(() => loanOpen(id, false, true));
+  const q = $("#sheet .p");
+  if (q) q.scrollTop = top;
+}
+/* for the Undo of a change made on loan id's sheet, which Undo closes: the sheet again, with what it showed */
+function loanBack(id) {
+  const peek = PEEK,
+    screen = V.screen;
+  return () => {
+    if (!loan(id) || V.screen !== screen || $("#sheet").innerHTML) return;
+    PEEK = peek;
+    loanOpen(id, false, true);
+  };
+}
+/* A loan entry's own form, "Edit entry" (a draw's or a payment's), made like the entry form: Amount · the account chips
+   (in the loan's currency; an archived account the entry is on, shown ticked) · Note | Date · Due (a draw) · its
+   add-ons (docs/specs/charges.md, "The loan sheet") · ✓ Save changes · Delete. Over the loan's sheet (#sheet2) when
+   that is open; else on its own (#sheet: History's and search's Edit), where Save, Delete and ✕ go back to where it was
+   opened from, its loan's own figures shown (PEEK). */
+function loanDrawEdit(txnId) {
+  const t = entry(txnId),
+    l = t && t.type === "loan" && loan(t.loan);
+  if (!l) {
+    snack(T("entry.gone"));
+    return;
+  }
+  const over = loanSheetOn(l.id),
+    i = loanInfo(l);
+  if (!over) {
+    F = { kind: "loan", id: l.id, solo: true, account: payAccount(l, i) };
+    PEEK = "loan:" + l.id;
+  }
   F.editTxn = txnId;
   F.editAcc = t.account;
-  const accs = activeAccounts().filter(a => a.currency === i.cur);
+  F.edLayer = over ? "#sheet2" : "#sheet";
+  const accs = accChoices(t.account).filter(a => a.currency === i.cur),
+    first = !t.principal && i.draws.length ? i.draws[0].date : ""; // a payment can't be older than the first draw
   let h = amtField("ed-amt", i.cur, amtPre(t.amount, i.cur));
   h += '<div class="lbl">' + TH("common.account") + "</div>" + accChips("ed-acc", t.account, null, accs);
-  /* a payment can't be older than the first draw */
-  const first = !t.principal && i.draws.length ? i.draws[0].date : "";
   h +=
-    '<div class="field"><span>' +
-    TH("common.date") +
-    "</span>" +
+    '<div class="row notedate"><input id="ed-note" placeholder="' +
+    TH("entry.notePh") +
+    '" maxlength="80" value="' +
+    esc(t.note || "") +
+    '" aria-label="' +
+    TH("common.note") +
+    '"><div class="nd-date">' +
     dateField("ed-date", t.date, { min: first, max: today() }) +
-    "</div>";
+    "</div></div>";
   if (t.principal)
     h +=
       '<div class="field"><span>' +
       TH("tx.due") +
       "</span>" +
-      dateField("ed-due", t.due || "", { min: t.date, opt: true, none: T("loan.noDue") }) +
+      dateField("ed-due", t.due || "", { min: t.date, opt: true, none: T("loan.pickDay") }) +
       "</div>";
   /* the form's buttons and cards, open for the add-ons it has (docs/specs/charges.md, "The loan sheet") */
   h += addOnLine() + loanAddOnCard(l, t, i.cur, "ed");
   h +=
-    '<div class="gap"></div><button class="btn" data-act="loandraw-save">' +
+    '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="loandraw-save">' +
     ic("check") +
-    TH("common.save") +
+    TH("common.saveChanges") +
+    '</button><div class="gap"></div><button class="btn danger" data-act="loanpay-del" data-v="' +
+    esc(txnId) +
+    '">' +
+    TH("common.delete") +
     "</button>";
-  openSheet2(T(t.principal ? (lend ? "loan.editLend" : "loan.editBorrow") : "loan.editPayment"), h);
+  (over ? openSheet2 : openSheet)(T("loan.editEntry"), h);
   loanPreviews();
 }
 function saveLoanDraw() {
@@ -681,9 +800,11 @@ function saveLoanDraw() {
     snack(T("loan.dueBefore"));
     return;
   }
-  const ao = addOnAmounts($("#sheet2 .p"), i.cur);
+  const ao = addOnAmounts($(F.edLayer + " .p"), i.cur);
   if (!ao) return;
-  const txnId = F.editTxn,
+  const note2 = (($("#ed-note") || {}).value || "").trim(),
+    over = F.edLayer === "#sheet2",
+    txnId = F.editTxn,
     t0 = entry(txnId);
   if (!t0) return;
   /* no payment before the first draw */
@@ -703,6 +824,7 @@ function saveLoanDraw() {
     t.amount = amt;
     t.account = acc2;
     t.date = date2;
+    t.note = note2;
     if (setDue) {
       if (due2) t.due = due2;
       else delete t.due; // no due day: none kept, not an empty one
@@ -736,10 +858,17 @@ function saveLoanDraw() {
     );
     return;
   }
+  /* over the loan's sheet: back to it, drawn again (Undo brings it back too); on its own: back where it was opened */
   guardOverdraw(mutate, date2, () => {
-    closeSheet2();
+    if (over) {
+      const back = loanBack(l.id);
+      closeSheet2();
+      withUndo(T("common.saved"), mutate, { row: l.id }, back);
+      loanRedraw();
+      return;
+    }
     closeSheet();
-    withUndo(T("common.saved"), mutate, { row: l.id });
+    withUndo(T("common.saved"), mutate, { row: txnId });
   });
 }
 function saveLoan() {
@@ -830,24 +959,52 @@ function saveLoan() {
     askNotify();
   });
 }
+/* Write off / Mark as forgiven on the loan sheet, or Reopen on one written off (reopenLoan: "Sam owes you $50.00
+   again", as dropping it back does) */
 function writeOffLoan() {
   const l = loan(F.id);
   if (!l) return;
-  const lend = l.kind === "lend",
-    back = l.status === "writeoff";
+  const lend = l.kind === "lend";
   closeSheet();
-  withUndo(T(back ? "loan.msg.reopened" : lend ? "loan.msg.writtenOff" : "loan.msg.forgiven"), () => {
-    const x = loan(l.id);
-    x.status = back ? "open" : "writeoff";
+  if (l.status === "writeoff") {
+    reopenLoan(l.id);
+    return;
+  }
+  withUndo(T(lend ? "loan.msg.writtenOff" : "loan.msg.forgiven"), () => {
+    loan(l.id).status = "writeoff";
   });
 }
+/* Delete on the loan sheet: asks first, saying how many entries go with it; Undo brings it all back, and the sheet */
 function deleteLoan() {
-  const id = F.id;
-  closeSheet();
-  withUndo(T("common.deleted"), () => {
-    deleteEntries(S.txns.filter(t => t.type === "loan" && t.loan === id).map(t => t.id)); // with the payments' fees
-    S.loans = S.loans.filter(l => l.id !== id); // even one left without a draw (a hand-made backup)
-  });
+  const l = F && loan(F.id);
+  if (!l) return;
+  const id = l.id,
+    n = entryRows(loanEntries(id)).length;
+  choiceDialog(
+    T(l.kind === "lend" ? "loan.delLendQ" : "loan.delBorrowQ", { who: loanWho(l) }),
+    T("loan.entriesGo", { count: n }),
+    [
+      { role: "out", label: T("common.cancel") },
+      {
+        role: "destroy",
+        label: T("common.delete"),
+        run: () => {
+          const back = loanBack(id);
+          closeSheet();
+          withUndo(
+            T("common.deleted"),
+            () => {
+              deleteEntries(S.txns.filter(t => t.type === "loan" && t.loan === id).map(t => t.id)); // with the payments' fees
+              S.loans = S.loans.filter(x => x.id !== id); // even one left without a draw (a hand-made backup)
+            },
+            null,
+            back
+          );
+        },
+      },
+    ],
+    { row: true }
+  );
 }
 /* Records a payment on loan l with its add-on (add: a loan's transfer charge, a lending's extra, a tip on top), as an
    entry linked both ways through setAddOn(): off or into the same account, on the same day. Fresh objects on every
@@ -932,17 +1089,17 @@ function loanAddOnCard(l, t, cur, pre) {
 }
 /* The previews on the loan sheet's card and on its Edit (docs/specs/charges.md, "Previews"), each one line with the
    figures in bold: a payment's only when it carries an add-on or covers part of an amount on top ("● Bank −৳5,200.00 ·
-   loan ৳5,000.00 + transfer charge ৳200.00", "● Bkash +৳1,250.00 · lending ৳1,100.00 + extra ৳150.00"); a draw's as
-   its form's ("● Bkash −৳1,100.00 · Rafi owes ৳1,250.00"). Empty until the amount is a number; a card that isn't yet
-   one adds nothing. */
+   loan ৳5,000.00 + transfer charge ৳200.00", "● Bkash +৳1,250.00 · lending ৳1,100.00 + extra ৳150.00"); a draw's
+   says what the whole loan would come to ("● Bkash −৳1,100.00 · Rafi would owe you ৳1,250.00 in all"). Empty until
+   the amount is a number; a card that isn't yet one adds nothing. */
 function loanPreviews() {
   const l = F && F.kind === "loan" && loan(F.id);
   if (!l) return;
   const one = $("#sheet .p"),
-    two = $("#sheet2 .p"),
-    t = F.editTxn && entry(F.editTxn);
+    t = F.editTxn && entry(F.editTxn),
+    ed = t && F.edLayer && $(F.edLayer + " .p");
   if (one && one.querySelector("#f-amt")) addOnPreview(one, loanPreview(l, one, "f", F.account, null));
-  if (two && t && two.querySelector("#ed-amt")) addOnPreview(two, loanPreview(l, two, "ed", F.editAcc, t));
+  if (ed && ed.querySelector("#ed-amt")) addOnPreview(ed, loanPreview(l, ed, "ed", F.editAcc, t));
 }
 function loanPreview(l, sc, pre, accId, t) {
   const a = acc(accId),
@@ -954,13 +1111,16 @@ function loanPreview(l, sc, pre, accId, t) {
     b = x => "<b>" + esc(x) + "</b>",
     M = n => ({ html: b(money(n, cur)) }),
     line = (n, part) => accTag(a) + " " + b(signed(n, cur)) + " · " + part;
+  /* a draw: what the whole loan would come to with it changed ("Maya would owe you $360.00 in all") */
   if (t && t.principal) {
-    const x = (lend && ao.xcharge) || 0,
+    const i = loanInfo(l),
+      x = (lend && ao.xcharge) || 0,
       owes = rnd(amt + x + (lend ? ao.extra || 0 : ao.charges || 0)),
-      who = loanWho(l);
-    return lend
-      ? line(-(amt + x), TH("prev.owes", { who, amount: M(owes) }))
-      : line(amt, TH("prev.youOweWho", { who, amount: M(owes) }));
+      all = Math.max(0, rnd(i.total - (i.owes[t.id] || 0) + owes - i.paid)),
+      v = { who: loanWho(l), amount: { html: b(hideFig(money(all, cur), "loan:" + l.id)) } };
+    // nothing left once it's changed: the loan's own word for that, not "would owe you $0.00 in all"
+    const owe = all > 0 ? TH(lend ? "prev.wouldOweYou" : "prev.youdOwe", v) : TH("loan.st.cleared");
+    return line(lend ? -(amt + x) : amt, owe);
   }
   const d = sc.querySelector("#" + pre + "-date"),
     top = payCovers(l, amt, (d && d.dataset.v) || today(), t ? t.id : null);
@@ -1115,7 +1275,7 @@ function clearLoan(id) {
     ts = Date.now();
   const paid = () => {
     if (!account) {
-      snack(T("loan.noAccountRecord", { cur: i.cur }));
+      snack(T("loan.noAccountIn", { cur: i.cur }));
       return;
     }
     /* everything left, the amounts on top included, with a payment's message */
@@ -1144,7 +1304,7 @@ function clearLoan(id) {
     T(lend ? "loan.clear.titleLend" : "loan.clear.titleBorrow", v),
     sentences(
       T(lend ? "loan.clear.owesYou" : "loan.clear.youOwe", v),
-      T(account ? (lend ? "loan.clear.into" : "loan.clear.from") : "loan.clear.noAccount", v)
+      account ? T(lend ? "loan.clear.into" : "loan.clear.from", v) : T("loan.noAccountIn", v)
     ),
     account ? T(lend ? "loan.clear.gotAll" : "loan.clear.paidAll") : offText,
     account ? paid : off,

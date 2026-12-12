@@ -82,8 +82,8 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
   empty field. They stay on this phone only, never in backups. Archived entries are left out, unless **Settings →
   History → Archived entries in search** is on.
 - **Spending summary:** tap the donut for a day or a month as a pie of its categories, the last 8 weeks, or a year's 12
-  months, compared with the period before; the bars show whole amounts. A category's row opens to its newest entries, with
-  "Show all" to see the rest in History.
+  months, compared with the period before; the bars show whole amounts. A category's row opens to its newest entries, each
+  opening as in History, then "Show in History".
 
 **Around the phone**
 
@@ -96,7 +96,7 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
   Allow; whatever you leave off stays in Settings with a button.
 - **Home-screen widget** with today's balance, today's spending and a quick-add button.
 - **Material You:** follows your wallpaper colours on Android 12+, light and dark themes, and an emblem and colour for
-  every category, account and asset. Choose what the middle of the donut shows.
+  every category, account and asset. Pick what the middle of the donut shows.
 - **Phones, foldables and tablets:** the layout adapts from small phones to tablets (a side rail and two panes on
   wide screens), and follows the phone's text size.
 - **Region settings:** your main currency, what Home opens on (today, this month or this year), the first day of the

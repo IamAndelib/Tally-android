@@ -83,7 +83,7 @@ tools/gen_i18n.py         regenerates js/i18n/ from l10n/web/
 | `js/core.js` | built-in categories and account types, icons, DOM/date/number helpers, money formatting, snackbar |
 | `js/currencies.js` | every currency's English name and its countries (Unicode CLDR), for the currency picker |
 | `js/state.js` | the data `S`, `migrate()`, load/save, balances, `withUndo()`, `guardOverdraw()`, `deleteEntries()` |
-| `js/fixes.js` | a backdated entry taken out of a later balance fix: `fixFor()`, the entry form's switch for it (`fixOptions()`, `fixSave()`; the card is `fixOptSync()` in `js/sheets.js`), `fixApply()` / `fixGiveBack()`, one fix per day (`fixFold()`), the opened row's receipt (`fixReceipt()`) |
+| `js/fixes.js` | a backdated entry taken out of a later balance fix: `fixFor()`, the entry form's switch for it (`fixOptions()`, `fixSave()`; the card is `fixOptSync()` in `js/sheets.js`), `fixApply()` / `fixGiveBack()`, one fix per day (`fixFold()`), editing a fix's amount (`fixSetFirst()`; the sheet is `adjSheet()` in `js/sheets.js`), the opened row's receipt (`fixReceipt()`) |
 | `js/theme.js` | Material 3 colour roles from the phone's palette |
 | `js/period.js` | what Home (`V`) and History (`HP`) show: day / range / month / year and the period dialog |
 | `js/layers.js` | bottom sheets, dialogs (`askDialog`, `choiceDialog`), date/time and currency pickers |
@@ -144,6 +144,13 @@ the Android shell (`SavedCopy.java`); start-up loads whichever copy is newer (se
 - Balances are never stored either: `balances()` adds every entry to each account's opening balance.
 - A built-in category keeps its English default `name` until the user renames it; `catName()` shows such a name in
   Tally's language. Stored text is never translated.
+- A category (`cats`: `{id, name, e, i, c, kind: "out" | "in", hidden}`) is hidden (`hidden: true`: out of the ring
+  and the pickers, its entries keep it) or deleted, built-in ones too. Deleting a used one moves its entries to another
+  category or deletes them with it (`deleteCat()` in `js/sheets.js`); only spending and received entries carry a `cat`.
+  `migrate()` gives back a missing built-in unless its id is in `settings.goneCats` (the built-ins deleted, stored only
+  when there are some; an older Tally drops the list and gives them back, empty). `settings.otherIcon` (1) marks that
+  the received Other's old emblem (`add_circle`) has been moved to the spending Other's, once, so one picked again
+  later stays.
 - **Changing the shape of the data** means bumping `v` in `blank()` and teaching `migrate()` to upgrade older saves
   *and* older backup files without changing any balance. Add a test that loads the old shape.
 

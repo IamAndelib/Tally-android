@@ -140,7 +140,7 @@ const ok = (c, m) => {
   const n0 = (await state()).txns.length;
   ok(
     (await page.isHidden("#sheet .aocard")) &&
-      (await page.textContent('#sheet [data-act="addon-add"][data-v="xcharge"]')).includes("Transfer charge"),
+      (await page.textContent('#sheet [data-act="addon-add"][data-v="xcharge"]')).includes("Add a transfer charge"),
     "the payment card offers a transfer charge behind a button"
   );
   await page.fill("#f-amt", "1000");
@@ -152,13 +152,13 @@ const ok = (c, m) => {
   await page.fill("#f-charge", "12+");
   await click('#sheet [data-act="loan-pay"]');
   ok(
-    (await page.textContent("#snack")).includes("That charge isn't a number") && (await state()).txns.length === n0,
+    (await page.textContent("#snack")).includes("That charge isn’t a number") && (await state()).txns.length === n0,
     "a charge that isn't a number is refused"
   );
   await page.fill("#f-charge", "-2");
   await click('#sheet [data-act="loan-pay"]');
   ok(
-    (await page.textContent("#snack")).includes("A charge can't be negative") && (await state()).txns.length === n0,
+    (await page.textContent("#snack")).includes("A charge can’t be negative") && (await state()).txns.length === n0,
     "a negative one too"
   );
   await page.fill("#f-charge", "20");
@@ -207,15 +207,22 @@ const ok = (c, m) => {
   ok(/70\.00/.test(await page.textContent("#app .day")), "the day's spent is the 50 and the 20 fee");
   await click(`[data-v="${p1.id}"]`);
   await click('#app .txo [data-act="tx-open"]');
-  ok((await page.textContent("#sheet h2")) === "Sam", "Edit on the payment opens its loan");
-  await click('#sheet .tx.exp .txh[data-act="row-exp"]');
   ok(
-    /BDT.20\.00\u00a0transfer charge/.test(await page.textContent("#sheet .tx.exp.open .more")),
-    "the payment's line shows its transfer charge"
+    (await page.textContent("#sheet h2")) === "Edit entry" && (await page.inputValue("#sheet #ed-charge")) === "20.00",
+    "Edit on the payment opens its own form, its transfer charge in its card"
+  );
+  await page.evaluate(() => closeSheet());
+  await page.evaluate(() => loanOpen("B"));
+  await settle();
+  await click(`#sheet .lhist .tx.en[data-v="${p1.id}"]`);
+  ok(
+    /\+ BDT.20\.00 transfer charge/.test(await page.textContent(`#sheet .lhist .tx.en[data-v="${p1.id}"]`)),
+    "the payment's row on the loan sheet shows its transfer charge"
   );
 
   // ---- 3. it goes with its payment
-  await click(`#sheet [data-act="loanpay-del"][data-v="${p1.id}"]`);
+  await click(`#sheet .lhist .txo [data-act="loanpay-del"][data-v="${p1.id}"]`);
+  await click("#pop .cd-destroy");
   S = await state();
   ok(!S.txns.some(x => x.id === p1.id || x.id === f1.id), "deleting the payment deletes its fee");
   await click('[data-act="undo"]');
@@ -287,7 +294,7 @@ const ok = (c, m) => {
   await page.evaluate(() => exportCsv());
   const csv = await page.evaluate(() => window.__files.pop().text);
   const line = csv.split("\n").find(l => l.includes(",loan-fee,20,"));
-  ok(line && /,loan-fee,20,BDT,"Bank",/.test(line) && /,"","Payment fee",,"",""$/.test(line), "CSV: " + line);
+  ok(line && /,loan-fee,20,BDT,"Bank",/.test(line) && /,"","Payment charge",,"",""$/.test(line), "CSV: " + line);
   /* editing the payment (another account, a day earlier) takes its fee along */
   await page.evaluate(id => {
     loanOpen("B");
@@ -348,7 +355,7 @@ const ok = (c, m) => {
   await page.evaluate(() => loanOpen("B"));
   await settle();
   await click('#sheet [data-act="loan-del"]');
-  if (await page.isVisible('#pop [data-act="ask-ok"]')) await click('#pop [data-act="ask-ok"]');
+  await click("#pop .cd-destroy");
   S = await state();
   ok(!S.loans.some(l => l.id === "B") && !S.txns.some(x => x.id === f1.id), "the loan and its payment's fee are gone");
   ok(!S.txns.some(x => x.feeOf && !S.txns.some(y => y.id === x.feeOf)), "no fee is left without its payment");

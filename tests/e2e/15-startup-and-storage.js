@@ -111,7 +111,7 @@ const daysFromNow = n => {
   await seed(broken);
   ok(!!(await page.$(".welcome")), "unreadable data: the app still starts (welcome screen)");
   ok(
-    (await page.textContent("#pop")).includes("Couldn't open your saved data"),
+    (await page.textContent("#pop")).includes("Couldn’t open your saved data"),
     "a dialog says the saved data could not be opened"
   );
   const kept = await page.evaluate(() =>
@@ -163,7 +163,7 @@ const daysFromNow = n => {
   await settle();
   await act("loan-open", "L");
   await settle();
-  await page.click("#sheet .tx.exp");
+  await page.click("#sheet .lhist .tx.en");
   await settle();
   await act("loandraw-edit", "d1");
   await settle();
@@ -173,7 +173,7 @@ const daysFromNow = n => {
   await page.click('#sheet2 [data-act="loandraw-save"]');
   await settle();
   ok(
-    (await page.textContent("#snack")).includes("before the loan itself"),
+    (await page.textContent("#snack")).includes("before the money was lent or borrowed"),
     "moving the date past the due date is refused"
   );
   S = await state();
@@ -185,6 +185,7 @@ const daysFromNow = n => {
   await settle();
   S = await state();
   ok(S.txns[0].date === daysFromNow(-2) && S.txns[0].due === daysFromNow(3), "with a later due date the edit saves");
+  await page.evaluate(() => closeSheet()); // the loan's sheet stays open after the edit
 
   // ---- 4. Escape closes the top layer
   await act("tab", "home");
@@ -271,7 +272,7 @@ const daysFromNow = n => {
   });
   await settle();
   ok(
-    (await page.textContent("#snack")).includes("isn't a Tally backup"),
+    (await page.textContent("#snack")).includes("isn’t a Tally backup"),
     "a JSON file that is not a backup is refused"
   );
   S = await state();

@@ -2,7 +2,7 @@
 // Lints the app's scripts the way the page loads them: every <script src> of index.html, in order, sharing one
 // global scope. So a name defined in one file and used in another is fine, but a typo or a leftover is not.
 // The stylesheets are checked for selectors the oldest supported WebView can't read. Problems are reported as
-// file:line. Exits 1 on any error.
+// file:line. English texts (en.json, values/strings.xml) are checked for straight quotes. Exits 1 on any error.
 
 const fs = require("fs");
 const path = require("path");
@@ -74,6 +74,17 @@ const where = line => {
       if (s && ++errors) console.log(`app/src/main/assets/${m[1]}:${i + 1}  ${s[0]}) needs WebView 88 or later`);
     });
   }
+  // English texts take curly apostrophes and quotes (’ “ ”, docs/design.md §12), never straight ones; no text holds
+  // markup (32-i18n-static), so a straight quote is always a typo. Android's file: inside each <string>, \' or \" too.
+  const ROOT = path.resolve(__dirname, "..");
+  const flat = (o, pre = "") =>
+    Object.entries(o).flatMap(([k, v]) => (typeof v === "object" ? flat(v, pre + k + ".") : [[pre + k, v]]));
+  for (const [k, v] of flat(JSON.parse(fs.readFileSync(path.join(ROOT, "l10n/web/en.json"), "utf8"))))
+    if (/['"]/.test(v) && ++errors) console.log(`l10n/web/en.json  ${k}: a straight quote, use ’ “ ”: ${v}`);
+  const xml = fs.readFileSync(path.join(ROOT, "app/src/main/res/values/strings.xml"), "utf8");
+  for (const m of xml.matchAll(/<string name="(\w+)"[^>]*>([\s\S]*?)<\/string>/g))
+    if (/['"]/.test(m[2]) && ++errors)
+      console.log(`app/src/main/res/values/strings.xml  ${m[1]}: a straight quote, use ’ “ ”: ${m[2]}`);
   console.log(errors ? `\n${errors} problem(s)` : `lint: ${files.length} scripts, no problems`);
   process.exit(errors ? 1 : 0);
 })();

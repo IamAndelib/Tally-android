@@ -202,7 +202,7 @@ const ok = (c, m) => {
   await page.click('#sheet [data-act="tx-save"]');
   await settle(300);
   ok(
-    (await page.textContent("#pop")).includes("Couldn't save on this phone") &&
+    (await page.textContent("#pop")).includes("Couldn’t save on this phone") &&
       (await page.isVisible('#pop [data-act="ask-ok"]')),
     "a save that fails says so in a dialog (with Save backup), not under the change's own message"
   );
@@ -573,8 +573,11 @@ const ok = (c, m) => {
     loanOpen("L");
     deleteLoanEntry("d1");
   });
+  await page.click("#pop .cd-destroy"); // it asks first; Delete is then refused
+  await settle();
   ok(
-    (await state()).txns.some(x => x.id === "d1") && /comes before the rest/.test(await page.textContent("#snack")),
+    (await state()).txns.some(x => x.id === "d1") &&
+      /would come before the first entry/.test(await page.textContent("#snack")),
     "deleting the first draw would put a payment before the loan: refused"
   );
   await page.evaluate(() => {
@@ -594,7 +597,7 @@ const ok = (c, m) => {
       S.txns.find(x => x.id === "d1").date = addDays(today(), -1); // as an older version could have saved it
       RBC = null;
       const r = runBal().p;
-      return r.ls === "partly" && r.left === 170;
+      return r.left === 170;
     }),
     "a payment before every draw (from an older version) isn't shown as Cleared"
   );
@@ -707,7 +710,11 @@ const ok = (c, m) => {
     V.screen = "settings";
     render();
   });
-  ok((await bp.textContent("#bk")).includes("Can't reach the folder"), "auto backup on without its folder says so");
+  ok(
+    (await bp.textContent("#bk")).includes("Can’t reach the backup folder") &&
+      (await bp.textContent('#bk [data-act="bk-folder"]')) === "Pick folder",
+    "auto backup on without its folder says so, with Pick folder"
+  );
   // the folder check whenever this install hasn't written to the folder yet; Restore's and Delete all's backup steps
   const bpop = async () => (await bp.textContent("#pop")) || "",
     bset = c => bp.evaluate(c => sessionStorage.setItem("cfg", JSON.stringify(c)), c),
@@ -751,7 +758,7 @@ const ok = (c, m) => {
   await bp.evaluate(() => onFolderPicked(""));
   await bp.waitForTimeout(100);
   ok(
-    (await bpop()).includes("can't read the backup in this folder") && !(await bp.evaluate(() => S.settings.backup.on)),
+    (await bpop()).includes("Can’t read the backup in this folder") && !(await bp.evaluate(() => S.settings.backup.on)),
     "a backup there that can't be read is asked about, not written over"
   );
   await bp.evaluate(() => closePop());
@@ -788,7 +795,7 @@ const ok = (c, m) => {
         '"loans":[{"id":"L","kind":"Borrow"}],"assets":[{"name":"no id"}]}'
     )
   );
-  ok((await bpop()).includes("2 items in it can't be read"), "Restore counts the loans and assets it leaves out");
+  ok((await bpop()).includes("2 items in it can’t be read"), "Restore counts the loans and assets it leaves out");
   await bp.evaluate(() => closePop());
   await bset({ status: { folder: "Docs", usable: true, last: 5, error: "" } });
   await bp.evaluate(() => {
@@ -943,6 +950,7 @@ const ok = (c, m) => {
           inline: Math.abs(mid(b) - mid(n)) < 6 && Math.abs(mid(f) - mid(b)) < 6,
           right: Math.abs(R.right - parseFloat(getComputedStyle(r).paddingRight) - f.right) < 1.5,
           after: b.right <= f.left + 1 || b.bottom <= f.top + 1,
+          below: b.top >= n.bottom - 2, // the balance on a line under the name
         };
       })
     );
@@ -952,47 +960,90 @@ const ok = (c, m) => {
     "where a long name pushes them below, the balance and Fix stay on the right; a name stays beside its icon " +
       JSON.stringify(rows)
   );
-  const ck = await browser.newContext({ viewport: { width: 393, height: 852 }, locale: "en-US" });
-  await ck.addInitScript(() => {
-    window.Android = {
-      setReminders() {},
-      takeActions: () => "[]",
-      getColors: () => null,
-      setBars() {},
-      fontScale: () => 1.1,
-    };
-  });
-  const mp = await ck.newPage();
-  mp.on("pageerror", e => errors.push(e.message));
-  await mp.goto(appUrl);
-  await mp.evaluate(
-    y =>
-      localStorage.setItem(
-        "tally:v1",
-        JSON.stringify({
-          v: 6,
-          settings: { cur: "BDT", clock: "24", lastCheck: y, dragTip: true, remind: { checkTime: "00:00" } },
-          accounts: [
-            ["City Bank", 99259],
-            ["Bkash", 2910],
-            ["Wallet", 910],
-            ["Brac Joint", 64177],
-          ].map(([name, opening], i) => ({ id: "a" + i, name, type: "bank", currency: "BDT", opening })),
-          txns: [],
-          loans: [],
-          assets: [],
-        })
-      ),
-    await page.evaluate(() => addDays(today(), -1))
+  /* one layout per card: every row on one line, or (when any row's name, balance and Fix don't fit on one) every row
+     with the name on its own line and the balance and Fix under it on the right; at 360, 393 and 412 px and text 1,
+     1.1 and 1.3, and with names that fit, every row on one line */
+  const yday = await page.evaluate(() => addDays(today(), -1));
+  const ckLook = async (w, scale, accounts) => {
+    const ck = await browser.newContext({ viewport: { width: w, height: 852 }, locale: "en-US" });
+    await ck.addInitScript(s => {
+      window.Android = {
+        setReminders() {},
+        takeActions: () => "[]",
+        getColors: () => null,
+        setBars() {},
+        fontScale: () => s,
+      };
+    }, scale);
+    const mp = await ck.newPage();
+    mp.on("pageerror", e => errors.push(e.message));
+    await mp.goto(appUrl);
+    await mp.evaluate(
+      ([y, accounts]) =>
+        localStorage.setItem(
+          "tally:v1",
+          JSON.stringify({
+            v: 6,
+            settings: { cur: "BDT", clock: "24", lastCheck: y, dragTip: true, remind: { checkTime: "00:00" } },
+            accounts: accounts.map(([name, opening], i) => ({
+              id: "a" + i,
+              name,
+              type: "bank",
+              currency: "BDT",
+              opening,
+            })),
+            txns: [],
+            loans: [],
+            assets: [],
+          })
+        ),
+      [yday, accounts]
+    );
+    await mp.reload();
+    await mp.waitForTimeout(200);
+    const r = await ckRows(mp);
+    await ck.close();
+    return r;
+  };
+  const mixed = [
+    ["City Bank", 99259],
+    ["Bkash", 2910],
+    ["Wallet", 910],
+    ["Brac Joint", 64177],
+  ];
+  const looks = {};
+  for (const w of [360, 393, 412])
+    for (const sc of [1, 1.1, 1.3]) {
+      rows = await ckLook(w, sc, mixed);
+      const one = rows.every(x => x.inline),
+        two = rows.every(x => x.below);
+      looks[w + "@" + sc] = one ? "one line" : two ? "two lines" : "mixed";
+      ok(
+        rows.length === 4 && (one || two) && rows.every(x => x.beside && x.right && x.after),
+        "balance check at " +
+          w +
+          "px, text " +
+          sc +
+          ": every row the same way (" +
+          looks[w + "@" + sc] +
+          ") " +
+          (one || two ? "" : JSON.stringify(rows))
+      );
+    }
+  ok(
+    looks["393@1.1"] === "two lines",
+    "at 393px, text 1.1, “City Bank” and its balance can't share a line: every row stacks"
   );
-  await mp.reload();
-  await mp.waitForTimeout(200);
-  rows = await ckRows(mp);
+  rows = await ckLook(412, 1, [
+    ["Bank", 925],
+    ["Bkash", 291],
+    ["Wallet", 910],
+    ["Cash", 417],
+  ]);
   ok(
     rows.length === 4 && rows.every(x => x.beside && x.inline && x.right && x.after),
     "names that fit keep their balance and Fix on their own line, Fix at the right " + JSON.stringify(rows)
   );
-  await ck.close();
   await sp.evaluate(() => {
     V.screen = "settings";
     render();
@@ -1116,13 +1167,15 @@ const ok = (c, m) => {
   S = await state();
   const pill = await page.evaluate(() => {
     const p = S.txns.find(x => x.loan === "L" && !x.principal);
-    return p ? (runBal()[p.id] || {}).ls : null;
+    return p ? (runBal()[p.id] || {}).left : null;
   });
   ok(
     !((await page.textContent("#pop")) || "").includes("more") &&
       (await page.evaluate(() => !loanInfo(loan("L")).open)) &&
-      pill === "cleared",
-    'paying the $66.67 shown on a $66.667 lending clears it: no "$0.00 more", History says Cleared (' + pill + ")"
+      pill === 0,
+    'paying the $66.67 shown on a $66.667 lending clears it: no "$0.00 more", nothing still owed after it (' +
+      pill +
+      ")"
   );
   await page.evaluate(() => {
     closePop();
@@ -1160,7 +1213,7 @@ const ok = (c, m) => {
   await page.click("#pop .cd-main"); // Track as charge
   await settle();
   ok(
-    (await page.textContent("#snack")).includes("$12.00 as its charge"),
+    (await page.textContent("#snack")).includes("$12.00 as a charge"),
     "Track as charge names the whole charge: " + (await page.textContent("#snack"))
   );
   await page.evaluate(() => closeSheet());
@@ -1194,8 +1247,8 @@ const ok = (c, m) => {
   });
   await settle();
   ok(
-    card.includes("No account in EUR to record it") &&
-      (await page.textContent("#pop")).includes("no account in EUR") &&
+    card.includes("No account in EUR") &&
+      (await page.textContent("#pop")).includes("Ana still owes you €20.00. No account in EUR") &&
       (await page.textContent('#pop [data-act="ask-ok"]')).includes("Write it off"),
     "no account left in a loan's currency: the card says so, and clearing offers only Write it off"
   );
@@ -1500,14 +1553,16 @@ const ok = (c, m) => {
   await narrow.waitForTimeout(150);
   ok(
     await narrow.evaluate(() => {
-      const st = $("#sheet .tx.exp .s .st");
+      const rows = [...document.querySelectorAll("#sheet .lhist .tx.en")];
       return (
-        !!st &&
-        (st.scrollWidth <= st.clientWidth + 1 || getComputedStyle(st).textOverflow === "ellipsis") &&
-        st.getBoundingClientRect().right <= st.parentElement.getBoundingClientRect().right + 0.5
+        rows.length > 0 &&
+        rows.every(r => {
+          const a = r.querySelector(".a").getBoundingClientRect();
+          return a.right <= r.getBoundingClientRect().right + 0.5 && a.width > 0;
+        })
       );
     }),
-    'a loan card\'s "Partly paid" fits or ends in "…" on a narrow screen'
+    "a loan sheet's rows keep their amounts inside them on a narrow screen"
   );
   await narrow.evaluate(() => {
     closeSheet();

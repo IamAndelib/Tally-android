@@ -107,7 +107,7 @@ const ok = (c, m) => {
       await page.waitForTimeout(50);
       const f = await form(page);
       ok(
-        f.h2 === "Spent" && f.cat === "food" && f.amt === "1,234.5" && f.payee === "Cafe" && f.account === "b",
+        f.h2 === "Spending" && f.cat === "food" && f.amt === "1,234.5" && f.payee === "Cafe" && f.account === "b",
         how + ": back on the entry as it was: " + JSON.stringify(f)
       );
       ok((await page.evaluate(() => S.cats.length)) === n, how + ": no category added");
@@ -126,7 +126,7 @@ const ok = (c, m) => {
       $('#f-catgrid [data-act="f-cat-new"]').click();
       return { h2: $("#sheet h2").textContent, snack: $("#snack").textContent };
     });
-    ok(r.h2 === "Spent" && r.snack.includes("24"), "at 24 spending categories it says so and stays: " + r.snack);
+    ok(r.h2 === "Spending" && r.snack.includes("24"), "at 24 spending categories it says so and stays: " + r.snack);
     await page.evaluate(() => {
       closeSheet();
       txSheet(null, "income");
@@ -222,7 +222,7 @@ const ok = (c, m) => {
         f.cat === (await page.evaluate(() => S.cats.find(x => x.name === "Pets").id)),
       "Add category: back with the charge's card open and its 15 " + JSON.stringify([c, f.cat])
     );
-    ok(c.prev.includes("1,249.50") && c.prev.includes("+ charge"), "… and its preview " + c.prev);
+    ok(c.prev.includes("1,249.50") && c.prev.includes("+ $15.00 charge"), "… and its preview " + c.prev);
     // the keypad on the charge: its sum is worked out, then Add account
     await page.evaluate(() => {
       calcToggle("f-charge", calcToggleBtn("f-charge"));
@@ -284,7 +284,7 @@ const ok = (c, m) => {
       return out;
     });
     ok(
-      w.h2 === "Spent" && w.add && w.h2in === "Received" && !w.addIn,
+      w.h2 === "Spending" && w.add && w.h2in === "Received" && !w.addIn,
       "the widget's quick add: Spent offers + Add a charge, Received nothing " + JSON.stringify(w)
     );
     await ctx.close();

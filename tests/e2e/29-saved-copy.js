@@ -190,7 +190,7 @@ const ok = (c, m) => {
   });
   await reload();
   ok(
-    (await pop()).includes("Couldn't open your saved data") && (await keptHas("{a")) && (await keptHas("{b")),
+    (await pop()).includes("Couldn’t open your saved data") && (await keptHas("{a")) && (await keptHas("{b")),
     "no copy readable: start-up says so, and both are kept aside"
   );
   await page.evaluate(() => closePop());

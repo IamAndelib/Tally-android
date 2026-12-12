@@ -430,7 +430,7 @@ const ok = (c, m) => {
     const s2 = await sheet();
     ok(
       s2.dot &&
-        s2.first.startsWith("You lent from Cash") &&
+        s2.first.startsWith("Lent from Cash on ") &&
         s2.second === "Active" &&
         s2.due === "Due" &&
         !s2.second.includes(s2.big),
@@ -448,13 +448,12 @@ const ok = (c, m) => {
     );
     ok(s1.due === "Due", "all of what is due is due: the card says just 'Due': " + s1.due);
     /* the loan's own list: every account name has its dot */
-    const more = await page.evaluate(() => {
-      document.querySelectorAll("#sheet .tx.exp .txh").forEach(b => b.click());
-      return [...document.querySelectorAll("#sheet .tx.exp .more")].map(m => ({
+    const more = await page.evaluate(() =>
+      [...document.querySelectorAll("#sheet .lhist .tx.en .s")].map(m => ({
         text: m.textContent.replace(/\s+/g, " "),
         dots: m.querySelectorAll(".adot").length,
-      }));
-    });
+      }))
+    );
     ok(
       more.length === 2 && more.every(m => m.dots === 1 && /Bank/.test(m.text)),
       "the loan's entries name their account after its dot: " + JSON.stringify(more)

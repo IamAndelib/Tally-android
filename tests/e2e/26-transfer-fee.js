@@ -103,7 +103,7 @@ const ok = (c, m) => {
     "the line sits under the amount, each account with its dot"
   );
   const add = '#sheet [data-act="addon-add"][data-v="xcharge"]';
-  ok((await page.textContent(add)).trim() === "Transfer charge", "the button: + Transfer charge");
+  ok((await page.textContent(add)).trim() === "Add a transfer charge", "the button: + Add a transfer charge");
   ok(!(await page.$('#sheet [data-act="add-fee"]')), "no old Add a fee button on the transfer form");
   await page.click(add);
   await settle();
@@ -414,8 +414,8 @@ const ok = (c, m) => {
     ["5×", "−5", "0", "", "0.001"].forEach(tryIt);
     return out;
   });
-  ok(chk[0][1].includes("That charge isn't a number") && chk[0][2] === 0, "not a number: " + JSON.stringify(chk[0]));
-  ok(chk[1][1].includes("A charge can't be negative") && chk[1][2] === 0, "negative: " + JSON.stringify(chk[1]));
+  ok(chk[0][1].includes("That charge isn’t a number") && chk[0][2] === 0, "not a number: " + JSON.stringify(chk[0]));
+  ok(chk[1][1].includes("A charge can’t be negative") && chk[1][2] === 0, "negative: " + JSON.stringify(chk[1]));
   ok(
     chk[2][2] === 1 && chk[3][2] === 1 && chk[4][2] === 1,
     "a 0, an empty card, or one that shows as 0 saves the transfer alone " + JSON.stringify(chk.slice(2))

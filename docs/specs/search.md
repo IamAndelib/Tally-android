@@ -56,7 +56,7 @@ never drops it. A month's or a kind's name matches from three letters (the whole
 | Category | the category's name on screen | the category | X ✕ |
 | Account | the account's name | the account | ● X ✕ |
 | Person | a loan's or lending's person ("Lent to", "Borrowed from", or "Person") | the person | X ✕ |
-| Kind | the kind's name (Spent, Transfers, …); Charges and Extras also by other words (`history.kindWords`: "fee, fees, charge", "tip, tips, interest" in English), matched like the names | the kind | X ✕ |
+| Kind | the kind's name (Spending, Transfers, …); Charges and Extras also by other words (`history.kindWords`: "fee, fees, charge", "tip, tips, interest" in English), matched like the names | the kind | X ✕ |
 | Period | a month's name (full or short), or a year | that month (each year with entries) or year | period chip |
 | Amount | a number; `>50`, `<50` give only that one | the amount, more than, or less than | `$50.00 to $50.99` ✕, … |
 
@@ -65,8 +65,8 @@ never drops it. A month's or a kind's name matches from three letters (the whole
   depended on it, as the Filters sheet does.
 - The amount is shown in the notebook's currency when every account has it, else as a plain number in the phone's
   format; it compares the figure the entry's row shows (a transfer: the amount sent or received; a purchase: its price with
-  its charge), in the list of a typed `>50` / `<50` as in the suggestion. A number alone also finds the figures in the
-  opened row (docs/specs/charges.md, "Search").
+  its charge; a balance fix: its figure without the sign), in the list of a typed `>50` / `<50` as in the suggestion.
+  A number alone also finds the figures in the opened row (docs/specs/charges.md, "Search"; a fix's "Balance fix").
 - A payee is one name whatever its capitals or accents (the newest spelling shown), as today.
 
 ## The list

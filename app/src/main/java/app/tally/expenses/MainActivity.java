@@ -90,6 +90,11 @@ public class MainActivity extends Activity {
     private boolean ready;
     /** The page's surface colour from setBars, applied to root once the page is showing (so the logo stays until then). */
     private Integer pageColor;
+    /**
+     * Whether the page is dark (setBars): Tally's own theme, which may differ from the phone's night mode. The lock screen
+     * and the error message take their colours from it (themed()); null until the page has said, then the phone's.
+     */
+    private Boolean pageDark;
     private final Handler handler = new Handler(Looper.getMainLooper());
     /** For answers from other threads (deliver), whichever activity is on screen then. */
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -125,6 +130,9 @@ public class MainActivity extends Activity {
     private int authFor;
     private CancellationSignal authCancel;
     private View lockView;
+    /** The lock screen's texts and button, coloured again when the page's theme arrives or changes (paintLock). */
+    private TextView lockTitle, lockSub;
+    private Button lockBtn;
     private static final ArrayList<String> held = new ArrayList<>();
 
     /**
@@ -457,13 +465,16 @@ public class MainActivity extends Activity {
         box.setGravity(android.view.Gravity.CENTER);
         box.setPadding(pad, pad, pad, pad);
         box.setBackgroundColor(pageColor != null ? pageColor : getColor(R.color.surface));
+        Context t = themed();
         TextView msg = new TextView(this);
         msg.setText(text);
         msg.setGravity(android.view.Gravity.CENTER);
         msg.setTextSize(16);
+        msg.setTextColor(t.getColor(R.color.w_on));
         box.addView(msg);
         Button again = new Button(this);
         again.setText(R.string.try_again);
+        pill(again, t);
         again.setOnClickListener(v -> {
             goneCount = 0;
             recreate();
@@ -742,6 +753,8 @@ public class MainActivity extends Activity {
         leftAt = -1;
         if (lockView != null && root != null) root.removeView(lockView);
         lockView = null;
+        lockTitle = lockSub = null;
+        lockBtn = null;
         if (web != null) {
             web.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
             web.setVisibility(View.VISIBLE);
@@ -751,7 +764,7 @@ public class MainActivity extends Activity {
         for (String js : q) callPage(js);
     }
 
-    /** Tally's icon, "Tally is locked", "Unlock to see your notebook" and Unlock, on the page's colours. */
+    /** Tally's icon, "Tally is locked", "Unlock to see your notebook" and Unlock, on the page's colours (paintLock). */
     private View lockScreen() {
         float dp = getResources().getDisplayMetrics().density;
         LinearLayout box = new LinearLayout(this);
@@ -768,7 +781,6 @@ public class MainActivity extends Activity {
         title.setText(R.string.lock_title);
         title.setTextSize(22);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        title.setTextColor(getColor(R.color.w_on));
         title.setGravity(android.view.Gravity.CENTER);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -777,22 +789,12 @@ public class MainActivity extends Activity {
         TextView sub = new TextView(this);
         sub.setText(R.string.lock_sub);
         sub.setTextSize(16);
-        sub.setTextColor(getColor(R.color.w_muted));
         sub.setGravity(android.view.Gravity.CENTER);
         lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.topMargin = Math.round(6 * dp);
         box.addView(sub, lp);
         Button unlock = new Button(this);
         unlock.setText(R.string.lock_unlock);
-        unlock.setAllCaps(false);
-        unlock.setTextSize(16);
-        unlock.setTextColor(getColor(R.color.w_btn_fg));
-        GradientDrawable pill = new GradientDrawable();
-        pill.setCornerRadius(100 * dp);
-        pill.setColor(getColor(R.color.w_btn_bg));
-        unlock.setBackground(pill);
-        unlock.setMinHeight(Math.round(48 * dp));
-        unlock.setPadding(Math.round(32 * dp), 0, Math.round(32 * dp), 0);
         unlock.setOnClickListener(v -> confirm(UNLOCK));
         lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.topMargin = Math.round(28 * dp);
@@ -802,9 +804,49 @@ public class MainActivity extends Activity {
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(pageColor != null ? pageColor : getColor(R.color.surface));
         scroll.setClickable(true); // nothing reaches the page underneath
+        // no grey film over the screen after key input: Android draws the focus highlight in the phone's theme
+        if (Build.VERSION.SDK_INT >= 26) scroll.setDefaultFocusHighlightEnabled(false);
         scroll.addView(box, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT));
+        lockTitle = title;
+        lockSub = sub;
+        lockBtn = unlock;
+        paintLock();
         return scroll;
+    }
+
+    /** The lock screen's texts and button in Tally's own light or dark, matching the page colour behind them. */
+    private void paintLock() {
+        if (lockTitle == null) return;
+        Context t = themed();
+        lockTitle.setTextColor(t.getColor(R.color.w_on));
+        lockSub.setTextColor(t.getColor(R.color.w_muted));
+        pill(lockBtn, t);
+    }
+
+    /**
+     * A context whose resources follow Tally's own theme (pageDark) instead of the phone's night mode, so values-night
+     * colours are picked by what the page shows; the phone's own until the page has said.
+     */
+    private Context themed() {
+        if (pageDark == null) return this;
+        Configuration c = new Configuration(getResources().getConfiguration());
+        c.uiMode = AppLock.uiModeFor(c.uiMode, pageDark);
+        return createConfigurationContext(c);
+    }
+
+    /** A filled pill button (Unlock, Try again) in the colours of t (themed()). */
+    private void pill(Button b, Context t) {
+        float dp = getResources().getDisplayMetrics().density;
+        b.setAllCaps(false);
+        b.setTextSize(16);
+        b.setTextColor(t.getColor(R.color.w_btn_fg));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(100 * dp);
+        bg.setColor(t.getColor(R.color.w_btn_bg));
+        b.setBackground(bg);
+        b.setMinHeight(Math.round(48 * dp));
+        b.setPadding(Math.round(32 * dp), 0, Math.round(32 * dp), 0);
     }
 
     /**
@@ -1305,8 +1347,10 @@ public class MainActivity extends Activity {
                 // root shows behind the (transparent) system bars on Android 15+; it is coloured only once the page
                 // shows, so until then the logo in the window background stays visible
                 pageColor = c;
+                pageDark = dark;
                 if (ready) root.setBackgroundColor(c);
                 if (lockView != null) lockView.setBackgroundColor(c);
+                paintLock(); // its texts and button follow the page's theme, not the phone's
                 View decor = w.getDecorView();
                 int flags = decor.getSystemUiVisibility();
                 int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;

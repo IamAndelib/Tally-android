@@ -85,8 +85,8 @@ function saveAsset() {
   const data = { name, i: F.i, e: F.e, c: F.col, ...(F.keep && !raw ? {} : { value: val }), currency: F.cur },
     id = F.id;
   closeSheet();
-  /* "Saved" with Undo, as every other change: a new value typed over the old one can be taken back */
-  withUndo(T("common.saved"), () => {
+  /* "Gold added" for a new one, "Saved" for a change, with Undo: a new value typed over the old one can be taken back */
+  withUndo(T(id ? "common.saved" : "asset.added", { name }), () => {
     const x = id && S.assets.find(a => a.id === id);
     if (x) Object.assign(x, data);
     else S.assets.push(Object.assign({ id: newId() }, data));
@@ -95,7 +95,7 @@ function saveAsset() {
 function deleteAsset() {
   const id = F.id;
   closeSheet();
-  withUndo(T("asset.deleted"), () => {
+  withUndo(T("common.deleted"), () => {
     S.assets = S.assets.filter(x => x.id !== id);
   });
 }
@@ -265,7 +265,7 @@ function pickPayee(name) {
   $("#f-payee-sug").hidden = true;
 }
 /* draft: the form as it was before Add category / Add account (txQuickAdd), filled back in over everything else.
-   Spent has "+ Add a charge" and its card under the account chips (docs/specs/charges.md, "The buttons"), open from
+   Spending has "+ Add a charge" and its card under the account chips (docs/specs/charges.md, "The buttons"), open from
    the start for a purchase that has one; Received has none. */
 function txSheet(id, type, catId, draft) {
   if (!id && !activeAccounts().length) {
@@ -286,8 +286,9 @@ function txSheet(id, type, catId, draft) {
     adjSheet(id);
     return;
   }
+  /* a loan's entry: its own form (a lend's transfer charge: its draw's), over History */
   if (t && t.type === "loan") {
-    loanOpen(t.loan);
+    loanDrawEdit(isAddOn(t) ? t.feeOf : id);
     return;
   }
   /* a fee opens what it was charged on: its transfer or its loan */
@@ -304,7 +305,9 @@ function txSheet(id, type, catId, draft) {
     kind: "tx",
     id,
     type,
-    cat: d ? d.cat : t ? t.cat : catId || null, // a new entry, spent or received, starts with its categories to pick from
+    /* a new entry, spent or received, starts with its categories to pick from; a draft's category may have been
+       deleted meanwhile */
+    cat: d ? (S.cats.some(c => c.id === d.cat) ? d.cat : null) : t ? t.cat : catId || null,
     account: d ? d.account : t ? t.account : def,
   };
   if (d && d.fixOpt) F.fixOpt = d.fixOpt;
@@ -379,7 +382,7 @@ function txSheet(id, type, catId, draft) {
   txPreview();
   if (!id && F.cat) focusAmt();
 }
-/* Spent's preview, at the bottom of its charge's card, the figures in bold: "● Credit card −৳1,150.00 · ৳1,000.00 +
+/* Spending's preview, at the bottom of its charge's card, the figures in bold: "● Credit card −৳1,150.00 · ৳1,000.00 +
    charge ৳150.00"; none until the amount and the charge are figures a save keeps (keptAmt()) */
 function txPreview() {
   fixOptSync();
@@ -549,28 +552,37 @@ function txQuickAdd(what) {
   if (what === "cat") catForm(null, inc ? "in" : "out", id => reopen({ cat: id }));
   else accForm(null, id => reopen({ account: id }));
 }
-/* an entry row tapped in a list; from the entries sheet, closing the entry goes back to that list, the focus on its row
-   (on the next one, once it is deleted) */
+/* an entry row tapped in a list; from the entries sheet or the Summary, closing the entry goes back to it, the focus on
+   its row (on the next one, once it is deleted) */
 function openEntry(id) {
   const p0 = $("#sheet .p"),
     scroll = (p0 || {}).scrollTop || 0,
     a = p0 && rowAnchor(p0, p0),
     was = dayDrawn("#sheet"),
     list = $("#sheet #ent-list"),
-    to = list && rowsAround([id]);
-  BACKTO = list
+    sm = !list && $("#sheet #sm") && smKeep(),
+    to = (list || sm) && rowsAround([id]);
+  BACKTO = sm
     ? {
         screen: V.screen,
         open: () => {
-          entriesSheet([a && a.v, id], was);
-          const p = $("#sheet .p");
-          if (!p) return;
-          p.scrollTop = scroll;
-          if (a) toAnchor(a, p, p); // the row it was opened from, where it was
+          smBack(sm);
           landFocus(to);
         },
       }
-    : null;
+    : list
+      ? {
+          screen: V.screen,
+          open: () => {
+            entriesSheet([a && a.v, id], was);
+            const p = $("#sheet .p");
+            if (!p) return;
+            p.scrollTop = scroll;
+            if (a) toAnchor(a, p, p); // the row it was opened from, where it was
+            landFocus(to);
+          },
+        }
+      : null;
   txSheet(id);
 }
 function pickCat(id) {
@@ -597,7 +609,7 @@ function pickAccount(id) {
     }
     personSuggest(($("#f-person") || {}).value || "");
   }
-  formPreview(); // a lend's or borrow's with its hint, Spent's with the card's code
+  formPreview(); // a lend's or borrow's with its hint, Spending's with the card's code
 }
 function readVals() {
   const g = id => {
@@ -617,7 +629,7 @@ function readVals() {
 const ADDON = {
   xcharge: {
     f: "charge",
-    add: "xcharge.label",
+    add: "xcharge.add",
     label: "xcharge.label",
     calc: "xcharge.calc",
     remove: "xcharge.remove",
@@ -757,7 +769,7 @@ function addOnShow(sc, kind, on) {
   adds.hidden = ![...adds.children].some(b => !b.hidden);
   formPreview();
 }
-/* "+ Transfer charge" and the others: the row opens in the button's place with its field focused (Android's keyboard,
+/* "+ Add a transfer charge" and the others: the row opens in the button's place with its field focused (Android's keyboard,
    so the keypad closes first: never both on screen) */
 function addOnAdd(sc, kind) {
   if (CALC) calcClose(CALC.id, calcToggleBtn(CALC.id));
@@ -793,55 +805,86 @@ function formPreview() {
   else if (F && F.kind === "loanf") loanFormPreview();
   else if (F && F.kind === "tx") txPreview();
 }
-/* transfer between own accounts, with optional fee */
-function trSheet(id) {
+/* the From and To a new transfer starts from: the last saved transfer's (as Spending and Received start from the account
+   they last used), each while it is open (not archived, not deleted); else the first open account and the next one */
+function trStart() {
+  const last = S.txns.reduce(
+      (l, t) => (t.type === "transfer" && (!l || (t.ts || 0) >= (l.ts || 0)) ? t : l),
+      /** @type {any} */ (null)
+    ),
+    act = activeAccounts(),
+    open = id => (act.some(a => a.id === id) ? id : null),
+    from = (last && open(last.account)) || (act[0] || {}).id,
+    to = (last && last.to !== from && open(last.to)) || (act.find(a => a.id !== from) || {}).id;
+  return { from, to };
+}
+/* transfer between own accounts, with optional fee. draft: the form as it was before Add account (trQuickAdd), filled
+   back in over everything else */
+function trSheet(id, draft) {
   const act = activeAccounts();
   if (!id && act.length < 2) {
     snack(T("transfer.needTwo"));
     accForm(null, () => trSheet());
     return;
   }
-  const t = id ? entry(id) : null;
+  const t = id ? entry(id) : null,
+    d = draft;
   const fee = addOnOf(t);
-  const f = t ? t.account : (act[0] || {}).id;
-  const to = t ? t.to : (act.find(a => a.id !== f) || {}).id;
+  const start = t || d ? null : trStart();
+  const f = d ? d.from : t ? t.account : start.from;
+  const to = d ? d.to : t ? t.to : start.to;
   F = { kind: "tr", id, from: f, to };
+  if (d && d.fixOpt) F.fixOpt = d.fixOpt;
   const list = accChoices(f, to);
   let h =
     '<div class="lbl" style="margin-top:4px">' +
     TH("transfer.from") +
     "</div>" +
-    accChips("tr-from", F.from, null, list);
+    accChips("tr-from", F.from, null, list, "tr-from-new");
   h +=
     '<div class="trswap"><button class="icon" data-act="tr-swap" aria-label="' +
     TH("transfer.swap") +
     '">' +
     ic("swapv") +
     "</button></div>";
-  h += '<div class="lbl">' + TH("transfer.to") + "</div>" + accChips("tr-to", F.to, F.from, list);
+  h += '<div class="lbl">' + TH("transfer.to") + "</div>" + accChips("tr-to", F.to, F.from, list, "tr-to-new");
   h += amtField("f-amt", "", t ? amtPre(t.amount, (acc(t.account) || {}).currency) : "", {
     curId: "tr-cur",
     label: T("transfer.sent"),
   });
+  /* between two currencies, what arrived: an amount field of its own, in the To account's currency (trSync) */
   h +=
-    '<label class="field" id="recv-wrap" hidden><span id="recv-lbl"></span><input id="f-toamt" inputmode="decimal" autocomplete="off" placeholder="0" value="' +
-    esc(t && t.toAmount != null ? amtPre(t.toAmount, (acc(t.to) || {}).currency) : "") +
-    '"></label>';
-  /* the preview under the amount (and what arrived), then "+ Transfer charge" and its card, which takes the preview */
+    '<div id="recv-wrap" hidden><div class="lbl" id="recv-lbl"></div>' +
+    amtField("f-toamt", "", t && t.toAmount != null ? amtPre(t.toAmount, (acc(t.to) || {}).currency) : "", {
+      curId: "tr-tocur",
+      labelledBy: "recv-lbl",
+    }) +
+    "</div>";
+  /* the preview under the amount (and what arrived), then "+ Add a transfer charge" and its card, which takes the
+     preview */
   h += addOnLine();
   h += addOnCard(
-    [{ kind: "xcharge", open: !!fee, value: fee ? amtPre(fee.amount, (acc(fee.account) || {}).currency) : "" }],
+    [
+      {
+        kind: "xcharge",
+        open: d ? d.charge != null : !!fee,
+        value: d ? d.charge || "" : fee ? amtPre(fee.amount, (acc(fee.account) || {}).currency) : "",
+      },
+    ],
     ""
   );
   h +=
     '<div class="row notedate"><input id="f-note" placeholder="' +
     TH("entry.notePh") +
     '" maxlength="80" value="' +
-    esc(t ? t.note : "") +
+    esc(d ? d.note : t ? t.note : "") +
     '" aria-label="' +
     TH("common.note") +
     '"><div class="nd-date">' +
-    dateField("f-date", t ? t.date : entryDate(), { max: today(), now: !t }) +
+    dateField("f-date", d ? (d.now ? entryDate() : d.date) : t ? t.date : entryDate(), {
+      max: today(),
+      now: d ? d.now : !t,
+    }) +
     "</div></div>" +
     FIXOPT_BOX;
   h +=
@@ -852,8 +895,43 @@ function trSheet(id) {
   if (id)
     h += '<div class="gap"></div><button class="btn danger" data-act="tr-del">' + TH("common.delete") + "</button>";
   openSheet(T(id ? "transfer.edit" : "transfer.title"), h);
+  if (d) {
+    $("#f-amt").value = d.amt; // as they were shown (grouped the phone's way, or a sum like 12+3)
+    $("#f-toamt").value = d.toAmt;
+  }
   trSync();
-  if (!id) focusAmt();
+  if (!id && !d) focusAmt();
+}
+/* "+ Add account" under From or To (side): the account form, then back to the transfer with all of it as it was and
+   the new account picked on that side; closed without saving, back to the transfer as it was (as txQuickAdd) */
+function trQuickAdd(side) {
+  if (CALC && ["f-amt", "f-toamt", "f-charge"].includes(CALC.id)) calcClose(CALC.id, calcToggleBtn(CALC.id)); // its sum
+  const val = s => ($(s) || {}).value || "",
+    dt = $("#f-date"),
+    dr = {
+      id: F.id,
+      from: F.from,
+      to: F.to,
+      amt: val("#f-amt"),
+      toAmt: val("#f-toamt"),
+      note: val("#f-note"),
+      charge: addOnTexts($("#sheet")).xcharge, // as typed while its card is open, else none
+      date: dt ? dt.dataset.v : "",
+      now: !!(dt && dt.dataset.now),
+      fixOpt: F.fixOpt,
+      back: BACKTO,
+    };
+  let back = false; // once only: saved (then) or closed (BACKTO), never both
+  const reopen = patch => {
+    if (back) return;
+    back = true;
+    sheetSwap = true;
+    trSheet(dr.id, Object.assign({}, dr, patch));
+    BACKTO = dr.back;
+  };
+  BACKTO = { screen: V.screen, open: () => reopen() };
+  sheetSwap = true;
+  accForm(null, nid => reopen({ [side]: nid }));
 }
 /* reflect From/To in the open transfer sheet: chips, currencies, received-amount field, preview */
 function trPickFrom(id) {
@@ -874,7 +952,10 @@ function trSync() {
       b.disabled = b.dataset.v === F.from;
     });
   $("#tr-cur").textContent = fa ? fa.currency : "";
+  if (!diff && CALC && CALC.id === "f-toamt") calcClose(CALC.id, calcToggleBtn(CALC.id)); // its field goes
   $("#recv-wrap").hidden = !diff;
+  $("#tr-tocur").textContent = ta ? ta.currency : "";
+  /* (cur: until every language drops the code from the text, now before the field) */
   if (diff) $("#recv-lbl").innerHTML = TH("transfer.arrived", { account: { html: accTag(ta) }, cur: ta.currency });
   addOnCur($("#sheet"), fa ? fa.currency : "");
   trPreview();
@@ -903,28 +984,136 @@ function trPreview() {
       b(got > 0 ? signed(got, ta.currency) : "+ ?")
   );
 }
-/* view / delete a balance fix */
+/* Edit balance fix: its account and day (they stay), which way it moved money (Adds | Removes) and its own amount (what
+   it was set to, its first amount: entries taken out of it later don't change it), the balance it started from → what
+   it sets, its receipt once entries were taken out of it, "+ Add what it was" while some of it is still not found (not
+   on an archived account), Save changes, Delete. */
 function adjSheet(id) {
   const t = entry(id);
   if (!t) return;
-  const a = acc(t.account);
-  F = { kind: "adj", id };
-  openSheet(
-    T("fix.title"),
+  const a = acc(t.account),
+    cur = a ? a.currency : "",
+    first = fixFirst(t);
+  F = { kind: "adj", id, way: first < 0 ? -1 : 1 };
+  const way = (v, k) =>
+    '<button data-act="adj-way" data-v="' + v + '" aria-pressed="' + (F.way === v) + '">' + TH(k) + "</button>";
+  let h =
     '<div class="hero"><div class="t">' +
-      accTag(a) +
-      " · " +
-      esc(dayLabel(t.date)) +
-      '</div><div class="v">' +
-      esc(signed(t.amount, a ? a.currency : "")) +
-      "</div></div>" +
-      '<p class="muted small" style="text-align:center">' +
-      TH("fix.about") +
-      "</p>" +
-      '<button class="btn danger" data-act="adj-del">' +
-      TH("fix.delete") +
-      "</button>"
-  );
+    accTag(a) +
+    " · " +
+    esc(dayLabel(t.date)) +
+    '</div></div><div class="seg" role="group" aria-label="' +
+    TH("fix.title") +
+    '">' +
+    way(1, "fix.adds") +
+    way(-1, "fix.removes") +
+    "</div>" +
+    amtField("f-amt", cur, first ? amtPre(Math.abs(first), cur) : "") +
+    '<p class="hint" id="adj-hint" aria-live="polite" hidden></p>';
+  const rc = fixReceipt(t);
+  if (rc) h += '<div class="gap"></div>' + fixReceiptHTML(rc, cur);
+  h += '<div class="preview" id="adj-prev"></div>';
+  if (a && !a.archived && !t.archived && t.amount !== 0)
+    h +=
+      '<div class="gap"></div><button class="btn text adjadd" data-act="adj-add">' +
+      ic("add") +
+      TH("fix.addWhat") +
+      "</button>";
+  h +=
+    '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="adj-save">' +
+    ic("check") +
+    TH("common.saveChanges") +
+    '</button><div class="gap"></div><button class="btn danger" data-act="adj-del">' +
+    TH("common.delete") +
+    "</button>";
+  openSheet(T("fix.edit"), h);
+  adjPreview();
+}
+/* the fix sheet's amount as it stands: {n} the fix's new first amount (signed by the switch; null while nothing is
+   typed), {err} why Save refuses it (said under the field) */
+function adjRead() {
+  const t = entry(F.id),
+    a = t && acc(t.account),
+    cur = a ? a.currency : "",
+    v = evalAmt(($("#f-amt") || { value: "" }).value);
+  if (!t || v == null) return { t, a, n: null, err: "" };
+  const n = rnd(F.way * Math.abs(v)),
+    k = fixTook(t),
+    first = fixFirst(t);
+  /* entries took some of it: it stays the way it was, at least what they took */
+  if (k > 0 && (n < 0 !== first < 0 || Math.abs(n) < k - 0.0005))
+    return { t, a, n, err: T(first < 0 ? "fix.atLeastOut" : "fix.atLeastIn", { amount: money(k, cur) }) };
+  if (!(shown(Math.abs(n), cur) > 0)) return { t, a, n, err: T("fix.zero") };
+  return { t, a, n, err: "" };
+}
+/* the line under the field (why Save refuses the amount) and the live line: "● Cash: $114.50 → $94.50", or with the
+   balances hidden only which way the balance goes from where it is now (the fix's own amount shows: an opened item's
+   figure) */
+function adjPreview() {
+  const hint = $("#adj-hint"),
+    prev = $("#adj-prev");
+  if (!hint || !prev || !F || F.kind !== "adj") return;
+  const { t, a, n, err } = adjRead();
+  hint.textContent = err;
+  hint.hidden = !err;
+  const from = t && a && n != null && !err ? fixFrom(t) : null;
+  if (from == null) {
+    prev.innerHTML = "";
+    return;
+  }
+  const cur = a.currency,
+    d = shown(n - fixFirst(t), cur),
+    account = { html: accTag(a) };
+  prev.innerHTML = hidden("acc:" + a.id)
+    ? TH(d === 0 ? "fix.optStaysHidden" : d > 0 ? "fix.optUp" : "fix.optDown", { account })
+    : TH("fix.editLine", {
+        account,
+        before: money(from, cur),
+        after: { html: "<b>" + esc(money(rnd(from + n), cur)) + "</b>" },
+      });
+}
+/* Save changes: the fix's new first amount (fixSetFirst), with "Saved" and Undo; refused, the line under the field
+   says why (nothing typed: the snackbar) */
+function saveAdj() {
+  const { t, n, err } = adjRead();
+  if (!t) {
+    closeSheet();
+    snack(T("entry.gone"));
+    return;
+  }
+  if (n == null || err) {
+    if (!err) snack(T("common.enterAmount"));
+    focusAmt();
+    return;
+  }
+  const id = t.id;
+  saveChecked(() => fixSetFirst(entry(id), n), t.date, T("common.saved"), { row: id });
+}
+/* "+ Add what it was": the Spending form (Received for a fix that added money) on the fix's account and day, "Part of
+   the fix" on; saved or closed, back to the fix sheet, drawn again (and from there wherever it was opened from) */
+function adjAdd() {
+  const t = entry(F.id);
+  if (!t) return;
+  const id = t.id,
+    back = BACKTO;
+  BACKTO = {
+    screen: V.screen,
+    open: () => {
+      adjSheet(id);
+      BACKTO = back;
+    },
+  };
+  sheetSwap = true;
+  txSheet(null, t.amount > 0 ? "income" : "expense", null, {
+    cat: null,
+    account: t.account,
+    amt: "",
+    note: "",
+    payee: "",
+    date: t.date,
+    now: false,
+    fixOpt: [{ id, on: true }],
+  });
 }
 /* account: live balance, set actual balance, transfer, edit */
 function accOpen(id) {
@@ -932,7 +1121,9 @@ function accOpen(id) {
   if (!a) return;
   const bal = balances()[id],
     start = balances(today())[id],
-    own = "acc:" + id; // its own sheet: its figures show (PEEK, core.js)
+    own = "acc:" + id, // its own sheet: its figures show (PEEK, core.js)
+    card = a.type === "card", // a card is typed as what it owes (-balance): 250 owed is a balance of −250
+    now = card ? -bal : bal;
   F = { kind: "acc", id };
   let h =
     '<div class="hero">' +
@@ -941,24 +1132,33 @@ function accOpen(id) {
     esc(typeName(a.type)) +
     " · " +
     esc(a.currency) +
-    (a.archived ? " · " + TH("account.archivedTag") : "") +
+    (a.archived ? " · " + TH("account.archivedSt") : "") +
     '</div><div class="v">' +
-    figHTML(money(bal, a.currency), own) +
+    figHTML(card ? cardFig(bal, a.currency) : money(bal, a.currency), own) +
     "</div>" +
+    /* a card speaks in what it owes, as on Liabilities: "Owed" or "In credit" under the figure (not while hidden: the
+       word would tell which way it goes) */
+    (card && !hidden(own)
+      ? '<div class="hcap' +
+        (shown(bal, a.currency) > 0 ? ' credit">' + TH("liabs.inCredit") : '">' + TH("account.owedCap")) +
+        "</div>"
+      : "") +
     (start !== bal && !hidden(own) // hidden: what it started the day with would show what it holds
-      ? '<div class="t">' + TH("account.startedWith", { amount: money(start, a.currency) }) + "</div>"
+      ? '<div class="t">' +
+        TH("account.startedWith", { amount: card ? cardFig(start, a.currency) : money(start, a.currency) }) +
+        "</div>"
       : "") +
     "</div>";
   h +=
     '<div class="card"><h3>' +
     TH("account.mismatch") +
     '</h3><p class="muted small" style="margin:0">' +
-    TH("account.mismatchHint") +
+    TH(card ? "account.owedHint" : "account.mismatchHint") +
     "</p>" +
     amtField("f-actual", a.currency, "", {
-      label: T("account.actual"),
-      placeholder: hidden(own) ? "" : groupDigits(amtPre(bal, a.currency)),
-      fill: hidden(own) ? "" : amtPre(bal, a.currency), // a swipe or an operator starts from it (hintFill)
+      label: T(card ? "account.owed" : "account.actual"),
+      placeholder: hidden(own) ? "" : groupDigits(amtPre(now, a.currency)),
+      fill: hidden(own) ? "" : amtPre(now, a.currency), // a swipe or an operator starts from it (hintFill)
     }) +
     '<div class="preview" id="fix-prev"></div><div class="gap"></div><button class="btn" data-act="fix-save">' +
     TH("account.update") +
@@ -983,11 +1183,17 @@ function accOpen(id) {
     "</button>";
   openSheet(a.name, h);
 }
-/* "Set actual balance": records the difference as a balance fix dated today; one already set today takes it as one
+/* the balance "Doesn't match?" asks for: what was typed, or for a card what it owes (250 owed: −250); null when it
+   isn't a number */
+function fixTarget(a) {
+  const v = evalAmt($("#f-actual").value);
+  return v == null ? null : a.type === "card" ? rnd(-v) + 0 : v;
+}
+/* "Doesn't match?": records the difference as a balance fix dated today; one already set today takes it as one
    more step (fixFold: one fix per account per day) */
 function saveFix() {
   const a = acc(F.id),
-    val = evalAmt($("#f-actual").value);
+    val = fixTarget(a);
   if (val == null) {
     snack(T("account.typeNow"));
     return;
@@ -1006,26 +1212,37 @@ function saveFix() {
       if (f) fixFold(f, x, S.txns);
       else S.txns.push(x);
     };
-  saveChecked(mutate, today(), T("account.setTo", { name: a.name, amount: hideFig(money(val, a.currency)) }), {
-    row: id,
-  });
+  /* a card's says what it owes now, or what it holds in credit (hidden balances: neither, the way it went would show) */
+  const msg =
+    a.type !== "card" || hidden()
+      ? T("account.setTo", { name: a.name, amount: hideFig(money(val, a.currency)) })
+      : shown(val, a.currency) > 0
+        ? T("account.cardFixedCredit", { name: a.name, amount: money(val, a.currency) })
+        : T("account.cardFixedOwe", { name: a.name, amount: money(-val, a.currency) });
+  saveChecked(mutate, today(), msg, { row: id });
 }
 function fixPreview() {
   const el = $("#fix-prev");
   if (!el || !F || F.kind !== "acc") return;
   const a = acc(F.id),
-    v = evalAmt($("#f-actual").value);
+    v = fixTarget(a);
   if (v == null) {
     el.textContent = "";
     return;
   }
-  const d = rnd(v - balances()[F.id]);
+  const d = rnd(v - balances()[F.id]),
+    amount = money(Math.abs(d), a.currency),
+    card = a.type === "card"; // in what it owes: a fix up takes some off
   el.textContent =
     shown(d, a.currency) === 0
-      ? T("account.matchesFull")
+      ? T("account.matches")
       : hidden("acc:" + F.id) // the fix's size would give the balance away: only which way it goes
-        ? T(d > 0 ? "fix.optUp" : "fix.optDown", { account: a.name })
-        : T(d > 0 ? "account.fixAdds" : "account.fixRemoves", { amount: money(Math.abs(d), a.currency) });
+        ? card
+          ? T(d > 0 ? "account.cardLess" : "account.cardMore")
+          : T(d > 0 ? "fix.optUp" : "fix.optDown", { account: a.name })
+        : card
+          ? T(d > 0 ? "account.cardTakes" : "account.cardAdds", { amount })
+          : T(d > 0 ? "account.fixAdds" : "account.fixRemoves", { amount });
 }
 /* the main currency: from Settings and the welcome card, and asked first when a new notebook's first account or
    asset is added before one was chosen */
@@ -1041,10 +1258,11 @@ function pickMainCur(next) {
     T(S.settings.cur ? "settings.mainCur" : "welcome.yourCur")
   );
 }
-/* then: what to go on with once a new account is saved (the entry, transfer or loan that needed it) */
-function accForm(id, then) {
-  if (!id && !S.settings.cur) return pickMainCur(() => accForm(id, then));
-  const a = id ? acc(id) : { name: "", type: firstType(), currency: S.settings.cur, opening: "" };
+/* then: what to go on with once a new account is saved (the entry, transfer or loan that needed it); type: a new
+   one's type (Liabilities' "Add credit card") */
+function accForm(id, then, type) {
+  if (!id && !S.settings.cur) return pickMainCur(() => accForm(id, then, type));
+  const a = id ? acc(id) : { name: "", type: type || firstType(), currency: S.settings.cur, opening: "" };
   const used = id && S.txns.some(t => t.account === id || t.to === id);
   /* balances hidden: an account's starting balance starts empty, and kept as it is unless one is typed (saveAccount) */
   const keep = !!id && hidden("acc:" + id);
@@ -1062,6 +1280,8 @@ function accForm(id, then) {
     keep,
   };
   if (!F.i && !F.e) F.i = typeIcon(a.type);
+  /* a card's field is what it owes: its opening balance the other way round (−350 shows as 350 owed) */
+  const typedOpen = keep || a.opening === "" ? "" : a.type === "card" ? rnd(-a.opening) + 0 : a.opening;
   let h =
     emblemEditor({ i: F.i, e: F.e, c: F.col }) +
     '<label class="field"><span>' +
@@ -1092,23 +1312,42 @@ function accForm(id, then) {
     "</span>" +
     (used ? ic("lock") : ic("down")) +
     "</button></div>" +
-    '<label class="field"><span>' +
-    TH(id ? "account.opening" : "account.balanceNow") +
+    '<label class="field"><span id="f-open-l">' +
+    TH(openLabel(a.type)) +
     '</span><input id="f-open" inputmode="decimal" autocomplete="off" value="' +
-    esc(keep || a.opening === "" ? "" : a.opening) +
+    esc(typedOpen) +
     '" placeholder="' +
     (keep ? HIDE_DOTS : "0") +
     '"></label></div>';
-  h += '<p class="hint">' + TH(id ? "account.openingHint" : "account.cardHint") + "</p>";
+  const hint = openHint(a.type);
+  h += '<p class="hint" id="f-open-h"' + (hint ? ">" + TH(hint) : " hidden>") + "</p>";
   h +=
     '<div class="gap"></div><button class="btn" data-act="acc-save">' +
     TH(id ? "common.save" : "account.add") +
     "</button>";
   if (id) {
     if (!used)
-      h += '<div class="gap"></div><button class="btn danger" data-act="acc-del">' + TH("account.delete") + "</button>";
+      h += '<div class="gap"></div><button class="btn danger" data-act="acc-del">' + TH("common.delete") + "</button>";
   }
   openSheet(T(id ? "account.edit" : "account.new"), h);
+}
+/* the opening field's label and hint for an account of that type: a card's is what it owes */
+const openLabel = type =>
+  type === "card" ? (F.id ? "account.owedStart" : "account.owed") : F.id ? "account.opening" : "account.balanceNow";
+const openHint = type => (F.id ? "account.openingHint" : type === "card" ? "account.owedNowHint" : "");
+/* the form's type changed to or from a card: the opening field turns round (250 a bank has is −250 a card owes), so the
+   balance stays what it was, and says what it holds now */
+function openFlip(was, now) {
+  const inp = $("#f-open"),
+    l = $("#f-open-l"),
+    h = $("#f-open-h");
+  if (!inp || (was === "card") === (now === "card")) return;
+  const n = inp.value.trim() ? evalAmt(inp.value) : null;
+  if (n != null) inp.value = groupDigits(String(rnd(-n) + 0));
+  l.textContent = T(openLabel(now));
+  const hint = openHint(now);
+  h.textContent = hint ? T(hint) : "";
+  h.hidden = !hint;
 }
 function saveAccount() {
   const name = $("#f-name").value.trim();
@@ -1118,11 +1357,13 @@ function saveAccount() {
   }
   /* its starting balance was hidden and nothing typed: it stays as it was, never 0 (every balance would move) */
   const raw = $("#f-open").value.trim(),
-    o = raw ? evalAmt(raw) : F.keep ? acc(F.id).opening : 0;
-  if (o == null) {
+    typed = raw ? evalAmt(raw) : null;
+  if (raw && typed == null) {
     snack(T("account.notNumber"));
     return;
   }
+  /* a card's is what it owes, kept as its balance the other way round (250 owed: −250; −20 owed: 20 in credit) */
+  const o = raw ? (F.type === "card" ? rnd(-typed) + 0 : typed) : F.keep ? acc(F.id).opening : 0;
   const data = {
       name,
       type: F.type,
@@ -1138,7 +1379,7 @@ function saveAccount() {
     /* an edit: "Saved" with Undo, as an asset's (a starting balance typed over the old one can be taken back) */
     if (was) {
       closeSheet();
-      withUndo(T("account.saved"), () => Object.assign(acc(was), data));
+      withUndo(T("common.saved"), () => Object.assign(acc(was), data));
       return;
     }
     const first = !activeAccounts().length;
@@ -1161,21 +1402,19 @@ function saveAccount() {
     );
   else go();
 }
-/* only accounts without entries can be deleted (deleting would change other balances through transfers); the rest are archived */
+/* only accounts without entries can be deleted (deleting would change other balances through transfers); the rest are
+   archived. Nothing else changes, so it goes at once, with Undo, as an asset does */
 function deleteAccount() {
   const id = F.id;
   if (S.txns.some(t => t.account === id || t.to === id)) return;
-  askDialog(
-    T("account.deleteQ"),
-    T("account.deleteBody"),
-    T("common.delete"),
+  const card = (acc(id) || {}).type === "card";
+  closeSheet();
+  withUndo(
+    T("common.deleted"),
     () => {
       S.accounts = S.accounts.filter(a => a.id !== id);
-      closeSheet();
-      commit();
-      snack(T("account.deleted"));
     },
-    { danger: true }
+    aroundTile("acc-open", id, [card ? '[data-act="card-new"]' : '[data-act="acc-form"]'])
   );
 }
 /* then: after a new one is saved, gets its id (the entry form's Add, txQuickAdd) */
@@ -1196,12 +1435,15 @@ function catForm(id, kind, then) {
     '" maxlength="16" placeholder="' +
     TH(c.kind === "in" ? "category.exampleIn" : "category.exampleOut") +
     '"></label>';
+  /* an edit: ✓ Save changes, Hide (a hidden one is brought back from Settings' list instead), Delete */
   h +=
     '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="cat-save">' +
-    TH(id ? "common.save" : "category.add") +
+    (id ? ic("check") + TH("common.saveChanges") : TH("category.add")) +
     "</button>";
+  if (id && !c.hidden)
+    h += '<div class="gap"></div><button class="btn tonal" data-act="cat-hide">' + TH("category.hide") + "</button>";
   if (id)
-    h += '<div class="gap"></div><button class="btn danger" data-act="cat-del">' + TH("common.remove") + "</button>";
+    h += '<div class="gap"></div><button class="btn danger" data-act="cat-del">' + TH("common.delete") + "</button>";
   openSheet(T(id ? "category.edit" : c.kind === "in" ? "category.newIn" : "category.newOut"), h);
 }
 function saveCat() {
@@ -1209,40 +1451,200 @@ function saveCat() {
     e = F.e || "🏷️",
     i = F.i,
     then = F.then; // read before closeSheet() clears F
-  let added = null;
   if (!name) {
     snack(T("common.nameIt"));
     return;
   }
   if (F.id) {
-    const c = S.cats.find(x => x.id === F.id),
-      d = CATS.find(x => x.id === F.id);
+    const id = F.id,
+      c = S.cats.find(x => x.id === id),
+      d = CATS.find(x => x.id === id);
     /* a built-in name left as shown keeps its English default, so it goes on following Tally's language */
-    const keep = d && c.name === d.name && name === catName(c);
-    Object.assign(c, { name: keep ? c.name : name, e, i, c: F.col });
-  } else {
-    const c = { id: "c" + newId(), name, e, i, c: F.col, kind: F.ck };
-    const lastVis = S.cats.map(x => x.kind === F.ck && !x.hidden).lastIndexOf(true);
-    S.cats.splice(lastVis + 1, 0, c);
-    added = c.id;
-  }
-  closeSheet();
-  commit();
-  if (added && then) then(added);
-}
-/* built-in categories and ones with entries are hidden (old entries keep their emblem); unused custom ones are deleted */
-function removeCat() {
-  const c = S.cats.find(x => x.id === F.id);
-  if (!c) return;
-  if (S.cats.filter(x => x.kind === c.kind && !x.hidden).length <= 1) {
-    snack(T("category.keepOne"));
+    const keep = d && c.name === d.name && name === catName(c),
+      col = F.col;
+    closeSheet();
+    withUndo(T("common.saved"), () => Object.assign(c, { name: keep ? c.name : name, e, i, c: col }));
     return;
   }
-  if (CATS.some(d => d.id === c.id) || S.txns.some(t => t.cat === c.id)) c.hidden = true;
-  else S.cats = S.cats.filter(x => x !== c);
+  const c = { id: "c" + newId(), name, e, i, c: F.col, kind: F.ck };
+  const lastVis = S.cats.map(x => x.kind === F.ck && !x.hidden).lastIndexOf(true);
+  S.cats.splice(lastVis + 1, 0, c);
   closeSheet();
   commit();
-  snack(T("category.removed", { name: catName(c) }));
+  snack(T("category.added", { name: catName(c) }));
+  if (then) then(c.id);
+}
+/* The entries that use category id: spending and received ones filed under it, archived ones too. An add-on is part
+   of its entry: a purchase's charge goes with its purchase; any other add-on's stored category (a transfer's charge in
+   "fees", a tip in "otherin") is only for older versions and the CSV, never a use. Transfers, loans' entries and
+   balance fixes have no category (migrate()). */
+const catUsers = id => S.txns.filter(t => (t.type === "expense" || t.type === "income") && t.cat === id && !isAddOn(t));
+/* the form's category, unless it is the last one shown of its kind (said why): that one can't be hidden or deleted */
+function catEditable() {
+  const c = S.cats.find(x => x.id === F.id);
+  if (!c) return null;
+  if (!c.hidden && S.cats.filter(x => x.kind === c.kind && !x.hidden).length <= 1) {
+    snack(T("category.keepOne"));
+    return null;
+  }
+  return c;
+}
+/* Hide: out of the ring and the pickers, into Settings' "Hidden · tap to bring back" under its kind; its entries keep
+   it and still show its emblem */
+function hideCat() {
+  const c = catEditable();
+  if (!c) return;
+  closeSheet();
+  withUndo(
+    T("category.hidden", { name: catName(c) }),
+    () => (c.hidden = true),
+    aroundTile("cat-edit", c.id, ['[data-act="cat-new"][data-v="' + c.kind + '"]'])
+  );
+}
+/* Delete (docs/design.md, dialogs): an unused category goes at once with Undo; a used one asks first, with what its
+   entries hold and what deleting them does to the balances, then Move its entries to… (catMovePick), Delete it and its
+   entries (as History's Delete: deleteEntries) or Cancel. Undo (withUndo) restores the category in its place and every
+   entry with its links. History's filter on it is dropped. */
+function deleteCat() {
+  const c = catEditable();
+  if (!c) return;
+  const name = catName(c),
+    list = catUsers(c.id),
+    count = list.length,
+    fx = aroundTile("cat-edit", c.id, ['[data-act="cat-new"][data-v="' + c.kind + '"]']),
+    gone = () => {
+      S.cats = S.cats.filter(x => x.id !== c.id);
+      /* a built-in one stays deleted (migrate() gives back only the ones not listed) */
+      if (CATS.some(d => d.id === c.id))
+        S.settings.goneCats = (S.settings.goneCats || []).filter(id => id !== c.id).concat(c.id);
+      if (HF.cat === c.id) HF.cat = "";
+    };
+  if (!count) {
+    closeSheet();
+    withUndo(T("common.deleted"), gone, fx);
+    return;
+  }
+  choiceDialog(T("category.deleteQ", { name }), catUseText(c, list), [
+    {
+      role: "keep",
+      label: T(count === 1 ? "category.moveOne" : "category.moveAll"),
+      run: () => catMovePick(c, count, gone, fx),
+    },
+    {
+      role: "destroy",
+      label: T("category.deleteAll", { count }),
+      run: () => {
+        closeSheet();
+        withUndo(
+          T("category.deletedAll", { name, count }),
+          () => {
+            deleteEntries(list.map(t => t.id));
+            gone();
+          },
+          fx
+        );
+      },
+    },
+    { role: "out", label: T("common.cancel") },
+  ]);
+}
+/* what a used category's entries hold and what deleting them does: "3 entries use it ($12.00 in all). Deleting them
+   puts $12.00 back in Cash." The money is what the balances would really change by (tried on copies, as
+   guardOverdraw() does: a purchase's charge goes too, and what an entry took from a balance fix goes back to the fix),
+   in the account it changes or "their accounts". With balances hidden, or more than one currency, no figures. */
+function catUseText(c, list) {
+  const count = list.length,
+    curOf = t => (acc(t.account) || {}).currency,
+    all = list.concat(list.map(addOnOf).filter(a => a && a.type === "expense")),
+    curs = new Set(all.map(curOf)),
+    b0 = balances(),
+    txs = S.txns,
+    L = S.loans;
+  let b1;
+  S.txns = txs.map(t => ({ ...t }));
+  S.loans = L.map(l => ({ ...l }));
+  try {
+    deleteEntries(list.map(t => t.id));
+    b1 = balances();
+  } finally {
+    S.txns = txs;
+    S.loans = L;
+  }
+  const moved = S.accounts.filter(a => Math.abs(b1[a.id] - b0[a.id]) > 0.0005),
+    one = curs.size === 1 && !hidden() && [...curs][0],
+    sum = rnd(all.reduce((s, t) => s + t.amount, 0)),
+    uses = one ? T("category.uses", { count, amount: money(sum, one) }) : T("category.usesNoSum", { count });
+  if (!moved.length) return uses + " " + T("fix.deleteStays");
+  const cur = new Set(moved.map(a => a.currency)).size === 1 && !hidden() && moved[0].currency,
+    back = c.kind !== "in",
+    amount = cur && money(Math.abs(rnd(moved.reduce((s, a) => s + b1[a.id] - b0[a.id], 0))), cur);
+  if (!amount) return uses + " " + T(moved.length > 1 ? "entries.warnMany" : "entries.warnOne");
+  return (
+    uses +
+    " " +
+    (moved.length > 1
+      ? T(back ? "category.putsBackAll" : "category.takesOutAll", { amount })
+      : T(
+          back
+            ? count === 1
+              ? "category.putsBackOne"
+              : "category.putsBack"
+            : count === 1
+              ? "category.takesOutOne"
+              : "category.takesOut",
+          { amount, account: moved[0].name }
+        ))
+  );
+}
+/* Move its entries to…: the other shown categories of its kind as the entry form's grid; Move (on once one is picked)
+   files every entry under it, a purchase's charge with its purchase, so no balance moves, then deletes the category */
+let CAT_MV = /** @type {string | null} */ (null);
+function catMovePick(c, count, gone, fx) {
+  const name = catName(c),
+    tiles = S.cats
+      .filter(x => x.kind === c.kind && !x.hidden && x.id !== c.id)
+      .map(
+        x =>
+          '<button class="cat" data-act="cat-mv" data-v="' +
+          esc(x.id) +
+          '" aria-pressed="false">' +
+          emblem(x, "ci") +
+          '<span class="cn" dir="auto">' +
+          esc(catName(x)) +
+          "</span></button>"
+      )
+      .join("");
+  CAT_MV = null;
+  askDialog(
+    T("category.moveTitle", { count }),
+    T("category.moveThen", { name }),
+    T("category.move"),
+    () => {
+      const to = CAT_MV;
+      if (!to) return;
+      closeSheet();
+      withUndo(
+        T("category.moved", { name, count }),
+        () => {
+          catUsers(c.id).forEach(t => {
+            t.cat = to;
+            const a = addOnOf(t);
+            if (a && a.type === "expense") a.cat = to;
+          });
+          gone();
+        },
+        fx
+      );
+    },
+    { html: '<div class="catgrid mvgrid">' + tiles + "</div>", off: true }
+  );
+}
+/* a category picked in the Move picker: marked, and Move goes on */
+function catMoveTo(id) {
+  CAT_MV = id;
+  setPressed("cat-mv", id, "#pop");
+  const b = $('#pop [data-act="ask-ok"]');
+  if (b) b.disabled = false;
 }
 /* a hidden category's "bring back" chip in Settings */
 function restoreCat(id) {
@@ -1328,7 +1730,7 @@ function saveTx() {
     withUndo(said, m, { row: id || nid, cat: t.cat });
   });
 }
-/* Spent's or Received's change: entry t (an edit of entry id gives what it took out of a balance fix back first, as its
+/* Spending's or Received's change: entry t (an edit of entry id gives what it took out of a balance fix back first, as its
    switch may take it out again; a new one gets nid and ts), then a purchase's charge fee (its account, day and
    category; false when it is refused) */
 const txMutate = (id, t, fee, nid, ts) =>
@@ -1392,7 +1794,14 @@ function saveTr() {
   const { m, said } = fixSave(
     mutate,
     () => entry(id || nid),
-    id ? T("common.saved") : T("transfer.done", { amount: money(amt, fa.currency), account: ta.name })
+    /* its charge named as a loan payment's snackbar names it ("Paid back $50.00 + $1.00 transfer charge") */
+    id
+      ? T("common.saved")
+      : T(fee > 0 ? "transfer.doneX" : "transfer.done", {
+          amount: money(amt, fa.currency),
+          account: ta.name,
+          charge: money(fee, fa.currency),
+        })
   );
   saveChecked(m, x.date, said, { row: id || nid });
 }
@@ -1411,14 +1820,34 @@ const trMutate = (id, x, fee, nid, ts) => () => {
   return setAddOn(t, "charge", fee);
 };
 /* Deleting asks first, once for a whole selection (ids: History's rows, so its count is theirs; an add-on goes with its
-   entry): the title, one line warning what Delete changes (an account's balance, and the loan for a loan or lending
-   entry), then Delete (go(false)), Archive instead (go(true): the entries leave History and nothing else changes,
-   archiveEntries()) and Cancel. o.archive false leaves Archive instead out (for entries already archived).
+   entry): the title, one line warning what Delete changes (an account's balance, both accounts' for a transfer, and the
+   loan for a loan or lending entry), then Delete (go(false)), Archive instead (go(true): the entries leave History and
+   nothing else changes, archiveEntries()) and Cancel. o.archive false leaves Archive instead out (for entries already
+   archived). A loan's only draw takes the whole loan with it (deleteEntries): "Delete Sam’s lending?", what goes,
+   Cancel · Delete.
    Cancel and Back change nothing; the focus goes back to the Delete that asked. */
 function deleteAsk(ids, go, o = {}) {
   const count = ids.length,
     t = count === 1 && entry(ids[0]),
-    lend = t && t.type === "loan" && (loan(t.loan) || {}).kind === "lend",
+    l = t && t.type === "loan" && t.principal && !isAddOn(t) && loan(t.loan),
+    li = l && loanInfo(l);
+  if (li && li.draws.length <= 1) {
+    const lend = l.kind === "lend",
+      n = li.pays.length;
+    choiceDialog(
+      T(lend ? "loan.delLendQ" : "loan.delBorrowQ", { who: loanWho(l) }),
+      n
+        ? T(lend ? "loan.onlyLendPays" : "loan.onlyBorrowPays", { count: n })
+        : T(lend ? "loan.onlyLend" : "loan.onlyBorrow"),
+      [
+        { role: "out", label: T("common.cancel") },
+        { role: "destroy", label: T("common.delete"), run: () => go(false) },
+      ],
+      { row: true }
+    );
+    return;
+  }
+  const lend = t && t.type === "loan" && (loan(t.loan) || {}).kind === "lend",
     warn =
       count > 1
         ? "entries.warnMany"
@@ -1426,10 +1855,13 @@ function deleteAsk(ids, go, o = {}) {
           ? "entries.warnLend"
           : t && t.type === "loan"
             ? "entries.warnBorrow"
-            : "entries.warnOne";
+            : t && t.type === "transfer"
+              ? "entries.warnTransfer"
+              : "entries.warnOne";
   /* a balance fix's linked entries stay, without their links (deleteEntries) */
   const stays =
-      (warn === "entries.warnOne" || warn === "entries.warnMany") && ids.every(id => fixCovers(entry(id) || {})),
+      ["entries.warnOne", "entries.warnTransfer", "entries.warnMany"].includes(warn) &&
+      ids.every(id => fixCovers(entry(id) || {})),
     sel = new Set(ids),
     linked = S.txns.filter(
       x => !sel.has(x.id) && ((x.fromFix && sel.has(x.fromFix)) || (x.fromFix2 && sel.has(x.fromFix2)))
@@ -1445,16 +1877,18 @@ function deleteAsk(ids, go, o = {}) {
   );
 }
 /* Delete in an opened row: the entry goes with its fee (and a loan's only draw takes its loan), with an Undo, as in
-   History's selection, unless loanBlock() refuses it (Archive instead is always offered, but not for an entry already
-   archived: the Archived screen); the list is drawn again where it was */
+   History's selection, unless loanBlock() refuses it (Archive instead is offered, but not for an entry already
+   archived, the Archived screen, nor a loan's only draw); the list is drawn again where it was */
 function rowDelete(id) {
   const t = entry(id);
   if (!t) return;
   /* the entries sheet drawn again, where it was scrolled to: after the delete, and after its Undo, which closes the
      layers first (events.js), so it opens the sheet again only if it was open when Undo was tapped (not when it was
-     closed meanwhile) and the screen is the same. The screen's list (History, the Archived screen, Home's pane) is
-     drawn again by the change itself (render) */
-  const p = $("#sheet #ent-list") && $("#sheet .p"),
+     closed meanwhile) and the screen is the same. The Summary is drawn again after the delete; its Undo brings it
+     back itself (withUndo). The screen's list (History, the Archived screen, Home's pane) is drawn again by the change
+     itself (render) */
+  const sm = !!$("#sheet #sm"),
+    p = $("#sheet #ent-list") && $("#sheet .p"),
     scroll = p ? p.scrollTop : 0,
     a = p && rowAnchor(p, p),
     was = dayDrawn("#sheet"),
@@ -1465,7 +1899,11 @@ function rowDelete(id) {
     own = (p || $("#app")).querySelector('.tx.en[data-v="' + CSS.escape(id) + '"]'),
     at = own ? own.getBoundingClientRect().top - (p ? p.getBoundingClientRect().top : 0) : null,
     redraw = (undone, listed, row) => {
-      if (undone && ((p && !listed) || V.screen !== screen || $("#sheet").innerHTML)) return;
+      if (sm) {
+        if (!undone) smRender();
+        return;
+      }
+      if (undone && ((p && listed !== "entries") || V.screen !== screen || $("#sheet").innerHTML)) return;
       if (p) entriesSheet([a && a.v, id, row], was);
       const q = p ? $("#sheet .p") : null;
       if (p && !q) return;
@@ -1499,7 +1937,7 @@ function rowDelete(id) {
         listed => redraw(true, listed, id) // Undo: the row back in its own place
       );
       redraw(false, false, (to.find(x => x && x.row && x.row !== id) || {}).row); // the next row in its place
-      landFocus(to);
+      landFocus(sm ? to.concat("#sm .smx", '#sm [data-act="sm-open"]') : to); // the Summary: its part's last went
     },
     { archive: !t.archived }
   );

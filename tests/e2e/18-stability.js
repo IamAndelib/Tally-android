@@ -189,17 +189,19 @@ const ago = n => {
     deleteLoanEntry("d2");
   });
   await settle();
+  await page.click("#pop .cd-destroy"); // it asks first (Delete / Archive instead / Cancel)
+  await settle();
   S = await state();
   ok(S.loans[0].account === "a" && S.txns.length === 2, "loan sheet Delete on a draw relinks the loan");
-  await page.evaluate(() => {
-    loanOpen("L");
-    deleteLoanEntry("d1");
-  });
+  await page.evaluate(() => deleteLoanEntry("d1"));
+  await settle();
+  const only = await page.evaluate(() => $("#pop .dlg-t").textContent);
+  await page.click("#pop .cd-out"); // Cancel
   await settle();
   S = await state();
   ok(
-    S.txns.some(t => t.id === "d1"),
-    "the loan's only draw can't be deleted from its sheet"
+    S.txns.some(t => t.id === "d1") && /^Delete .*\?$/.test(only),
+    "the loan's only draw on its sheet asks first (the whole loan would go), and Cancel keeps it: " + only
   );
 
   // ---- 5. editing a draw or payment can't overpay; a valid edit relinks
@@ -356,7 +358,7 @@ const ago = n => {
   // ---- 11. restore: a file that can't be read
   await page.evaluate(() => restoreFile({ files: [{ text: () => Promise.reject(new Error("io")) }], value: "x" }));
   await settle();
-  ok((await snackText()).includes("Couldn't read that file"), "a file that can't be read says so");
+  ok((await snackText()).includes("Can’t read that file"), "a file that can't be read says so");
 
   // ---- 12. Today in the Day | Range | Month picker always means today, even from the Month tab
   await seed({
@@ -517,7 +519,7 @@ const ago = n => {
   await settle();
   await act("haptics");
   await settle();
-  ok((await state()).settings.haptics === false, "the Vibration on tap switch turns haptics off (saved)");
+  ok((await state()).settings.haptics === false, "the Vibration switch turns haptics off (saved)");
   await page.evaluate(() => (window.__haptics = []));
   await act("theme", "dark");
   await act("theme", "system");
@@ -625,7 +627,7 @@ const ago = n => {
   }
   ok(
     JSON.stringify(modes.map(m => m[0])) === '["none","out","in","both"]' &&
-      modes.map(m => m[1]).join("/") === "No stats/Spending/Income/Spending + income" &&
+      modes.map(m => m[1]).join("/") === "No stats/Spending/Received/Both" &&
       modes.every(m => m[2] > 0),
     "tapping the Settings donut cycles what the middle shows, with a haptic each time " + JSON.stringify(modes)
   );

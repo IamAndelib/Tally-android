@@ -1,0 +1,7 @@
+- Pasivos: una sección Tarjetas de crédito que muestra lo que debes.
+- Cambia el importe de un ajuste de saldo; elimina u oculta categorías.
+- Los movimientos de un préstamo abren su propio formulario; toca su nombre para renombrarlo.
+- Gastos: los movimientos de una categoría se abren ahí mismo, con Editar y Eliminar.
+- Transferencias: intercambiar también intercambia ambos importes.
+- Un solo nombre para cada cosa, en todos los idiomas.
+- La pantalla de bloqueo sigue el tema de Tally.

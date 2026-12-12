@@ -27,7 +27,7 @@ const HIST_KINDS = /** @type {[string, (t: any) => boolean][]} */ ([
    entry is in its own kind and in either or both of these. Charges: a charge paid with it (a purchase's, a transfer's
    or a loan payment's, a lending payment's older paid fee), a lend's transfer charge, a borrow's charges (listed while
    unpaid too) or a payment covering them; Extras: a tip on a payback, a lend's extra or a payment covering one. With an
-   account filter a charge or tip is carried only into the view of the account it is paid from or into, as on Spent
+   account filter a charge or tip is carried only into the view of the account it is paid from or into, as on Spending
    and Received (histCarries). Worked out from the entries and loanParts(), never stored; the id goes in HF.kind like
    any kind's. */
 const HIST_MORE = /** @type {[string, (t: any, f?: any, skip?: any) => boolean][]} */ ([
@@ -43,7 +43,7 @@ const histAddOn = (t, types, f, skip) => {
 };
 /* a draw of a loan of this kind owing an amount on top (a borrow's charges, a lend's extra) */
 const histDraw = (t, kind) => t.type === "loan" && !!t.principal && t.onTop > 0 && (loan(t.loan) || {}).kind === kind;
-/* is entry t in kind k: its own kind, Spent or Received carrying such money, or Charges or Extras */
+/* is entry t in kind k: its own kind, Spending or Received carrying such money, or Charges or Extras */
 function histIs(t, k, f = HF, skip = "") {
   const more = HIST_MORE.find(m => m[0] === k);
   if (more) return more[1](t, f, skip);
@@ -60,7 +60,7 @@ function histKind(t) {
 let HQ = ["", []];
 const srTermsOf = q => (HQ[0] === q ? HQ[1] : ((HQ = [q, srTerms(q)]), HQ[1]));
 /* The entries that carry spending or received money inside them without being spending or income (docs/specs/charges.md,
-   D1), which the Spent ("out") and Received ("in") views list too: a transfer's or loan payment's charge, a payment
+   D1), which the Spending ("out") and Received ("in") views list too: a transfer's or loan payment's charge, a payment
    covering a loan's charges and a written-off lend's draw; a lending's payback with a tip or covering its extra. Their
    ids, worked out once per loanParts(). With an account filter (f.acc, unless skipped), a charge is carried only into
    the view of the account that paid it: a transfer's From side (an add-on matches an account on its own: histMatch). */
@@ -133,13 +133,14 @@ const selRows = histRows;
 /* the totals of a list as lines, one per currency (by code) for each phrase of the kind shown, in the order they stack in a
    heading: {key, tone, cur, amount}. Tone: "in" (+, green), "out" (−, red), "mv" and "fee" (words only).
    By the counting rule (docs/specs/charges.md, "History headings and filters"): a charge is spending (inside "spent")
-   on the default and Spent views, and in words ("Charges") on Transfers, Lent and Borrowed; a tip on a payback is
+   on the default and Spending views, and in words ("Charges") on Transfers, Lending and Borrowing; a tip on a payback is
    received, and on Lent both back (with its payback) and in words ("Extras"); a lend's transfer charge is lent money.
    With span (the heading's first and last day), the parts of loans worked out (loanParts()) of those days whose entry
-   the list's filters keep (histLoanParts()) count too: in "spent" and "received", or on Lent and Borrowed in words (an
-   extra paid back in "extras", charges paid back or a written-off transfer charge in "charges"). On Charges and on
-   Extras the one phrase is in words too: the charges counted as spending (a purchase's in its category included), or
-   the extras counted as received; nothing else the entries move. A phrase whose amount is 0 is left out. */
+   the list's filters keep (histLoanParts(); or all of `parts`: Home's lists, which have no filters) count too: in
+   "spent" and "received", or on Lent and Borrowed in words (an extra paid back in "extras", charges paid back or a
+   written-off transfer charge in "charges"). On Charges and on Extras the one phrase is in words too: the charges
+   counted as spending (a purchase's in its category included), or the extras counted as received; nothing else the
+   entries move. A phrase whose amount is 0 is left out. */
 const HIST_TONE = {
   received: "in",
   gotBack: "in",
@@ -154,7 +155,7 @@ const HIST_TONE = {
   charges: "fee",
 };
 const HIST_CLS = { in: "hc-in", out: "hc-out", mv: "hc-mv", fee: "hc-fee" };
-function histLines(list, kind, span) {
+function histLines(list, kind, span, parts) {
   const sums = {};
   const add = (key, cur, v) => {
     const m = sums[key] || (sums[key] = {});
@@ -181,7 +182,7 @@ function histLines(list, kind, span) {
     }
   });
   if (span)
-    histLoanParts().forEach(
+    (parts || histLoanParts()).forEach(
       p =>
         p.date >= span[0] &&
         p.date <= span[1] &&

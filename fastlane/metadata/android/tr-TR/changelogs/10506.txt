@@ -1,0 +1,7 @@
+- Borçlar: ne kadar borçlu olduğunu gösteren bir Kredi kartları bölümü.
+- Bakiye düzeltmesinin tutarını değiştir; kategorileri sil veya gizle.
+- Borç kayıtları kendi formlarında açılır; yeniden adlandırmak için adına dokun.
+- Harcama: bir kategorinin kayıtları yerinde açılır, Düzenle ve Sil ile.
+- Transferler: yer değiştirme iki tutarı da değiştirir.
+- Her şey için tek bir ad, her dilde.
+- Kilit ekranı Tally’nin temasını izler.

@@ -705,6 +705,15 @@ function inspect() {
     if (r.height > vh + 1 || r.top < -1) out.push("layer taller than the screen " + Math.round(r.height) + " > " + vh);
     if (r.width > vw + 1) out.push("layer wider than the screen");
   }
+  // 7. an amount field's grey hint (a balance) fits the field, set smaller if need be, never cut
+  const cv = document.createElement("canvas").getContext("2d");
+  for (const inp of layer.querySelectorAll(".amtwrap input")) {
+    if (inp.value || !inp.placeholder || !vis(inp)) continue;
+    const ps = getComputedStyle(inp, "::placeholder");
+    cv.font = ps.fontWeight + " " + ps.fontSize + " " + ps.fontFamily;
+    if (cv.measureText(inp.placeholder).width > inp.clientWidth + 1)
+      out.push("hint cut: " + name(inp) + " " + inp.placeholder);
+  }
   return [...new Set(out)];
 }
 
@@ -853,7 +862,7 @@ function inspect() {
           account: "c",
         });
         loanOpen("L1");
-        document.querySelectorAll("#sheet .tx.exp .txh").forEach(b => b.click());
+        $("#sheet .lhist .tx.en").click(); // its newest entry opened in place
       })
     );
     await page.evaluate(() => {
@@ -868,6 +877,20 @@ function inspect() {
     await shot(
       "balance-fix",
       ev(() => adjSheet(S.txns.find(t => t.type === "adjust").id))
+    );
+    /* Edit balance fix with an amount it refuses (below what its entries took): the line under the field */
+    await shot(
+      "balance-fix-refused",
+      ev(() => {
+        adjSheet(S.txns.find(t => t.type === "adjust").id);
+        $("#f-amt").value = "5";
+        adjPreview();
+      })
+    );
+    /* a fix its entries fully explain: no "Add what it was" */
+    await shot(
+      "balance-fix-explained",
+      ev(() => adjSheet(S.txns.find(t => t.type === "adjust" && t.amount === 0 && t.was != null).id))
     );
     await shot(
       "assets",
@@ -1269,6 +1292,29 @@ function inspect() {
       "transfer",
       ev(() => trSheet())
     );
+    /* between two currencies: what arrived is an amount field of its own (its code, its calculator), a charge open */
+    await shot("transfer-currencies", async () => {
+      const bad = await page.evaluate(() => {
+        const [a, b] = activeAccounts().reduce(
+          (p, x) => (p.length < 2 && (!p.length || x.currency !== p[0].currency) ? p.concat([x]) : p),
+          []
+        );
+        if (!b) return "no two accounts in two currencies";
+        trSheet();
+        trPickFrom(a.id);
+        F.to = b.id;
+        trSync();
+        $("#f-amt").value = groupDigits("123456.78");
+        $("#f-toamt").value = groupDigits("98765.43");
+        $('#sheet [data-act="addon-add"][data-v="xcharge"]').click();
+        $("#f-charge").value = "12";
+        trPreview();
+        document.activeElement.blur();
+        const w = $("#recv-wrap");
+        return w.hidden || !w.querySelector(".amtwrap .cur").textContent ? "no arrived field with its code" : "";
+      });
+      if (bad) throw new Error("transfer between currencies: " + bad);
+    });
     /* the stacked-button dialogs (choiceDialog) and their second steps */
     const folderAsk = async text => {
       await page.evaluate(t => {
@@ -1435,6 +1481,15 @@ function inspect() {
     await shot(
       "account-form",
       ev(() => accForm("b"))
+    );
+    /* a credit card: "Doesn't match?" asks the amount owed, a long one typed; New account as a card */
+    await shot("account-card", async () => {
+      await page.evaluate(() => accOpen("k"));
+      await page.fill("#f-actual", "123456.78");
+    });
+    await shot(
+      "account-form-card",
+      ev(() => accForm(null, null, "card"))
     );
     await shot(
       "lend-form",
@@ -1678,8 +1733,9 @@ function inspect() {
       const pie = await pieLook();
       if (pie.length) summary[tag + " summary-months pie"] = pie;
     });
-    /* a part opened in place (the one with the most entries, so "Show all" shows too), scrolled into view: its entries'
-       names, amounts, days and accounts and the button, at every size and text size */
+    /* a part opened in place (the one with the most entries), scrolled into view, its first entry opened in place too:
+       its entries' names, amounts, days and accounts, the opened entry's boxes and actions and Show in History, across
+       the card with the same inset on both sides, at every size and text size */
     await shot("summary-open", async () => {
       await page.evaluate(() => summarySheet());
       await page.click('#sheet [data-act="sm-mode"][data-v="m"]');
@@ -1688,23 +1744,36 @@ function inspect() {
         return ks.sort((a, b) => smPartRows(b).length - smPartRows(a).length)[0];
       });
       await page.click('#sm .smx[data-v="' + k + '"]');
+      await page.click("#sm .smo .tx.en");
       const bad = await page.evaluate(() => {
         const o = document.querySelector("#sm .smo"),
           row = o && o.previousElementSibling;
         if (!o || !row || row.getAttribute("aria-expanded") !== "true") return ["the part didn't open"];
+        const txo = o.querySelector(".txo");
+        if (!txo) return ["the entry didn't open"];
         o.scrollIntoView({ block: "end" });
         const out = [],
           r = row.getBoundingClientRect(),
-          rows = [...o.querySelectorAll(".tx")];
+          rows = [...o.querySelectorAll(".tx.en")],
+          inset = row.querySelector(".smi").getBoundingClientRect().left - r.left,
+          near = (a, b) => Math.abs(a - b) <= 1;
         if (!rows.length || rows.length > 5) out.push(rows.length + " entries");
-        if (!o.querySelector('[data-act="sm-all"]')) out.push("no Show all");
-        /* each entry's text starts where the part's name does (within 1px), whatever the emblem's size */
-        const col = row.querySelector(".d").getBoundingClientRect().left;
+        if (!o.querySelector(':scope > [data-act="sm-all"]')) out.push("no Show in History");
+        /* each entry's text starts where the part's emblem does, its amount as far in from the right edge */
         rows.forEach(e => {
-          const b = e.getBoundingClientRect(),
-            d = e.querySelector(".d").getBoundingClientRect().left;
-          if (Math.abs(d - col) > 1) out.push("an entry's text at " + d + ", not under the part's name at " + col);
-          if (b.right > r.right) out.push("an entry past its part's right edge");
+          const d = e.querySelector(".d").getBoundingClientRect().left,
+            a = e.querySelector(".a").getBoundingClientRect().right;
+          if (!near(d - r.left, inset)) out.push("an entry's text at " + d + ", not under the part's emblem");
+          /* (a tight list or a stacked row puts its amount under the title, from the left) */
+          if (!e.closest(".tight") && !e.classList.contains("stacked") && !near(r.right - a, inset))
+            out.push("an entry's amount at " + a + ", not " + inset + "px in from the right");
+        });
+        const t = txo.getBoundingClientRect();
+        if (!near(t.left, r.left) || !near(t.right, r.right)) out.push("the opened entry's band not across the card");
+        txo.querySelectorAll(".fbox, .acts").forEach(b => {
+          const x = b.getBoundingClientRect();
+          if (x.left < r.left + inset - 1 || x.right > r.right - inset + 1)
+            out.push("a box or the actions past the inset");
         });
         return out;
       });
@@ -1765,10 +1834,67 @@ function inspect() {
         loanDrawEdit(S.txns.find(x => x.loan === "L1" && x.principal).id);
       })
     );
+    /* the loan sheet: a draw opened in place (Still owed | ● Cash after this, Edit / Delete), the name being renamed in
+       its title, and a loan entry's form opened on its own (History's Edit) */
+    await shot(
+      "loan-row-open",
+      ev(() => {
+        loanOpen("L1");
+        [...document.querySelectorAll("#sheet .lhist .tx.en")].pop().click();
+        const o = $("#sheet .lhist .txo");
+        if (o) o.scrollIntoView();
+      })
+    );
+    await shot(
+      "loan-rename",
+      ev(() => {
+        loanOpen("L1");
+        loanRename();
+      })
+    );
+    await shot(
+      "loan-entry-form",
+      ev(() => loanDrawEdit(S.txns.find(x => x.loan === "L1" && x.principal).id))
+    );
     await shot(
       "category-form",
       ev(() => catForm("groceries", "out"))
     );
+    /* a used category's Delete: the question, then the Move picker with one picked */
+    await shot(
+      "category-delete-ask",
+      ev(() => {
+        catForm(S.txns.find(t => t.type === "expense" && !t.feeOf && t.cat).cat);
+        deleteCat();
+      })
+    );
+    await shot(
+      "category-move",
+      ev(() => {
+        catForm(S.txns.find(t => t.type === "expense" && !t.feeOf && t.cat).cat);
+        deleteCat();
+        $("#pop .cd-keep").click();
+        catMoveTo($('#pop [data-act="cat-mv"]').dataset.v);
+      })
+    );
+    /* Settings' hidden categories, under each kind */
+    await shot(
+      "settings-hidden-cats",
+      ev(() => {
+        const out = S.cats.filter(c => c.kind === "out" && !c.hidden).slice(-2),
+          inn = S.cats.filter(c => c.kind === "in" && !c.hidden).slice(-1);
+        out.concat(inn).forEach(c => (c.hidden = true));
+        V.screen = "settings";
+        render();
+        const l = $('#app [data-act="cat-back"]');
+        scrollTo(0, l.getBoundingClientRect().top + scrollY - 300);
+        window.__hid = out.concat(inn).map(c => c.id);
+      })
+    );
+    await page.evaluate(() => {
+      S.cats.forEach(c => window.__hid.includes(c.id) && (c.hidden = false));
+      save();
+    });
     await shot(
       "asset-form",
       ev(() => assetForm("a1"))
@@ -1788,6 +1914,36 @@ function inspect() {
       V.showArchived = false;
       V.showCleared = false;
     });
+    /* Liabilities with a card in credit and an archived card shown; then Assets and Liabilities with every section but
+       the accounts empty: their starter cards */
+    await shot(
+      "liabilities-all",
+      ev(() => {
+        S.accounts.push(
+          { id: "k2", name: "Store card in credit", type: "card", currency: "USD", opening: 1234.5, archived: false },
+          { id: "k3", name: "Old card", type: "card", currency: "USD", opening: -12.5, archived: true }
+        );
+        V.showArchCards = true;
+        V.screen = "liabs";
+        render();
+      })
+    );
+    const kept = await page.evaluate(() => JSON.stringify({ loans: S.loans, assets: S.assets, accounts: S.accounts }));
+    for (const s of ["assets", "liabs"])
+      await shot(s + "-starters", () =>
+        page.evaluate(s => {
+          S.loans = [];
+          S.assets = [];
+          S.accounts = S.accounts.filter(a => a.type !== "card");
+          V.screen = s;
+          render();
+        }, s)
+      );
+    await page.evaluate(k => {
+      Object.assign(S, JSON.parse(k));
+      V.showArchCards = false;
+      render();
+    }, kept);
     await shot(
       "history-select",
       ev(() => {

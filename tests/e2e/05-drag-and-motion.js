@@ -196,7 +196,12 @@ const ok = (c, m) => {
   await page.evaluate(() => scrollTo(0, 0));
   r = await drag('[data-src="acc"] [data-v="k"]', ".sumcard");
   ok(sorted((await state()).accounts) === before && !r.over, "drop outside a zone archives nothing");
-  ok(!(await page.$(".ghost")), "ghost removed");
+  /* waited for, not timed: a busy machine handles the touch's end late */
+  const gone = await page.waitForSelector(".ghost", { state: "detached", timeout: 5000 }).then(
+    () => true,
+    () => false
+  );
+  ok(gone, "ghost removed");
   // a tap still opens; a scroll does not start a drag
   await tap('[data-src="acc"] [data-v="k"]');
   ok(await page.isVisible("#sheet .p"), "tap still opens the account");

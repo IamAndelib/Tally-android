@@ -118,7 +118,7 @@ Under **More**:
 - A note, such as "Pending charge" for #64.
 
 Editing a plan adds Pause, Stop repeating and Delete. The kind switch reads "Money out · Money in · Transfer". This is
-an open question: the entry form says Spent · Received, which reads oddly for money that hasn't moved yet.
+an open question: the entry form says Spending · Received, which reads oddly for money that hasn't moved yet.
 
 ### 4.4 The everyday entry form
 - **A day after today** can now be picked. The form says "Jul 20 hasn't come yet, so this goes to Plan", and the
@@ -148,7 +148,7 @@ an open question: the entry form says Spent · Received, which reads oddly for m
   words; never red alone.
 - **Currencies:** one figure per currency, never added together.
 - **Hidden balances** (§6) hide this figure and the receipt's amounts too.
-- **Accounts that count:** "Choose which accounts count" in the receipt is the only setting.
+- **Accounts that count:** "Pick which accounts count" in the receipt is the only setting.
 
 ### 4.6 Home
 - A quiet line under the balance chips, only when something is due today or tomorrow. It shows the item's emblem,
@@ -255,9 +255,9 @@ an open question: the entry form says Spent · Received, which reads oddly for m
   whether that is the obstacle #54's author meant.
 
 ### 6.2 A backdated entry and a balance fix (#65)
-- The entry form (Spent, Received, and each side of a Transfer) shows a switch card under the note and the day, just
+- The entry form (Spending, Received, and each side of a Transfer) shows a switch card under the note and the day, just
   above Save, when the side's account has a balance fix dated on or after the entry's day (the same day counts) that
-  moves money the same way and still has something not found: **"Part of the Jun 14 fix"** (or "Part of today's
+  moves money the same way and still has something not found: **"Part of the fix on Jun 14"** (or "Part of today’s
   fix"), with a line saying what Save leaves, worked out live: "Cash becomes $82.10" (off), "Cash stays $94.50" (on),
   "Fix covers $20.00 · Cash becomes $84.50" (on, the entry bigger than what is left). While balances are hidden the
   line names no balance ("Cash stays as it is", "Cash goes down"; what the fix covers stays). The nearest fix is used.
@@ -272,7 +272,7 @@ an open question: the entry form says Spent · Received, which reads oddly for m
 - A fix never changes sign. If the entry is bigger than the fix, the fix is removed and the rest changes the balance,
   and the line says so. A fix that reaches zero stays as "fully explained" (§10.5), and one Undo covers everything.
 - A transfer has one switch per side, each its own.
-- A changed fix shows a receipt when its row is opened in History (1.5.3 beta feedback): "Fixed by −$20.00", one line
+- A changed fix shows a receipt when its row is opened in History (1.5.3 beta feedback): "Balance fix −$20.00", one line
   per entry taken out of it ("Farmers market · Jun 12 −$12.40", every line with the fix's own sign), a hairline, then
   "Not found yet −$7.60" (or "Fully explained"); then the balance Before | After, left out when the fix moved nothing
   or balances are hidden. The entry's own opened row says "Part of the fix on Jun 14". The data stays readable by
@@ -290,8 +290,19 @@ an open question: the entry form says Spent · Received, which reads oddly for m
   as typed); a step its entries had fully explained before then shows nothing in the receipt. migrate() folds older
   notebooks' same-day fixes the same way, without changing a balance, but only fixes Tally saved (no note, or one
   Tally wrote) and only with others archived alike: a version 1 one-sided transfer row keeps its note and stays its own
-  row; a save from before entries had a time is a step without one ("Fixed by"). Older versions ignore `steps` and see one ordinary fix; they also drop a link between an entry and a
+  row; a save from before entries had a time is a step without one ("Balance fix"). Older versions ignore `steps` and see one ordinary fix; they also drop a link between an entry and a
   fix on the same day (1.5.2 linked only a fix on a later day), which changes no balance.
+- Editing a fix (1.5.6, from a long-use review): Edit on a fix opens **Edit balance fix**: its account and day on a
+  line (they can't change), a switch **Adds | Removes**, the fix's own amount (`was`, else `amount`: what it was set
+  to, not what is left once entries were taken out of it), its receipt once entries were, and a live line "● Bank:
+  $10,880.00 → $10,430.00" (the balance it started from, what entries took put back → what it sets; while balances
+  are hidden only "Bank goes down / up / stays as it is"). ✓ Save changes sets the fix's first amount ("Saved" ·
+  Undo) and the balance follows: its entries stay linked with what they took, `amount` is the rest, `was` stays while
+  they hold, and its steps go (set once now). An amount below what they took, or the other way while they hold, is
+  refused with "Removes at least $12.40: entries already took that from it" under the field; 0 says "Use Delete to
+  remove the fix". **"+ Add what it was"** (while some of it is not found, not on an archived account) opens Spending
+  (Received for a fix that added money) on the fix's account and day with the switch on; saved or closed, the fix
+  sheet comes back with the entry in its receipt. Delete is as before.
 - It is presented as the way to catch up after missing days: "Missed a few days? Fix the balance today and add the
   receipts as you find them." Its own line goes in the README.
 
@@ -335,7 +346,7 @@ as loans are (`loanInfo()`). Paying is a normal transfer the person saves.
   - The minimum (only when typed);
   - Another amount (the form says what is still left).
   The person presses Pay. Payments go to the oldest bill first, and anything over counts toward the next.
-- **Interest and fees from the bank:** Add a charge opens the Spent form set to the grey Charges part and the bill's
+- **Interest and fees from the bank:** Add a charge opens the Spending form set to the grey Charges part and the bill's
   date. There are no interest formulas.
 - **Liabilities:** each card row shows its bill and state: Partly paid, Overdue, or "Bill paid · next closes Jul 1".
 - **Plan:** a card bill is a due row. Its ✓ opens Pay the bill. Free to spend doesn't subtract it, because the card's
@@ -540,7 +551,7 @@ the lead's calls, made to fit the principles above; the maintainer can overturn 
      limits".
 9. **Which payday.**
    - Payday is the next due date of the person's **pay**: the largest repeating money-in in that currency, which the
-     receipt names. The receipt also offers "Choose your payday" (any repeating money-in, or the end of the month).
+     receipt names. The receipt also offers "Pick your payday" (any repeating money-in, or the end of the month).
    - While a pay is overdue (not ticked off), the figure runs to the date after it, and the receipt says "Your pay due
      Jun 15 isn't ticked off yet".
    - Each currency uses a pay in its own currency, or the end of the month.

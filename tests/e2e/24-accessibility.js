@@ -240,13 +240,21 @@ const ok = (c, m) => {
     ok(r2.length > 0 && r2.every(r => r >= 4.5), th + ": percentages read at 4.5:1 or more " + r2);
   }
 
-  // ---- 4. loan rows: the head is a button that says whether it is open; the bar is a progress bar
+  // ---- 4. loan rows: each a button that says whether it is open; the bar is a progress bar; the title renames
   await page.evaluate(() => loanOpen("L"));
   await settle();
-  const head = '#sheet .tx.exp .txh[data-act="row-exp"]';
-  ok((await page.getAttribute(head, "aria-expanded")) === "false", "a loan row's head: aria-expanded false");
+  const head = '#sheet .lhist .tx.en[data-act="lrow-open"]';
+  ok((await page.getAttribute(head, "aria-expanded")) === "false", "a loan row: aria-expanded false");
   await page.click(head);
   ok((await page.getAttribute(head, "aria-expanded")) === "true", "true once opened");
+  const ren = await page.evaluate(() => {
+    const b = $('#sheet .h h2 [data-act="loan-rename"]');
+    return b && [b.tagName, b.getAttribute("aria-label"), b.offsetHeight, $("#sheet .p").getAttribute("aria-label")];
+  });
+  ok(
+    ren && ren[0] === "BUTTON" && /^Rename: /.test(ren[1]) && ren[2] >= 48 && ren[1].endsWith(ren[3]),
+    "the loan sheet's title is a button named Rename: <name>, 48px tall " + JSON.stringify(ren)
+  );
   const bar = await page.evaluate(() => {
     const b = document.querySelector('#sheet [role="progressbar"]');
     return b && [b.getAttribute("aria-valuenow"), b.getAttribute("aria-label")];
@@ -586,10 +594,10 @@ const ok = (c, m) => {
   ok(
     JSON.stringify(adds) ===
       JSON.stringify([
-        ["xcharge", "Transfer charge"],
+        ["xcharge", "Add a transfer charge"],
         ["extra", "Add an extra"],
       ]),
-    "lend: + Transfer charge and + Add an extra " + JSON.stringify(adds)
+    "lend: + Add a transfer charge and + Add an extra " + JSON.stringify(adds)
   );
   await page.click('#sheet [data-act="addon-add"][data-v="xcharge"]');
   await page.click('#sheet [data-act="addon-add"][data-v="extra"]');
@@ -670,7 +678,7 @@ const ok = (c, m) => {
     render();
   });
   for (const [name, open, layer, kinds, group, focus] of [
-    ["Spent", () => txSheet(null, "expense", "food"), "#sheet", ["charge"], "Charge", "f-charge"],
+    ["Spending", () => txSheet(null, "expense", "food"), "#sheet", ["charge"], "Charge", "f-charge"],
     ["a lending's payment", () => loanOpen("L"), "#sheet", ["extra"], "Extra", "f-extra"],
     ["a loan's payment", () => loanOpen("M"), "#sheet", ["xcharge"], "Transfer charge", "f-charge"],
     [
@@ -697,7 +705,12 @@ const ok = (c, m) => {
       if (adds.some(([v]) => v === k)) await page.click(layer + ' [data-act="addon-add"][data-v="' + k + '"]');
     await settle();
     const rn = await rowNames(layer);
-    const want = { charge: "Add a charge", xcharge: "Transfer charge", extra: "Add an extra", charges: "Add charges" };
+    const want = {
+      charge: "Add a charge",
+      xcharge: "Add a transfer charge",
+      extra: "Add an extra",
+      charges: "Add charges",
+    };
     ok(
       rn.role === "group" &&
         rn.group === group &&
@@ -823,7 +836,7 @@ const ok = (c, m) => {
       rcpt.list === "UL list" &&
       JSON.stringify(rcpt.items) ===
         JSON.stringify([
-          "LI Fixed by, −$20.00",
+          "LI Balance fix, −$20.00",
           "LI Market · " + (await page.evaluate(d => shortDay(d), d5)) + ", −$12.40",
           "LI Not found yet, −$7.60",
         ]) &&

@@ -312,11 +312,14 @@ const ok = (c, m) => {
   if (!(await page.isVisible(`[data-act="loan-open"][data-v="${L1.id}"]`))) await act("toggle-cleared");
   await act("loan-open", L1.id);
   await sact("loan-del");
+  await page.click("#pop .cd-destroy"); // it asks first, saying how many entries go
+  await page.waitForTimeout(350);
   S = await state();
   ok(!S.loans.some(l => l.id === L1.id) && S.txns.length === nBefore - 3, "delete loan removes it and its 3 entries");
   await act("undo");
   S = await state();
   ok(S.loans.some(l => l.id === L1.id) && S.txns.length === nBefore, "undo restores loan and entries");
+  await page.evaluate(() => closeSheet()); // Undo brought the loan's sheet back
   // history: deleting the first loan entry removes the whole loan
   await act("go", "history");
   const pr = S.txns.find(t => t.loan === L1.id && t.principal);

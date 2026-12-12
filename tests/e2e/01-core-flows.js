@@ -69,7 +69,7 @@ const ok = (c, m) => {
     await sact("acc-save");
   }
   // a new notebook starts by choosing its currency on the welcome card
-  ok((await page.textContent(".welcome .fieldbtn")).includes("Choose your currency"), "welcome asks for a currency");
+  ok((await page.textContent(".welcome .fieldbtn")).includes("Pick your currency"), "welcome asks for a currency");
   await act("pick-maincur");
   await page.fill("#cur-q", "canad");
   await settle();
@@ -155,7 +155,9 @@ const ok = (c, m) => {
   const sw = await page.evaluate(() => {
     const g = document.querySelector('#sheet [data-act="tr-swap"] svg').getBoundingClientRect(),
       from = Math.max(
-        ...[...document.querySelectorAll('#sheet [data-act="tr-from"]')].map(c => c.getBoundingClientRect().bottom)
+        ...[...document.querySelectorAll('#sheet [data-act="tr-from"], #sheet [data-act="tr-from-new"]')].map(
+          c => c.getBoundingClientRect().bottom
+        )
       ),
       r = document.createRange();
     r.selectNodeContents(document.querySelectorAll("#sheet .lbl")[1]);
@@ -437,16 +439,16 @@ const ok = (c, m) => {
   await sact("cat-save");
   S = await state();
   ok(S.cats.find(c => c.name === "Tutoring").kind === "in", "money-in category added");
-  // remove unused custom → deleted; remove used built-in → hidden
+  // Delete on an unused custom one deletes it; Hide on a built-in one hides it (more in 55-categories.js)
   await act("cat-edit", cof.id);
   await sact("cat-del");
   S = await state();
   ok(!S.cats.some(c => c.name === "Coffee"), "unused custom deleted");
   await act("cat-edit", "food");
-  await sact("cat-del");
+  await sact("cat-hide");
   S = await state();
-  ok(S.cats.find(c => c.id === "food").hidden, "used category hidden");
-  ok(await page.isVisible('[data-act="cat-back"][data-v="food"]'), "shows in Removed");
+  ok(S.cats.find(c => c.id === "food").hidden, "category hidden");
+  ok(await page.isVisible('[data-act="cat-back"][data-v="food"]'), "shows in Hidden");
   await page.screenshot({ path: OUT + "/settings.png", fullPage: true });
   await act("cat-back", "food");
   // main currency via picker

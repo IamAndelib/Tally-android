@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="w_name">Tally bugün</string>
+    <string name="w_name">Tally · Bugün</string>
     <string name="w_desc">Bugünün bakiyesi ve harcaması, hızlı + ile</string>
     <string name="w_label">Tally · Bugün</string>
     <string name="w_spent">Bugün harcanan</string>
@@ -8,7 +8,7 @@
     <string name="w_add">Hızlı ekle</string>
     <string name="qa_title">Hızlı ekle</string>
     <string name="qa_out">Harcama</string>
-    <string name="qa_in">Gelen</string>
+    <string name="qa_in">Gelir</string>
     <string name="qa_tr">Transfer</string>
     <string name="page_stopped">Tally’nin ekranı durmaya devam ediyor. Kaydettiğin her şey duruyor.</string>
     <string name="try_again">Tekrar dene</string>
@@ -17,10 +17,10 @@
     <!-- bildirimler (ReminderReceiver) -->
     <string name="ch_nudge">Akşam hatırlatması</string>
     <string name="ch_check">Bakiye kontrolü</string>
-    <string name="ch_dues">Borç ve alacak vadeleri</string>
+    <string name="ch_dues">Vadeler</string>
     <string name="ch_backup">Yedekleme sorunları</string>
     <string name="n_nudge_title">Bugün Tally’ye hiçbir şey yazılmadı</string>
-    <string name="n_nudge_text">Bir dakikanı ayırıp harcadıklarını not et.</string>
+    <string name="n_nudge_text">Bir dakikanı ayırıp harcadıklarını not et</string>
     <string name="n_check_title">Bakiyelerin hâlâ tutuyor mu?</string>
     <!-- %1$s: kişi, %2$s: ödenecek tutar -->
     <string name="n_owes_you">%1$s sana %2$s borçlu</string>
@@ -41,9 +41,9 @@
     <string name="n_someone">Biri</string>
     <!-- bildirim içeriğini gizleyen kilit ekranında: yalnızca türü -->
     <string name="pub_check">Bakiye kontrolü</string>
-    <string name="pub_dues">Bir borç ya da alacak hatırlatması</string>
+    <string name="pub_dues">Vade günü</string>
     <string name="pub_backup">Yedekleme sorunu</string>
-    <string name="pub_nudge">Bugün hiçbir şey yazılmadı</string>
+    <string name="pub_nudge">Akşam hatırlatması</string>
 
     <!-- otomatik yedek (BackupReceiver) -->
     <string name="bk_failed">Tally yedekleyemedi</string>
@@ -74,5 +74,5 @@
     <string name="lock_unlock">Kilidi aç</string>
     <string name="lock_prompt">Tally’nin kilidini aç</string>
     <string name="lock_prompt_change">Sen olduğunu doğrula</string>
-    <string name="lock_prompt_how">Parmak izini, yüzünü veya ekran kilidini kullan</string>
+    <string name="lock_prompt_how">Parmak izi, yüz veya ekran kilidi</string>
 </resources>

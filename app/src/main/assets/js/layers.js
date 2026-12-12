@@ -105,7 +105,8 @@ function calGrid(m, o) {
 }
 let ASK = null,
   ASK_ALT = null;
-/* o.no: the cancel button also does something (a two-step question: "No" moves on); Back / tapping outside only close */
+/* o.no: the cancel button also does something (a two-step question: "No" moves on); Back / tapping outside only close.
+   o.html: what to pick from, under the text (the Move picker's categories); o.off: the OK button off until then */
 function askDialog(title, text, okText, onOk, o) {
   o = o || {};
   ASK = onOk;
@@ -119,6 +120,7 @@ function askDialog(title, text, okText, onOk, o) {
     esc(title) +
     "</h3>" +
     (text ? '<p class="dlg-x" id="dlg-x">' + esc(text) + "</p>" : "") +
+    (o.html || "") +
     (o.alt
       ? '<div class="dlg-act stack"><button class="btn text" data-act="ask-ok">' +
         esc(okText) +
@@ -134,7 +136,9 @@ function askDialog(title, text, okText, onOk, o) {
         "</button>" +
         '<button class="btn text' +
         (o.danger ? " dng" : "") +
-        '" data-act="ask-ok">' +
+        '" data-act="ask-ok"' +
+        (o.off ? " disabled" : "") +
+        ">" +
         esc(okText) +
         "</button></div></div></div>");
 }
@@ -142,8 +146,8 @@ function askDialog(title, text, okText, onOk, o) {
    data): choiceDialog(title, text, buttons, o). Each button is {role, label, run, confirm}; its role sets how it looks:
      keep    green: the safe answer that keeps data (Restore, Save backup)
      destroy red: the answer that loses data (Overwrite, Delete)
-     main    filled in the accent colour: the plain next step (Choose another folder)
-     alt     tonal: a side road (Choose another file, Archive instead)
+     main    filled in the accent colour: the plain next step (Pick another folder)
+     alt     tonal: a side road (Pick another file, Archive instead)
      out     outlined: the way out (Cancel, Go back); with no `run` it only closes
    `run` happens after the dialog has closed. With `confirm: {title, text, ok}` the button first asks again: a second
    step replaces this one in place, with Cancel and the button itself (named `ok`, else its label) side by side.
@@ -252,6 +256,33 @@ function dateField(id, val, o) {
     "</button>"
   );
 }
+/* The open sheet drawn anew (a loan's after a change made on it, an account's or a loan's hidden again) keeps what was
+   typed or picked on it and not saved yet: its fields, a charge's row, the account and the day of a payment. What was
+   left as it opened follows the new figures. */
+function keepTyped(draw) {
+  const root = $("#sheet"),
+    typed = [...root.querySelectorAll("input[id]")]
+      .filter(el => el.value !== el.defaultValue)
+      .map(el => ({ id: el.id, v: el.value, open: !!el.closest(".aorow:not([hidden])") })),
+    was = root.querySelector("#f-date"),
+    day = was && !was.dataset.now ? was.dataset.v : "",
+    account = F && F.account !== F.account0 ? F.account : "";
+  draw();
+  const el = root.querySelector("#f-date");
+  if (day && el && day >= (el.dataset.min || "") && day <= (el.dataset.max || day)) {
+    setDateField(el, day);
+    formPreview();
+  }
+  if (account && root.querySelector('[data-act="f-acc"][data-v="' + CSS.escape(account) + '"]')) pickAccount(account);
+  typed.forEach(({ id, v, open }) => {
+    const now = root.querySelector("#" + id),
+      row = now && now.closest(".aorow");
+    if (!now || (row && row.hidden && !open)) return;
+    if (row && row.hidden) addOnShow(row.closest(".aocard").parentElement, row.dataset.k, true); // a charge's row
+    now.value = v;
+    now.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
 /* Part of the page drawn anew (a screen, a calendar, a chart) keeps the keyboard's and screen reader's place: the
    control that had the focus gets it back, found again by its id or by what it does (data-act, data-v). */
 function keepFocus(root, draw) {
@@ -275,6 +306,19 @@ function refocus(root, k) {
   if (el && !usable(el)) el = [...el.parentElement.querySelectorAll("button")].find(usable) || null;
   if (el) el.focus({ preventScroll: true });
   return !!el;
+}
+/* withUndo's landing places for a tile that goes (an account on Assets or Liabilities, a category in Settings): after the
+   change the next tile, else the one before, else `rest` (its section's Add); after Undo the tile itself */
+function aroundTile(act, id, rest) {
+  const q = v => '[data-act="' + act + '"][data-v="' + CSS.escape(v) + '"]',
+    ids = [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-act="' + act + '"]'))].map(
+      b => b.dataset.v
+    ),
+    at = ids.indexOf(id);
+  return {
+    land: [at >= 0 && ids[at + 1] && q(ids[at + 1]), at > 0 && q(ids[at - 1]), ...rest].filter(Boolean),
+    back: [q(id)],
+  };
 }
 /* After a change takes away the control that had the focus (rows deleted, archived or unarchived, the selection begun
    or ended, an Undo, an entry saved out of the list), the focus lands on the next control that makes sense, never on
@@ -402,10 +446,7 @@ function dpSet(v) {
     if (!list.length) return;
     list.forEach(t => (t.due = v));
     commit();
-    const p = $("#sheet .p"),
-      top = p ? p.scrollTop : 0;
-    loanOpen(l.id);
-    if ($("#sheet .p")) $("#sheet .p").scrollTop = top;
+    loanRedraw();
   }
 }
 /* Settings → Region → Time format: "24" (the default) or "12" */
@@ -423,6 +464,8 @@ function phoneClock() {
     return "24";
   }
 }
+/* every time Tally shows ("HH:MM" in): 24-hour always with two-digit hours (09:05, as the phone's language writes it),
+   12-hour as the language does (9:05 AM) */
 const timeLabel = hm => {
   const [h, m] = hm.split(":").map(Number),
     h24 = is24h();
@@ -627,8 +670,8 @@ function groupAmountInputs(root) {
 }
 function closeSheet() {
   closeSheet2();
-  if ($("#sheet #ent-list")) {
-    V.open = ""; // a row opened in the entries sheet goes with it (rowToggle)
+  if ($("#sheet #ent-list, #sheet #sm")) {
+    V.open = ""; // a row opened in the entries sheet or the Summary goes with it (rowToggle)
     rowsClose($("#app"));
   }
   $("#sheet").innerHTML = "";
@@ -665,9 +708,9 @@ const focusAmt = () =>
     const el = $("#f-amt");
     if (el) el.focus();
   }, 60);
-/* update toggle buttons inside the open sheet without rebuilding it */
-function setPressed(act, v) {
-  $("#sheet")
+/* update toggle buttons inside the open sheet (or the layer given) without rebuilding it */
+function setPressed(act, v, layer) {
+  $(layer || "#sheet")
     .querySelectorAll('[data-act="' + act + '"]')
     .forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v));
 }

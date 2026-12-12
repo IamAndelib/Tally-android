@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="w_name">Tally 今日</string>
+    <string name="w_name">Tally · 今天</string>
     <string name="w_desc">今天的余额和支出，还能一键快速记账</string>
     <string name="w_label">Tally · 今天</string>
     <string name="w_spent">今日支出</string>
@@ -17,10 +17,10 @@
     <!-- 通知（ReminderReceiver） -->
     <string name="ch_nudge">晚间提醒</string>
     <string name="ch_check">余额核对</string>
-    <string name="ch_dues">借贷到期日</string>
+    <string name="ch_dues">到期日</string>
     <string name="ch_backup">备份问题</string>
     <string name="n_nudge_title">今天还没在 Tally 里记账</string>
-    <string name="n_nudge_text">花一分钟记下今天的支出吧。</string>
+    <string name="n_nudge_text">花一分钟记下今天的支出吧</string>
     <string name="n_check_title">你的余额还对得上吗？</string>
     <!-- %1$s：对方，%2$s：到期金额 -->
     <string name="n_owes_you">%1$s欠你%2$s</string>
@@ -41,9 +41,9 @@
     <string name="n_someone">某人</string>
     <!-- 锁屏隐藏通知内容时：只显示类型 -->
     <string name="pub_check">余额核对</string>
-    <string name="pub_dues">借贷提醒</string>
+    <string name="pub_dues">到期日</string>
     <string name="pub_backup">备份问题</string>
-    <string name="pub_nudge">今天还没记账</string>
+    <string name="pub_nudge">晚间提醒</string>
 
     <!-- 自动备份（BackupReceiver） -->
     <string name="bk_failed">Tally 备份失败</string>
@@ -60,7 +60,7 @@
     <string name="bk_err_folder_gone">找不到备份文件夹。</string>
     <!-- %1$s：文件名，“Tally backup.json” -->
     <string name="bk_err_no_file">备份文件夹里没有“%1$s”。</string>
-    <string name="bk_err_read_failed">备份文件无法读取。</string>
+    <string name="bk_err_read_failed">无法读取备份文件。</string>
     <!-- 设置中备份文件夹的位置 -->
     <string name="bk_folder_phone">手机存储</string>
     <string name="bk_folder_docs">文档</string>
@@ -74,5 +74,5 @@
     <string name="lock_unlock">解锁</string>
     <string name="lock_prompt">解锁 Tally</string>
     <string name="lock_prompt_change">确认是你本人</string>
-    <string name="lock_prompt_how">使用指纹、面容或屏幕锁定</string>
+    <string name="lock_prompt_how">指纹、面容或屏幕锁定</string>
 </resources>

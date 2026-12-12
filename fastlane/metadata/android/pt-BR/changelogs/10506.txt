@@ -1,0 +1,7 @@
+- Passivos: uma seção Cartões de crédito que mostra quanto você deve.
+- Altere o valor de um ajuste de saldo; exclua ou oculte categorias.
+- Lançamentos de empréstimo abrem seu próprio formulário; toque no nome para renomear.
+- Gastos: lançamentos de uma categoria abrem ali mesmo, com Editar e Excluir.
+- Transferências: inverter também troca os dois valores.
+- Um nome para cada coisa, em todos os idiomas.
+- A tela de bloqueio segue o tema do Tally.

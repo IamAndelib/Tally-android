@@ -168,7 +168,7 @@ const ok = (c, m) => {
     };
     let r = await start();
     ok(
-      r.unreadable === "{broken" && r.dialog === "Couldn't open your saved data",
+      r.unreadable === "{broken" && r.dialog === "Couldn’t open your saved data",
       "start-up says the data can't be read"
     );
     await page.evaluate(() => {
@@ -201,7 +201,7 @@ const ok = (c, m) => {
       Storage.prototype.setItem = set;
       return new Promise(res => setTimeout(() => res($("#pop h3") ? $("#pop h3").textContent : ""), 50));
     });
-    ok(d === "Couldn't save on this phone", "a full localStorage with the shell's copy failing too says so: " + d);
+    ok(d === "Couldn’t save on this phone", "a full localStorage with the shell's copy failing too says so: " + d);
     // the shell answers "not yet" first: the dialog waits for its "refused", and none comes when it's written
     const late = async fails =>
       page.evaluate(f => {
@@ -257,7 +257,7 @@ const ok = (c, m) => {
       return { t, on: S.settings.backup.on };
     });
     ok(
-      b.t === "Tally can't read the backup in this folder" && b.on,
+      b.t === "Can’t read the backup in this folder" && b.on,
       "a damaged backup offers Overwrite: " + JSON.stringify(b)
     );
     // the saved data can't be read, the shell still backs up: Restore reads the auto backup first, and restoring an

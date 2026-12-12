@@ -87,6 +87,10 @@ const ok = (c, m) => {
   await act("go", "settings");
   await settle();
   ok(await page.isDisabled('[data-act="wipe"]'), "Delete all data is disabled on a truly empty state");
+  ok(
+    (await page.isDisabled('[data-act="export"]')) && (await page.isDisabled('[data-act="backup"]')),
+    "Export and Save backup are off too: nothing to save yet"
+  );
 
   await act("home");
   await settle();
@@ -108,6 +112,14 @@ const ok = (c, m) => {
   await act("go", "settings");
   await settle();
   ok(!(await page.isDisabled('[data-act="wipe"]')), "Delete all data is enabled once an account exists");
+  ok(
+    !(await page.isDisabled('[data-act="export"]')) && !(await page.isDisabled('[data-act="backup"]')),
+    "… and so are Export and Save backup"
+  );
+  await page.evaluate(() => {
+    S.settings.home = "month";
+    save();
+  });
   await page.screenshot({ path: OUT + "/settings-about.png" });
 
   await act("wipe");
@@ -122,6 +134,7 @@ const ok = (c, m) => {
   await page.click("#pop .cd-destroy");
   await settle();
   ok(await page.isDisabled('[data-act="wipe"]'), "Delete all data is disabled again right after wiping");
+  ok((await page.evaluate(() => S.settings.home)) === "month", "Delete all data keeps what Home opens on");
   await page.screenshot({ path: OUT + "/settings-wiped.png" });
 
   // ---- 3. About footer: version + links
@@ -273,6 +286,38 @@ const ok = (c, m) => {
     ok(before.has && before.y > 100, "Settings scrolled down before the picker: " + JSON.stringify(before));
     ok(r.top === 0 && r.y === before.y, "the pinned block stays at the top behind the picker: " + JSON.stringify(r));
     await page.keyboard.press("Escape");
+    await page.setViewportSize({ width: 393, height: 852 });
+  }
+
+  // ---- every switch stays on the right at 360px, its name wrapping beside it (a reminder's time goes under the name)
+  {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.evaluate(() => {
+      V.screen = "settings";
+      render();
+    });
+    await settle();
+    const sw = await page.$$eval("#app .setrow .sw", ss =>
+      ss.map(s => {
+        const r = s.getBoundingClientRect(),
+          row = s.closest(".setrow").getBoundingClientRect(),
+          name = s.closest(".setrow").querySelector(".mid").getBoundingClientRect();
+        return {
+          act: s.dataset.act,
+          right: Math.round(row.right - r.right),
+          beside: r.left >= name.right - 1 && r.top < name.bottom && r.bottom > name.top,
+        };
+      })
+    );
+    ok(
+      sw.length >= 4 && sw.every(s => s.right <= 16 && s.beside),
+      "every switch at the right, beside its name: " + JSON.stringify(sw)
+    );
+    const names = await page.$$eval('#app [data-act="rem-dues"], #app [data-act="haptics"]', b =>
+      b.map(x => x.getAttribute("aria-label"))
+    );
+    ok(JSON.stringify(names) === '["Vibration","Due days"]', "the switches say Vibration and Due days: " + names);
+    await page.screenshot({ path: OUT + "/switches-360.png", fullPage: true });
     await page.setViewportSize({ width: 393, height: 852 });
   }
 

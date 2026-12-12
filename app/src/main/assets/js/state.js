@@ -33,7 +33,12 @@ function blank() {
       remind: { daily: true, time: "21:00", dues: true, dueTime: "09:00", check: true, checkTime: "08:00" },
       backup: { on: false, time: "23:00" },
       hiddenPeople: [], // folded names taken out of the people suggestions (Lend, Borrow)
-      hiddenPayees: [], // … and out of the payee suggestions (Spent, Money in)
+      hiddenPayees: [], // … and out of the payee suggestions (Spending, Received)
+      /* the received Other's emblem is the spending Other's (1.5.6): set once migrate() has moved an older notebook's
+         add_circle over, so one picked again later stays. settings.goneCats (only when there are some): the built-in
+         categories deleted (1.5.6), which migrate() doesn't give back; an older Tally drops the list and gives them
+         back, empty. */
+      otherIcon: 1,
     },
     accounts: [],
     types: [],
@@ -43,15 +48,28 @@ function blank() {
     assets: [],
   };
 }
-/* a note Tally wrote itself on a balance fix or a fee (1.4.1 and earlier wrote "Balance fix", "Transfer fee", "Payment
-   fee"; 1.4.2 writes none), in any language: never one the user typed */
+/* a note Tally wrote itself on a balance fix or a fee, in any language: never one the user typed. 1.4.1 and earlier
+   wrote "Balance fix", "Transfer fee" and "Payment fee"; 1.4.2 writes none. Recognised: the texts of fix.title,
+   transfer.feeNote and loan.feeNote today, in every language, and the ones they had in 1.4.2 to 1.5.5 (OLD_AUTO_NOTES,
+   kept as written: a reworded key never turns an old note into the user's own) */
+const OLD_AUTO_NOTES = [
+  ["Balance fix", "Transfer fee", "Payment fee"], // en
+  ["Korrektur", "Umbuchungsgebühr", "Zahlungsgebühr"], // de
+  ["Ajuste de saldo", "Comisión de transferencia", "Comisión del pago"], // es
+  ["Correction de solde", "Frais de virement", "Frais de remboursement"], // fr
+  ["Koreksi saldo", "Biaya transfer", "Biaya pembayaran"], // id
+  ["Ajuste de saldo", "Taxa de transferência", "Taxa do pagamento"], // pt-BR
+  ["Корректировка", "Комиссия за перевод", "Комиссия за платёж"], // ru
+  ["Bakiye düzeltme", "Transfer masrafı", "Ödeme masrafı"], // tr
+  ["余额校正", "转账手续费", "还款手续费"], // zh-Hans
+];
 let AUTO_NOTES = null;
 const autoNote = n =>
   !!n &&
   (AUTO_NOTES =
     AUTO_NOTES ||
     new Set(
-      ["Balance fix", "Transfer fee", "Payment fee"].concat(
+      OLD_AUTO_NOTES.flat().concat(
         ...Object.keys(window.I18N || {}).map(c =>
           ["fix.title", "transfer.feeNote", "loan.feeNote"].map(k => i18nCat(c)[k])
         )
@@ -124,7 +142,7 @@ function migrate(o) {
   /* only the settings Tally knows, each checked below */
   Object.keys(s.settings)
     .concat(["backupAsk", "customCols", "dragTip", "hiddenCols", "hiddenTypes", "lastAcc", "lastAccIn"])
-    .concat(["chipOrder", "lastCheck", "savedBackup", "searchArch"])
+    .concat(["chipOrder", "lastCheck", "savedBackup", "searchArch", "goneCats"])
     .forEach(k => {
       if (own(os, k)) s.settings[k] = os[k];
     });
@@ -199,6 +217,8 @@ function migrate(o) {
         c: hex(a.c) ? a.c : "",
       };
     });
+  /* the built-in categories deleted (settings.goneCats): built-in ids only, each once */
+  const gone = [...new Set((Array.isArray(os.goneCats) ? os.goneCats : []).filter(id => CATS.some(d => d.id === id)))];
   /* the built-in Fees is retired from version 8 on: older saves keep it, as every older version gave it back (a 1.0
      save, with no list of its own, too) */
   if (!(ver >= 8)) s.cats = CATS.map(c => ({ ...catCopy(c), hidden: false }));
@@ -221,8 +241,10 @@ function migrate(o) {
           if (!c.i && c.e === d.e) c.i = d.i;
           if (String(c.c).toLowerCase() === String(OLD_CAT_COLS[c.id] || "").toLowerCase()) c.c = d.c;
         });
+      /* a missing built-in comes back (until 1.5.6 they could only be hidden), unless it was deleted (goneCats) */
       CATS.forEach(d => {
-        if ((!d.retired || !(ver >= 8)) && !s.cats.some(c => c.id === d.id)) s.cats.push(catCopy(d));
+        if ((!d.retired || !(ver >= 8)) && !gone.includes(d.id) && !s.cats.some(c => c.id === d.id))
+          s.cats.push(catCopy(d));
       });
     } else {
       valid
@@ -238,7 +260,18 @@ function migrate(o) {
         );
     }
   }
+  /* the received Other still on its old emblem (add_circle, which looked like an Add button) takes the spending
+     Other's, once (settings.otherIcon), so add_circle picked again later stays */
+  if (os.otherIcon !== 1)
+    s.cats.forEach(c => {
+      if (c.id === "otherin" && c.i === "add_circle") c.i = CATS.find(d => d.id === "otherin").i;
+    });
+  s.settings.otherIcon = 1;
   uniq(s.cats);
+  /* a deleted built-in that is back in the list (Undo, or a hand-made file) is no longer gone */
+  const goneNow = gone.filter(id => !s.cats.some(c => c.id === id));
+  if (goneNow.length) s.settings.goneCats = goneNow;
+  else delete s.settings.goneCats;
   uniq(s.accounts);
   /* Home's own order of its balance chips (account ids, as they were dragged on Home); unknown, repeated or
      broken ids drop out, and none left means the accounts' own order */
@@ -589,6 +622,15 @@ function addOnFits(a, h, lend) {
 }
 /* whether entry t is another entry's add-on (a charge, a tip, a lend's transfer charge) */
 const isAddOn = t => !!t && !!t.feeOf && !!entry(t.feeOf);
+/* the word (its key) for add-on t where its note is none of the user's (noteShown: History's title, the CSV's note): a
+   transfer's "Transfer charge", a loan payment's "Payment charge", a purchase's "Charge", a lend's transfer charge, a
+   tip's "Extra" */
+const addOnWord = t => {
+  const h = entry(t.feeOf) || {};
+  if (t.type === "income") return "csv.extraNote";
+  if (t.type === "loan") return "csv.xchargeNote";
+  return h.type === "loan" ? "loan.feeNote" : h.type === "expense" ? "csv.chargeNote" : "transfer.feeNote";
+};
 /* entry t's linked add-on, or null */
 const addOnOf = t => {
   const a = t && t.feeId ? entry(t.feeId) : null;
@@ -651,7 +693,7 @@ const inCur = (t, cur) => (acc(t.account) || {}).currency === cur;
 /* The counting rule for spending, in one place: every expense of txns, in its part (spendCat()), and every part of a
    loan worked out as spending (loanParts(), in CHARGES), each given to f as {date, amount, cur, cat, of, at}: of is the
    entry it comes from (the expense, or the loan entry the part is worked out on) and at the draw it is dated on when
-   that isn't of's day (loanParts()). Summary (spendItems) and the day totals (dayGroups) both count with it. */
+   that isn't of's day (loanParts()). Summary (spendItems) counts with it. */
 function eachSpend(txns, f) {
   txns.forEach(
     t =>
@@ -708,9 +750,9 @@ function catsFull(kind) {
   return true;
 }
 const inCats = () => S.cats.filter(c => c.kind === "in" && !c.hidden);
-/* balance of each account right after each entry (date, then time order) and, for loan payments, what that payment
-   left owed (r.left: every draw so far with its transfer charge and amount on top, less every payment so far) and
-   whether that left the loan partly paid or cleared. Cached until the next render. */
+/* balance of each account right after each entry (date, then time order) and, for a loan's entries, what was still
+   owed after it (r.left: every draw so far with its transfer charge and amount on top, less every payment so far).
+   Cached until the next render. */
 let RBC = null;
 function runBal() {
   if (RBC) return RBC;
@@ -733,16 +775,17 @@ function runBal() {
     .forEach(t => {
       if (!applyEntry(b, t)) return;
       const r = { a: rnd(b[t.account]), t: t.type === "transfer" && t.to in b ? rnd(b[t.to]) : null };
+      /* what was still owed on the loan after each of its entries */
       if (t.type === "loan" && t.loan in amt) {
-        if (t.principal) amt[t.loan] += t.amount + (t.onTop || 0);
+        let owed = amt[t.loan];
+        if (t.principal) owed = amt[t.loan] += t.amount + (t.onTop || 0);
         else {
           paid[t.loan] += t.amount;
           /* a payment before what it pays (saved by an older version) is measured against the whole tab */
-          const owed = paid[t.loan] > amt[t.loan] + 0.0005 ? all[t.loan] : amt[t.loan];
-          r.left = Math.max(0, rnd(owed - paid[t.loan]));
-          if (shown(r.left, (acc(t.account) || {}).currency) <= 0) r.left = 0; // as loanInfo: nothing that shows
-          r.ls = r.left <= 0 ? "cleared" : "partly";
+          if (paid[t.loan] > amt[t.loan] + 0.0005) owed = all[t.loan];
         }
+        r.left = Math.max(0, rnd(owed - paid[t.loan]));
+        if (shown(r.left, (acc(t.account) || {}).currency) <= 0) r.left = 0; // as loanInfo: nothing that shows
       }
       m[t.id] = r;
     });
@@ -818,13 +861,19 @@ function currencies() {
 /* currency codes in the order every total is listed in: the notebook's own first, the others by code (History's
    headings, Home's balance bar) */
 const mainFirst = (a, b) => (a === S.settings.cur ? -1 : b === S.settings.cur ? 1 : a < b ? -1 : 1);
-/* Every add/edit/delete of entries goes through here: snapshot entries, loans, accounts and assets, apply the change,
-   save + render once with the feedback `fx`, and offer Undo in the snackbar to restore the snapshot exactly. msg may be
-   a function, read after the change. */
+/* Every add/edit/delete of entries goes through here: snapshot entries, loans, accounts, assets and categories, apply
+   the change, save + render once with the feedback `fx`, and offer Undo in the snackbar to restore the snapshot
+   exactly (any later commit() drops that Undo). msg may be a function, read after the change. */
 function withUndo(msg, change, fx, after) {
   applyNativeActions(); // a +1 day tapped meanwhile goes in first, so this Undo can't take it back
   const copy = list => list.map(x => ({ ...x })), // flat objects: a deep copy
-    before = { txns: copy(S.txns), loans: copy(S.loans), accounts: copy(S.accounts), assets: copy(S.assets) },
+    before = {
+      txns: copy(S.txns),
+      loans: copy(S.loans),
+      accounts: copy(S.accounts),
+      assets: copy(S.assets),
+      cats: copy(S.cats),
+    },
     row = fx && fx.row,
     drawn = () => !!$("#app").querySelector('.tx.en[data-v="' + CSS.escape(row) + '"]'),
     hist = V.screen === "history",
@@ -833,6 +882,7 @@ function withUndo(msg, change, fx, after) {
   FX = fx || {};
   commit();
   FX = {};
+  if (fx && fx.land) landFocus(fx.land); // a tile or row the change took away (an account, a category): its neighbour
   let said = typeof msg === "function" ? msg() : msg;
   /* an entry saved out of the list it was opened from (History's filters, Home's period): its row is gone, the focus
      goes to the next one; History says so */
@@ -840,17 +890,24 @@ function withUndo(msg, change, fx, after) {
     if (hist && said === T("common.saved")) said = T("history.savedGone");
     landFocus(near);
   }
-  snack(said, entries => {
+  snack(said, was => {
     /* the rows Undo brings back or changes again (an add-on's in its entry's), the first in the list taking the focus */
     const now = new Map(S.txns.map(t => [t.id, t])),
       same = (a, b) =>
         !!b && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => a[k] === b[k]),
       back = before.txns.filter(t => !same(t, now.get(t.id))).sort(byNewest);
     Object.assign(S, before);
+    /* a category this brings back is no longer deleted */
+    if (S.settings.goneCats) {
+      S.settings.goneCats = S.settings.goneCats.filter(id => !S.cats.some(c => c.id === id));
+      if (!S.settings.goneCats.length) delete S.settings.goneCats;
+    }
     commit();
-    if (after) after(entries); // whether the entries list was open when Undo was tapped (it is closed by then)
+    if (was && was.sm) smBack(was); // the Summary was open when Undo was tapped: it comes back as it was
+    if (after) after(was); // the list open when Undo was tapped ("entries", the Summary's smKeep()); closed by then
     snack(T("common.undone"));
     landFocus([
+      ...((fx && fx.back) || []), // what the change took away, back in its place
       ...back.flatMap(t => [{ row: t.id }, t.feeOf && { row: t.feeOf }]),
       ...(V.screen === "archive" ? ['.tx[data-act="row-open"]', '[data-act="arch-back"]'] : [".hfbtn"]),
     ]);

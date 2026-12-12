@@ -3,6 +3,7 @@ package app.tally.expenses;
 import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 
 /**
  * App lock (docs/specs/app-lock.md): what Settings → Privacy → Lock Tally keeps, and when coming back locks. The lock
@@ -28,6 +29,16 @@ final class AppLock {
         if (!unlocked) return true;
         if (leftAt < 0) return false;
         return now - leftAt >= afterSec * 1000L;
+    }
+
+    /**
+     * The phone's uiMode with its night bits set to Tally's own theme ({@code dark}: what the page shows), the rest kept:
+     * the lock screen's colours come from the resources of that mode (MainActivity.themed), so its texts and button
+     * match the page's colour behind them even when the phone's night mode differs.
+     */
+    static int uiModeFor(int uiMode, boolean dark) {
+        return (uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+                | (dark ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO);
     }
 
     /** A Lock after value from the page, or right away for anything that isn't one of the choices. */

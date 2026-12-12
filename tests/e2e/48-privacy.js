@@ -256,23 +256,31 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   );
   await page.evaluate(() => closeSheet());
 
-  // 5. the loan sheet: what is left, what is due and the payment's suggested amount are hidden; the entries stay
+  // 5. the loan sheet, once Tally was left with it open: what is left, what is due and the payment's suggested amount
+  //    are hidden; the entries stay (opened any way, it shows its own figures: 5b)
   await page.evaluate(() => loanOpen("L1"));
   await page.waitForTimeout(150);
+  await page.click("#sheet .lhist .tx.en"); // a row opened: what was still owed after it
+  await leave();
   s = await page.evaluate(() => ({
     hero:
       $("#sheet .hero .v").textContent + " | " + [...document.querySelectorAll("#sheet .hero .t")].pop().textContent,
     bar: !!$("#sheet .bar"),
     due: $("#sheet #loan-due").textContent,
     pay: $("#sheet #f-amt").value,
-    lines: [...document.querySelectorAll("#sheet .more")].map(m => m.textContent).join(" | "),
+    lines: [...document.querySelectorAll("#sheet .lhist .txo .fbox .bval")].map(m => m.textContent).join(" | "),
     rows: [...document.querySelectorAll("#sheet .tx .a")].map(a => a.textContent),
   }));
   ok(
-    !/\d/.test(s.hero) && !s.bar && !/\d/.test(s.due) && s.pay === "" && !/left/.test(s.lines),
+    !/\d/.test(s.hero) && !s.bar && !/\d/.test(s.due) && s.pay === "" && !/\d/.test(s.lines),
     "the loan sheet hides what is left and due, and its bar (what is left would follow from it) " + J(s)
   );
   ok(s.rows.length === 3 && s.rows.every(a => /\d/.test(a)), "its entries keep their amounts " + J(s.rows));
+  await page.evaluate(() => closeSheet());
+  await page.evaluate(() => window.tallyOpen("loan:L1"));
+  await page.waitForTimeout(150);
+  s = await page.evaluate(() => ({ hero: $("#sheet .hero .v").textContent, pay: $("#sheet #f-amt").value }));
+  ok(/\d/.test(s.hero) && /\d/.test(s.pay), "opened from its reminder, the loan shows its own figures " + J(s));
   await page.evaluate(() => closeSheet());
   await page.evaluate(() => clearLoan("L1"));
   d = await page.evaluate(() => ($("#pop .dlg-x") || {}).textContent || "");
@@ -334,14 +342,14 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   s = await page.evaluate(() =>
     [...document.querySelectorAll("#app .txo .fbox")].map(b => [b.querySelector(".bcap").textContent, b.textContent])
   );
-  const left = s.find(b => b[0] === "Left after");
+  const left = s.find(b => / after this$/.test(b[0]));
   ok(!!left && !/\d/.test(left[1]), "an opened entry hides the balance it left " + J(s));
 
   // 7. the balance check's notification and the loan reminders say no figures
   ok(await page.evaluate(() => checkText() === T("privacy.checkHidden")), "the balance check's text has no figures");
   await page.evaluate(() => syncReminders());
   let r = await lastRem();
-  ok(r.check.text === "Tap to check." && !/\d/.test(r.check.text), "the shell gets that text " + J(r.check));
+  ok(r.check.text === "Tap to check" && !/\d/.test(r.check.text), "the shell gets that text " + J(r.check));
   ok(
     r.dues.length === 2 && r.dues.every(x => x.amount === DOTS && !x.total),
     "the loan reminders' amounts are hidden " + J(r.dues)
@@ -604,9 +612,10 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     S.txns = S.txns.filter(t => t.id !== "fx");
     commit();
   });
-  /* paying more than is left on a hidden loan: the question doesn't tell what was left */
-  await page.evaluate(() => txSheet(S.txns.find(x => x.loan === "L1" && x.principal).id));
+  /* paying more than is left on a hidden loan (its sheet left open while away): the question doesn't tell what was left */
+  await page.evaluate(() => loanOpen("L1"));
   await page.waitForTimeout(150);
+  await leave();
   await page.fill("#sheet #f-amt", "5000");
   await tap('#sheet [data-act="loan-pay"]');
   d = await page.evaluate(() => ($("#pop").innerText || "").replace(/5,000/g, ""));

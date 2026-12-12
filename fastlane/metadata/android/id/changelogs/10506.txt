@@ -1,0 +1,7 @@
+- Utang: bagian Kartu kredit yang menunjukkan utangmu.
+- Ubah jumlah koreksi saldo; hapus atau sembunyikan kategori.
+- Transaksi pinjaman membuka formulirnya sendiri; ketuk namanya untuk mengganti nama.
+- Pengeluaran: transaksi tiap kategori terbuka di tempat, dengan Ubah dan Hapus.
+- Transfer: tukar juga menukar kedua jumlah.
+- Satu nama untuk tiap hal, di semua bahasa.
+- Layar kunci mengikuti tema Tally.

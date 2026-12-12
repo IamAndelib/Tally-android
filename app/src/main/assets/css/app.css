@@ -392,7 +392,7 @@ html[dir="rtl"] .strip.fade {
 }
 /* a balance check row: the icon with the name, then the balance with Fix, each pair moving as one. A name too long to
    sit beside the balance gets the whole line (keeping its words, beside its icon), and the balance and Fix go below it,
-   on the right */
+   on the right; then every row of the card does the same (.ckstack), so the card keeps one layout */
 .ckrow {
   display: flex;
   flex-wrap: wrap;
@@ -409,6 +409,10 @@ html[dir="rtl"] .strip.fade {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+/* one row doesn't fit on a line: every row of the card takes two (fitFigures) */
+.check.ckstack .ckrow .ckn {
+  flex-basis: 100%;
 }
 .ckrow .nm {
   min-width: 0;
@@ -1203,13 +1207,14 @@ html[dir="rtl"] .strip.fade {
 .smtop > .tx[aria-expanded="true"] > .chev {
   transform: rotate(180deg);
 }
-/* an opened part (smEntries): its entries under the names' column, their amounts under the part's, on the opened
-   row's colour. A title the amount beside it would cut stacks (.stacked, fitFigures), as in History; read-only, so a
-   stacked one is never cut (no tap would show the rest) */
+/* an opened part (smEntries): its entries as History's rows, on the opened row's colour, across the whole card with the
+   part row's inset on both sides: the text from the emblem's edge, the amounts at the right inset, "Show in History"
+   centred. An entry opened in place (txOpenView) is a band a shade darker that reaches the card's edges, its boxes and
+   actions at the same inset. A title the amount beside it would cut stacks (.stacked, fitFigures), as in History, and
+   is never cut here (no line shows the rest) */
 .smo {
   background: var(--surface-high);
-  padding: 0 0 6px;
-  padding-inline: 66px 46px;
+  padding: 0 14px 6px;
 }
 .smo + .tx {
   border-top: 1px solid var(--outline-variant);
@@ -1222,6 +1227,19 @@ html[dir="rtl"] .strip.fade {
 .smo .tx.en {
   padding: 10px 0;
 }
+.smo .tx.en[aria-expanded="true"],
+.smo .txo {
+  background: var(--surface-highest);
+  margin-inline: -14px;
+  padding-inline: 14px;
+}
+.smo .tx.en[aria-expanded="true"] {
+  width: calc(100% + 28px);
+  border-top-color: transparent;
+}
+.smo .txo + .tx {
+  border-top: 0;
+}
 .smo .tx.en.stacked .d,
 .smo .list.tight .tx.en .d {
   display: block;
@@ -1232,13 +1250,11 @@ html[dir="rtl"] .strip.fade {
   padding: 10px 0 8px;
 }
 .smo > .btn {
-  width: auto;
-  max-width: calc(100% + 12px);
+  width: 100%;
   margin: 4px 0 0;
-  margin-inline-start: -12px;
   padding: 6px 12px;
-  justify-content: flex-start;
-  text-align: start;
+  justify-content: center;
+  text-align: center;
 }
 .pbar {
   display: block;
@@ -1366,6 +1382,11 @@ input:focus-visible {
 .amtwrap input:focus {
   border: 0;
   padding: 0;
+}
+/* a long number as the hint (the account sheet's balance at a large text size) is set smaller to fit, as a figure
+   (fitFigures: --phf), never cut */
+.amtwrap input::placeholder {
+  font-size: var(--phf, 1em);
 }
 .amtwrap input:focus-visible {
   outline: 0;
@@ -1619,6 +1640,13 @@ input {
   padding: 0 12px;
   text-align: start;
 }
+/* Edit balance fix's "+ Add what it was": as the form's "+ Add a charge" */
+.btn.adjadd {
+  width: auto;
+  max-width: 100%;
+  padding: 0 12px;
+  text-align: start;
+}
 /* its label wraps, hyphenated in the page's language, a word longer than the card ("Überweisungsgebühr" in the loan
    sheet's card at 320 px, 1.3×) breaking only as a last resort: never cut, never smaller */
 .aoadd .aoat {
@@ -1740,6 +1768,15 @@ input {
 .catgrid .cat[aria-pressed="true"] .ci {
   box-shadow:
     0 0 0 3px var(--surface-low),
+    0 0 0 5px var(--primary);
+}
+/* the Move picker (deleteCat): the same grid on a dialog's surface */
+.mvgrid {
+  margin: 16px 0 8px;
+}
+.dialog .catgrid .cat[aria-pressed="true"] .ci {
+  box-shadow:
+    0 0 0 3px var(--surface-high),
     0 0 0 5px var(--primary);
 }
 .catchip {
@@ -2040,9 +2077,10 @@ mark.hl {
   color: var(--on-surface);
   overflow-wrap: anywhere;
 }
-/* a balance fix's receipt (fixReceiptHTML): the fix, the entries taken out of it, a hairline, what is still not found;
-   words on the left wrap, figures in one column on the right never do (fitFigures sets one too wide smaller) */
-.txo .rcpt {
+/* a balance fix's receipt (fixReceiptHTML; in its opened row and the Edit balance fix sheet): the fix, the entries
+   taken out of it, a hairline, what is still not found; words on the left wrap, figures in one column on the right
+   never do (fitFigures sets one too wide smaller) */
+.rcpt {
   background: var(--surface-low);
   border-radius: 14px;
   padding: 10px 14px;
@@ -2052,41 +2090,41 @@ mark.hl {
   flex-direction: column;
   gap: 6px;
 }
-.txo .rl {
+.rcpt .rl {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
 }
-.txo .rl > span {
+.rcpt .rl > span {
   min-width: 0;
   overflow-wrap: break-word;
   color: var(--on-surface);
 }
-.txo .rl > b {
+.rcpt .rl > b {
   flex: none;
   white-space: nowrap;
   font-weight: 700;
 }
-.txo .rl.top > span {
+.rcpt .rl.top > span {
   font-weight: 600;
 }
-.txo .rl.top > b {
+.rcpt .rl.top > b {
   font-size: 1.05rem;
 }
-.txo .rl.sub {
+.rcpt .rl.sub {
   padding-inline-start: 12px;
   font-size: 0.9rem;
 }
-.txo .rl.sub > span {
+.rcpt .rl.sub > span {
   color: var(--on-surface-variant);
 }
-.txo .rl.rest {
+.rcpt .rl.rest {
   border-top: 1px solid var(--outline-variant);
   padding-top: 6px;
 }
 /* a day is one fact: it never splits ("Jun" / "13") */
-.txo .rl .rd {
+.rcpt .rl .rd {
   white-space: nowrap;
 }
 .txo .frow {
@@ -2273,6 +2311,11 @@ mark.hl {
 .tx .a small.xtra {
   color: var(--got);
 }
+/* a card in credit on Liabilities: "+$20.00" and the words "In credit" in green */
+.tx .a small.credit {
+  color: var(--got);
+  font-weight: 600;
+}
 .tx .s .st {
   margin-right: 2px;
   vertical-align: 1px;
@@ -2304,93 +2347,11 @@ mark.hl {
 .tx.dim .em {
   opacity: 0.6;
 }
-/* alone on its line (a loan card's payment rows): in a narrow row it ends in "…" rather than lose letters */
-.tx.exp .s .st {
-  max-width: 100%;
-  vertical-align: top;
-}
-.tx.exp {
-  flex-wrap: wrap;
-  row-gap: 0;
-  padding: 0;
-}
-.tx .txh {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex: 1 1 100%;
-  min-width: 0;
-  padding: 12px 14px;
-  text-align: left;
-  border-radius: 0;
-}
-/* a lending's history row in a tight list: what it was, then its amount below it, the arrow on the right */
-.list.tight .tx .txh {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: "em d chev" "em a chev" "em s chev";
-  row-gap: 2px;
-}
-.list.tight .tx .txh > .em {
-  grid-area: em;
-}
-.list.tight .tx .txh .mid {
-  display: contents;
-}
-.list.tight .tx .txh .d {
-  grid-area: d;
-}
-.list.tight .tx .txh .s {
-  grid-area: s;
-}
-.list.tight .tx .txh > .a {
-  grid-area: a;
-  justify-self: start;
-  text-align: left;
-}
-.list.tight .tx .txh > .chev {
-  grid-area: chev;
-}
-.tx .more {
-  display: none;
-  flex-basis: 100%;
-  font-size: 0.85rem;
-  color: var(--on-surface-variant);
-  padding: 0 14px 14px 66px;
-  margin-top: -6px;
-  line-height: 1.4;
-}
-.tx.open .more {
-  display: block;
-}
-.tx .more .medit {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 4px;
-  margin: 4px 0 0 -8px;
-}
-.tx .more .medit .btn {
-  width: auto;
-  padding: 0 8px;
-  font-size: 0.85rem;
-}
-.tx .more .medit .btn .ic {
-  width: 18px;
-  height: 18px;
-}
 .tx .chev {
   display: grid;
   place-items: center;
   color: var(--on-surface-variant);
   margin-left: -4px;
-}
-.tx .chev .ic {
-  width: 20px;
-  height: 20px;
-  transition: transform 0.15s;
-}
-.tx.open .chev .ic {
-  transform: rotate(180deg);
 }
 .empty {
   text-align: center;
@@ -2474,6 +2435,15 @@ mark.hl {
   font-size: 0.85rem;
   color: var(--on-surface-variant);
 }
+/* under a card's figure: "Owed", or "In credit" in green (the word says it) */
+.hero .hcap {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+}
+.hero .hcap.credit {
+  color: var(--got);
+}
 .hero .v {
   font-size: 2.2rem;
   font-weight: 700;
@@ -2543,6 +2513,46 @@ mark.hl {
   overflow-wrap: break-word;
   -webkit-hyphens: auto;
   hyphens: auto;
+}
+/* the loan sheet's title (loanTitle): the person's name centred, as wide on the left as ✕ on the right, a pencil
+   beside it; the whole is the button that renames them, then the field it is edited in */
+.sheet .h.lhead::before {
+  content: "";
+  flex: none;
+  width: 48px;
+}
+.sheet .h.lhead h2 {
+  flex: 1 1 auto;
+  text-align: center;
+}
+.lname {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 0 8px;
+  border-radius: 12px;
+  font: inherit;
+  color: inherit;
+}
+.lname bdi {
+  min-width: 0;
+  overflow-wrap: break-word;
+  text-align: start;
+}
+.lname .ic {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  color: var(--primary);
+}
+.lname-in {
+  text-align: center;
+  font-weight: 600;
+}
+.lnote {
+  margin-top: 12px;
 }
 @keyframes up {
   from {
@@ -2869,7 +2879,7 @@ body.hasnav .snack {
 .loanbtns.stack .fbtn {
   flex-direction: column;
   gap: 4px;
-  padding: 10px 12px;
+  padding: 10px 4px;
   overflow-wrap: break-word;
 }
 .todayrow {
@@ -2958,6 +2968,31 @@ body.hasnav .snack {
   font-weight: 700;
   letter-spacing: -0.02em;
 }
+/* an empty section on Assets or Liabilities: its emblem, one line and its add button on a tint of its colour (set
+   inline, the colour with a 12% alpha), the text in the page's own colour (AA over the light tint in both themes) */
+.starter {
+  border-radius: 24px;
+  padding: 16px;
+  margin-top: 4px;
+}
+.starter .sttop {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.starter .stemb {
+  width: 52px;
+  height: 52px;
+}
+.starter p {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  color: var(--on-surface);
+}
+.starter .btn {
+  margin-top: 14px;
+}
 /* settings rows + switch */
 .setrow {
   display: flex;
@@ -2989,6 +3024,23 @@ body.hasnav .snack {
 }
 .setrow .mid div {
   overflow-wrap: anywhere;
+}
+/* a name with a time beside it (a reminder, Auto backup): the two wrap inside this, the time going under the name when
+   the line is short, so the switch after it stays on the right */
+.setl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.setl .tbtn {
+  margin-left: auto;
+}
+/* Auto backup's folder can't be reached: Pick folder, the card's one button */
+.setrow .btn.bk-pick {
+  flex: 1 1 auto;
 }
 /* Lock after's choices under its name, in the Privacy card */
 .setrow .mid .seg {

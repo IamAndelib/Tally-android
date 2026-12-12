@@ -93,8 +93,13 @@ document.addEventListener(
         saveLoan();
         break;
       case "loan-open":
-        PEEK = "loan:" + v; // tapped: its own figures show (core.js)
         loanOpen(v);
+        break;
+      case "loan-rename":
+        loanRename();
+        break;
+      case "lrow-open":
+        loanRowToggle(el, v);
         break;
       case "loan-pay":
         payLoan();
@@ -107,7 +112,7 @@ document.addEventListener(
         break;
       case "ed-acc":
         F.editAcc = v;
-        setPressed("ed-acc", v);
+        setPressed("ed-acc", v, F.edLayer);
         formPreview();
         break;
       case "loanpay-del":
@@ -290,9 +295,10 @@ document.addEventListener(
           /* what an open layer shows may be what Undo takes away: back to the screen first */
           closePop();
           BACKTO = null;
-          const entries = !!$("#sheet #ent-list"); // the entries list was open when Undo was tapped
+          /* the list open when Undo was tapped: the entries sheet, or the Summary as it is (it comes back, withUndo) */
+          const was = $("#sheet #ent-list") ? "entries" : $("#sheet #sm") ? smKeep() : null;
           closeSheet();
-          f(entries);
+          f(was);
         }
         break;
       case "check-ok":
@@ -392,12 +398,6 @@ document.addEventListener(
       case "tx-save":
         saveTx();
         break;
-      case "row-exp": {
-        const row = el.closest(".tx");
-        row.classList.toggle("open");
-        el.setAttribute("aria-expanded", String(row.classList.contains("open")));
-        break;
-      }
       case "tx-del":
       case "tr-del": {
         if (el.closest(".txo")) {
@@ -427,13 +427,24 @@ document.addEventListener(
         trSync();
         break;
       case "tr-swap": {
-        const x = F.from;
+        /* the accounts and, between two currencies, what was sent and what arrived (a keypad open on one of them
+           works its sum out first) */
+        if (CALC && (CALC.id === "f-amt" || CALC.id === "f-toamt")) calcClose(CALC.id, calcToggleBtn(CALC.id));
+        const x = F.from,
+          sent = $("#f-amt"),
+          got = $("#f-toamt");
         F.from = F.to;
         F.to = x;
-        $("#f-toamt").value = "";
+        if (!$("#recv-wrap").hidden) [sent.value, got.value] = [got.value, sent.value];
         trSync();
         break;
       }
+      case "tr-from-new":
+        trQuickAdd("from");
+        break;
+      case "tr-to-new":
+        trQuickAdd("to");
+        break;
       case "addon-add":
         addOnAdd(el.closest(".p") || document, v);
         break;
@@ -443,11 +454,22 @@ document.addEventListener(
       case "tr-save":
         saveTr();
         break;
+      case "adj-way":
+        F.way = +v;
+        setPressed("adj-way", v);
+        adjPreview();
+        break;
+      case "adj-save":
+        saveAdj();
+        break;
+      case "adj-add":
+        adjAdd();
+        break;
       case "adj-del": {
         const id = F.id;
         deleteAsk([id], arch => {
           closeSheet();
-          withUndo(T(arch ? "entries.archived" : "fix.deleted"), () =>
+          withUndo(T(arch ? "entries.archived" : "common.deleted"), () =>
             arch ? archiveEntries([id], true) : deleteEntries([id])
           );
         });
@@ -470,6 +492,9 @@ document.addEventListener(
         break;
       case "acc-form":
         accForm(v);
+        break;
+      case "card-new": // Liabilities' "Add credit card"
+        accForm(null, null, "card");
         break;
       case "f-type":
         pickType(v);
@@ -590,13 +615,19 @@ document.addEventListener(
       case "acc-del":
         deleteAccount();
         break;
-      case "toggle-arch":
-        V.showArchived = !V.showArchived;
+      case "toggle-arch": // Assets' archived accounts, or (v "cards") Liabilities' archived cards
+        if (v === "cards") V.showArchCards = !V.showArchCards;
+        else V.showArchived = !V.showArchived;
         render();
         break;
-      case "show-arch": // Home with every account archived
-        V.screen = "assets";
-        V.showArchived = true;
+      case "show-arch": // Home with every account archived: where they are (archived cards are on Liabilities)
+        if (S.accounts.some(a => a.archived && a.type !== "card")) {
+          V.screen = "assets";
+          V.showArchived = true;
+        } else {
+          V.screen = "liabs";
+          V.showArchCards = true;
+        }
         render();
         break;
       case "hp-open":
@@ -703,12 +734,19 @@ document.addEventListener(
       /* Unarchive (an opened row on the Archived screen, or in search): the entry, with its add-on, is back in History; a
        search keeps listing it, now unmarked */
       case "unarchive": {
-        const to = rowsAround([v]);
-        withUndo(T("archive.back"), () => {
-          archiveEntries([v], false);
-          V.open = "";
-        });
-        landFocus(to);
+        const to = rowsAround([v]),
+          l = F && loanSheetOn(F.id) && F.id; // in the loan sheet: it stays, drawn again
+        withUndo(
+          T("archive.back"),
+          () => {
+            archiveEntries([v], false);
+            V.open = "";
+          },
+          null,
+          l ? loanBack(l) : undefined
+        );
+        if (l) loanRedraw();
+        else landFocus(to);
         break;
       }
       case "sel-del": {
@@ -789,8 +827,14 @@ document.addEventListener(
       case "cat-save":
         saveCat();
         break;
+      case "cat-hide":
+        hideCat();
+        break;
       case "cat-del":
-        removeCat();
+        deleteCat();
+        break;
+      case "cat-mv":
+        catMoveTo(v);
         break;
       case "export":
         exportCsv();
@@ -861,6 +905,7 @@ document.addEventListener(
     else if (F && F.kind === "tx" && ["f-amt", "f-charge"].includes(id)) txPreview();
     else if (F && F.kind === "loan" && ["f-amt", "f-charge", "f-extra", "ed-amt", "ed-charge", "ed-extra"].includes(id))
       loanPreviews();
+    else if (F && F.kind === "adj" && id === "f-amt") adjPreview();
     else if (id === "f-actual") fixPreview();
     else if (id === "cur-q") curList(ev.target.value);
     else if (id === "ic-q") icList(ev.target.value);
@@ -883,13 +928,24 @@ document.addEventListener(
   "change",
   /** @param {Event & {target: HTMLInputElement}} ev */ ev => {
     if (ev.target.id === "restore-file") restoreFile(ev.target);
+    else if (ev.target.id === "l-note") loanNoteSave(ev.target);
   }
 );
+/* the loan sheet's name field left: the rename is done (loanRenameDone) */
+document.addEventListener("focusout", ev => {
+  if (/** @type {HTMLElement} */ (ev.target).id === "l-person") loanRenameDone(true, true);
+});
 document.addEventListener(
   "keydown",
   /** @param {KeyboardEvent & {target: HTMLInputElement}} e */ e => {
-    if (e.key === "Escape") goBack();
-    else if (e.target.id === "f-hlevel" && /^(Arrow(Left|Right|Up|Down)|Home|End)$/.test(e.key)) {
+    if (e.key === "Escape" && e.target.id === "l-person") loanRenameDone(false);
+    else if (e.key === "Escape") goBack();
+    else if (e.key === "Enter" && (e.target.id === "l-person" || e.target.id === "l-note")) {
+      /* the loan sheet's name and note: Enter is done with the field, never a payment recorded */
+      e.preventDefault();
+      if (e.target.id === "l-person") loanRenameDone(true);
+      else e.target.blur();
+    } else if (e.target.id === "f-hlevel" && /^(Arrow(Left|Right|Up|Down)|Home|End)$/.test(e.key)) {
       e.preventDefault();
       const n = S.settings.hapticLevel || 3;
       setHapticLevel(e.key === "Home" ? 1 : e.key === "End" ? 5 : n + (/Right|Up/.test(e.key) ? 1 : -1));
@@ -920,13 +976,14 @@ document.addEventListener(
         tx: "tx-save",
         tr: "tr-save",
         acc: "fix-save",
+        adj: "adj-save",
         accf: "acc-save",
         catf: "cat-save",
         loanf: "loan-save",
         loan: "loan-pay",
         assetf: "asset-save",
       };
-      const act = two ? (F.kind === "loan" ? "loandraw-save" : "") : map[F.kind],
+      const act = two || F.solo ? (F.kind === "loan" ? "loandraw-save" : "") : map[F.kind],
         b = act && $((two ? "#sheet2" : "#sheet") + ' [data-act="' + act + '"]');
       if (b) {
         e.preventDefault();
@@ -1045,24 +1102,14 @@ function hideAgain() {
   }
   render();
   if (!$("#sheet").innerHTML || !F) return;
-  if (F.kind === "acc" || F.kind === "loan") {
-    const typed = [...$("#sheet").querySelectorAll("input[id]")]
-      .filter(el => el.value !== el.defaultValue)
-      .map(el => ({ id: el.id, v: el.value, open: !!el.closest(".aorow:not([hidden])") }));
-    if (F.kind === "acc") accOpen(F.id);
-    else loanOpen(F.id);
-    typed.forEach(({ id, v, open }) => {
-      const now = $("#sheet #" + id),
-        row = now && now.closest(".aorow");
-      if (!now || (row && row.hidden && !open)) return;
-      if (row && row.hidden) addOnShow(row.closest(".aocard").parentElement, row.dataset.k, true); // a charge's row
-      now.value = v;
-      now.dispatchEvent(new Event("input", { bubbles: true }));
-    });
+  if (F.kind === "acc" || (F.kind === "loan" && !F.solo)) {
+    const { kind, id } = F;
+    keepTyped(() => (kind === "acc" ? accOpen(id) : loanOpen(id, false, true)));
   } else if (F.kind === "accf" || F.kind === "assetf") {
     const el = $(F.kind === "accf" ? "#f-open" : "#f-aval"),
-      kept = F.id && (F.kind === "accf" ? acc(F.id).opening : (S.assets.find(x => x.id === F.id) || {}).value);
-    if (el && el.value.trim() && typeof kept === "number" && evalAmt(el.value) === kept) {
+      kept = F.id && (F.kind === "accf" ? acc(F.id).opening : (S.assets.find(x => x.id === F.id) || {}).value),
+      way = F.kind === "accf" && F.type === "card" ? -1 : 1; // a card's field shows what it owes
+    if (el && el.value.trim() && typeof kept === "number" && evalAmt(el.value) === way * kept) {
       el.value = "";
       el.placeholder = HIDE_DOTS;
       F.keep = true;

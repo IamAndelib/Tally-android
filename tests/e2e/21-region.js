@@ -67,7 +67,7 @@ const ok = (c, m) => {
   // ---- 1. a new notebook: no currency until one is chosen
   let S = await page.evaluate(() => S);
   ok(S.settings.cur === "" && S.settings.week === 1 && S.settings.clock === "24", "new: no currency, Monday, 24-hour");
-  ok((await page.textContent(".welcome .fieldbtn")).includes("Choose your currency"), "welcome asks for a currency");
+  ok((await page.textContent(".welcome .fieldbtn")).includes("Pick your currency"), "welcome asks for a currency");
   await page.screenshot({ path: OUT + "/welcome.png" });
   // "Add first account" first asks for the currency, then opens the form in it
   await act("acc-form");
@@ -125,9 +125,20 @@ const ok = (c, m) => {
   await page.screenshot({ path: OUT + "/settings.png" });
   const nudge = () => page.textContent('[data-act="pick-time"][data-v="nudge"] span');
   ok((await nudge()) === "21:00", "24-hour: 21:00");
+  /* one way to write a 24-hour time: two-digit hours, whether a set time or when an entry was written */
+  const at905 = () =>
+    page.evaluate(() => {
+      const ts = new Date(2026, 5, 17, 9, 5).getTime();
+      return [timeLabel("09:05"), clockTime(ts), backupWhen(ts).split(", ").pop()].map(x => x.replace(/\s/g, " "));
+    });
+  ok(JSON.stringify(await at905()) === '["09:05","09:05","09:05"]', "24-hour times as 09:05: " + (await at905()));
   await act("clock", "12");
   await settle();
   ok((await nudge()).replace(/\s/g, " ") === "9:00 PM", "12-hour: " + (await nudge()));
+  ok(
+    JSON.stringify(await at905()) === '["9:05 AM","9:05 AM","9:05 AM"]',
+    "12-hour times as 9:05 AM: " + (await at905())
+  );
   await act("pick-time", "nudge");
   await settle();
   ok(!!(await page.$("#tp-ap")), "12-hour wheel has AM/PM");
@@ -193,6 +204,27 @@ const ok = (c, m) => {
     "Delete all data keeps currency, week and time format " + JSON.stringify([S.settings.cur, S.settings.week])
   );
   ok((await page.textContent(".welcome .fieldbtn")).includes("CAD"), "welcome shows the kept currency");
+
+  // a phone whose own format writes 9:05 (Spanish, Finnish) still gets 09:05 everywhere on the 24-hour clock
+  for (const [locale, want] of [
+    ["es-ES", "09:05"],
+    ["fi-FI", "09.05"],
+  ]) {
+    const c = await browser.newContext({ viewport: { width: 360, height: 800 }, locale });
+    const p = await c.newPage();
+    p.on("pageerror", e => errors.push(e.message));
+    await p.goto(appUrl);
+    const got = await p.evaluate(() => {
+      S.settings.clock = "24";
+      const ts = new Date(2026, 5, 17, 9, 5).getTime();
+      return [timeLabel("09:05"), clockTime(ts), backupWhen(ts).split(", ").pop()];
+    });
+    ok(
+      got.every(x => x === want),
+      locale + ": every 24-hour time as " + want + ": " + got
+    );
+    await c.close();
+  }
 
   // the sign goes where the phone's language puts it, as a true minus or a plus kept on the amount's line
   for (const [locale, cur, check, what] of [

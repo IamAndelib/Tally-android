@@ -236,7 +236,7 @@ function homeView() {
       "</button>" +
       '<div class="gap"></div><button class="btn" data-act="acc-form">' +
       ic("add") +
-      TH("home.addAccount") +
+      TH("account.add") +
       "</button></div>"
     );
   if (!act.length) {
@@ -259,7 +259,7 @@ function homeView() {
       ic("down") +
       '</button><button class="btn" data-act="acc-form">' +
       ic("add") +
-      TH("welcome.addFirst") +
+      TH("account.add") +
       "</button></div>"
     );
   }
@@ -500,12 +500,13 @@ function perCur(add) {
 /* Text wraps rather than shrinks or loses letters (a label, a name, a tile, a tab); only a figure too wide for its
    place (a long balance at a large text size on a small phone) is set smaller, a tenth at a time down to 60%: the
    summary cards' totals (still too wide: they wrap), a row's amount where the row can't hold it, and an opened row's
-   or the loan sheet's and the entry form's fix option's figures (they never break: FIGS, fitted again when a row
+   or the loan sheet's, a fix's receipt's and the entry form's fix option's figures (they never break: FIGS, fitted again when a row
    opens or the option is drawn). Also, measured
    here (again once the font has loaded): a list narrower than 20rem is tight (its rows stack, .list.tight); Home's
    period loses its ‹ › where the date doesn't fit beside them; Lend and Borrow put their icon above the word when a
    word doesn't fit beside it; a name that wrapped gets a box as wide as its longest line (fitWrapped). */
-const FIGS = ".txo .bval, .txo .lpv, .txo .lhead b, .txo .rl b, .hero .lpv, .fxo .s b";
+let PH_CTX = null; // a canvas to measure amount hints with (fitFigures)
+const FIGS = ".txo .bval, .txo .lpv, .txo .lhead b, .rcpt .rl b, .hero .lpv, .fxo .s b";
 function fitFigures(root) {
   root
     .querySelectorAll(".sumcard .big[style], .tx .a[style], .hcol[style], .balbar b[style]")
@@ -527,6 +528,29 @@ function fitFigures(root) {
     if ([...r.children].some(b => b.scrollWidth > b.clientWidth + 1)) r.classList.add("stack");
   });
   fitWrapped(root, ".acc .n > span:last-child, .chip .chn");
+  /* an amount field's grey hint (the account sheet's balance at a large text size): set smaller to fit, as a typed
+     figure would be, never cut (css: --phf on ::placeholder) */
+  root.querySelectorAll(".amtwrap input[placeholder]").forEach(inp => {
+    inp.style.removeProperty("--phf");
+    const room = inp.clientWidth;
+    if (!room || !inp.placeholder) return;
+    const cs = getComputedStyle(inp),
+      c = (PH_CTX = PH_CTX || document.createElement("canvas").getContext("2d"));
+    c.font = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
+    const need = c.measureText(inp.placeholder).width;
+    if (need > room) inp.style.setProperty("--phf", Math.max(0.55, Math.floor((room / need) * 100) / 100) + "em");
+  });
+  /* Home's balance check: one layout for the whole card, as a tight list's rows: when any row's name, balance and Fix
+     don't fit on one line, every row puts its name on a line of its own and the balance and Fix under it (.ckstack) */
+  root.querySelectorAll(".check").forEach(c => {
+    c.classList.remove("ckstack");
+    const wraps = [...c.querySelectorAll(".ckrow")].some(r => {
+      const n = r.querySelector(".ckn"),
+        v = r.querySelector(".ckv");
+      return n && v && v.getBoundingClientRect().top >= n.getBoundingClientRect().bottom - 2;
+    });
+    if (wraps) c.classList.add("ckstack");
+  });
   /* tabs too wide for one row together (a sideways phone's narrow dialog, a large text size): two rows of two */
   root.querySelectorAll(".seg").forEach(g => {
     g.classList.remove("two");
@@ -654,7 +678,13 @@ function netWorth() {
     });
   });
 }
-function accRow(a, b) {
+/* a card's balance as what it owes ($350.00 for −350), or in credit as "+$20.00" (Liabilities, the card's sheet) */
+const cardFig = (v, cur) => (shown(v, cur) > 0 ? signed(v, cur) : money(-v, cur));
+/* an account's row; owed: a card on Liabilities, shown as what it owes (cardFig), in credit with the words "In credit"
+   in green under it (while balances are hidden, only the dots) */
+function accRow(a, b, owed) {
+  const v = b[a.id],
+    credit = owed && shown(v, a.currency) > 0;
   return (
     '<button class="tx stk' +
     (FX.row === a.id ? " flash" : "") +
@@ -669,7 +699,8 @@ function accRow(a, b) {
     '</div><div class="s">' +
     esc(typeName(a.type) + " · " + a.currency) +
     '</div></span><span class="a">' +
-    figHTML(money(b[a.id], a.currency)) +
+    figHTML(owed ? cardFig(v, a.currency) : money(v, a.currency)) +
+    (credit && !hidden() ? '<small class="credit">' + TH("liabs.inCredit") + "</small>" : "") +
     (a.archived ? '<small><span class="st">' + TH("account.archivedSt") + "</span></small>" : "") +
     "</span></button>"
   );
@@ -681,12 +712,40 @@ const dropBox = (z, label, icon) =>
 const zoneList = (z, rows) => '<div class="list" data-src="' + z + '">' + rows + "</div>";
 const dragTip = () =>
   S.settings.dragTip ? "" : '<p class="hint" style="margin:8px 4px 0">' + TH("assets.dragTip") + "</p>";
+/* a section's "+ Add …" button under its rows (act, v: what it opens), or (tonal) in its starter card */
+const addBtn = (act, v, label, tonal) =>
+  '<button class="btn ' +
+  (tonal ? "tonal" : "text") +
+  '" data-act="' +
+  act +
+  '"' +
+  (v ? ' data-v="' + v + '"' : "") +
+  (tonal ? "" : ' style="margin-top:4px"') +
+  ">" +
+  ic("add") +
+  esc(label) +
+  "</button>";
+/* an empty section on Assets or Liabilities: a card tinted in the section's colour (its hex with a 12% alpha: WebView 87
+   has no color-mix()) with its emblem, one line and the section's add button */
+const starter = (emb, text, act, v, label) =>
+  '<div class="starter" style="background:' +
+  emb.c +
+  '1f"><div class="sttop">' +
+  emblem(emb, "stemb") +
+  "<p>" +
+  esc(text) +
+  "</p></div>" +
+  addBtn(act, v, label, true) +
+  "</div>";
+/* the totals at the top of Assets and Liabilities: none before a currency is chosen (a new notebook has nothing yet) */
+const sumCard = (key, m) =>
+  S.settings.cur ? '<div class="sumcard soft"><div class="t">' + TH(key) + "</div>" + curLines(m) + "</div>" : "";
 function assetsView() {
   const b = balances();
   let h = "";
-  h += '<div class="sumcard soft"><div class="t">' + TH("assets.netWorth") + "</div>" + curLines(netWorth()) + "</div>";
+  h += sumCard("assets.netWorth", netWorth());
   const accs = activeAccounts().filter(a => a.type !== "card"),
-    arch = S.accounts.filter(a => a.archived);
+    arch = S.accounts.filter(a => a.archived && a.type !== "card"); // archived cards stay on Liabilities
   h +=
     '<div class="sec">' +
     TH("home.accounts") +
@@ -731,16 +790,14 @@ function assetsView() {
               "</span></button>"
           )
           .join("") +
-        "</div>"
-      : '<p class="hint" style="margin:0 4px">' + TH("assets.otherHint") + "</p>") +
-    '<button class="btn text" data-act="asset-edit" style="margin-top:4px">' +
-    ic("add") +
-    TH("asset.add") +
-    "</button>";
+        "</div>" +
+        addBtn("asset-edit", "", T("asset.add"))
+      : starter(ASSET_EMB, T("assets.otherHint"), "asset-edit", "", T("asset.add")));
   return tabBar(T("nav.assets"), true) + panes(left, h);
 }
-/* one kind of loan on Assets (lend) or Liabilities (borrow): the open ones (or a hint) and a button for a new one, then
-   the cleared ones behind "Show cleared"; open and cleared are drop zones, to drag a loan between them */
+/* one kind of loan on Assets (lend) or Liabilities (borrow): the open ones and a button for a new one (none: a starter
+   card with the button), then the cleared ones behind "Show cleared"; open and cleared are drop zones, to drag a loan
+   between them */
 function loanSection(kind, title, none, add) {
   const mine = S.loans.filter(l => l.kind === kind).map(l => [l, loanInfo(l)]),
     open = mine.filter(x => x[1].open),
@@ -749,16 +806,9 @@ function loanSection(kind, title, none, add) {
     '<div class="sec">' +
     esc(title) +
     "</div>" +
-    (open.length
-      ? zoneList(kind + "-open", open.map(([l, i]) => loanRow(l, i)).join(""))
-      : '<p class="hint" style="margin:0 4px">' + esc(none) + "</p>") +
+    (open.length ? zoneList(kind + "-open", open.map(([l, i]) => loanRow(l, i)).join("")) : "") +
     dropBox(kind + "-open", T("loans.dropActive"), ic("reset")) +
-    '<button class="btn text" data-act="loan-new" data-v="' +
-    kind +
-    '" style="margin-top:4px">' +
-    ic("add") +
-    esc(add) +
-    "</button>" +
+    (open.length ? addBtn("loan-new", kind, add) : starter(LOAN_EMB[kind], none, "loan-new", kind, add)) +
     dropBox(kind + "-done", T("loans.dropCleared"), ic("check"));
   if (done.length) {
     h +=
@@ -783,12 +833,30 @@ function liabsView() {
       if (b[a.id] < 0) add(a.currency, -b[a.id]);
     });
   });
-  h += '<div class="sumcard soft"><div class="t">' + TH("liabs.owe") + "</div>" + curLines(owed) + "</div>";
+  h += sumCard("liabs.owe", owed);
   h += loanSection("borrow", T("liabs.loans"), T("liabs.loansHint"), T("liabs.borrowBtn"));
-  /* two panes: what you owe and the loans | credit cards */
-  const right = cards.length
-    ? '<div class="sec">' + TH("liabs.cards") + "</div>" + zoneList("cards", cards.map(a => accRow(a, b)).join(""))
-    : "";
+  /* two panes: what you owe and the loans | credit cards: shown as what they owe, "+ Add credit card" (none: a starter
+     card), and the archived ones behind "Show archived"; cards and archived cards are drop zones, as on Assets */
+  const arch = S.accounts.filter(a => a.archived && a.type === "card");
+  let right =
+    '<div class="sec">' +
+    TH("liabs.cards") +
+    "</div>" +
+    (cards.length ? zoneList("cards", cards.map(a => accRow(a, b, true)).join("")) : "") +
+    dropBox("cards", T("assets.dropShow"), icUnarchive()) +
+    (cards.length
+      ? addBtn("card-new", "", T("liabs.addCard"))
+      : starter({ i: typeIcon("card"), c: typeCol("card") }, T("liabs.cardsHint"), "card-new", "", T("liabs.addCard")));
+  if (arch.length)
+    right +=
+      '<button class="btn text" data-act="toggle-arch" data-v="cards">' +
+      TH(V.showArchCards ? "assets.hideArchived" : "assets.showArchived", { count: arch.length }) +
+      "</button>";
+  right +=
+    dropBox("card-arch", T("assets.dropArchive"), icArchive()) +
+    (arch.length && V.showArchCards
+      ? zoneList("card-arch", arch.map(a => accRow(a, b, true)).join("")) + dragTip()
+      : "");
   return tabBar(T("nav.liabs"), true) + panes(h, right);
 }
 /* Home's balance bar: what a tap opens ("4 entries ›") on the left, the totals on the right: with one currency "Total in
@@ -831,7 +899,8 @@ function balBar(b, n) {
    helps to spot it */
 const accTag = a => (a ? '<bdi><span class="adot"' + accVar(a) + "></span>" + hl(a.name) + "</bdi>" : bdi("?"));
 /* what an entry was, as its row's first line (HTML, words search matched marked): a purchase's or income's payee · note,
-   else its category; a transfer's note, else "Transfer"; a loan's "Lent to Rafi"; a balance fix; a fee met on its own */
+   else its category; a transfer's note, else "Transfer"; a loan's "Lent to Rafi"; a balance fix; an add-on met on its
+   own: its note, else its word (addOnWord()) */
 function txTitle(t) {
   if (t.type === "transfer") return t.note ? hl(t.note) : esc(T("transfer.title"));
   if (t.type === "adjust") return TH("fix.title");
@@ -842,12 +911,7 @@ function txTitle(t) {
       who: { html: "<bdi>" + hl(l ? loanWho(l) : "?") + "</bdi>" },
     });
   }
-  if (t.feeOf) {
-    const host = entry(t.feeOf) || {};
-    return t.note && !autoNote(t.note)
-      ? hl(t.note)
-      : esc(noteShown(t, host.type === "loan" && loan(host.loan) ? "loan.feeNote" : "transfer.feeNote"));
-  }
+  if (t.feeOf) return t.note && !autoNote(t.note) ? hl(t.note) : esc(T(addOnWord(t)));
   if (t.payee || t.note)
     return [t.payee, t.note]
       .filter(Boolean)
@@ -863,16 +927,22 @@ function txTitle(t) {
    the time it was written down and the actions are. An add-on has no row of its own (histRows). Every text wraps,
    nothing is cut but a very long title (two lines, three in a tight list). A tight list (fitFigures) gives the title
    the whole width, the amount the line below it, then the second line; so does a row whose title the amount beside it
-   would cut (.stacked, fitFigures). Summary's opened rows (smEntries) show the same title and account. */
-function txLine(t) {
+   would cut (.stacked, fitFigures). Summary's opened rows (smEntries) show the same title and account.
+   o.loan: a row of the loan sheet (loanOpen), its title what it was (Lent, Paid back…), its second line its day and
+   account; o.open the row opened there (loanRowToggle), never a selection. */
+function txLine(t, o = {}) {
   const a = acc(t.account),
     cur = a ? a.currency : S.settings.cur,
     f = addOnOf(t),
-    d = txTitle(t);
+    lr = !!o.loan,
+    lk = t.type === "loan" && (loan(t.loan) || {}).kind === "lend";
+  const d = lr
+    ? TH("loan.row." + (t.principal ? (lk ? "lent" : "borrowed") : lk ? "gotBack" : "paidBack"))
+    : txTitle(t);
   let em,
     amt,
     cls = "",
-    sub = accTag(a),
+    sub = lr ? esc(dayLabel(t.date)) + " \u00b7 " + accTag(a) : accTag(a),
     small = "";
   if (t.type === "transfer") {
     const to = acc(t.to);
@@ -915,9 +985,8 @@ function txLine(t) {
   }
   /* what is inside the amount (charges or an extra a payment covered, a purchase's charge), then what is on top of it */
   const top = t.type === "loan" && !t.principal ? topPaidOf(t.id) : 0,
-    lendL = t.type === "loan" && (loan(t.loan) || {}).kind === "lend",
     line = (key, amount, extra) => "<small" + (extra ? ' class="xtra"' : "") + ">" + TH(key, { amount }) + "</small>";
-  if (top > 0) small += line(lendL ? "tx.extraIncl" : "tx.chargesIncl", money(top, cur), lendL);
+  if (top > 0) small += line(lk ? "tx.extraIncl" : "tx.chargesIncl", money(top, cur), lk);
   if (f) {
     const fm = money(f.amount, (acc(f.account) || a || {}).currency || cur);
     if (f.type === "income") small += line("tx.extraOn", fm, true);
@@ -926,21 +995,21 @@ function txLine(t) {
       small += line("tx.chargeOff", fm); // a lending payment's older fee
     else small += line("tx.xchargeOn", fm);
   }
-  const marked = HARCH && t.archived, // an archived entry that search lists (Settings → History)
-    selMode = !!V.sel && V.screen === "history",
+  const marked = (HARCH || lr) && t.archived, // an archived entry that search (Settings → History) or a loan lists
+    selMode = !lr && !!V.sel && V.screen === "history",
     noSel = selMode && marked, // never selected (selRows): in sight, but a tap does nothing
     on = selMode && V.sel.has(t.id),
-    isOpen = !selMode && V.open === t.id;
+    isOpen = lr ? o.open === t.id : !selMode && V.open === t.id;
   /* search mode: a loan's or balance fix's note is not on its row; when a word matched it, it is a third line */
   let noteLine = "";
-  if (HLW && t.note && (t.type === "loan" || t.type === "adjust")) {
+  if (HLW && !lr && t.note && (t.type === "loan" || t.type === "adjust")) {
     const n = hl(t.note);
     if (n.includes("<mark"))
       noteLine = '<span class="hnote">' + TH("search.noteLine", { note: { html: "<bdi>" + n + "</bdi>" } }) + "</span>";
   }
   const hw = HLW; // the opened part shows no marks
   HLW = null;
-  const opened = isOpen ? txOpenView(t) : "";
+  const opened = isOpen ? txOpenView(t, lr) : "";
   HLW = hw;
   /* an archived entry that search lists (Settings → History): its second line starts with the archive box and the word
      "Archived", so it is said, not only seen (docs/specs/history-archive.md, C) */
@@ -953,7 +1022,7 @@ function txLine(t) {
     (noSel ? " unsel" : "") +
     (FX.row === t.id ? " flash" : "") +
     '"' +
-    (noSel ? "" : ' data-act="' + (selMode ? "sel-toggle" : "row-open") + '"') +
+    (noSel ? "" : ' data-act="' + (selMode ? "sel-toggle" : lr ? "lrow-open" : "row-open") + '"') +
     ' data-v="' +
     t.id +
     '"' +
@@ -995,13 +1064,13 @@ const partChips = (parts, cur) =>
 function fixReceiptHTML(rc, cur) {
   if (!rc) return "";
   const line = (cls, html, fig) => ({ cls, html, fig });
-  /* what set it: one save ("Fixed by"), or each save of the day with its time */
+  /* what set it: one save ("Balance fix"), or each save of the day with its time */
   const lines = (
     rc.steps
       ? rc.steps.map(x =>
           line(
             "top",
-            x.ts // an old save without a time: "Fixed by"
+            x.ts // an old save without a time: "Balance fix"
               ? TH("fix.at", { time: { html: '<span class="rd">' + esc(clockTime(x.ts)) + "</span>" } })
               : TH("fix.setBy"),
             signed(x.amount, cur)
@@ -1038,15 +1107,16 @@ function fixReceiptHTML(rc, cur) {
     "</ul>"
   );
 }
-/* What an opened row adds to what the row shows: when it was written down, the balance it left (after its add-on), what a
-   transfer or a loan adds, and the actions. A box is a small label over a bold figure; an account is named only to tell
+/* What an opened row adds to what the row shows: when it was written down, the balance it left (after its add-on: "●
+   Bank after this", the account in the caption), what a transfer or a loan adds, and the actions. A box is a small label over a bold figure; an account is named only to tell
    two balances apart. Never a total beside one of its parts (docs/specs/charges.md, "History rows"): the first box may
    repeat the row's figure, so the boxes read "this, plus that" ("Sent | Transfer charge"); a part a payment covered
    (an extra, charges) is a box of its own with what it counted as. A loan's box says what is owed, with a draw's own
    parts as chips inside it (lend-refine) or, on a payment while both are left, chips for what is left of the money
-   and then on top.
-   Built on demand: the tap that opens a row puts it after the row (rowToggle). */
-function txOpenView(t) {
+   and then on top. inLoan: a row of the loan sheet, where the sheet itself says what is owed: no loan's box, but "Still
+   owed" (what was left of the loan after this entry) beside the balance, and the loan's own Edit and Delete.
+   Built on demand: the tap that opens a row puts it after the row (rowToggle, loanRowToggle). */
+function txOpenView(t, inLoan) {
   const a = acc(t.account),
     cur = a ? a.currency : S.settings.cur,
     RB = runBal(),
@@ -1068,13 +1138,7 @@ function txOpenView(t) {
     "</div>";
   const note = key => '<div class="bin">' + TH(key) + "</div>";
   const bal = (x, v) =>
-    x && v != null
-      ? box(
-          TH("tx.leftAfter"),
-          H(v, x.currency),
-          '<div class="bin">' + TH("tx.inAcc", { account: { html: accTag(x) } }) + "</div>"
-        )
-      : "";
+    x && v != null ? box(TH("tx.accAfter", { account: { html: accTag(x) } }), H(v, x.currency)) : "";
   const row = boxes => (boxes ? '<div class="frow">' + boxes + "</div>" : "");
   let h = "";
   if (t.ts) {
@@ -1102,7 +1166,12 @@ function txOpenView(t) {
       "</span></div>";
   });
   /* a loan's or fix's note lives here only; an expense's, income's and transfer's is their title */
-  if (t.note && !autoNote(t.note) && (t.type === "loan" || t.type === "adjust"))
+  if (
+    t.note &&
+    (t.type === "loan" || t.type === "adjust") &&
+    !(autoNote(t.note) && (t.type === "adjust" || isAddOn(t))) && // Tally never wrote one on a loan's own entry
+    !(inLoan && t.note === (loan(t.loan) || {}).note) // the loan's own note, which its sheet shows once, under the list
+  )
     h += '<div class="onote" dir="auto">' + bdi(t.note) + "</div>";
   if (t.type === "transfer") {
     const to = acc(t.to);
@@ -1129,7 +1198,7 @@ function txOpenView(t) {
       if (t.due && i.rem[t.id] > 0) boxes.push(box(TH("tx.due"), esc(shortDay(t.due))));
     } else {
       /* what is left, in the order it is paid: the money, then what is on top (the draw's chips, read the same way) */
-      if (i.open && i.moneyLeft > 0 && i.topLeft > 0 && !hidden())
+      if (!inLoan && i.open && i.moneyLeft > 0 && i.topLeft > 0 && !hidden())
         inBox = partChips(
           [
             ["tx.moneyLeft", i.moneyLeft],
@@ -1150,27 +1219,34 @@ function txOpenView(t) {
       if (f && f.type === "expense") boxes.push(box(TH(lend ? "tx.charge" : "tx.xcharge"), M(f.amount, fc)));
       if (boxes.length && !top) boxes.unshift(box(TH(lend ? "tx.gotBack" : "tx.paidBack"), M(t.amount, cur)));
     }
-    h +=
-      '<div class="lbox"><div class="lhead"><span>' +
-      (owed > 0
-        ? TH(lend ? "tx.owesYou" : "tx.youOwe", { who })
-        : i.st === "writeoff" // nothing of the money left, only what was on top: let go, never "owes" or "Cleared"
-          ? TH(lend ? "loan.st.writtenOff" : "loan.st.forgiven")
-          : TH("tx.cleared")) +
-      "</span>" +
-      (owed > 0 ? "<b>" + H(owed, i.cur) + "</b>" : "") +
-      "</div>" +
-      /* how much is paid back (hidden: what is left would follow from it) */
-      (hidden()
-        ? ""
-        : '<div class="ltrack" aria-hidden="true"><span style="width:' +
-          pct +
-          '%"></span></div><div class="lfoot">' +
-          TH(lend ? "tx.backOf" : "tx.paidOf", { paid: money(paid, i.cur), total: money(i.total, i.cur) }) +
-          "</div>") +
-      inBox +
-      "</div>";
-    h += boxes.length > 1 ? row(boxes.join("")) + row(bal(a, after.a)) : row(boxes.join("") + bal(a, after.a));
+    /* on the loan sheet: the draw's parts on their own, then what was still owed after it beside the balance */
+    if (inLoan) {
+      const lr = after.left != null ? after : r;
+      h += inBox + row(boxes.join(""));
+      h += row(box(TH("tx.stillOwed"), figHTML(money(lr.left || 0, i.cur), "loan:" + l.id)) + bal(a, after.a));
+    } else {
+      h +=
+        '<div class="lbox"><div class="lhead"><span>' +
+        (owed > 0
+          ? TH(lend ? "tx.owesYou" : "tx.youOwe", { who })
+          : i.st === "writeoff" // nothing of the money left, only what was on top: let go, never "owes" or "Cleared"
+            ? TH(lend ? "loan.st.writtenOff" : "loan.st.forgiven")
+            : TH("tx.cleared")) +
+        "</span>" +
+        (owed > 0 ? "<b>" + H(owed, i.cur) + "</b>" : "") +
+        "</div>" +
+        /* how much is paid back (hidden: what is left would follow from it) */
+        (hidden()
+          ? ""
+          : '<div class="ltrack" aria-hidden="true"><span style="width:' +
+            pct +
+            '%"></span></div><div class="lfoot">' +
+            TH(lend ? "tx.backOf" : "tx.paidOf", { paid: money(paid, i.cur), total: money(i.total, i.cur) }) +
+            "</div>") +
+        inBox +
+        "</div>";
+      h += boxes.length > 1 ? row(boxes.join("")) + row(bal(a, after.a)) : row(boxes.join("") + bal(a, after.a));
+    }
   } else if (t.type === "adjust") {
     h += fixReceiptHTML(fixReceipt(t), cur);
     /* the balance around the fix: not for a fix that moved nothing (the same figure twice), nor while hidden (dots) */
@@ -1185,12 +1261,14 @@ function txOpenView(t) {
     h +
     /* an archived entry (the Archived screen, or search) is unarchived or deleted, not edited */
     '<div class="acts"><button class="btn tonal" data-act="' +
-    (t.archived ? "unarchive" : "tx-open") +
+    (t.archived ? "unarchive" : inLoan ? "loandraw-edit" : "tx-open") +
     '" data-v="' +
     t.id +
     '">' +
     (t.archived ? icUnarchive() + TH("archive.unarchive") : ic("edit") + TH("common.edit")) +
-    '</button><button class="btn text dng" data-act="tx-del" data-v="' +
+    '</button><button class="btn text dng" data-act="' +
+    (inLoan ? "loanpay-del" : "tx-del") +
+    '" data-v="' +
     t.id +
     '">' +
     ic("delete") +
@@ -1198,10 +1276,11 @@ function txOpenView(t) {
     "</button></div></div>"
   );
 }
-/* the rows opened in a list, closed (not V.open: the caller says which one stays) */
+/* the entry rows opened in a list, closed (not V.open: the caller says which one stays); not the Summary's opened part
+   they are listed under */
 function rowsClose(scope) {
   scope.querySelectorAll(".txo").forEach(x => x.remove());
-  scope.querySelectorAll('.tx[aria-expanded="true"]').forEach(x => x.setAttribute("aria-expanded", "false"));
+  scope.querySelectorAll('.tx.en[aria-expanded="true"]').forEach(x => x.setAttribute("aria-expanded", "false"));
 }
 /* a tap on a row: it opens in place (the one open before closes), or closes. Only that row's part is added or removed,
    not the whole (long) list drawn anew. One row is open at a time, in the list that was tapped (the page or
@@ -1219,11 +1298,6 @@ function rowToggle(row, id) {
   if (!o) return;
   fitFigures(o);
   if (o.scrollIntoView) o.scrollIntoView({ block: "nearest" });
-}
-function loanPill(t) {
-  const r = t.type === "loan" && runBal()[t.id];
-  if (!r || !r.ls) return "";
-  return '<span class="st ' + r.ls + '">' + TH(r.ls === "cleared" ? "loan.st.cleared" : "loan.st.partly") + "</span> ";
 }
 /* a period's rows by day (Home's two panes: box "#app"; the entries sheet: "#sheet"), or why there are none: nothing
    written down, or every entry archived (archived entries count in the day totals, never as rows). A year is
@@ -1275,46 +1349,32 @@ function dayMore(box) {
   fitFigures(part);
   dayWatch(box); // still near the end? this says so again
 }
-/* the rows of a list by day, under day headings: History's (hist), each with its words; the Archived screen's (hist
-   "arch"), the archived entries' rows under headings without totals; elsewhere, each day's spending */
+/* the rows of a list by day, under History's day headings, each with its words (histLines): History's (hist), by its
+   filter's kind; the Archived screen's (hist "arch"), the archived entries' rows under headings without totals; Home's
+   (its two panes, the entries sheet: the whole period), with every kind, as History without filters */
 function dayGroups(list, hist) {
   const arch = hist === "arch",
-    whole = new Map(); // History's day words count the fees too (histLines)
-  if (hist) list.forEach(x => whole.set(x.date, (whole.get(x.date) || []).concat(x)));
-  /* elsewhere (Home, the entries sheet: the whole period), each day's spending per currency by the counting rule, the
-     charges inside the rows and the worked-out parts included, in one pass (a year is thousands of rows) */
-  const days = new Map(),
-    rows = new Map(),
-    spend = (d, c, v) => {
-      const sp = days.get(d) || {};
-      sp[c] = (sp[c] || 0) + v;
-      days.set(d, sp);
-    };
-  if (!hist) eachSpend(list, x => spend(x.date, x.cur, x.amount));
+    kind = hist === true ? HF.kind : "",
+    whole = new Map(); // the day words count the fees and the archived entries too (histLines)
+  if (!arch) list.forEach(x => whole.set(x.date, (whole.get(x.date) || []).concat(x)));
   list = arch ? archRows(list) : hist ? listRows(list) : histRows(list); // a fee is shown inside what it was charged on
   let h = "",
     cur = "";
+  const rows = new Map();
   list.forEach(x => rows.set(x.date, (rows.get(x.date) || 0) + 1));
   list.forEach(t => {
     if (t.date !== cur) {
       if (cur) h += "</div>";
       cur = t.date;
-      const tot = Object.entries(days.get(cur) || {})
-        .filter(e => rnd(e[1]))
-        .sort((a, b) => mainFirst(a[0], b[0]))
-        .map(([c, v]) => signed(-rnd(v), c))
-        .join(" · ");
       const title = capFirst(dayLabel(t.date)),
-        lines = hist && !arch ? histLines(whole.get(cur) || [], HF.kind, [cur, cur]) : [];
+        lines = arch ? [] : histLines(whole.get(cur) || [], kind, [cur, cur], hist ? null : loanParts());
       h +=
-        (hist
-          ? '<div class="day dayh" role="heading" aria-level="3" aria-label="' +
-            esc(histHeadSay(title, lines)) +
-            '"><span aria-hidden="true">' +
-            esc(title) +
-            "</span>" +
-            histColumn(lines)
-          : '<div class="day"><span>' + esc(title) + "</span><span>" + esc(tot) + "</span>") +
+        '<div class="day dayh" role="heading" aria-level="3" aria-label="' +
+        esc(histHeadSay(title, lines)) +
+        '"><span aria-hidden="true">' +
+        esc(title) +
+        "</span>" +
+        histColumn(lines) +
         '</div><div class="list dl" style="contain-intrinsic-size:0 ' +
         rows.get(cur) * 5 + // an estimate (a row of two or three lines), in rem: it grows with the text size
         'rem">';
@@ -1336,6 +1396,29 @@ function selSync(b) {
     every = histAllSelected();
   all.setAttribute("aria-label", T(every ? "history.clearSel" : "history.selAll"));
   all.innerHTML = every ? icDeselect() : ic("selectall");
+}
+/* a kind's hidden categories under its own list in Settings, each a chip that brings it back */
+function hiddenCats(kind) {
+  const hid = S.cats.filter(c => c.kind === kind && c.hidden);
+  if (!hid.length) return "";
+  return (
+    '<p class="hint" style="margin:14px 4px 8px">' +
+    TH("settings.hiddenCats") +
+    '</p><div class="chips">' +
+    hid
+      .map(
+        c =>
+          '<button class="chip" data-act="cat-back" data-v="' +
+          esc(c.id) +
+          '">' +
+          emblem(c, "sm") +
+          '<span class="chn" dir="auto">' +
+          esc(catName(c)) +
+          "</span></button>"
+      )
+      .join("") +
+    "</div>"
+  );
 }
 function catGrid(kind) {
   let h = '<div class="cgrid" data-kind="' + kind + '">';
@@ -1550,7 +1633,7 @@ function settingsView() {
     "</div>";
   const r = S.settings.remind,
     remRow = (k, act, title, sub, on, time) =>
-      '<div class="setrow"><span class="mid"><div>' +
+      '<div class="setrow"><span class="setl"><span class="mid"><div>' +
       esc(title) +
       '</div><div class="s">' +
       esc(sub) +
@@ -1562,7 +1645,7 @@ function settingsView() {
       esc(timeLabel(time)) +
       "</span>" +
       ic("schedule") +
-      '</button><button class="sw" role="switch" data-act="' +
+      '</button></span><button class="sw" role="switch" data-act="' +
       act +
       '" aria-checked="' +
       on +
@@ -1590,28 +1673,11 @@ function settingsView() {
     '<div class="gap"></div><button class="btn tonal" data-act="cat-new" data-v="out">' +
     ic("add") +
     TH("settings.addOutCat") +
-    "</button>";
-  h += sec(TH("settings.inCats")) + catGrid("in");
-  const hid = S.cats.filter(c => c.hidden);
-  if (hid.length)
-    h +=
-      '<p class="hint" style="margin:14px 4px 8px">' +
-      TH("settings.removedCats") +
-      '</p><div class="chips">' +
-      hid
-        .map(
-          c =>
-            '<button class="chip" data-act="cat-back" data-v="' +
-            esc(c.id) +
-            '">' +
-            emblem(c, "sm") +
-            '<span class="chn" dir="auto">' +
-            esc(catName(c)) +
-            "</span></button>"
-        )
-        .join("") +
-      "</div>";
-  const noData = !S.accounts.length && !S.txns.length && !S.loans.length && !S.assets.length;
+    "</button>" +
+    hiddenCats("out");
+  h += sec(TH("settings.inCats")) + catGrid("in") + hiddenCats("in");
+  /* an empty notebook has nothing to save, export or delete: those buttons are off */
+  const off = !S.accounts.length && !S.txns.length && !S.loans.length && !S.assets.length ? " disabled" : "";
   /* with auto backup on, Back up now replaces Save backup */
   const autoOn = canBackup() && S.settings.backup.on;
   h +=
@@ -1630,23 +1696,29 @@ function settingsView() {
         TH("common.saveFile") +
         "</button>" +
         '<button class="btn tonal" data-act="kept-del">' +
-        TH("data.kept.delete") +
+        TH("common.delete") +
         '</button></div></div><div class="gap"></div>'
       : "") +
     (autoOn
       ? ""
-      : '<button class="btn tonal" data-act="backup">' + TH("backup.save") + '</button><div class="gap"></div>') +
+      : '<button class="btn tonal" data-act="backup"' +
+        off +
+        ">" +
+        TH("backup.save") +
+        '</button><div class="gap"></div>') +
     (canRestore()
       ? '<button class="btn tonal" data-act="restore">' + TH("restore.btn") + "</button>"
       : '<label class="btn tonal" style="position:relative">' +
         TH("restore.btn") +
         '<input type="file" id="restore-file" accept=".json,application/json" class="vh"></label>') +
     '<div class="gap"></div>' +
-    '<button class="btn tonal" data-act="export">' +
+    '<button class="btn tonal" data-act="export"' +
+    off +
+    ">" +
     TH("settings.export") +
     '</button><div class="gap"></div>' +
     '<button class="btn danger" data-act="wipe"' +
-    (noData ? " disabled" : "") +
+    off +
     ">" +
     TH("settings.wipe") +
     "</button>";
@@ -1726,15 +1798,17 @@ function backupWhen(ms, inSentence) {
     day = iso(d);
   return T("backup.when", {
     day: inSentence ? dayLabel(day) : dayName(day), // inside a sentence a date, not a capitalised "Today"
-    time: timeLabel(pad(d.getHours()) + ":" + pad(d.getMinutes())),
+    time: clockTime(ms),
   });
 }
-/* Settings → Your data: the daily automatic backup into one file in a folder the user picked (Android only) */
+/* Settings → Your data: the daily automatic backup into one file in a folder the user picked (Android only). While
+   it's on but its folder can't be reached (a new phone, a reinstall) the card says so once, with one button, Pick
+   folder; the time, the folder's row and Back up now come back once a folder is picked. */
 function autoBackupHtml() {
   const bs = backupStatus();
   if (!bs) return "";
   const b = S.settings.backup,
-    lost = b.on && !bs.usable, // on, but its folder isn't reachable (a new phone, a reinstall)
+    lost = b.on && !bs.usable,
     sub = !b.on
       ? TH("backup.offHint")
       : lost
@@ -1745,37 +1819,41 @@ function autoBackupHtml() {
             ? TH("backup.last", { when: backupWhen(bs.last) })
             : TH("backup.first", { time: timeLabel(b.time) });
   return (
-    '<div class="list" id="bk"><div class="setrow"><span class="mid"><div>' +
+    '<div class="list" id="bk"><div class="setrow"><span class="setl"><span class="mid"><div>' +
     TH("backup.auto") +
     '</div><div class="s' +
     (b.on && (bs.error || lost) ? " err" : "") +
     '">' +
     sub +
     "</div></span>" +
-    (b.on
+    (b.on && !lost
       ? '<button class="fieldbtn tbtn" data-act="pick-time" data-v="backup"><span>' +
         esc(timeLabel(b.time)) +
         "</span>" +
         ic("schedule") +
         "</button>"
       : "") +
-    '<button class="sw" role="switch" data-act="bk-auto" aria-checked="' +
+    '</span><button class="sw" role="switch" data-act="bk-auto" aria-checked="' +
     b.on +
     '" aria-label="' +
     TH("backup.auto") +
     '"></button></div>' +
-    (b.on
-      ? '<div class="setrow"><span class="mid"><div>' +
-        BACKUP_FILE +
-        '</div><div class="s">' +
-        esc(bs.folder || T("backup.noFolder")) +
-        '</div></span><button class="btn text" data-act="bk-folder">' +
-        TH("common.change") +
-        "</button></div>" +
-        '<div class="setrow"><button class="btn text" data-act="bk-now">' +
-        TH("backup.now") +
+    (lost
+      ? '<div class="setrow"><button class="btn tonal bk-pick" data-act="bk-folder">' +
+        TH("backup.lostAsk.ok") +
         "</button></div>"
-      : "") +
+      : b.on
+        ? '<div class="setrow"><span class="mid"><div>' +
+          BACKUP_FILE +
+          '</div><div class="s">' +
+          esc(bs.folder || T("backup.noFolder")) +
+          '</div></span><button class="btn text" data-act="bk-folder">' +
+          TH("common.change") +
+          "</button></div>" +
+          '<div class="setrow"><button class="btn text" data-act="bk-now">' +
+          TH("backup.now") +
+          "</button></div>"
+        : "") +
     '</div><div class="gap"></div>'
   );
 }

@@ -1,0 +1,7 @@
+- Dettes : une section Cartes de crédit qui montre ce que vous devez.
+- Modifiez le montant d’une correction ; supprimez ou masquez des catégories.
+- Les opérations d’un prêt ouvrent leur propre formulaire ; touchez son nom pour le renommer.
+- Dépenses : les opérations d’une catégorie s’ouvrent sur place, avec Modifier et Supprimer.
+- Virements : l’échange inverse aussi les deux montants.
+- Un nom pour chaque chose, dans toutes les langues.
+- L’écran de verrouillage suit le thème de Tally.

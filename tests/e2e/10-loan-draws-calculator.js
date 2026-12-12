@@ -219,7 +219,7 @@ const ok = (c, m) => {
   await act("loan-open", L.id);
   await settle();
   const hero = (await page.textContent("#sheet .hero .t")).trim();
-  ok(/^2 lendings since/.test(hero), 'hero line says "2 lendings since ..." for a multi-draw tab: ' + hero);
+  ok(/^Lent 2 times since/.test(hero), 'hero line says "Lent 2 times since ..." for a multi-draw tab: ' + hero);
   ok((await page.textContent("#sheet .hero .v")).includes("4,000"), "hero amount shows the combined total");
   ok(
     (await page.evaluate(() => document.getElementById("f-due2").dataset.v)) === d.p5,
@@ -227,19 +227,18 @@ const ok = (c, m) => {
   );
   ok(!(await page.isVisible('[data-act="loan-ext"]')), "no +1 day/week chips anywhere in the loan sheet");
 
-  // expand both draws, each shows its own due date
-  const rows = await page.$$("#sheet .tx.exp");
-  ok(rows.length === 2, "two history rows for the two draws");
-  for (const row of rows) {
-    await row.click();
+  // open each draw in place (one at a time), each shows its own due date
+  const ids = await page.$$eval("#sheet .lhist .tx.en", r => r.map(e => e.dataset.v));
+  ok(ids.length === 2, "two history rows for the two draws");
+  const mores = [];
+  for (const id of ids) {
+    await page.click(`#sheet .lhist .tx.en[data-v="${id}"]`);
     await settle();
+    mores.push(await page.textContent(`#sheet .lhist .txo[data-v="${id}"]`));
   }
-  const mores = await page.evaluate(() =>
-    [...document.querySelectorAll("#sheet .tx.exp .more")].map(e => e.textContent)
-  );
   ok(
-    mores.filter(m => /due/.test(m)).length === 2,
-    "both expanded draw rows show their own due date: " + JSON.stringify(mores)
+    mores.filter(m => /Due/.test(m)).length === 2,
+    "both opened draw rows show their own due date: " + JSON.stringify(mores)
   );
 
   // ---- 4. per-draw due extended natively only moves the nearer draw
@@ -259,9 +258,9 @@ const ok = (c, m) => {
   await act("loan-open", L.id);
   await settle();
   const draw3kId = d5draw.id;
-  await page.click(`#sheet .tx.exp:has([data-v="${draw3kId}"]) [data-act="row-exp"]`);
-  // find and expand the row containing this draw's Edit button, then open the edit sheet
-  await page.click(`[data-act="loandraw-edit"][data-v="${draw3kId}"]`);
+  // open this draw's row in place, then its Edit
+  await page.click(`#sheet .lhist .tx.en[data-v="${draw3kId}"]`);
+  await page.click(`#sheet .lhist [data-act="loandraw-edit"][data-v="${draw3kId}"]`);
   await settle();
   ok(await page.isVisible('#sheet2 [data-act="loandraw-save"]'), "edit sheet (sheet2) opened for the draw");
   await page.fill("#ed-amt", "3500");
@@ -281,7 +280,7 @@ const ok = (c, m) => {
   const undone = S.txns.find(t => t.id === draw3kId);
   ok(undone.amount === 3000 && undone.account === "w", "undo restored the draw's original amount and account");
   // a lend's draw takes its form's add-ons on its edit: a transfer charge (lent money, out of its account) and an extra
-  await act("loan-open", L.id);
+  if (!(await page.isVisible("#sheet .lhist"))) await act("loan-open", L.id); // Undo brings the loan's sheet back
   await settle();
   const owed0 = await page.evaluate(id => loanInfo(loan(id)).total, L.id),
     w0 = (await bal()).w;
@@ -315,23 +314,24 @@ const ok = (c, m) => {
   await act("undo");
   await settle();
 
-  // ---- 6. Delete is absent on a principal row when it is the loan's only remaining draw
+  // ---- 6. the loan's only remaining draw: Edit, and Delete (which asks what goes: the whole loan)
+  await page.evaluate(() => closeSheet());
   await act("tab", "liabs");
   await settle();
   await act("loan-open", borrowSwarna.id);
   await settle();
-  await page.click("#sheet .tx.exp");
+  await page.click("#sheet .lhist .tx.en");
   await settle();
   const soleDrawButtons = await page.evaluate(() => {
-    const m = document.querySelector("#sheet .tx.exp .more");
+    const m = document.querySelector("#sheet .lhist .txo");
     return {
       edit: !!m.querySelector('[data-act="loandraw-edit"]'),
       del: !!m.querySelector('[data-act="loanpay-del"]'),
     };
   });
   ok(
-    soleDrawButtons.edit && !soleDrawButtons.del,
-    "sole remaining draw: Edit present, Delete absent " + JSON.stringify(soleDrawButtons)
+    soleDrawButtons.edit && soleDrawButtons.del,
+    "sole remaining draw: Edit and Delete " + JSON.stringify(soleDrawButtons)
   );
   await act("close");
 
@@ -387,13 +387,13 @@ const ok = (c, m) => {
   ok(errors.length === 0, "no page error from the divide-by-zero case");
   await act("close");
 
-  // calculator scoped to amount-style fields: present on transfer / loan / payment / edit-draw / balance-fix; absent on transfer's received/fee and asset value
+  // calculator scoped to amount-style fields: present on transfer (what was sent, what arrived and the charge) / loan / payment / edit-draw / balance-fix; absent on asset value
   await act("tr-new");
   await settle();
   ok(await page.isVisible('[data-act="calc-toggle"][data-v="f-amt"]'), "calculator on transfer's main amount");
   ok(
-    !(await page.$('[data-act="calc-toggle"][data-v="f-toamt"]')),
-    "no calculator on transfer's received amount (scope-trimmed)"
+    !!(await page.$('[data-act="calc-toggle"][data-v="f-toamt"]')),
+    "a calculator on what arrived between two currencies (1.5.6)"
   );
   ok(!!(await page.$('[data-act="calc-toggle"][data-v="f-charge"]')), "calculator on transfer's charge");
   await act("close");

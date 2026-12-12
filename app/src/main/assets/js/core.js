@@ -21,7 +21,9 @@ const CATS = [
   { id: "other", name: "Other", e: "🧾", c: "#b0671f", i: "category", kind: "out" },
   { id: "income", name: "Income", e: "💰", c: "#15a06f", i: "payments", kind: "in" },
   { id: "gift", name: "Gift", e: "🎁", c: "#e0578c", i: "redeem", kind: "in" },
-  { id: "otherin", name: "Other", e: "➕", c: "#5f7389", i: "add_circle", kind: "in" },
+  /* the spending Other's emblem (until 1.5.5 add_circle, which looked like an Add button: migrate() moves an untouched
+     one over) */
+  { id: "otherin", name: "Other", e: "➕", c: "#5f7389", i: "category", kind: "in" },
 ];
 /* a built-in category as a notebook stores it (CATS' marks, like retired, are never saved) */
 const catCopy = d => ({ id: d.id, name: d.name, e: d.e, c: d.c, i: d.i, kind: d.kind });
@@ -570,7 +572,7 @@ let FX = {};
    length where the shell has no haptic() (a browser). */
 const PULSE_MS = [14, 20, 28, 38, 52]; // per strength 1–5, rising, as MainActivity's pulses
 const buzz = kind => {
-  if (S.settings.haptics === false) return; // Settings → Feel → Vibration on tap
+  if (S.settings.haptics === false) return; // Settings → Feel → Vibration
   const level = S.settings.hapticLevel || 3; // Settings → Feel → Strength, 1 (light) … 5 (strong)
   try {
     if (window.Android && Android.haptic) Android.haptic(kind, level);
@@ -592,9 +594,12 @@ function monthDay(d) {
   if (x.getFullYear() !== new Date().getFullYear()) o.year = "numeric";
   return x.toLocaleDateString(DATE_LOC, o);
 }
-/* the time of day of timestamp ts (when an entry was written down), on the clock Settings → Region chose */
-const clockTime = ts =>
-  new Date(ts).toLocaleTimeString(DATE_LOC, { hour: "numeric", minute: "2-digit", hour12: S.settings.clock === "12" });
+/* the time of day of timestamp ts (when an entry was written down), written as every time is (timeLabel: 09:05 or
+   9:05 AM, on the clock Settings → Region chose) */
+const clockTime = ts => {
+  const d = new Date(ts);
+  return timeLabel(pad(d.getHours()) + ":" + pad(d.getMinutes()));
+};
 /* ISO dates (YYYY-MM-DD) sort as plain strings; localeCompare runs ICU collation on every comparison */
 const cmpDay = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 /* oldest first: by day, then by when written (the order balances add entries up in) */

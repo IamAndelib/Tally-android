@@ -99,14 +99,20 @@ const ok = (c, m) => {
       cs === (await page.evaluate(() => getComputedStyle(document.querySelector(".spent")).color)),
     "expense red, income green, transfer blue " + [cs, cg, cx]
   );
-  /* an opened row's Left after boxes: the balance an account held after the entry, and which account */
+  /* an opened row's balance boxes, "● Wallet after this": the balance an account held after the entry, and which */
   const rb = async id => {
     await tap(`.tx[data-v="${id}"]`);
     const boxes = await page.$$eval(`.txo[data-v="${id}"] .fbox`, e =>
       e
-        .filter(x => x.querySelector(".bcap").textContent === "Left after")
+        .filter(x => / after this$/.test(x.querySelector(".bcap").textContent))
         .map(
-          x => x.querySelector(".bin").textContent.replace(/^in\s*/, "") + " " + x.querySelector(".bval").textContent
+          x =>
+            x
+              .querySelector(".bcap")
+              .textContent.replace(/ after this$/, "")
+              .trim() +
+            " " +
+            x.querySelector(".bval").textContent
         )
     );
     await tap(`.tx[data-v="${id}"]`);
@@ -206,7 +212,7 @@ const ok = (c, m) => {
   for (let k = 0; k < 2; k++) await tap('#sheet [data-act="sm-nav"][data-v="-1"]');
   dv = await dayView();
   ok(
-    !dv.pie && dv.empty.includes("Nothing spent that day.") && dv.smd.includes("BDT 0.00"),
+    !dv.pie && dv.empty === "Nothing spent that day" && dv.smd.includes("BDT 0.00"),
     "a day with nothing spent: no pie, its total and the message " + JSON.stringify(dv)
   );
   await tap('#sheet [data-act="sm-open"]');
@@ -329,7 +335,7 @@ const ok = (c, m) => {
   ok(!S.settings.hiddenCols.includes("#15a06f"), "typing a removed palette colour brings it back");
   await tap('#sheet [data-act="close"]');
 
-  // ---- 3. confirms are Material: delete account, wipe (cancel), restore
+  // ---- 3. confirms are Material: wipe (cancel), restore; deleting an unused account acts at once, with Undo
   await tap('[data-act="home"]');
   await tap('[data-act="tab"][data-v="assets"]');
   await tap('[data-act="acc-form"]');
@@ -339,14 +345,15 @@ const ok = (c, m) => {
   await tap(`[data-src="acc"] [data-v="${tmp.id}"]`);
   await tap('#sheet [data-act="acc-form"]');
   await tap('#sheet [data-act="acc-del"]');
-  await tap('#pop [data-act="pd-close"]');
+  ok(!(await state()).accounts.some(a => a.id === tmp.id), "an unused account is deleted at once");
+  await tap('#snack [data-act="undo"]');
   ok(
-    (await state()).accounts.some(a => a.id === tmp.id) && (await page.isVisible("#sheet .p")),
-    "Cancel keeps the account"
+    (await state()).accounts.some(a => a.id === tmp.id),
+    "Undo brings it back"
   );
+  await tap(`[data-src="acc"] [data-v="${tmp.id}"]`);
+  await tap('#sheet [data-act="acc-form"]');
   await tap('#sheet [data-act="acc-del"]');
-  await tap('#pop [data-act="ask-ok"]');
-  ok(!(await state()).accounts.some(a => a.id === tmp.id), "delete account via Material dialog");
   // negative opening for a non-card warns
   await tap('[data-act="acc-form"]');
   await page.fill("#f-name", "Neg");

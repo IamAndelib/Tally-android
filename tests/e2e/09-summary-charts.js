@@ -135,14 +135,12 @@ const ok = (c, m) => {
   // ---- 1. loan rows
   await tap('[data-act="tab"][data-v="assets"]');
   await tap('.list [data-v="L1"]');
-  const row = "#sheet .tx.exp:nth-child(1)";
+  const row = "#sheet .lhist .tx.en:nth-child(1)";
   const s1 = await page.$eval(row + " .s", e => ({ t: e.textContent.trim(), fit: e.scrollWidth <= e.clientWidth + 1 }));
-  ok(s1.t === "Partly paid" && s1.fit, "payment row shows only its status: " + JSON.stringify(s1));
+  ok(/Bkash$/.test(s1.t) && s1.fit, "payment row shows its day and account: " + JSON.stringify(s1));
   await tap(row);
-  ok(
-    /into Bkash/.test(await txt(row + " .more")) && /left after this/.test(await txt(row + " .more")),
-    "expanding shows date, account and what was left"
-  );
+  const op = await txt("#sheet .lhist .txo");
+  ok(/Still owed/.test(op) && /Bkash after this/.test(op), "opened: what was still owed and Bkash's balance " + op);
   await page.screenshot({ path: OUT + "/loan-rows.png" });
   await tap('#sheet [data-act="close"]');
   await tap('[data-act="tab"][data-v="home"]');
@@ -536,7 +534,7 @@ const ok = (c, m) => {
     await open([[1, 250]], "d");
     ok(
       (await page.$$("#sm .smchart")).length === 0 &&
-        (await txt("#sm .empty")).trim() === "Nothing spent that day." &&
+        (await txt("#sm .empty")).trim() === "Nothing spent that day" &&
         (await page.$$("#sm .smtop")).length === 0,
       "days: nothing today, no pie and the empty text, though yesterday has spending"
     );
@@ -611,13 +609,14 @@ const ok = (c, m) => {
     await open([[40, 250]], "m");
     ok((await page.$$("#sm .smpie")).length === 0, "months: this month has nothing, no pie though last month has");
   }
-  // ---- a part's row opens in place to its entries: the 5 newest in the period, then "Show all N in History", which opens
-  // History on that period with that part's filter (docs/specs/charges.md, Summary)
+  // ---- a part's row opens in place to its entries: the 5 newest in the period (each opens in place as History's rows,
+  // 62-summary-entries.js), then "Show all N in History", which opens History on that period with that part's filter
+  // (docs/specs/charges.md, Summary)
   {
     await page.evaluate(() => {
       closeSheet();
       const t = today(),
-        now = Date.now(),
+        now = new Date().setHours(12, 0, 0, 0), // noon: "minutes ago" stays today, also just after midnight
         e = (id, min, amount, cat, extra) =>
           Object.assign(
             { id, ts: now - min * 60000, date: t, type: "expense", amount, account: "k", cat, note: "" },
@@ -673,7 +672,7 @@ const ok = (c, m) => {
                 d: cl(e.querySelector(".d").textContent),
                 a: cl(e.querySelector(".a").textContent),
                 s: cl(e.querySelector(".s").textContent),
-                act: !!e.closest("[data-act]") && e.closest("[data-act]").dataset.act !== "sheet-bg",
+                act: e.dataset.act,
               }))
             : [],
           more: o && o.querySelector(".btn") ? cl(o.querySelector(".btn").textContent) : null,
@@ -699,8 +698,8 @@ const ok = (c, m) => {
     ok(
       g.map(r => r.id).join() === "g7,g6,g5,g4,g3" &&
         g.map(r => r.d).join() === "Shop 7,Shop 6,Shop 5,Shop 4,Shop 3" &&
-        g.every((r, i) => r.s === s.when[i] + " · Bkash" && !/[-−]/.test(r.a) && !r.act),
-      "… the 5 newest, each named, the time written and the account, the amount without a sign, read-only " +
+        g.every((r, i) => r.s === s.when[i] + " · Bkash" && !/[-−]/.test(r.a) && r.act === "row-open"),
+      "… the 5 newest, each named, the time written and the account, the amount without a sign, opening in place " +
         JSON.stringify(g)
     );
     ok(
@@ -884,7 +883,7 @@ const ok = (c, m) => {
       };
     });
     ok(
-      arch.open && arch.line === "Every entry is archived." && arch.muted && arch.rows === 0 && arch.h >= 30,
+      arch.open && arch.line === "Every entry is archived" && arch.muted && arch.rows === 0 && arch.h >= 30,
       "a part whose every entry is archived opens to one muted line saying so " + JSON.stringify(arch)
     );
     await page.evaluate(() => closeSheet());

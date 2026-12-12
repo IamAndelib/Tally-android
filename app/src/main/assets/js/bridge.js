@@ -506,7 +506,7 @@ function openFromNative(s) {
     V.period = "day";
     V.anchor = today();
     render();
-    if (!activeAccounts().length) return;
+    /* every account archived (or none yet): the form says "Add an account first" and opens New account, as in the app */
     if (id === "out") txSheet(null, "expense");
     else if (id === "in") txSheet(null, "income");
     else if (id === "tr") trSheet();

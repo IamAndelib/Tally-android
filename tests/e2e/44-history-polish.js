@@ -664,9 +664,7 @@ const ok = (c, m) => {
   await p.click('#hbody [aria-label="Forget: corner"]');
   sn = await p.evaluate(() => document.querySelector("#snack").textContent);
   ok(
-    /Removed “corner” from recent searches/.test(sn) &&
-      /Undo/.test(sn) &&
-      (await p.evaluate(() => window.__rec)) === '["bakery","cafe"]',
+    /^Forgotten/.test(sn) && /Undo/.test(sn) && (await p.evaluate(() => window.__rec)) === '["bakery","cafe"]',
     "a single ✕ says so with Undo: " + sn
   );
   await p.click('#snack [data-act="undo"]');
