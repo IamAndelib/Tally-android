@@ -1735,7 +1735,7 @@ const ok = (c, m) => {
     await say("row-open:e3", "Delete selected, the last row: the row before it");
     await undo();
     await say("row-open:e4", "its Undo: that row");
-    // an opened row's Delete and Archive instead
+    // an opened row's Delete and Archive
     await tap(row("e2"));
     await tap('#app .txo [data-act="tx-del"]');
     await tap("#pop .cd-destroy");
@@ -1745,7 +1745,7 @@ const ok = (c, m) => {
     await tap(row("e2"));
     await tap('#app .txo [data-act="tx-del"]');
     await tap("#pop .cd-alt");
-    await say("row-open:e3", "Archive instead: the next row");
+    await say("row-open:e3", "Archive: the next row");
     // the entry's own sheet: Delete there
     await seed();
     await tap(row("e1"));
@@ -1820,7 +1820,7 @@ const ok = (c, m) => {
     await page.focus('#app .txo [data-act="tx-del"]');
     await page.keyboard.press("Enter");
     await page.waitForTimeout(60);
-    await page.keyboard.press("Tab"); // Cancel → Archive instead → Delete, whichever: the key is what counts
+    await page.keyboard.press("Tab"); // Cancel → Archive → Delete, whichever: the key is what counts
     await page.evaluate(() => $("#pop .cd-destroy").focus());
     await page.keyboard.press("Enter");
     await page.waitForTimeout(60);
@@ -1870,7 +1870,7 @@ const ok = (c, m) => {
       ok(g === want, (panes ? "two panes: " : "phone: ") + what + ": " + g);
     };
     if (panes) {
-      // a row opened in the right pane → Edit → Delete or Archive instead in its own sheet: the next row
+      // a row opened in the right pane → Edit → Delete or Archive in its own sheet: the next row
       for (const alt of [false, true]) {
         await seed();
         ok(await page.evaluate(() => !!$('#app .tx.en[data-v="e2"]')), "two panes: the entries are in the pane");
@@ -1878,7 +1878,7 @@ const ok = (c, m) => {
         await tap('#app .txo [data-act="tx-open"]');
         await tap('#sheet [data-act="tx-del"]');
         await tap(alt ? "#pop .cd-alt" : "#pop .cd-destroy");
-        await say("row-open:e3", (alt ? "Archive instead" : "Delete") + " in the entry's own sheet: the next row");
+        await say("row-open:e3", (alt ? "Archive" : "Delete") + " in the entry's own sheet: the next row");
       }
       // Edit → Save moving it out of the period: the next row
       await seed();
@@ -2632,7 +2632,7 @@ const ok = (c, m) => {
     await ctx.close();
   }
 
-  // ---- Delete asks first: a warning line, then Delete, Archive instead or Cancel (docs/specs/history-archive.md, B2)
+  // ---- Delete asks first: a warning line, then Delete, Archive or Cancel (docs/specs/history-archive.md, B2)
   {
     const { ctx, page } = await open();
     const seedAll = () =>
@@ -2700,7 +2700,7 @@ const ok = (c, m) => {
     ok(
       sh.title === "Delete this entry?" &&
         sh.text === "Deleting changes the account balance." &&
-        same(sh.btns, ["cd-destroy:Delete", "cd-alt:Archive instead", "cd-out:Cancel"]),
+        same(sh.btns, ["cd-destroy:Delete", "cd-out:Cancel", "cd-alt:Archive"]),
       "an opened row's Delete asks: " + JSON.stringify(sh)
     );
     ok((await snap()) === before0, "asking changes nothing");
@@ -2720,7 +2720,7 @@ const ok = (c, m) => {
       "Back closes the question and changes nothing"
     );
 
-    /* every kind: Delete, Archive instead, Undo */
+    /* every kind: Delete, Archive, Undo */
     const kinds = [
       ["sp", "spent", ["sp"], { a: -30.5 }],
       ["in", "received", ["in"], { a: 100 }],
@@ -2749,7 +2749,7 @@ const ok = (c, m) => {
       await page.click('#snack [data-act="undo"]');
       await pause();
       ok((await snap()) === s0, name + ", Delete, Undo: the state is restored exactly");
-      /* Archive instead: every entry stays, so does every balance and opening; only the marks are new */
+      /* Archive: every entry stays, so does every balance and opening; only the marks are new */
       await askRow(id);
       await page.click("#pop .cd-alt");
       await pause();
@@ -2759,11 +2759,11 @@ const ok = (c, m) => {
           (await ids()).length === n0 &&
           same(await opens(), o0) &&
           same(await marks(), gone.slice().sort()),
-        name + ", Archive instead: every balance and entry the same, " + gone.join(" and ") + " archived"
+        name + ", Archive: every balance and entry the same, " + gone.join(" and ") + " archived"
       );
       await page.click('#snack [data-act="undo"]');
       await pause();
-      ok((await snap()) === s0, name + ", Archive instead, Undo: the state is restored exactly");
+      ok((await snap()) === s0, name + ", Archive, Undo: the state is restored exactly");
     }
 
     /* the entry sheet's Delete and the transfer and fix sheets' Delete ask the same */
@@ -2834,7 +2834,7 @@ const ok = (c, m) => {
         Object.keys(b0).every(k => b1[k] === b0[k]) &&
           (await ids()).length === 8 &&
           same(await marks(), ["ad", "fx", "in", "p1", "sp", "tr", "trf"]),
-        "Archive instead for several: every balance and entry the same, each archived"
+        "Archive for several: every balance and entry the same, each archived"
       );
       await page.click('#snack [data-act="undo"]');
       await pause();

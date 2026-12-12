@@ -215,7 +215,7 @@ function loanBlock(ids) {
   return "";
 }
 /* Delete on a loan entry, on its row in the loan sheet or at its form's foot: the question History asks for one entry
-   (deleteAsk: Delete / Archive instead / Cancel; the loan's only draw: what goes with it, the whole loan), refused when
+   (deleteAsk: Delete / Cancel / Archive; the loan's only draw: what goes with it, the whole loan), refused when
    loanBlock() says so. On the loan sheet it stays open, drawn again (unless the whole loan went); from History or
    search, back there. Undo restores all of it, and the loan sheet it was on. */
 function deleteLoanEntry(id) {

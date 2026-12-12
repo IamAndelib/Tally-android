@@ -677,6 +677,79 @@ const wallet = (t1 = T1, more = []) => [t1, ...SPENT, E5, ...more].filter(Boolea
     ok(!left, "History's filter on it is dropped " + J(f));
   }
 
+  // ---- 8. the archive icon on every Archive button, and Unarchive's own
+  const archButtons = what =>
+    page
+      .evaluate(() => {
+        const path = h => h.match(/ d="([^"]+)"/)[1],
+          [A, U] = [path(icArchive()), path(icUnarchive())],
+          top = $("#pop .dialog") || $("#sheet .p") || $("#app");
+        return [...top.querySelectorAll("button")]
+          .filter(b => /archive/i.test(b.textContent) && b.getClientRects().length && !b.matches(".row, .tx, .acc"))
+          .map(b => {
+            const d = [...b.querySelectorAll("svg.ic path")].map(x => x.getAttribute("d"));
+            return [b.textContent.trim(), d.includes(/unarchive/i.test(b.textContent) ? U : A)];
+          });
+      })
+      .then(r => ok(r.length > 0 && r.every(x => x[1]), what + ": its icon on " + J(r)));
+  await load(wallet());
+  await panel("o");
+  await archButtons("an account's panel");
+  await tap('#sheet [data-act="acc-del"]');
+  await archButtons("its Delete");
+  await cd("Archive").click();
+  await page.waitForTimeout(260);
+  await archButtons("archiving one that holds money");
+  await page.evaluate(() => {
+    closePop();
+    closeSheet();
+    deleteAsk(["e5"], () => {});
+  });
+  await archButtons("deleting an entry");
+  const order = await page.evaluate(() =>
+    [...document.querySelectorAll("#pop .cd-btns .btn")].map(b => [
+      b.textContent,
+      Math.round(b.getBoundingClientRect().top),
+    ])
+  );
+  ok(
+    J(order.map(x => x[0])) === J(["Delete", "Cancel", "Archive"]) && order[1][1] === order[2][1],
+    "Delete, then Cancel | Archive " + J(order)
+  );
+  await page.evaluate(() => {
+    closePop();
+    deleteAsk(["e5", "e1"], () => {});
+  });
+  await archButtons("deleting several");
+  await page.evaluate(() => {
+    closePop();
+    acc("o").archived = true;
+    commit();
+  });
+  await archButtons("Assets, Show archived");
+  await tap('#app [data-act="toggle-arch"]');
+  await archButtons("Assets, Hide archived");
+  await panel("o");
+  await archButtons("an archived account's panel");
+  await page.evaluate(() => {
+    closeSheet();
+    acc("o").type = "card";
+    commit();
+    V.screen = "liabs";
+    V.showArchCards = false;
+    render();
+  });
+  await archButtons("Liabilities, Show archived");
+  await tap('#app [data-act="toggle-arch"]');
+  await archButtons("Liabilities, Hide archived");
+  await page.evaluate(() => {
+    S.accounts.forEach(a => (a.archived = true));
+    commit();
+    V.screen = "home";
+    render();
+  });
+  await archButtons("Home with every account archived");
+
   ok(errors.length === 0, "no page errors " + J(errors));
   await browser.close();
   console.log(fails ? fails + " FAILED" : "ALL PASSED");

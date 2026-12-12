@@ -498,7 +498,6 @@
   },
   "entries": {
     "fullHistory": "Verlauf öffnen",
-    "archiveInstead": "Stattdessen archivieren",
     "archived": "Archiviert",
     "warnOne": "Löschen ändert den Kontostand.",
     "warnTransfer": "Löschen ändert die Kontostände beider Konten.",

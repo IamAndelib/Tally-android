@@ -504,7 +504,6 @@
   },
   "entries": {
     "fullHistory": "Abrir Historial",
-    "archiveInstead": "Archivar en su lugar",
     "archived": "Archivado",
     "warnOne": "Eliminarlo cambia el saldo de la cuenta.",
     "warnTransfer": "Eliminarlo cambia el saldo de ambas cuentas.",

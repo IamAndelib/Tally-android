@@ -532,7 +532,6 @@
   },
   "entries": {
     "fullHistory": "Open History",
-    "archiveInstead": "Archive instead",
     "archived": "Archived",
     "warnOne": "Deleting changes the account balance.",
     "warnTransfer": "Deleting changes both accounts’ balances.",

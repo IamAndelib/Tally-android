@@ -3,7 +3,7 @@
 // entry and its linked charge or extra are archived and unarchived together. Every balance, loan and total stays
 // (History's headings, Home, Summary, the widget, the morning check, CSV); History's rows, search and the Filters
 // sheet's counts leave archived entries out, and a day or month heading shows only while it has a row to show. The
-// delete question: a warning line, then Delete, Archive instead and Cancel. Settings can let search find archived
+// delete question: a warning line, then Delete, Archive and Cancel. Settings can let search find archived
 // entries (C, section 23).
 const { chromium, appUrl, launchOptions } = require("./harness");
 let fails = 0;
@@ -218,9 +218,9 @@ const seed = () => ({
         sh.title === "Delete this entry?" &&
         sh.text === "Deleting changes the account balance." &&
         sh.desc === "cd-x" &&
-        J(sh.btns) === J(["cd-destroy:Delete", "cd-alt:Archive instead", "cd-out:Cancel"]) &&
+        J(sh.btns) === J(["cd-destroy:Delete", "cd-out:Cancel", "cd-alt:Archive"]) &&
         sh.tall,
-      "an entry: “Delete this entry?”, the balance warning, Delete / Archive instead / Cancel " + J(sh)
+      "an entry: “Delete this entry?”, the balance warning, Delete / Cancel / Archive " + J(sh)
     );
     await page.click("#pop .cd-out");
     await pause();
@@ -235,7 +235,7 @@ const seed = () => ({
         l.title === "Delete this entry?" &&
           l.text === "Deleting changes the account balance and the " + what + "." &&
           l.btns.length === 3 &&
-          l.btns[1] === "cd-alt:Archive instead",
+          l.btns[2] === "cd-alt:Archive",
         id + ": a loan or lending entry warns about the " + what + " too, and can be archived " + J(l)
       );
       await page.click("#pop .cd-out");
@@ -266,7 +266,7 @@ const seed = () => ({
     ok(
       m.title === "Delete these 2 entries?" &&
         m.text === "Deleting changes the account balances." &&
-        J(m.btns) === J(["cd-destroy:Delete", "cd-alt:Archive instead", "cd-out:Cancel"]),
+        J(m.btns) === J(["cd-destroy:Delete", "cd-out:Cancel", "cd-alt:Archive"]),
       "several (each with its charge, counted as History lists them): the balances warning " + J(m)
     );
     await page.click("#pop .cd-out");
@@ -280,7 +280,7 @@ const seed = () => ({
     const n = await shape();
     ok(
       J(n.btns) === J(["cd-destroy:Delete", "cd-out:Cancel"]) && n.text === "Deleting changes the account balance.",
-      "deleteAsk without Archive instead: Delete and Cancel " + J(n)
+      "deleteAsk without Archive: Delete and Cancel " + J(n)
     );
     await page.click("#pop .cd-out");
     await pause();
@@ -364,7 +364,7 @@ const seed = () => ({
     ok((await snap()) === s0, "Undo restores the exact state");
   }
 
-  // ---- 6. from an entry's own sheet, and the balance fix's: Archive instead closes the sheet
+  // ---- 6. from an entry's own sheet, and the balance fix's: Archive closes the sheet
   for (const [id, open] of [
     ["bus", () => txSheet("bus")],
     ["ad", () => adjSheet("ad")],
@@ -382,7 +382,7 @@ const seed = () => ({
     await pause();
     ok(
       !(await page.$("#sheet .p")) && (await marked()).split(",").includes(id) && !(await rows()).includes(id),
-      id + ": Archive instead from its sheet closes it and the row leaves History"
+      id + ": Archive from its sheet closes it and the row leaves History"
     );
     sameFigures(f0, await figures(), id + " archived from its sheet");
     await undo();
@@ -678,10 +678,10 @@ const seed = () => ({
     ok(!!(await page.evaluate(() => loanBlock(["m2"]))), "deleting the draw is refused (loanBlock)");
     await askRow("m2");
     const sh = await shape();
-    ok(sh.btns.includes("cd-alt:Archive instead"), "its row still asks, with Archive instead " + J(sh.btns));
+    ok(sh.btns.includes("cd-alt:Archive"), "its row still asks, with Archive " + J(sh.btns));
     await page.click("#pop .cd-alt");
     await pause();
-    ok((await marked()) === "m2", "Archive instead archives it");
+    ok((await marked()) === "m2", "Archive archives it");
     sameFigures(f0, await figures(), "a refused draw archived");
     await undo();
     ok((await snap()) === s0, "Undo restores the exact state");
@@ -890,7 +890,7 @@ const seed = () => ({
     await undo();
     ok((await snap()) === s0, "Undo restores the exact state");
     ok(J(await rows()) === J(["sp", "p1", "bp"]), "…and the row is back on the Archived screen");
-    /* Delete: the question without Archive instead; Cancel changes nothing */
+    /* Delete: the question without Archive; Cancel changes nothing */
     await openRow("p1");
     await page.click('#app .txo [data-act="tx-del"]');
     await pause();
@@ -1389,7 +1389,7 @@ const seed = () => ({
     );
     await undo();
     ok((await marked()) === "gm3,old", "Undo archives it again " + (await marked()));
-    /* Delete: the question leaves out Archive instead; Undo brings the entry back */
+    /* Delete: the question leaves out Archive; Undo brings the entry back */
     const before = await snap();
     await find("green");
     await openRow("gm3");
@@ -1399,7 +1399,7 @@ const seed = () => ({
     ok(
       J(q.btns) === J(["destroy:Delete", "out:Cancel"]) ||
         J(q.btns.map(b => b.split(":")[1])) === J(["Delete", "Cancel"]),
-      "Delete from search: Delete and Cancel, no Archive instead " + J(q.btns)
+      "Delete from search: Delete and Cancel, no Archive " + J(q.btns)
     );
     await page.click("#pop .cd-destroy");
     await pause();

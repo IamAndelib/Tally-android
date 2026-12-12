@@ -4,7 +4,7 @@
 // and ✕ go back to History. The loan sheet: its title the person's name, a button that renames them in place; its
 // rows History's rows (the loan's emblem, a signed amount, the day and account), opening in place to "Still owed" and
 // "● Bank after this" with Edit and Delete; the loan's note once, edited under the list; deletes ask what History asks
-// (one entry: Delete / Archive instead / Cancel; the whole loan: how many entries go), the sheet stays open, drawn
+// (one entry: Delete / Cancel / Archive; the whole loan: how many entries go), the sheet stays open, drawn
 // again, and Undo restores all of it. A loan's only draw deleted from History says the whole lending goes. With
 // balances hidden, a loan's sheet or entry form opened any way shows its own figures. History's opened rows say
 // "● Bank after this" over the balance.
@@ -369,9 +369,7 @@ const seed = () => ({
   await tap('#sheet .lhist .txo [data-act="loanpay-del"]');
   let d = await dialog();
   ok(
-    d &&
-      d.title === "Delete this entry?" &&
-      J(d.btns.map(b => b.split("|")[0])) === J(["Delete", "Archive instead", "Cancel"]),
+    d && d.title === "Delete this entry?" && J(d.btns.map(b => b.split("|")[0])) === J(["Delete", "Cancel", "Archive"]),
     "a row's Delete asks History's question " + J(d)
   );
   await choose("Delete");
@@ -388,16 +386,13 @@ const seed = () => ({
   ok((await state()) === before && (await sheetOpen()), "Undo restores the payment, the sheet back");
   await tap('#sheet .lhist .tx.en[data-v="p1"]');
   await tap('#sheet .lhist .txo [data-act="loanpay-del"]');
-  await choose("Archive instead");
+  await choose("Archive");
   s = await page.evaluate(() => ({
     on: !!$("#sheet .lhist"),
     arch: entry("p1").archived,
     row: $('#sheet .lhist .tx.en[data-v="p1"]').textContent,
   }));
-  ok(
-    s.on && s.arch === true && /Archived/.test(s.row),
-    "Archive instead: archived, still listed on its loan, marked " + J(s)
-  );
+  ok(s.on && s.arch === true && /Archived/.test(s.row), "Archive: archived, still listed on its loan, marked " + J(s));
   await undo();
 
   // 7. the whole loan
@@ -656,7 +651,7 @@ const seed = () => ({
   s = await dialog();
   ok(
     s && J(s.btns.map(b => b.split("|")[0]).sort()) === J(["Cancel", "Delete"]),
-    "an archived entry: Delete or Cancel, no Archive instead " + J(s)
+    "an archived entry: Delete or Cancel, no Archive " + J(s)
   );
   await choose("Cancel");
 

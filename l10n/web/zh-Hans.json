@@ -492,7 +492,6 @@
   },
   "entries": {
     "fullHistory": "打开明细",
-    "archiveInstead": "改为归档",
     "archived": "已归档",
     "warnOne": "删除会改变账户余额。",
     "warnTransfer": "删除会改变两个账户的余额。",

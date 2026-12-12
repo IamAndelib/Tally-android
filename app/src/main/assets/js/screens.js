@@ -232,6 +232,7 @@ function homeView() {
       "</h2><p>" +
       TH("home.allArchivedHint") +
       '</p><button class="btn tonal" data-act="show-arch">' +
+      icArchive() +
       TH("home.showArchived") +
       "</button>" +
       '<div class="gap"></div><button class="btn" data-act="acc-form">' +
@@ -761,6 +762,7 @@ function assetsView() {
   if (arch.length)
     h +=
       '<button class="btn text" data-act="toggle-arch">' +
+      icArchive() +
       TH(V.showArchived ? "assets.hideArchived" : "assets.showArchived", { count: arch.length }) +
       "</button>";
   h +=
@@ -850,6 +852,7 @@ function liabsView() {
   if (arch.length)
     right +=
       '<button class="btn text" data-act="toggle-arch" data-v="cards">' +
+      icArchive() +
       TH(V.showArchCards ? "assets.hideArchived" : "assets.showArchived", { count: arch.length }) +
       "</button>";
   right +=

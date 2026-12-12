@@ -24,7 +24,8 @@ function setArchived(id, on) {
       amount: hideFig(money(Math.abs(bal), a.currency), "acc:" + id),
     }),
     T("account.archive"),
-    go
+    go,
+    { icon: icArchive() }
   );
   render(); // a dragged row goes back to its place until the answer
 }
@@ -1948,9 +1949,8 @@ const trMutate = (id, x, fee, nid, ts) => () => {
 };
 /* Deleting asks first, once for a whole selection (ids: History's rows, so its count is theirs; an add-on goes with its
    entry): the title, one line warning what Delete changes (an account's balance, both accounts' for a transfer, and the
-   loan for a loan or lending entry), then Delete (go(false)), Archive instead (go(true): the entries leave History and
-   nothing else changes, archiveEntries()) and Cancel. o.archive false leaves Archive instead out (for entries already
-   archived). A loan's only draw takes the whole loan with it (deleteEntries): "Delete Sam’s lending?", what goes,
+   loan for a loan or lending entry), then Delete (go(false)), Cancel and Archive (go(true): the entries leave History and nothing
+   else changes, archiveEntries()). o.archive false leaves Archive out (for entries already archived). A loan's only draw takes the whole loan with it (deleteEntries): "Delete Sam’s lending?", what goes,
    Cancel · Delete.
    Cancel and Back change nothing; the focus goes back to the Delete that asked. */
 function deleteAsk(ids, go, o = {}) {
@@ -1992,19 +1992,21 @@ function deleteAsk(ids, go, o = {}) {
     sel = new Set(ids),
     linked = S.txns.filter(
       x => !sel.has(x.id) && ((x.fromFix && sel.has(x.fromFix)) || (x.fromFix2 && sel.has(x.fromFix2)))
-    ).length;
+    ).length,
+    arch = o.archive !== false;
   choiceDialog(
     count === 1 ? T("entries.delThis") : T("entries.delTitle", { count }),
     T(stays ? "fix.deleteStays" : warn) + (linked ? " " + T("fix.deleteLinked", { count: linked }) : ""),
     [
       { role: "destroy", label: T("common.delete"), run: () => go(false) },
-      o.archive !== false && { role: "alt", label: T("entries.archiveInstead"), run: () => go(true) },
       { role: "out", label: T("common.cancel") },
-    ].filter(Boolean)
+      ...(arch ? [{ role: "alt", label: T("account.archive"), icon: icArchive(), run: () => go(true) }] : []),
+    ],
+    { pair: arch }
   );
 }
 /* Delete in an opened row: the entry goes with its fee (and a loan's only draw takes its loan), with an Undo, as in
-   History's selection, unless loanBlock() refuses it (Archive instead is offered, but not for an entry already
+   History's selection, unless loanBlock() refuses it (Archive is offered, but not for an entry already
    archived, the Archived screen, nor a loan's only draw); the list is drawn again where it was */
 function rowDelete(id) {
   const t = entry(id);
