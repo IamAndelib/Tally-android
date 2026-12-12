@@ -1168,8 +1168,8 @@ function txOpenView(t, inLoan) {
   /* a loan's or fix's note lives here only; an expense's, income's and transfer's is their title */
   if (
     t.note &&
-    !autoNote(t.note) &&
     (t.type === "loan" || t.type === "adjust") &&
+    !(autoNote(t.note) && (t.type === "adjust" || isAddOn(t))) && // Tally never wrote one on a loan's own entry
     !(inLoan && t.note === (loan(t.loan) || {}).note) // the loan's own note, which its sheet shows once, under the list
   )
     h += '<div class="onote" dir="auto">' + bdi(t.note) + "</div>";

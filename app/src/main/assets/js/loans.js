@@ -224,32 +224,36 @@ function deleteLoanEntry(id) {
   if (!l) return;
   const over = loanSheetOn(l.id), // the loan's sheet is open (the row's Delete, or its form's over it)
     to = !over && !BACKTO && rowsAround([id]);
-  deleteAsk([id], arch => {
-    const no = !arch && loanBlock([id]); // archiving never changes a loan: only Delete can be refused
-    if (no) {
-      snack(no);
-      return;
-    }
-    const whole = !arch && t.principal && loanInfo(l).draws.length <= 1,
-      back = over && loanBack(l.id);
-    let n = 0; // the rows that went, as History counts them: the only draw takes its payments too
-    closeSheet2();
-    if (!over || whole) closeSheet();
-    withUndo(
-      () => (arch ? T("entries.archived") : n > 1 ? T("history.deleted", { count: n }) : T("common.deleted")),
-      () => {
-        n = entryRows(S.txns).length;
-        if (arch) archiveEntries([id], true);
-        else deleteEntries([id]); // a payment's fee goes with it; the only draw takes its loan
-        n -= entryRows(S.txns).length;
-        if (V.open === id) V.open = "";
-      },
-      over ? { row: l.id } : null,
-      back || undefined
-    );
-    if (over && !whole) loanRedraw();
-    if (to) landFocus(to);
-  });
+  deleteAsk(
+    [id],
+    arch => {
+      const no = !arch && loanBlock([id]); // archiving never changes a loan: only Delete can be refused
+      if (no) {
+        snack(no);
+        return;
+      }
+      const whole = !arch && t.principal && loanInfo(l).draws.length <= 1,
+        back = over && loanBack(l.id);
+      let n = 0; // the rows that went, as History counts them: the only draw takes its payments too
+      closeSheet2();
+      if (!over || whole) closeSheet();
+      withUndo(
+        () => (arch ? T("entries.archived") : n > 1 ? T("history.deleted", { count: n }) : T("common.deleted")),
+        () => {
+          n = entryRows(S.txns).length;
+          if (arch) archiveEntries([id], true);
+          else deleteEntries([id]); // a payment's fee goes with it; the only draw takes its loan
+          n -= entryRows(S.txns).length;
+          if (V.open === id) V.open = "";
+        },
+        over ? { row: l.id } : null,
+        back || undefined
+      );
+      if (over && !whole) loanRedraw();
+      if (to) landFocus(to);
+    },
+    { archive: !t.archived }
+  );
 }
 /* "person | what's left", then "● Everyday · Due Tue, Jun 30 | status": the account's dot and name, when it's due (a loan
    that is over: when it was made), the status under the amount. How much of it is due is on the loan's own sheet. */
@@ -455,6 +459,7 @@ function loanOpen(id, focusPay, redraw) {
     kind: "loan",
     id,
     account: payAccount(l, i),
+    account0: payAccount(l, i), // as it opened: another one was picked (keepTyped)
     open: was && entry(was.open) ? was.open : "", // the row opened in its list (loanRowToggle)
     editTxn: was ? was.editTxn : null, // an entry's form over it (loanDrawEdit)
     editAcc: was ? was.editAcc : null,
@@ -689,12 +694,14 @@ function loanRowToggle(row, id) {
   fitFigures(o);
   if (o.scrollIntoView) o.scrollIntoView({ block: "nearest" });
 }
-/* the loan sheet drawn again in place after a change made on it (where it was scrolled to, the opened row open) */
+/* the loan sheet drawn again in place after a change made on it (where it was scrolled to, the opened row open, a
+   payment being typed kept) */
 function loanRedraw() {
   if (!F || F.kind !== "loan" || F.solo || !$("#sheet .lhist")) return;
   const p = $("#sheet .p"),
-    top = p ? p.scrollTop : 0;
-  loanOpen(F.id, false, true);
+    top = p ? p.scrollTop : 0,
+    id = F.id;
+  keepTyped(() => loanOpen(id, false, true));
   const q = $("#sheet .p");
   if (q) q.scrollTop = top;
 }

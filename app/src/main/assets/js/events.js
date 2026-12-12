@@ -1103,19 +1103,8 @@ function hideAgain() {
   render();
   if (!$("#sheet").innerHTML || !F) return;
   if (F.kind === "acc" || (F.kind === "loan" && !F.solo)) {
-    const typed = [...$("#sheet").querySelectorAll("input[id]")]
-      .filter(el => el.value !== el.defaultValue)
-      .map(el => ({ id: el.id, v: el.value, open: !!el.closest(".aorow:not([hidden])") }));
-    if (F.kind === "acc") accOpen(F.id);
-    else loanOpen(F.id, false, true);
-    typed.forEach(({ id, v, open }) => {
-      const now = $("#sheet #" + id),
-        row = now && now.closest(".aorow");
-      if (!now || (row && row.hidden && !open)) return;
-      if (row && row.hidden) addOnShow(row.closest(".aocard").parentElement, row.dataset.k, true); // a charge's row
-      now.value = v;
-      now.dispatchEvent(new Event("input", { bubbles: true }));
-    });
+    const { kind, id } = F;
+    keepTyped(() => (kind === "acc" ? accOpen(id) : loanOpen(id, false, true)));
   } else if (F.kind === "accf" || F.kind === "assetf") {
     const el = $(F.kind === "accf" ? "#f-open" : "#f-aval"),
       kept = F.id && (F.kind === "accf" ? acc(F.id).opening : (S.assets.find(x => x.id === F.id) || {}).value),

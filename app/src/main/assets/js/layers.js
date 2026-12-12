@@ -256,6 +256,33 @@ function dateField(id, val, o) {
     "</button>"
   );
 }
+/* The open sheet drawn anew (a loan's after a change made on it, an account's or a loan's hidden again) keeps what was
+   typed or picked on it and not saved yet: its fields, a charge's row, the account and the day of a payment. What was
+   left as it opened follows the new figures. */
+function keepTyped(draw) {
+  const root = $("#sheet"),
+    typed = [...root.querySelectorAll("input[id]")]
+      .filter(el => el.value !== el.defaultValue)
+      .map(el => ({ id: el.id, v: el.value, open: !!el.closest(".aorow:not([hidden])") })),
+    was = root.querySelector("#f-date"),
+    day = was && !was.dataset.now ? was.dataset.v : "",
+    account = F && F.account !== F.account0 ? F.account : "";
+  draw();
+  const el = root.querySelector("#f-date");
+  if (day && el && day >= (el.dataset.min || "") && day <= (el.dataset.max || day)) {
+    setDateField(el, day);
+    formPreview();
+  }
+  if (account && root.querySelector('[data-act="f-acc"][data-v="' + CSS.escape(account) + '"]')) pickAccount(account);
+  typed.forEach(({ id, v, open }) => {
+    const now = root.querySelector("#" + id),
+      row = now && now.closest(".aorow");
+    if (!now || (row && row.hidden && !open)) return;
+    if (row && row.hidden) addOnShow(row.closest(".aocard").parentElement, row.dataset.k, true); // a charge's row
+    now.value = v;
+    now.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
 /* Part of the page drawn anew (a screen, a calendar, a chart) keeps the keyboard's and screen reader's place: the
    control that had the focus gets it back, found again by its id or by what it does (data-act, data-v). */
 function keepFocus(root, draw) {

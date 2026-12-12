@@ -602,6 +602,64 @@ const seed = () => ({
     "History's transfer: ● Bank after this | ● Cash after this, nothing under the figures " + J(s)
   );
 
+  // 14. a payment being typed (its amount, account and day) stays while one of the loan's entries is edited; one left as
+  // it opened follows the new figures
+  const pay = () =>
+    page.evaluate(() => ({
+      amt: $("#sheet #f-amt").value,
+      acc: $('#sheet [data-act="f-acc"][aria-pressed="true"]').dataset.v,
+      day: $("#sheet #f-date").dataset.v,
+    }));
+  const editP1 = async amt => {
+    await tap('#sheet .lhist .tx.en[data-v="p1"]');
+    await tap('#sheet .txo[data-v="p1"] [data-act="loandraw-edit"]');
+    await type("#ed-amt", amt);
+    await tap('#sheet2 [data-act="loandraw-save"]');
+  };
+  await load();
+  await page.evaluate(() => loanOpen("L1"));
+  await wait(200);
+  const first = await pay();
+  await editP1("240");
+  ok((await pay()).amt === "370.00", "an untouched payment follows the new figure " + J([first, await pay()]));
+  await load();
+  await page.evaluate(() => loanOpen("L1"));
+  await wait(200);
+  await type("#sheet #f-amt", "55");
+  await tap('#sheet [data-act="f-acc"][data-v="c"]');
+  await page.evaluate(() => {
+    setDateField($("#sheet #f-date"), "2026-06-16");
+    formPreview();
+  });
+  await editP1("240");
+  s = await pay();
+  ok(
+    first.acc === "b" && J(s) === J({ amt: "55", acc: "c", day: "2026-06-16" }),
+    "a typed payment keeps its amount, account and day when an entry is edited " + J(s)
+  );
+  await tap('#sheet [data-act="loan-pay"]');
+  s = await page.evaluate(() => S.txns.filter(t => t.loan === "L1" && t.amount === 55).map(t => [t.account, t.date]));
+  ok(J(s) === J([["c", "2026-06-16"]]), "and Record payment records it " + J(s));
+
+  // 15. Delete on an archived entry doesn't offer to archive it; a loan's note that reads as one of Tally's own shows
+  await load();
+  await page.evaluate(() => {
+    entry("p1").archived = true;
+    entry("p1").note = "Transfer charge";
+    commit();
+    loanOpen("L1");
+  });
+  await wait(200);
+  await tap('#sheet .lhist .tx.en[data-v="p1"]');
+  ok((await opened()).note === "Transfer charge", "a typed “Transfer charge” is shown " + J(await opened()));
+  await tap('#sheet .txo[data-v="p1"] [data-act="loanpay-del"]');
+  s = await dialog();
+  ok(
+    s && J(s.btns.map(b => b.split("|")[0]).sort()) === J(["Cancel", "Delete"]),
+    "an archived entry: Delete or Cancel, no Archive instead " + J(s)
+  );
+  await choose("Cancel");
+
   ok(!errors.length, "no page errors " + J(errors));
   await browser.close();
   process.exit(fails ? 1 : 0);
