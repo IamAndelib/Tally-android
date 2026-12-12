@@ -312,6 +312,7 @@ function migrate(o) {
         if (t0.feeId) t.feeId = sid(t0.feeId);
         fixLinkRead(t, t0);
       } else if (t0.type === "adjust") {
+        if (t0.side === true) t.side = true; // the other side of a transfer with a deleted account (dropAccount)
         /* signed amount; one that entries were taken out of keeps its first amount (`was`: never 0, nor smaller than
            what is left or on the other side of 0) */
         const w = okNum(t0.was) ? rnd(+t0.was) : 0;
@@ -1061,7 +1062,8 @@ function moveAccount(from, to) {
 }
 /* Deletes account id with its entries (never one that holds a loan: accLoans). keep: the other accounts' balances stay
    as they are, so the other side of each transfer stays as a balance fix, "To Old wallet (deleted)" (its note keeps it
-   out of that day's real fix: fixFolds); otherwise the transfers go as if they had never happened. */
+   out of that day's real fix: fixFolds; side: true, out of the fixes an entry could be part of: fixFor); otherwise the
+   transfers go as if they had never happened. */
 function dropAccount(id, keep) {
   const { name } = acc(id);
   if (keep)
@@ -1080,6 +1082,7 @@ function dropAccount(id, keep) {
           amount: out ? -t.amount : t.toAmount != null ? t.toAmount : t.amount,
           account: other,
           note: [t.note, T(out ? "account.toDeleted" : "account.fromDeleted", { name })].filter(Boolean).join(" · "),
+          side: true,
         });
         delete t.to;
         delete t.toAmount;

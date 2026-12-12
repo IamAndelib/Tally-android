@@ -177,7 +177,8 @@ const wallet = (t1 = T1, more = []) => [t1, ...SPENT, E5, ...more].filter(Boolea
   r = await drop("kept", "o", true);
   ok(near(r.b, { b: 1658, c: 120 }) && r.t.length === 2, "Bank stays at $1,658 " + J(r.b));
   ok(
-    J(by(r, "t1")) === J(x("t1", 100, "2026-06-01", "adjust", -100, "b", { note: "To Old wallet (deleted)" })),
+    J(by(r, "t1")) ===
+      J(x("t1", 100, "2026-06-01", "adjust", -100, "b", { note: "To Old wallet (deleted)", side: true })),
     "the transfer is a balance fix on Bank, the same day: " + J(by(r, "t1"))
   );
   const back = { ...T1, account: "o", to: "b" };
@@ -798,6 +799,10 @@ const wallet = (t1 = T1, more = []) => [t1, ...SPENT, E5, ...more].filter(Boolea
     (await offered()) === "fx",
     "a forgotten entry is offered the real fix, not the transfer's other side: " + (await offered())
   );
+  await load([{ ...FX, note: "Counted the drawer" }]);
+  ok((await offered()) === "fx", "a real fix with a note of the person's own is still offered: " + (await offered()));
+  await load([FX, T5, S5]);
+  await page.evaluate(() => withUndo("x", () => dropAccount("o", true)));
   await page.evaluate(() => adjSheet("t1"));
   ok(!(await page.$('#sheet [data-act="adj-add"]')), "which has no “Add what it was”");
   await page.evaluate(() => adjSheet("fx"));

@@ -40,9 +40,9 @@ function fixEffect(t, id, find = entry) {
 }
 /* The balance fix entry t could explain: the nearest fix dated on or after its day on its account (to: on a
    transfer's To account), when that fix moved money the same way as t (a fix below 0 for money out, above 0 for money
-   in) and isn't at 0. null otherwise. Only a fix the person set counts (fixFolds), never a deleted account's side of a
-   transfer. old (an edit: fixWas): the fix it is already part of stays its fix while it could be, unless the entry moved
-   to an earlier day, so a fix that came in between since (moveAccount) changes nothing. */
+   in) and isn't at 0. null otherwise. Never a deleted account's side of a transfer (side: dropAccount), which is no
+   fix the person set. old (an edit: fixWas): the fix it is already part of stays its fix while it could be, unless the
+   entry moved to an earlier day, so a fix that came in between since (moveAccount) changes nothing. */
 function fixFor(t, to, old) {
   if (!t || (to && t.type !== "transfer")) return null;
   const id = to ? t.to : t.account,
@@ -52,7 +52,7 @@ function fixFor(t, to, old) {
     was = old && t.date >= old.date && old.ids[to ? 1 : 0] && entry(old.ids[to ? 1 : 0]);
   if (was && was.type === "adjust" && was.account === id && was.date >= t.date && fits(was)) return was;
   const f = S.txns
-    .filter(x => fixFolds(x) && x.account === id && x.date >= t.date)
+    .filter(x => x.type === "adjust" && !x.side && x.account === id && x.date >= t.date)
     .reduce((a, x) => (!a || byOldest(x, a) < 0 ? x : a), null);
   return fits(f) ? f : null;
 }

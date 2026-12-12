@@ -1014,7 +1014,7 @@ function adjSheet(id) {
   const rc = fixReceipt(t);
   if (rc) h += '<div class="gap"></div>' + fixReceiptHTML(rc, cur);
   h += '<div class="preview" id="adj-prev"></div>';
-  if (a && !a.archived && !t.archived && t.amount !== 0 && fixFolds(t))
+  if (a && !a.archived && !t.archived && t.amount !== 0 && !t.side)
     h +=
       '<div class="gap"></div><button class="btn text adjadd" data-act="adj-add">' +
       ic("add") +
