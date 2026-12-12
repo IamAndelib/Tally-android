@@ -1,0 +1,46 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Once a month: one pull request for the build's actions, one for the test tools (and one for their big jumps, so a failing one holds nothing else back). Nothing merges by itself, and what goes into the APK is updated by hand, since F-Droid's build must match ours.",
+  "schedule": ["* 0-5 1 * *"],
+  "minimumReleaseAge": "14 days",
+  "automerge": false,
+  "dependencyDashboard": false,
+  "semanticCommits": "disabled",
+  "enabledManagers": ["github-actions", "npm", "gradle"],
+  "packageRules": [
+    {
+      "description": "Off unless turned on below: the Android build tools, the app's library, and the runner, Java, Node and F-Droid image versions, which are chosen on purpose",
+      "matchManagers": ["github-actions", "gradle"],
+      "enabled": false
+    },
+    {
+      "description": "The build's actions, each pinned to an exact commit",
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["action"],
+      "enabled": true,
+      "groupName": "the build's actions",
+      "groupSlug": "actions",
+      "separateMajorMinor": false,
+      "pinDigests": true
+    },
+    {
+      "description": "From v6 its caching is closed source, under its own terms",
+      "matchManagers": ["github-actions"],
+      "matchPackageNames": ["gradle/actions"],
+      "allowedVersions": "<6"
+    },
+    {
+      "description": "The test tools: lint and browser tests (npm), and the Android tests, never in the APK",
+      "matchManagers": ["npm"],
+      "groupName": "the test tools",
+      "groupSlug": "test-tools"
+    },
+    {
+      "matchManagers": ["gradle"],
+      "matchPackageNames": ["junit:junit", "org.robolectric:robolectric"],
+      "enabled": true,
+      "groupName": "the test tools",
+      "groupSlug": "test-tools"
+    }
+  ]
+}
