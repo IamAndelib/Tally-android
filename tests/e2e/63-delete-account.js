@@ -393,6 +393,14 @@ const wallet = (t1 = T1, more = []) => [t1, ...SPENT, E5, ...more].filter(Boolea
     b: B5,
   };
   await same(ON, "the question, the switch on");
+  const line = await page.evaluate(() =>
+    ["#pop .dlg-x", "#pop .cdsw .t"].map(q => {
+      const r = document.createRange();
+      r.selectNodeContents($(q));
+      return Math.round(r.getBoundingClientRect().left);
+    })
+  );
+  ok(Math.abs(line[0] - line[1]) <= 1, "the switch's words start where the question's do " + J(line));
   await tap("#pop .cdsw");
   const OFF = { ...ON, sw: [ON.sw[0], "Bank goes back to $1,758.00", "false"] };
   await same(OFF, "the switch off");

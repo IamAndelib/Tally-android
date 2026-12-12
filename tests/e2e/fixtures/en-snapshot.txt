@@ -4258,6 +4258,7 @@ title "Tally"
 "Archive"
 "History"
 "Edit account"
+"Delete"
 title "Tally"
 === account-savings
 #app
@@ -4358,6 +4359,7 @@ title "Tally"
 "Archive"
 "History"
 "Edit account"
+"Delete"
 title "Tally"
 === account-form
 #app

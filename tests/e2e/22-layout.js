@@ -1874,9 +1874,57 @@ function inspect() {
         catForm(S.txns.find(t => t.type === "expense" && !t.feeOf && t.cat).cat);
         deleteCat();
         $("#pop .cd-keep").click();
-        catMoveTo($('#pop [data-act="cat-mv"]').dataset.v);
+        pickMoveTo("cat-mv", $('#pop [data-act="cat-mv"]').dataset.v);
       })
     );
+    /* an account's panel at its foot (Edit account | Delete) and the questions its Delete asks: with the switch, its
+       longest line (two accounts), one with a loan's entries, the Move picker with one picked, and below zero */
+    const delAcc = (what, then) => () =>
+      page.evaluate(
+        ([what, then]) => {
+          const was = [S.txns, S.accounts, S.loans];
+          S.accounts = was[1].concat([
+            { id: "lz", name: "Old mobile wallet", type: "wallet", currency: "USD", opening: 0, archived: false },
+            { id: "ly", name: "Emergency money", type: "savings", currency: "USD", opening: 900, archived: false },
+          ]);
+          const e = (id, type, amount, account, more) => ({
+            id,
+            ts: 1,
+            date: today(),
+            type,
+            amount,
+            account,
+            note: "",
+            ...more,
+          });
+          S.txns = was[0].concat([
+            e("lz1", "transfer", 1234.5, "b", { to: "lz" }),
+            e("lz2", "expense", 200, "lz", { cat: "groceries" }),
+            ...(what === "two" ? [e("lz3", "transfer", 60, "ly", { to: "lz" })] : []),
+            ...(what === "loan" ? [e("lz4", "loan", 15, "lz", { loan: was[2][0].id, dir: "in" })] : []),
+          ]);
+          RBC = LPC = null;
+          accOpen("lz");
+          if (what === "panel") {
+            const b = $('#sheet [data-act="acc-del"]');
+            b.scrollIntoView({ block: "end" });
+          } else deleteAccount("lz");
+          if (then === "off") accKeepToggle();
+          if (then === "move") {
+            $("#pop .cd-keep").click();
+            pickMoveTo("acc-mv", "ly");
+          }
+          [S.txns, S.accounts, S.loans] = was;
+          RBC = LPC = null;
+        },
+        [what, then]
+      );
+    await shot("account-panel-foot", delAcc("panel"));
+    await shot("account-delete-ask", delAcc("one"));
+    await shot("account-delete-off", delAcc("one", "off"));
+    await shot("account-delete-two", delAcc("two"));
+    await shot("account-delete-loan", delAcc("loan"));
+    await shot("account-move", delAcc("two", "move"));
     /* Settings' hidden categories, under each kind */
     await shot(
       "settings-hidden-cats",

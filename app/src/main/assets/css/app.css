@@ -3266,11 +3266,15 @@ input[data-fill] {
 }
 /* the same switch as a line of a question (choiceDialog's html), with no card of its own */
 .cdsw {
+  width: calc(100% + 16px); /* its words stay in line with the question's, the pressed tint goes round them */
   min-height: 48px;
-  margin-top: 8px;
-  padding: 4px 0;
+  margin: 8px -8px 0;
+  padding: 4px 8px 4px 12px;
   border-radius: 12px;
   background: none;
+}
+.cdsw .t {
+  font-weight: 400;
 }
 .sheet.s2 {
   z-index: 12;

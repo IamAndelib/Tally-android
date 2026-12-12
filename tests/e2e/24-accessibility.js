@@ -999,6 +999,67 @@ const ok = (c, m) => {
     await page.evaluate(() => !$("#pop").innerHTML && document.activeElement.dataset.act === "wipe"),
     "Escape closes both steps and the focus is back on Delete all data"
   );
+  /* an account's Delete: the question, its switch (a named switch, its line as the description) and the Move picker */
+  const del = await page.evaluate(() => {
+    const was = [S.txns, S.accounts];
+    S.accounts = S.accounts.concat(
+      ["da", "db"].map(id => ({
+        id,
+        name: "Acc " + id,
+        type: "cash",
+        currency: S.accounts[0].currency,
+        opening: 0,
+        archived: false,
+      }))
+    );
+    const e = { ts: 1, date: today(), amount: 5, note: "" };
+    S.txns = S.txns.concat([
+      { ...e, id: "d1", type: "transfer", account: "da", to: "db" },
+      { ...e, id: "d2", type: "expense", cat: "food", account: "db" },
+    ]);
+    const look = () => {
+      const d = $("#pop .dialog"),
+        by = (n, a) => (document.getElementById(n.getAttribute(a) || "") || {}).textContent,
+        sw = d.querySelector('[role="switch"]');
+      return {
+        role: d.getAttribute("role"),
+        name: d.getAttribute("aria-label") || by(d, "aria-labelledby"),
+        desc: by(d, "aria-describedby"),
+        sw: sw && [sw.querySelector(".t").textContent, by(sw, "aria-describedby"), sw.getAttribute("aria-checked")],
+        labelled: [...d.querySelectorAll("button")].every(b => b.textContent.trim()),
+        low: Math.round(Math.min(...[...d.querySelectorAll(".cd-btns .btn, .cdsw")].map(b => b.offsetHeight))),
+        pressed: [...d.querySelectorAll("[aria-pressed]")].map(b => b.getAttribute("aria-pressed")),
+        icons: [...d.querySelectorAll("svg")].every(
+          x => x.getAttribute("aria-hidden") === "true" || x.closest("[aria-hidden]")
+        ),
+      };
+    };
+    accOpen("db");
+    deleteAccount("db");
+    const q = look();
+    $("#pop .cd-keep").click();
+    const m = look();
+    closePop();
+    closeSheet();
+    [S.txns, S.accounts] = was;
+    return { q, m };
+  });
+  ok(
+    del.q.role === "alertdialog" &&
+      del.q.name === "Delete Acc db?" &&
+      /2 entries/.test(del.q.desc) &&
+      del.q.sw[2] === "true" &&
+      /^Keep/.test(del.q.sw[0]) &&
+      !!del.q.sw[1] &&
+      del.q.low >= 48 &&
+      del.q.labelled &&
+      del.q.icons,
+    "an account's Delete asks in a named dialog, its switch says what it keeps " + JSON.stringify(del.q)
+  );
+  ok(
+    del.m.role === "alertdialog" && !!del.m.name && !!del.m.desc && del.m.labelled && del.m.pressed.length > 0,
+    "its Move picker says which account is picked " + JSON.stringify(del.m)
+  );
 
   // ---- design round, task 9: the emblem is its own 48dp button; the net worth card; History's Select icon
   {
