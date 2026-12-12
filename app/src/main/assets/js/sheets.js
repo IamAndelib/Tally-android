@@ -988,7 +988,7 @@ function trPreview() {
 /* Edit balance fix: its account and day (they stay), which way it moved money (Adds | Removes) and its own amount (what
    it was set to, its first amount: entries taken out of it later don't change it), the balance it started from → what
    it sets, its receipt once entries were taken out of it, "+ Add what it was" while some of it is still not found (not
-   on an archived account), Save changes, Delete. */
+   on an archived account, nor on a deleted account's side of a transfer), Save changes, Delete. */
 function adjSheet(id) {
   const t = entry(id);
   if (!t) return;
@@ -1014,7 +1014,7 @@ function adjSheet(id) {
   const rc = fixReceipt(t);
   if (rc) h += '<div class="gap"></div>' + fixReceiptHTML(rc, cur);
   h += '<div class="preview" id="adj-prev"></div>';
-  if (a && !a.archived && !t.archived && t.amount !== 0)
+  if (a && !a.archived && !t.archived && t.amount !== 0 && fixFolds(t))
     h +=
       '<div class="gap"></div><button class="btn text adjadd" data-act="adj-add">' +
       ic("add") +

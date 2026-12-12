@@ -615,6 +615,7 @@ document.addEventListener(
       }
       case "acc-del":
         deleteAccount(F.id);
+        if ($("#pop").innerHTML) sheetSwap = true; // the second tap of a double tap must not answer it (choiceTap)
         break;
       case "acc-keep":
         accKeepToggle();

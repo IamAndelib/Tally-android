@@ -758,6 +758,130 @@ const wallet = (t1 = T1, more = []) => [t1, ...SPENT, E5, ...more].filter(Boolea
   });
   await archButtons("Home with every account archived");
 
+  // ---- 9. from the review: what comes after a delete or a move
+  /* an entry taken out of a later balance fix stays in it when only its note is edited, whatever now lies between the
+     two: the other side of a transfer, or a fix that came over with a moved account */
+  const EX = x("ex", 10, "2026-06-03", "expense", 20, "b", { cat: "food", fromFix: "fx", fixAmt: 20 }),
+    FX = x("fx", 900, "2026-06-15", "adjust", -30, "b", { was: -50 }),
+    T5 = { ...T1, date: "2026-06-05" },
+    S5 = { ...SPENT[0], date: "2026-06-06" },
+    GX = amount => x("gx", 300, "2026-06-08", "adjust", amount, "o");
+  const saveNote = async () => {
+    await page.evaluate(() => {
+      hideSnack();
+      txSheet("ex");
+    });
+    await page.waitForTimeout(260);
+    await page.fill("#f-note", "lunch");
+    await tap('#sheet [data-act="tx-save"]');
+    return page.evaluate(() => [entry("ex").note, entry("ex").fromFix, entry("fx").amount]);
+  };
+  for (const [what, txns, change] of [
+    ["deleted, the switch on", [EX, FX, T5, S5], ["dropAccount", "o", true]],
+    ["moved, a fix of its own between", [EX, FX, S5, GX(-5)], ["moveAccount", "o", "b"]],
+    ["moved, that fix the other way", [EX, FX, S5, GX(5)], ["moveAccount", "o", "b"]],
+  ]) {
+    await load(txns);
+    await page.evaluate(([f, ...a]) => withUndo("x", () => window.eval(f)(...a)), change);
+    const b0 = await bal(),
+      kept = await saveNote();
+    ok(
+      J(kept) === J(["lunch", "fx", -30]) && J(await bal()) === J(b0),
+      what + ": a note edit moves no money " + J([kept, b0.b, (await bal()).b])
+    );
+  }
+  await load([FX, T5, S5]);
+  const offered = () =>
+    page.evaluate(() => (fixFor({ id: "n", type: "expense", amount: 20, account: "b", date: "2026-06-03" }) || {}).id);
+  await page.evaluate(() => withUndo("x", () => dropAccount("o", true)));
+  ok(
+    (await offered()) === "fx",
+    "a forgotten entry is offered the real fix, not the transfer's other side: " + (await offered())
+  );
+  await page.evaluate(() => adjSheet("t1"));
+  ok(!(await page.$('#sheet [data-act="adj-add"]')), "which has no “Add what it was”");
+  await page.evaluate(() => adjSheet("fx"));
+  ok(!!(await page.$('#sheet [data-act="adj-add"]')), "the real fix still has it");
+  await page.evaluate(() => closeSheet());
+
+  /* a charge whose transfer is gone still counts in Charges, even where an old Fees category has another name now */
+  const O9 = x("o9", 610, "2026-06-14", "expense", 9, "b", { cat: "other" });
+  for (const fees of [false, true])
+    for (const change of [
+      ["dropAccount", "o", true],
+      ["moveAccount", "o", "b"],
+    ]) {
+      const what = change[0] + (fees ? ", Fees renamed Pets" : "");
+      await load([fee, charge, O9]);
+      const r = await page.evaluate(
+        ([fees, [f, ...a]]) => {
+          if (fees)
+            S.cats.push({ id: "fees", name: "Pets", e: "", i: "pets", c: "#00897b", kind: "out", hidden: false });
+          const by = () => {
+            const m = {};
+            spendItems("USD").forEach(q => (m[q.cat] = (m[q.cat] || 0) + q.amount));
+            return JSON.stringify(Object.entries(m).sort());
+          };
+          const was = by();
+          withUndo("x", () => window.eval(f)(...a));
+          const now = by();
+          S = migrate(JSON.parse(JSON.stringify(S)));
+          RBC = LPC = null;
+          const again = by();
+          openHistory({ kind: "charges" });
+          return {
+            was,
+            now,
+            again,
+            word: catName(cat(entry("f1").cat)),
+            hist: histList().map(t => t.id),
+            other: S.txns
+              .filter(t => histMatch(t, histNorm({ ...histBlank(), kind: "out", cat: "other" })))
+              .map(t => t.id),
+          };
+        },
+        [fees, change]
+      );
+      ok(
+        r.was === r.now && r.now === r.again,
+        what + ": every part of spending stays as it was, after a reload too " + J(r)
+      );
+      ok(
+        r.word === "Charges" && J(r.hist) === J(["f1"]) && J(r.other) === J(["o9"]),
+        what + ": it says Charges, and History's Charges lists it " + J(r)
+      );
+    }
+  await page.evaluate(() => txSheet("f1"));
+  await page.waitForTimeout(260);
+  ok((await page.textContent("#f-catchip")).includes("Charges"), "its form shows Charges");
+  await page.fill("#f-note", "ATM");
+  await tap('#sheet [data-act="tx-save"]');
+  ok(
+    J(await page.evaluate(() => [entry("f1").note, spendCat(entry("f1"))])) === J(["ATM", "_charges"]),
+    "an edit keeps it there"
+  );
+
+  /* a double tap on Delete never answers the question it opened (sideways, Archive lands under the finger) */
+  await page.setViewportSize({ width: 852, height: 393 });
+  await load([x("a1", 1, "2026-06-02", "expense", 5, "o", { cat: "food" })], { o: { opening: 5 } });
+  await panel("o");
+  const at = await page.evaluate(() => {
+    const b = $('#sheet [data-act="acc-del"]');
+    b.scrollIntoView({ block: "nearest" });
+    const r = b.getBoundingClientRect();
+    return [r.left + r.width / 2, r.top + r.height / 2];
+  });
+  await page.mouse.click(...at);
+  await page.waitForTimeout(60);
+  const under = await page.evaluate(([x, y]) => document.elementFromPoint(x, y).textContent, at);
+  await page.mouse.click(...at);
+  await page.waitForTimeout(260);
+  ok(
+    !!(await pop()) && !(await page.evaluate(() => acc("o").archived)),
+    "a double tap on Delete only asks (under it: " + under.slice(0, 20) + ")"
+  );
+  await page.setViewportSize({ width: 393, height: 852 });
+
   ok(errors.length === 0, "no page errors " + J(errors));
   await browser.close();
   console.log(fails ? fails + " FAILED" : "ALL PASSED");

@@ -576,7 +576,11 @@ function entry(id) {
     TXIX = { list: S.txns, n: S.txns.length, m: new Map(S.txns.map(t => [t.id, t])) };
   return TXIX.m.get(id);
 }
-const cat = id => S.cats.find(c => c.id === id) || S.cats.find(c => c.id === "other") || CATS[11];
+const cat = id =>
+  S.cats.find(c => c.id === id) ||
+  (id === FREE_CHARGE && { id, name: T("summary.charges"), e: "", i: "account_balance", c: CHARGES_C, kind: "out" }) ||
+  S.cats.find(c => c.id === "other") ||
+  CATS[11];
 const acc = id => S.accounts.find(a => a.id === id);
 const activeAccounts = () => S.accounts.filter(a => !a.archived);
 /* the active accounts in Home's order (its balance chips, dragged there): settings.chipOrder first, then the others in
@@ -595,10 +599,14 @@ function homeAccounts() {
 const CHARGES = "_charges";
 /* the grey of the Charges part (Home's slice and its label's dot, Summary's): never a text colour, it passes 3:1 only */
 const CHARGES_C = "#7a8190";
+/* the stored category of a charge whose entry is gone (freeCharge): it stays in the Charges part, as it was, and cat()
+   gives it that name; an older Tally, which doesn't know it, shows Other */
+const FREE_CHARGE = "charges";
+const isFreeCharge = t => t.type === "expense" && t.cat === FREE_CHARGE && !isAddOn(t);
 const isSpend = t => t.type === "expense";
 /* the part expense t counts in: a category, or CHARGES */
 function spendCat(t) {
-  if (!t.feeOf) return t.cat;
+  if (!t.feeOf) return t.cat === FREE_CHARGE ? CHARGES : t.cat;
   const h = entry(t.feeOf);
   return h && h.type === "expense" && h.feeId === t.id ? h.cat : CHARGES;
 }
@@ -1013,12 +1021,12 @@ const accUsers = id => {
 };
 /* the loans and lendings that hold account id: one with an entry on it, cleared ones too */
 const accLoans = id => S.loans.filter(l => S.txns.some(t => t.type === "loan" && t.loan === l.id && t.account === id));
-/* transfer t is going, but the money its charge cost stays spent: the charge stands on its own, as migrate() leaves one
-   that lost its entry */
+/* transfer t is going, but the money its charge cost stays spent: the charge stands on its own, still in Charges */
 function freeCharge(t) {
   const a = addOnOf(t);
   if (a) {
     delete a.feeOf;
+    a.cat = FREE_CHARGE;
     if (!a.note) a.note = T("transfer.feeNote");
   }
   delete t.feeId;
