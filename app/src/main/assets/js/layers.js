@@ -106,7 +106,8 @@ function calGrid(m, o) {
 let ASK = null,
   ASK_ALT = null;
 /* o.no: the cancel button also does something (a two-step question: "No" moves on); Back / tapping outside only close.
-   o.html: what to pick from, under the text (the Move picker's categories); o.off: the OK button off until then */
+   o.html: what to pick from, under the text (the Move picker's categories); o.off: the OK button off until then; o.icon:
+   the OK button's icon */
 function askDialog(title, text, okText, onOk, o) {
   o = o || {};
   ASK = onOk;
@@ -139,19 +140,22 @@ function askDialog(title, text, okText, onOk, o) {
         '" data-act="ask-ok"' +
         (o.off ? " disabled" : "") +
         ">" +
+        (o.icon || "") +
         esc(okText) +
         "</button></div></div></div>");
 }
 /* A question with stacked, full-width answers (the backup folder, an unreadable backup, restoring a file, Delete all
-   data): choiceDialog(title, text, buttons, o). Each button is {role, label, run, confirm}; its role sets how it looks:
+   data): choiceDialog(title, text, buttons, o). Each button is {role, label, icon, run, confirm}; its role sets how it looks:
      keep    green: the safe answer that keeps data (Restore, Save backup)
      destroy red: the answer that loses data (Overwrite, Delete)
      main    filled in the accent colour: the plain next step (Pick another folder)
-     alt     tonal: a side road (Pick another file, Archive instead)
+     alt     tonal: a side road (Pick another file, Archive)
      out     outlined: the way out (Cancel, Go back); with no `run` it only closes
    `run` happens after the dialog has closed. With `confirm: {title, text, ok}` the button first asks again: a second
    step replaces this one in place, with Cancel and the button itself (named `ok`, else its label) side by side.
-   o.row puts two buttons side by side, as that step does.
+   o.row puts two buttons side by side, as that step does; o.pair the last two of a stack (Cancel | Archive), which stack
+   too, the way out last, where their words don't fit. o.html: more of the question, between its text and the answers (a
+   switch).
    Back, Escape and a tap outside close the whole dialog from any step: Back on a confirm step is the same as its Cancel
    (nothing was done, so there is nothing to step back to), so one Back always gets out of a dialog about data.
    Focus goes into each step through layerFocus() (the redraw drops the pressed button, so it moves to the dialog) and
@@ -166,6 +170,18 @@ const CHOICE_CLS = {
 };
 function choiceDialog(title, text, buttons, o) {
   CHOICE = buttons;
+  const btns = buttons.map(
+      (b, i) =>
+        '<button class="btn ' +
+        CHOICE_CLS[b.role] +
+        '" data-act="cd" data-v="' +
+        i +
+        '">' +
+        (b.icon || "") +
+        esc(b.label) +
+        "</button>"
+    ),
+    pair = btns.length - (o && o.pair ? 2 : 0);
   $("#pop").innerHTML =
     '<div class="pop scrim" data-act="pop-bg"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="cd-t"' +
     (text ? ' aria-describedby="cd-x"' : "") +
@@ -173,21 +189,12 @@ function choiceDialog(title, text, buttons, o) {
     esc(title) +
     "</h3>" +
     (text ? '<p class="dlg-x" id="cd-x">' + esc(text) + "</p>" : "") +
+    ((o && o.html) || "") +
     '<div class="cd-btns' +
     (o && o.row ? " cd-row" : "") +
     '">' +
-    buttons
-      .map(
-        (b, i) =>
-          '<button class="btn ' +
-          CHOICE_CLS[b.role] +
-          '" data-act="cd" data-v="' +
-          i +
-          '">' +
-          esc(b.label) +
-          "</button>"
-      )
-      .join("") +
+    btns.slice(0, pair).join("") +
+    (pair < btns.length ? '<div class="cd-pair">' + btns.slice(pair).join("") + "</div>" : "") +
     "</div></div></div>";
 }
 function choiceTap(i) {

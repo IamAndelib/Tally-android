@@ -248,6 +248,76 @@ const wallet = (t1 = T1, more = []) => [t1, ...SPENT, E5, ...more].filter(Boolea
   ok(used.b.includes("t1") && used.b.includes("l2") && used.c === 0, "both sides of a transfer count it");
   ok(J([used.lo, used.lb, used.lc]) === J([["L"], ["L"], 0]), "the lending holds both accounts it used " + J(used));
 
+  // ---- 6. the dialog: an icon on a button, the last two side by side (stacked when a word doesn't fit), a switch
+  const ask = () =>
+    page.evaluate(() =>
+      choiceDialog(
+        "Delete Old wallet?",
+        "5 entries use it.",
+        [
+          { role: "destroy", label: "Delete it and its 5 entries" },
+          { role: "out", label: T("common.cancel") },
+          { role: "alt", label: T("account.archive"), icon: icArchive() },
+        ],
+        { pair: true, html: '<button class="fxo cdsw" role="switch" aria-checked="true">x</button>' }
+      )
+    );
+  const pair = async (width, scale, lang) => {
+    await page.setViewportSize({ width, height: 780 });
+    await page.evaluate(
+      ([scale, lang]) => {
+        document.documentElement.style.fontSize = 16 * scale + "px";
+        LOC.ui = lang;
+      },
+      [scale, lang || "en"]
+    );
+    await ask();
+    await page.waitForTimeout(300); // it grows as it opens
+    return page.evaluate(() => {
+      const d = $("#pop .dialog"),
+        btns = [...d.querySelectorAll(".cd-btns .btn")],
+        at = btns.map(b => b.getBoundingClientRect()),
+        inner = at[0];
+      return {
+        words: btns.map(b => b.textContent),
+        icons: btns.map(b => b.querySelectorAll("svg.ic").length),
+        top: at.slice(1).map(q => Math.round(q.top)),
+        wide: at.slice(1).map(q => Math.round(q.width)),
+        low: Math.min(...at.map(q => q.height)),
+        out: btns.filter((b, i) => b.scrollWidth > b.clientWidth + 1 || at[i].right > inner.right + 1).length,
+        gaps: at[1].top > at[0].bottom,
+        sw: !!d.querySelector(".dlg-x ~ .cdsw ~ .cd-btns") && d.querySelector(".cdsw").getBoundingClientRect().height,
+        order: !!(btns[1].compareDocumentPosition(btns[2]) & 4),
+      };
+    });
+  };
+  let p = await pair(360, 1);
+  ok(
+    J(p.words) === J(["Delete it and its 5 entries", "Cancel", "Archive"]) && J(p.icons) === J([0, 0, 1]),
+    "the icon is Archive's " + J(p)
+  );
+  ok(
+    p.top[0] === p.top[1] && Math.abs(p.wide[0] - p.wide[1]) <= 1 && !p.out,
+    "Cancel | Archive, side by side, as wide " + J(p)
+  );
+  ok(p.low >= 48 && p.sw >= 48 && p.order, "48px to tap, the switch between the text and the buttons " + J(p));
+  p = await pair(360, 1, "de");
+  ok(p.top[0] === p.top[1] && !p.out, "German: side by side, no word cut " + J(p));
+  p = await pair(320, 2, "de");
+  ok(p.top[1] < p.top[0] && !p.out && p.gaps, "no room: Archive above Cancel, no word cut " + J(p));
+  await page.evaluate(() => {
+    LOC.ui = "en";
+    document.documentElement.style.fontSize = "";
+    closePop();
+    askDialog("Archive Cash?", "x", "Archive", () => {}, { icon: icArchive() });
+  });
+  ok(
+    await page.evaluate(() => !!$('#pop [data-act="ask-ok"] svg.ic') && !$('#pop [data-act="pd-close"] svg')),
+    "askDialog: the icon on its OK button alone"
+  );
+  await page.evaluate(() => closePop());
+  await page.setViewportSize({ width: 393, height: 852 });
+
   ok(errors.length === 0, "no page errors " + J(errors));
   await browser.close();
   console.log(fails ? fails + " FAILED" : "ALL PASSED");
