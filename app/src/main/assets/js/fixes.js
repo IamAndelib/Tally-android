@@ -1,7 +1,7 @@
 /*
  * fixes.js — A backdated entry taken out of a later balance fix (docs/specs/plan-limits-cards.md §6.2, §10.5; #65):
  * the fix an entry could explain (fixFor), the entry form's switch for it (fixOptOn, fixOptions, fixSave), moving
- * money between an entry and its fix (fixApply, fixGiveBack, fixUnlinkGone), one fix per account per day (fixFold),
+ * money between an entry and its fix (fixApply, fixGiveBack, fixLetGo, fixUnlinkGone), one fix per account per day (fixFold),
  * the links migrate() keeps (fixLinksCheck), editing a fix's amount (fixTook, fixFrom, fixSetFirst), and what opened
  * rows show: a fix's receipt (fixReceipt) and, on an entry, the fixes it is part of (partOfFixes).
  *
@@ -73,6 +73,23 @@ function fixGiveBack(t) {
       const n = rnd(f.amount + Math.sign(f.was) * (+t[amt] || 0));
       f.amount = Math.abs(n) > Math.abs(f.was) - 0.0005 ? f.was : n; // never past where it started
       if (f.amount === f.was) delete f.was;
+    }
+    delete t[id];
+    delete t[amt];
+  });
+}
+/* ends entry t's links WITHOUT giving anything back, for an entry whose effect on the account is kept in another way (its
+   account is deleted or joined to another: moveAccount, dropAccount): the fix keeps its amount, so no balance changes,
+   and its first amount drops by what t took; a fix with nothing left to it goes */
+function fixLetGo(t) {
+  FIX_SIDES.forEach(([id, amt]) => {
+    if (!t[id]) return;
+    const f = entry(t[id]);
+    if (f && f.type === "adjust" && f.was != null) {
+      f.was = rnd(f.was - Math.sign(f.was) * (+t[amt] || 0));
+      delete f.steps; // they added up to the old first amount
+      if (f.was === f.amount) delete f.was;
+      if (!f.amount && f.was == null) S.txns = S.txns.filter(x => x !== f);
     }
     delete t[id];
     delete t[amt];

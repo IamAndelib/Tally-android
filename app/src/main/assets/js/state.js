@@ -1000,6 +1000,81 @@ function deleteEntries(ids) {
     if (!gone.has(lid)) relinkLoan(lid);
   });
 }
+/* account id's entries as History's rows (its own and the transfers into it, archived ones too): an add-on counts in its
+   entry's row when that is on the account as well */
+const accUsers = id => {
+  const on = t => !!t && (t.account === id || t.to === id);
+  return S.txns.filter(t => on(t) && !(t.feeOf && on(entry(t.feeOf))));
+};
+/* the loans and lendings that hold account id: one with an entry on it, cleared ones too */
+const accLoans = id =>
+  S.loans.filter(l => l.account === id || S.txns.some(t => t.type === "loan" && t.loan === l.id && t.account === id));
+/* transfer t is going, but the money its charge cost stays spent: the charge stands on its own, as migrate() leaves one
+   that lost its entry */
+function freeCharge(t) {
+  const a = addOnOf(t);
+  if (a) {
+    delete a.feeOf;
+    if (!a.note) a.note = T("transfer.feeNote");
+  }
+  delete t.feeId;
+}
+/* Joins account `from` to account `to`, of the same currency, and deletes it (its Delete's "Move its entries to…"): the
+   starting balances add up, every entry and loan of the one is the other's, and a transfer between the two, which now
+   moves nothing, goes (its charge stays spent). The two balances add up to the same as before. */
+function moveAccount(from, to) {
+  const a = acc(from),
+    b = acc(to);
+  b.opening = rnd((+b.opening || 0) + (+a.opening || 0));
+  S.txns
+    .filter(t => t.type === "transfer" && ((t.account === from && t.to === to) || (t.account === to && t.to === from)))
+    .forEach(t => {
+      fixLetGo(t);
+      freeCharge(t);
+      const lost = rnd((t.toAmount != null ? t.toAmount : t.amount) - t.amount);
+      delete t.to;
+      delete t.toAmount;
+      if (lost) Object.assign(t, { type: "adjust", amount: lost, account: to });
+      else S.txns = S.txns.filter(x => x !== t);
+    });
+  S.txns.forEach(t => {
+    if (t.account === from) t.account = to;
+    if (t.to === from) t.to = to;
+  });
+  S.loans.forEach(l => {
+    if (l.account === from) l.account = to;
+  });
+  S.accounts = S.accounts.filter(x => x.id !== from);
+  S.txns = fixFoldDays(S.txns); // one balance fix per account per day
+}
+/* Deletes account id with its entries (never one that holds a loan: accLoans). keep: the other accounts' balances stay
+   as they are, so the other side of each transfer stays as a balance fix, "To Old wallet (deleted)" (its note keeps it
+   out of that day's real fix: fixFolds); otherwise the transfers go as if they had never happened. */
+function dropAccount(id, keep) {
+  const { name } = acc(id);
+  if (keep)
+    S.txns
+      .filter(t => t.type === "transfer" && (t.account === id) !== (t.to === id))
+      .forEach(t => {
+        const out = t.to === id, // money the other account sent
+          other = out ? t.account : t.to,
+          fee = addOnOf(t);
+        if (!acc(other)) return;
+        fixLetGo(t);
+        if (fee && fee.account !== id) freeCharge(t);
+        delete t.feeId;
+        Object.assign(t, {
+          type: "adjust",
+          amount: out ? -t.amount : t.toAmount != null ? t.toAmount : t.amount,
+          account: other,
+          note: [t.note, T(out ? "account.toDeleted" : "account.fromDeleted", { name })].filter(Boolean).join(" · "),
+        });
+        delete t.to;
+        delete t.toAmount;
+      });
+  deleteEntries(S.txns.filter(t => t.account === id || t.to === id).map(t => t.id));
+  S.accounts = S.accounts.filter(a => a.id !== id);
+}
 /* Archiving hides entries from History and changes nothing else (docs/specs/history-archive.md, B): on sets each one's
    mark (`archived: true`), off takes it away. An entry and its add-on (a charge, a tip, a lend's transfer charge) are
    archived and unarchived together. Amounts, accounts, dates, categories and links stay, so every balance, loan and

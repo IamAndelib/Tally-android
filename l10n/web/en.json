@@ -85,6 +85,8 @@
     "added": "{{name}} added",
     "belowZero": "Start below zero?",
     "belowZeroQ": "Only credit cards usually go below zero. Save {{name}} at {{amount}}?",
+    "toDeleted": "To {{name}} (deleted)",
+    "fromDeleted": "From {{name}} (deleted)",
     "archivedSt": "Archived"
   },
   "asset": {
