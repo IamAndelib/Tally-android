@@ -88,9 +88,10 @@ people ask for once they use it, and small additions that fit it.
      - Remind me: on the day, or the day before (maintainer, 2026-12-05, for #68's subscriptions);
      - a reminder missed while the phone was off comes when it's back on (JUnit).
    - CONTRIBUTING's "no budgets" line is rewritten.
-5. **1.6.1 · A softer look** · patch
-   - The light theme easier on the eyes: buttons in pale colours with dark words, dark grey text, gentler red and green.
-   - Depth in both themes: buttons, cards and banners look raised, and a pressed button sinks in.
+5. **1.6.1 · A livelier look** · patch: the whole interface restyled, nothing moves
+   - **Depth, in both themes:** buttons, cards and banners look raised and touchable instead of flat, and a pressed button
+     sinks in.
+   - **A milder light theme:** buttons in pale colours with dark words, dark grey text, gentler red and green.
 6. **1.6.x · Plan, polished** · patches
    - 1.6.2, **suggestions from your entries** (spec §4.8): "Oak Street Rentals · −$1,200 · every month · Add"; one
      at a time, never added by itself.
