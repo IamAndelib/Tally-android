@@ -312,6 +312,10 @@ function migrate(o) {
         if (t0.feeId) t.feeId = sid(t0.feeId);
         fixLinkRead(t, t0);
       } else if (t0.type === "adjust") {
+        if (t0.side === true) t.side = true; // the other side of a transfer with a deleted account (dropAccount)
+        /* the record of a move (moveAccount): only at 0, with the old account's name, what came and how many entries */
+        if (t.amount === 0 && str(t0.movedFrom) && okNum(t0.came) && Number.isInteger(t0.moved) && t0.moved >= 0)
+          Object.assign(t, { movedFrom: str(t0.movedFrom), moved: t0.moved, came: rnd(+t0.came) });
         /* signed amount; one that entries were taken out of keeps its first amount (`was`: never 0, nor smaller than
            what is left or on the other side of 0) */
         const w = okNum(t0.was) ? rnd(+t0.was) : 0;
@@ -537,30 +541,33 @@ function save() {
   try {
     if (shell) Android.keepState(saveSeq, savedJson);
   } catch (e) {}
+  let stored = true;
   try {
     localStorage.setItem(LS, savedJson);
     localStorage.setItem(LS + ":seq", String(saveSeq)); // after the data: a number never claims data that didn't fit
   } catch (e) {
-    /* localStorage is full (a notebook of tens of thousands of entries) or blocked: with the shell's copy, which gets
-       this save moments later and wins at the next start (its number is higher), nothing is lost; if that write
-       fails too, or there is no shell, say so */
-    if (shell) whenKept(saveSeq, 0);
-    else setTimeout(saveFailed);
+    stored = false; // full (a notebook of tens of thousands of entries) or blocked
   }
+  /* With the shell's copy, which gets this save moments later and wins at the next start (its number is higher),
+     nothing is lost when localStorage refuses. The shell's refusal counts alone too: on a full phone localStorage
+     takes the save in memory, and it is gone once Tally closes. */
+  if (shell) whenKept(saveSeq, 0, stored);
+  else if (!stored) setTimeout(saveFailed);
   mirrorSoon();
 }
 const saveFailed = () =>
   askDialog(T("data.saveFailed.title"), T("data.saveFailed.body"), T("backup.save"), () => saveBackup(), {
     cancel: T("common.notNow"),
   });
-/* the shell writes its copy on a thread of its own: asked again until it says written (1) or failed (-1), for 5 s */
-function whenKept(seq, tries) {
-  let st = -1;
+/* the shell writes its copy on a thread of its own: asked again until it says written (1) or failed (-1), for 5 s;
+   no answer (0) is a failure only when localStorage didn't take the save either (stored) */
+function whenKept(seq, tries, stored) {
+  let st = stored ? 0 : -1;
   try {
     st = Android.keptStatus(seq);
   } catch (e) {}
-  if (st === 0 && tries < 25) setTimeout(() => whenKept(seq, tries + 1), 200);
-  else if (st !== 1) saveFailed();
+  if (st === 0 && tries < 25) setTimeout(() => whenKept(seq, tries + 1, stored), 200);
+  else if (st === -1 || (st === 0 && !stored)) saveFailed();
 }
 function commit() {
   dropUndo(); // an Undo still on screen would restore its snapshot over this newer change
@@ -576,7 +583,11 @@ function entry(id) {
     TXIX = { list: S.txns, n: S.txns.length, m: new Map(S.txns.map(t => [t.id, t])) };
   return TXIX.m.get(id);
 }
-const cat = id => S.cats.find(c => c.id === id) || S.cats.find(c => c.id === "other") || CATS[11];
+const cat = id =>
+  S.cats.find(c => c.id === id) ||
+  (id === FREE_CHARGE && { id, name: T("summary.charges"), e: "", i: "account_balance", c: CHARGES_C, kind: "out" }) ||
+  S.cats.find(c => c.id === "other") ||
+  CATS[11];
 const acc = id => S.accounts.find(a => a.id === id);
 const activeAccounts = () => S.accounts.filter(a => !a.archived);
 /* the active accounts in Home's order (its balance chips, dragged there): settings.chipOrder first, then the others in
@@ -595,10 +606,14 @@ function homeAccounts() {
 const CHARGES = "_charges";
 /* the grey of the Charges part (Home's slice and its label's dot, Summary's): never a text colour, it passes 3:1 only */
 const CHARGES_C = "#7a8190";
+/* the stored category of a charge whose entry is gone (freeCharge): it stays in the Charges part, as it was, and cat()
+   gives it that name; an older Tally, which doesn't know it, shows Other */
+const FREE_CHARGE = "charges";
+const isFreeCharge = t => t.type === "expense" && t.cat === FREE_CHARGE && !isAddOn(t);
 const isSpend = t => t.type === "expense";
 /* the part expense t counts in: a category, or CHARGES */
 function spendCat(t) {
-  if (!t.feeOf) return t.cat;
+  if (!t.feeOf) return t.cat === FREE_CHARGE ? CHARGES : t.cat;
   const h = entry(t.feeOf);
   return h && h.type === "expense" && h.feeId === t.id ? h.cat : CHARGES;
 }
@@ -933,25 +948,30 @@ function tryChange(change) {
     S.loans = L;
   }
 }
+/* every account's balance as it would be after a change, tried on copies so the real data is never touched */
+function balancesAfter(change) {
+  const { txns, loans, accounts } = S;
+  /* entries, loans and accounts are flat objects: copying each is a deep copy, ~10x quicker than a JSON round trip */
+  S.txns = txns.map(t => ({ ...t }));
+  S.loans = loans.map(l => ({ ...l }));
+  S.accounts = accounts.map(a => ({ ...a }));
+  try {
+    change();
+    return balances();
+  } finally {
+    Object.assign(S, { txns, loans, accounts });
+  }
+}
 /* Money sources (not credit cards) shouldn't go below zero. Try the change on a copy first; if it would take an account
    below zero (now, or at the end of that day) and lower than it already was, ask before saving. */
 function guardOverdraw(mutate, date, proceed) {
+  let d1 = /** @type {any} */ ({}); // balances by account id
   const b0 = balances(),
     d0 = balances(addDays(date, 1)),
-    txs = S.txns,
-    L = S.loans;
-  let b1, d1;
-  /* entries and loans are flat objects: copying each is a deep copy, ~10x quicker than a JSON round trip */
-  S.txns = txs.map(t => ({ ...t }));
-  S.loans = L.map(l => ({ ...l }));
-  try {
-    mutate();
-    b1 = balances();
-    d1 = balances(addDays(date, 1));
-  } finally {
-    S.txns = txs;
-    S.loans = L;
-  }
+    b1 = balancesAfter(() => {
+      mutate();
+      d1 = balances(addDays(date, 1));
+    });
   const low = (n, o) => n < -0.0005 && n < o - 0.0005;
   const bad = S.accounts.find(a => a.type !== "card" && (low(b1[a.id], b0[a.id]) || low(d1[a.id], d0[a.id])));
   if (!bad) {
@@ -999,6 +1019,103 @@ function deleteEntries(ids) {
   hit.forEach(lid => {
     if (!gone.has(lid)) relinkLoan(lid);
   });
+}
+/* account id's entries as History's rows (its own and the transfers into it, archived ones too): an add-on counts in its
+   entry's row when that is on the account as well */
+const accUsers = id => {
+  const on = t => !!t && (t.account === id || t.to === id);
+  return S.txns.filter(t => on(t) && !(t.feeOf && on(entry(t.feeOf))));
+};
+/* the loans and lendings that hold account id: one with an entry on it, cleared ones too */
+const accLoans = id => S.loans.filter(l => S.txns.some(t => t.type === "loan" && t.loan === l.id && t.account === id));
+/* transfer t is going, but the money its charge cost stays spent: the charge stands on its own, still in Charges */
+function freeCharge(t) {
+  const a = addOnOf(t);
+  if (a) {
+    delete a.feeOf;
+    a.cat = FREE_CHARGE;
+    if (!a.note) a.note = T("transfer.feeNote");
+  }
+  delete t.feeId;
+}
+/* Joins account `from` to account `to`, of the same currency, and deletes it (its Delete's "Move its entries to…"): the
+   starting balances add up, every entry and loan of the one is the other's, and a transfer between the two, which now
+   moves nothing, goes (its charge stays spent). The two balances add up to the same as before. The move leaves its own
+   line in History, today (isMoved): `movedFrom` the old name, `came` its balance, `moved` how many entries. */
+function moveAccount(from, to) {
+  const a = acc(from),
+    b = acc(to),
+    came = rnd(balances()[from] || 0),
+    moved = accUsers(from).length,
+    gone = new Set(); // dropped together at the end: a new list each time would have entry() index the notebook again
+  b.opening = rnd((+b.opening || 0) + (+a.opening || 0));
+  S.txns
+    .filter(t => t.type === "transfer" && ((t.account === from && t.to === to) || (t.account === to && t.to === from)))
+    .forEach(t => {
+      fixLetGo(t);
+      freeCharge(t);
+      const lost = rnd((t.toAmount != null ? t.toAmount : t.amount) - t.amount);
+      delete t.to;
+      delete t.toAmount;
+      if (lost) Object.assign(t, { type: "adjust", amount: lost, account: to });
+      else gone.add(t);
+    });
+  S.txns = S.txns.filter(t => !gone.has(t));
+  S.txns.forEach(t => {
+    if (t.account === from) t.account = to;
+    if (t.to === from) t.to = to;
+  });
+  S.loans.forEach(l => {
+    if (l.account === from) l.account = to;
+  });
+  S.accounts = S.accounts.filter(x => x.id !== from);
+  S.txns = fixFoldDays(S.txns); // one balance fix per account per day
+  S.txns.push({
+    id: newId(),
+    ts: Date.now(),
+    date: today(),
+    type: "adjust",
+    amount: 0,
+    account: to,
+    note: T("account.fromDeleted", { name: a.name }), // for older versions: a fix of 0 with this note
+    movedFrom: a.name,
+    moved,
+    came,
+  });
+}
+/* the record a move leaves (moveAccount): it says what came from a deleted account and moves nothing itself, as its
+   entries and starting balance are the account's own now. Shown like a transfer; it can only be archived or deleted. */
+const isMoved = t => t.type === "adjust" && !!t.movedFrom;
+/* Deletes account id with its entries (never one that holds a loan: accLoans). keep: the other accounts' balances stay
+   as they are, so the other side of each transfer stays as a balance fix, "To Old wallet (deleted)" (its note keeps it
+   out of that day's real fix: fixFolds; side: true, out of the fixes an entry could be part of: fixFor); otherwise the
+   transfers go as if they had never happened. */
+function dropAccount(id, keep) {
+  const { name } = acc(id);
+  if (keep)
+    S.txns
+      .filter(t => t.type === "transfer" && (t.account === id) !== (t.to === id))
+      .forEach(t => {
+        const out = t.to === id, // money the other account sent
+          other = out ? t.account : t.to,
+          fee = addOnOf(t);
+        if (!acc(other)) return;
+        fixLetGo(t);
+        if (fee && fee.account !== id) freeCharge(t);
+        delete t.feeId;
+        Object.assign(t, {
+          type: "adjust",
+          amount: out ? -t.amount : t.toAmount != null ? t.toAmount : t.amount,
+          account: other,
+          note: [t.note, T(out ? "account.toDeleted" : "account.fromDeleted", { name })].filter(Boolean).join(" · "),
+          side: true,
+        });
+        delete t.to;
+        delete t.toAmount;
+      });
+  deleteEntries(S.txns.filter(t => t.account === id || t.to === id).map(t => t.id));
+  S.loans.filter(l => l.account === id).forEach(l => relinkLoan(l.id)); // one filed here with no entry on it
+  S.accounts = S.accounts.filter(a => a.id !== id);
 }
 /* Archiving hides entries from History and changes nothing else (docs/specs/history-archive.md, B): on sets each one's
    mark (`archived: true`), off takes it away. An entry and its add-on (a charge, a tip, a lend's transfer charge) are

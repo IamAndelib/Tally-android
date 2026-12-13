@@ -343,7 +343,6 @@ const ok = (c, m) => {
   await tap('#sheet [data-act="acc-save"]');
   let tmp = (await state()).accounts.find(a => a.name === "Temp");
   await tap(`[data-src="acc"] [data-v="${tmp.id}"]`);
-  await tap('#sheet [data-act="acc-form"]');
   await tap('#sheet [data-act="acc-del"]');
   ok(!(await state()).accounts.some(a => a.id === tmp.id), "an unused account is deleted at once");
   await tap('#snack [data-act="undo"]');
@@ -352,7 +351,6 @@ const ok = (c, m) => {
     "Undo brings it back"
   );
   await tap(`[data-src="acc"] [data-v="${tmp.id}"]`);
-  await tap('#sheet [data-act="acc-form"]');
   await tap('#sheet [data-act="acc-del"]');
   // negative opening for a non-card warns
   await tap('[data-act="acc-form"]');

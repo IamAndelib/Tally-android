@@ -5,6 +5,52 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.7] — 2026-12-14
+
+### Added
+
+- An account with entries can be deleted, from its own panel. Move its entries, and its money, to another account in the
+  same currency, or delete them with it. If money was transferred to or from other accounts, a switch keeps their
+  balances as they are. Everything comes back with Undo. A move leaves its own line in History on that day: what came,
+  from which account, and the balance before and after. An account that a loan or lending uses can be moved or archived.
+- Home and its spending summary can show a currency only an archived account has, for a period with entries in it: tap
+  the currency in the ring.
+- A payment on a loan or lending can go into an archived account when no open one has its currency. The account comes
+  back with it.
+- A name removed from the suggestions is suggested again once you save an entry with it.
+
+### Changed
+
+- Every Archive button carries the archive icon, and deleting an entry asks with Cancel and Archive side by side.
+- Delete moved from Edit account to the account's panel, beside Edit account.
+
+### Fixed
+
+- A charge of 1,000 or more typed in the Spending or Transfer form was divided by 1,000 after "Add account" or "Add
+  category" was opened from it, on phones that write 12.500.
+- Pasting an amount such as "Rs.500" or "kr. 500" saved 0.50: the dot of the currency sign is no longer read as the
+  decimal point.
+- Days in History and on Home were named a day early after the phone had moved to a time zone further east, until Tally
+  was restarted.
+- Search finds names typed as they are written ("Coca-Cola", "7-Eleven", "Amazon.com"), "#42", and amounts typed the way
+  a row shows them where numbers are grouped with spaces or written in other digits.
+- "+1 day" or "+1 week" on a reminder no longer skips the next due day of the same loan, and once both days have come
+  the reminder asks for both amounts. Tapped while Tally is open, it is no longer added to a day picked by hand, or
+  undone by saving an entry.
+- Lend and Borrow find a person's open tab when the account is changed after the name was typed, and when many longer
+  names start the same way; before, a second tab was made.
+- The first tap on Write off or Reopen right after typing a note on a loan counts.
+- A form open over midnight no longer calls the day before "Today".
+- The padlock beside a used account's currency is drawn again.
+- On a phone with no storage left, Tally says at once that a change couldn't be saved. Before, the entry showed as added
+  and could be gone at the next start.
+- On older Android versions, opening Tally from its icon while its file picker was still open could start a second copy,
+  and entries written there could be lost. The open one is used now.
+- An evening reminder missed while the phone was off no longer wakes the phone every minute after a flight east, and a
+  full phone is no longer reported as a missing backup folder.
+- Restoring a backup from 1.5.2 or earlier no longer says an entry can't be read when two balance fixes of one day
+  became one.
+
 ## [1.5.6] — 2026-12-12
 
 ### Added

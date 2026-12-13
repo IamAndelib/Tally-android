@@ -1,0 +1,5 @@
+- Kayıtları olan bir hesabı da sil: kayıtları başka bir hesaba taşı veya onları da sil.
+- Bir anahtar diğer hesaplarının bakiyelerini olduğu gibi tutar.
+- Geri al her şeyi geri getirir.
+- Her Arşivle düğmesinin artık simgesi var.
+- Aramadan hatırlatıcılara, günlük kullanım için birçok düzeltme.

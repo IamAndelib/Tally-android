@@ -367,6 +367,8 @@ const ok = (c, m) => {
   }));
   ok(r.mahin === 1 && r.drawn === 2, "A16: saving added to the open tab, no second one: " + JSON.stringify(r));
   await p.evaluate(() => (closeSheet(), loanForm("lend")));
+  ok((await names()).includes("Mahin"), "A16: saved with the name typed, it is suggested again: " + (await names()));
+  await p.evaluate(() => hideName("people", "Mahin"));
   // currencies in Assets' net worth and Liabilities' "You owe": the notebook's own first, the others by code
   r = await p.evaluate(() => {
     const h = document.createElement("div");

@@ -187,6 +187,24 @@ const payAccount = (l, i) => {
   const a = acc(l.account);
   return a && !a.archived ? l.account : (activeAccounts().find(x => x.currency === i.cur) || {}).id;
 };
+/* with no open account in the loan's currency: its archived ones, the loan's own first. A payment can go into one, which
+   opens it again (payInto) */
+const payArchived = (l, cur) =>
+  activeAccounts().some(a => a.currency === cur)
+    ? []
+    : S.accounts.filter(a => a.currency === cur).sort((a, b) => +(b.id === l.account) - +(a.id === l.account));
+/* a payment's change into account id, opening it when it is archived, and the message that says so. Only for the change
+   itself: tryChange() doesn't try accounts on copies. */
+const payInto = (id, mutate, msg) =>
+  acc(id).archived
+    ? {
+        m: () => {
+          if (mutate() === false) return false;
+          acc(id).archived = false;
+        },
+        said: msg + " · " + T("account.backMsg", { name: acc(id).name }),
+      }
+    : { m: mutate, said: msg };
 /* after a draw is added, edited or deleted: the loan's account is its newest draw's, its date the oldest draw's */
 function relinkLoan(id) {
   const l = loan(id),
@@ -215,7 +233,7 @@ function loanBlock(ids) {
   return "";
 }
 /* Delete on a loan entry, on its row in the loan sheet or at its form's foot: the question History asks for one entry
-   (deleteAsk: Delete / Archive instead / Cancel; the loan's only draw: what goes with it, the whole loan), refused when
+   (deleteAsk: Delete / Cancel / Archive; the loan's only draw: what goes with it, the whole loan), refused when
    loanBlock() says so. On the loan sheet it stays open, drawn again (unless the whole loan went); from History or
    search, back there. Undo restores all of it, and the loan sheet it was on. */
 function deleteLoanEntry(id) {
@@ -305,10 +323,20 @@ function personCandidates(kind, cur, q, chips) {
     seen.add(key);
     out.push({ l, ts: i.draws.length ? i.draws[i.draws.length - 1].ts || 0 : 0 });
   });
+  const typed = x => +(curFold(x.l.person) === qq); // the name typed in full is never among those cut off
   return out
-    .sort((a, b) => b.ts - a.ts)
+    .sort((a, b) => typed(b) - typed(a) || b.ts - a.ts)
     .slice(0, 6)
     .map(x => x.l);
+}
+/* a name typed out in full that has an open tab (same kind and the account's currency) adds to it, as picking it
+   would: the hint says so, and changing the name undoes it */
+function personMatch() {
+  const q = ($("#f-person") || {}).value || "",
+    name = curFold(q.trim()), // any case, any script's (Turkish İrem / irem / IREM)
+    cur = (acc(F.account) || {}).currency,
+    same = name && cur ? personCandidates(F.lk, cur, q).find(l => curFold(l.person) === name) : null;
+  F.merge = same ? same.id : null;
 }
 function personSuggest(q) {
   if (!F || F.kind !== "loanf") return;
@@ -522,7 +550,8 @@ function loanOpen(id, focusPay, redraw) {
           "</div>"
         : "") +
       "</div>";
-    const payAccs = activeAccounts().filter(a => a.currency === i.cur);
+    const payAccs = activeAccounts().filter(a => a.currency === i.cur),
+      closed = payArchived(l, i.cur);
     h +=
       '<div class="card out"><h3>' +
       TH(lend ? "loan.gotBackQ" : "loan.paidBackQ") +
@@ -539,7 +568,22 @@ function loanOpen(id, focusPay, redraw) {
       "</div>" +
       (payAccs.length
         ? accChips("f-acc", F.account, null, payAccs)
-        : '<p class="hint">' + TH("loan.noAccountIn", { cur: i.cur }) + "</p>") +
+        : closed.length
+          ? '<div class="chips">' +
+            closed
+              .map(
+                a =>
+                  '<button class="chip addnew" data-act="f-acc" data-v="' +
+                  esc(a.id) +
+                  '" aria-pressed="false">' +
+                  icArchive() +
+                  '<span class="chn" dir="auto">' +
+                  TH("loan.useArchived", { name: a.name }) +
+                  "</span></button>"
+              )
+              .join("") +
+            "</div>"
+          : '<p class="hint">' + TH("loan.noAccountIn", { cur: i.cur }) + "</p>") +
       '<div class="field"><span>' +
       TH("common.date") +
       "</span>" +
@@ -646,6 +690,7 @@ function loanRenameDone(keep, blur) {
     return;
   }
   const back = loanBack(id);
+  showName("people", name, l.person);
   withUndo(
     T("common.saved"),
     () => {
@@ -735,6 +780,7 @@ function loanDrawEdit(txnId) {
   }
   F.editTxn = txnId;
   F.editAcc = t.account;
+  F.edDue = t.due || "";
   F.edLayer = over ? "#sheet2" : "#sheet";
   const accs = accChoices(t.account).filter(a => a.currency === i.cur),
     first = !t.principal && i.draws.length ? i.draws[0].date : ""; // a payment can't be older than the first draw
@@ -794,9 +840,9 @@ function saveLoanDraw() {
     return;
   }
   const dueEl = $("#ed-due"),
-    setDue = !!dueEl,
-    due2 = dueEl ? dueEl.dataset.v || "" : "";
-  if (setDue && due2 && due2 < date2) {
+    due2 = dueEl ? dueEl.dataset.v || "" : "",
+    setDue = !!dueEl && due2 !== F.edDue; // left alone, it stays as it is now (a +1 day tapped meanwhile)
+  if (due2 && due2 < date2) {
     snack(T("loan.dueBefore"));
     return;
   }
@@ -954,6 +1000,7 @@ function saveLoan() {
         : T(lend ? "loan.msg.lent" : "loan.msg.borrowed", { amount: M(amt), who: person });
   guardOverdraw(mutate, date, () => {
     S.settings.lastAcc = account;
+    showName("people", person);
     closeSheet();
     withUndo(msg, mutate, { row: l.id });
     askNotify();
@@ -1155,9 +1202,7 @@ function payLoan() {
     return;
   }
   if (!acc(F.account)) {
-    snack(
-      activeAccounts().some(a => a.currency === i.cur) ? T("common.pickAccount") : T("loan.noAccountIn", { cur: i.cur })
-    );
+    snack(S.accounts.some(a => a.currency === i.cur) ? T("common.pickAccount") : T("loan.noAccountIn", { cur: i.cur }));
     return;
   }
   /* the card: a loan's transfer charge, or a lending's extra (a tip on top) */
@@ -1181,7 +1226,8 @@ function payLoan() {
     snack(T(lend ? "extra.notNumber" : "charge.notNumber")); // never saved without the add-on it was given
     return;
   }
-  saveChecked(mutate, date, payMsg(l, i.cur, amt, payCovers(l, amt, date, null), add, done), { row: id });
+  const { m, said } = payInto(account, mutate, payMsg(l, i.cur, amt, payCovers(l, amt, date, null), add, done));
+  saveChecked(m, date, said, { row: id });
 }
 /* Someone paid back more than they owed, or you did (docs/specs/charges.md, "Paid more than owed"): what is owed is
    i.left, the amounts on top included. The payment of i.left clears this loan with the card's add-on (add), and the
@@ -1205,7 +1251,8 @@ function overpay(l, i, amt, account, date, add) {
       snack(T(lend ? "extra.notNumber" : "charge.notNumber")); // never saved without the add-on it was given
       return;
     }
-    saveChecked(mutate, date, msg, { row });
+    const { m, said } = payInto(account, mutate, msg);
+    saveChecked(m, date, said, { row });
   };
   const asLoan = () =>
     book(
@@ -1270,7 +1317,7 @@ function clearLoan(id) {
     lend = l.kind === "lend",
     who = loanWho(l);
   if (!i.open) return;
-  const account = payAccount(l, i),
+  const account = payAccount(l, i) || (payArchived(l, i.cur)[0] || {}).id,
     pid = newId(),
     ts = Date.now();
   const paid = () => {
@@ -1282,9 +1329,11 @@ function clearLoan(id) {
     const mutate = () => {
       addPayment(l, pid, ts, i.left, account, today(), 0);
     };
-    guardOverdraw(mutate, today(), () => {
+    const msg = payMsg(l, i.cur, i.left, payCovers(l, i.left, today(), null), 0, true),
+      { m, said } = payInto(account, mutate, msg);
+    guardOverdraw(m, today(), () => {
       V.showCleared = true;
-      withUndo(payMsg(l, i.cur, i.left, payCovers(l, i.left, today(), null), 0, true), mutate, { row: id });
+      withUndo(said, m, { row: id });
     });
   };
   const off = () => {
@@ -1297,8 +1346,15 @@ function clearLoan(id) {
       { row: id }
     );
   };
-  /* with no account in the loan's currency, a payment can't be recorded: only writing it off is offered */
-  const v = { who, amount: hideFig(money(i.left, i.cur)), account: account ? acc(account).name : "", cur: i.cur },
+  /* with no account in the loan's currency, archived ones included, a payment can't be recorded: only writing it off is
+     offered */
+  const a = account && acc(account),
+    v = {
+      who,
+      amount: hideFig(money(i.left, i.cur)),
+      account: a ? a.name + (a.archived ? " (" + T("account.archivedTag") + ")" : "") : "",
+      cur: i.cur,
+    },
     offText = T(lend ? "loan.clear.writeOff" : "loan.clear.forgive");
   askDialog(
     T(lend ? "loan.clear.titleLend" : "loan.clear.titleBorrow", v),

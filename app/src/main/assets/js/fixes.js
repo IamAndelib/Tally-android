@@ -1,7 +1,7 @@
 /*
  * fixes.js — A backdated entry taken out of a later balance fix (docs/specs/plan-limits-cards.md §6.2, §10.5; #65):
  * the fix an entry could explain (fixFor), the entry form's switch for it (fixOptOn, fixOptions, fixSave), moving
- * money between an entry and its fix (fixApply, fixGiveBack, fixUnlinkGone), one fix per account per day (fixFold),
+ * money between an entry and its fix (fixApply, fixGiveBack, fixLetGo, fixUnlinkGone), one fix per account per day (fixFold),
  * the links migrate() keeps (fixLinksCheck), editing a fix's amount (fixTook, fixFrom, fixSetFirst), and what opened
  * rows show: a fix's receipt (fixReceipt) and, on an entry, the fixes it is part of (partOfFixes).
  *
@@ -40,17 +40,28 @@ function fixEffect(t, id, find = entry) {
 }
 /* The balance fix entry t could explain: the nearest fix dated on or after its day on its account (to: on a
    transfer's To account), when that fix moved money the same way as t (a fix below 0 for money out, above 0 for money
-   in) and isn't at 0. null otherwise. */
-function fixFor(t, to) {
+   in) and isn't at 0. null otherwise. Never a deleted account's side of a transfer (side: dropAccount) or a move's
+   record (isMoved), which are no fixes the person set. old (an edit: fixWas): the fix it is already part of stays its
+   fix while it could be, unless the entry moved to an earlier day, so a fix that came in between since (moveAccount)
+   changes nothing. */
+function fixFor(t, to, old) {
   if (!t || (to && t.type !== "transfer")) return null;
   const id = to ? t.to : t.account,
     e = fixEffect(t, id);
   if (!e) return null;
+  const fits = f => !!f && f.amount !== 0 && f.amount < 0 === e < 0,
+    was = old && t.date >= old.date && old.ids[to ? 1 : 0] && entry(old.ids[to ? 1 : 0]);
+  if (was && was.type === "adjust" && was.account === id && was.date >= t.date && fits(was)) return was;
   const f = S.txns
-    .filter(x => x.type === "adjust" && x.account === id && x.date >= t.date)
+    .filter(x => x.type === "adjust" && !x.side && !isMoved(x) && x.account === id && x.date >= t.date)
     .reduce((a, x) => (!a || byOldest(x, a) < 0 ? x : a), null);
-  return f && f.amount !== 0 && f.amount < 0 === e < 0 ? f : null;
+  return fits(f) ? f : null;
 }
+/* what an edit remembers of its entry t before it changes: the fixes it is linked to, by side, and its day; null for a
+   new entry */
+const fixWas = t => (t ? { ids: FIX_SIDES.map(([id]) => t[id] || null), date: t.date } : null);
+/* the fix on each side of entry t (its account or a transfer's From, then a transfer's To), or null */
+const fixesFor = (t, old) => [fixFor(t, false, old), fixFor(t, true, old)];
 /* what entry t takes out of fix f: all of t's effect on f's account (its add-on's too), at most what is left of the fix */
 const fixTake = (t, f) => rnd(Math.min(Math.abs(fixEffect(t, f.account)), Math.abs(f.amount)));
 /* takes entry t out of fix f: the fix is lowered by what t takes and keeps its first amount, t links to it */
@@ -73,6 +84,23 @@ function fixGiveBack(t) {
       const n = rnd(f.amount + Math.sign(f.was) * (+t[amt] || 0));
       f.amount = Math.abs(n) > Math.abs(f.was) - 0.0005 ? f.was : n; // never past where it started
       if (f.amount === f.was) delete f.was;
+    }
+    delete t[id];
+    delete t[amt];
+  });
+}
+/* ends entry t's links WITHOUT giving anything back, for an entry whose effect on the account is kept in another way (its
+   account is deleted or joined to another: moveAccount, dropAccount): the fix keeps its amount, so no balance changes,
+   and its first amount drops by what t took; a fix with nothing left to it goes */
+function fixLetGo(t) {
+  FIX_SIDES.forEach(([id, amt]) => {
+    if (!t[id]) return;
+    const f = entry(t[id]);
+    if (f && f.type === "adjust" && f.was != null) {
+      f.was = rnd(f.was - Math.sign(f.was) * (+t[amt] || 0));
+      delete f.steps; // they added up to the old first amount
+      if (f.was === f.amount) delete f.was;
+      if (!f.amount && f.was == null) S.txns = S.txns.filter(x => x !== f);
     }
     delete t[id];
     delete t[amt];
@@ -157,11 +185,13 @@ function fixSetFirst(f, n) {
 const fixExplained = f => f.type === "adjust" && f.amount === 0 && (f.was != null || !!f.steps);
 /* Folds fix x into fix f, a fix of the same account and day (x the later one: a new save, or one migrate() finds): the
    amounts and first amounts add up, x's steps follow f's, x's links move to f. Where the links no longer hold (the
-   first amount 0, or turned to the other side of 0, or less than they took) they end: the fix keeps its amount, so no
-   balance changes, and its first step takes up the difference. txns: the entries holding the links. */
+   first amount 0, or turned to the other side of 0, or less than they took; or entries were taken out of both, one
+   fix adding money and the other removing it: moveAccount) they end: the fix keeps its amount, so no balance changes,
+   and its first step takes up the difference. txns: the entries holding the links. */
 function fixFold(f, x, txns) {
   const first = rnd(fixFirst(f) + fixFirst(x)),
     links = f.was != null || x.was != null,
+    apart = f.was != null && x.was != null && f.was < 0 !== x.was < 0,
     steps = fixSteps(f).concat(fixSteps(x));
   f.amount = rnd(f.amount + x.amount);
   if (links) f.was = first;
@@ -173,7 +203,10 @@ function fixFold(f, x, txns) {
     })
   );
   const w = f.was;
-  if (w != null && (!w || (f.amount !== 0 && (f.amount < 0 !== w < 0 || Math.abs(f.amount) > Math.abs(w) + 0.0005)))) {
+  if (
+    w != null &&
+    (!w || apart || (f.amount !== 0 && (f.amount < 0 !== w < 0 || Math.abs(f.amount) > Math.abs(w) + 0.0005)))
+  ) {
     txns.forEach(t =>
       FIX_SIDES.forEach(([id, amt]) => {
         if (t[id] === f.id) {
@@ -250,13 +283,13 @@ const partOfFixes = t => FIX_SIDES.map(([id]) => t[id] && entry(t[id])).filter(f
 /* The fix option (docs/specs/plan-limits-cards.md §6.2): a switch in the entry form for each side of its entry (0 its
    account or a transfer's From, 1 a transfer's To) that has a fix it could be part of (fixFor). On when the person
    switched it on for that fix (st: the form's switches, [{id, on}] by side); otherwise on for an edit of an entry
-   linked to that fix (old: the fix ids it was linked to, by side, or null for a new entry), or for a new entry dated
+   linked to that fix (old: fixWas()), or for a new entry dated
    before the fix's day when the fix already took in another entry (catching up, receipt after receipt); off for
    anything else (an edit of an entry that wasn't part of it: the fix's figure already counts it). */
 function fixOptOn(i, f, t, old, st) {
   const s = st && st[i];
   if (s && s.id === f.id) return s.on;
-  if (old) return old[i] === f.id;
+  if (old) return old.ids[i] === f.id;
   return t.date < f.date && fixLinked(f.id).some(x => x.id !== t.id);
 }
 /* what each side's switch would do, worked out on copies (nothing changes): null for a side without a fix, else the
@@ -271,12 +304,11 @@ function fixOptions(mutate, pick, st) {
   S.txns = txs.map(t => ({ ...t }));
   S.loans = L.map(l => ({ ...l }));
   try {
-    const was = pick(),
-      old = was ? FIX_SIDES.map(([id]) => was[id] || null) : null;
+    const old = fixWas(pick());
     if (mutate() === false) return out;
     const t = pick(),
       off = balances();
-    [fixFor(t), fixFor(t, true)].forEach((f, i) => {
+    fixesFor(t, old).forEach((f, i) => {
       if (!f) return;
       const id = f.account,
         o = { f: { ...f }, e: fixEffect(t, id), k: fixTake(t, f), on: fixOptOn(i, f, t, old, st), now: b0[id] };
@@ -294,21 +326,20 @@ function fixOptions(mutate, pick, st) {
    function giving it), or, when an edit ended a link (switched off, moved after its fix's day or to another account),
    "Out of the fix · Cash now $X". The switches are read now: the form is closed before m runs again. */
 function fixSave(mutate, pick, msg) {
-  const was = pick(),
-    old = was ? FIX_SIDES.map(([id]) => was[id] || null) : null,
+  const old = fixWas(pick()),
     st = ((F && F.fixOpt) || []).slice(),
     m = () => {
       const r = mutate();
       if (r !== false) {
         const t = pick();
-        [fixFor(t), fixFor(t, true)].forEach((f, i) => f && fixOptOn(i, f, t, old, st) && fixApply(t, f));
+        fixesFor(t, old).forEach((f, i) => f && fixOptOn(i, f, t, old, st) && fixApply(t, f));
       }
       return r;
     },
     said = () => {
       const t = pick(),
-        i = old ? old.findIndex((o, j) => o && !(t && t[FIX_SIDES[j][0]])) : -1,
-        f = i >= 0 ? entry(old[i]) : null,
+        i = old ? old.ids.findIndex((o, j) => o && !(t && t[FIX_SIDES[j][0]])) : -1,
+        f = i >= 0 ? entry(old.ids[i]) : null,
         a = f && acc(f.account);
       if (a) return T("fix.ended", { account: a.name, amount: hideFig(money(balances()[a.id], a.currency)) });
       return typeof msg === "function" ? msg() : msg;

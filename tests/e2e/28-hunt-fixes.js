@@ -1247,10 +1247,11 @@ const ok = (c, m) => {
   });
   await settle();
   ok(
-    card.includes("No account in EUR") &&
-      (await page.textContent("#pop")).includes("Ana still owes you €20.00. No account in EUR") &&
-      (await page.textContent('#pop [data-act="ask-ok"]')).includes("Write it off"),
-    "no account left in a loan's currency: the card says so, and clearing offers only Write it off"
+    card.includes("Use Euro (archived)") &&
+      (await page.textContent("#pop")).includes("Ana still owes you €20.00. It goes into Euro (archived)") &&
+      (await page.textContent('#pop [data-act="ask-ok"]')).includes("Got it all back") &&
+      (await page.textContent('#pop [data-act="ask-alt"]')).includes("Write it off"),
+    "only an archived account in a loan's currency: the card and clearing offer it (1.5.7)"
   );
   await page.evaluate(() => closePop());
   // past midnight with History on a day or a range, and a date picker open: they move to the new day too

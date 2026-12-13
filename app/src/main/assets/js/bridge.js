@@ -135,15 +135,22 @@ function syncReminders() {
             // none, or Lock Tally on (no names leave a locked notebook): the shell says "Someone" in the phone's language
             const who = LOCK.on ? "" : l.person || "",
               hide = privateOut(); // what is owed stays off the notification, and so does the whole tab
-            if (i.nextDue)
+            if (i.nextDue) {
+              const fig = n => (hide ? HIDE_DOTS : money(n, i.cur)),
+                all = n => (n < i.left && !hide ? money(i.left, i.cur) : ""), // the whole tab, when more is out than is due
+                by = i.nextDue > now ? i.nextDue : now,
+                later = i.draws.filter(t => i.rem[t.id] > 0 && t.due > by).sort((a, b) => cmpDay(a.due, b.due))[0],
+                d = { id: l.id, date: i.nextDue, kind: l.kind, who, amount: fig(i.dueAmt), total: all(i.dueAmt) };
+              if (!later) return d;
+              /* the due day after it, for a tab not opened by then: what is due on it alone (the first put off past
+                 it) and with the first (both due) */
+              const own = rnd(i.draws.filter(t => t.due === later.due).reduce((s, t) => s + (i.rem[t.id] || 0), 0)),
+                both = rnd(i.dueAmt + own);
               return {
-                id: l.id,
-                date: i.nextDue,
-                kind: l.kind,
-                who,
-                amount: hide ? HIDE_DOTS : money(i.dueAmt, i.cur),
-                total: i.dueAmt < i.left && !hide ? money(i.left, i.cur) : "", // the whole tab, when more is out than is due
+                ...d,
+                next: { date: later.due, amount: fig(own), total: all(own), both: fig(both), bothTotal: all(both) },
               };
+            }
             const out = i.draws.find(t => i.rem[t.id] > 0);
             return (
               out && {
@@ -283,9 +290,9 @@ function onPerms() {
       .join("");
   else if (V.screen === "settings" && !$("#sheet").innerHTML && !$("#pop").innerHTML) render();
 }
-/* +1 day / +1 week tapped on a notification while the app was closed */
+/* +1 day / +1 week tapped on a notification while the app was closed; true when a due day moved */
 function applyNativeActions() {
-  if (!(window.Android && Android.takeActions)) return;
+  if (!(window.Android && Android.takeActions)) return false;
   let list = [];
   try {
     list = JSON.parse(Android.takeActions() || "[]");
@@ -303,6 +310,7 @@ function applyNativeActions() {
     save();
     render();
   }
+  return changed;
 }
 /* ---- daily auto backup (BackupReceiver.java): the shell keeps a copy of S and writes it to the picked folder ---- */
 /* the auto backup's file in the folder picked (BackupReceiver.NAME) */
@@ -540,7 +548,8 @@ function openFromNative(s) {
 /* the app came back to the foreground (window.tallyResume) */
 function onAppResume() {
   readLock(); // the phone's screen lock may have been set or removed meanwhile (Settings redraws in onPerms below)
-  applyNativeActions();
+  /* a due day moved from a notification: an open loan's sheet shows the new one */
+  if (applyNativeActions() && !$("#sheet2").innerHTML && !$("#pop").innerHTML) loanRedraw();
   syncWidget();
   catchUpToday();
   syncReminders();

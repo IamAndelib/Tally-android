@@ -9,6 +9,7 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.AlarmManager;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 
 import org.json.JSONObject;
 import org.junit.After;
@@ -117,6 +118,17 @@ public class BackupReceiverTest {
         assertEquals(BackupReceiver.E_WRITE, BackupReceiver.run(ctx, false));
         assertEquals(notebook("old"), folder.text(NAME));
         assertFalse(folder.written.contains(NAME));
+    }
+
+    @Test
+    public void aFullPhoneIsNotAMissingFolder() throws Exception {
+        folder.put(NAME, notebook("old"));
+        folder.full = true;
+        BackupReceiver.setData(ctx, notebook("new"));
+        // Android 7 keeps the reason to itself and hands back no file at all
+        assertEquals(Build.VERSION.SDK_INT < 26 ? BackupReceiver.E_UNWRITABLE : BackupReceiver.E_WRITE,
+                BackupReceiver.run(ctx, false));
+        assertEquals(notebook("old"), folder.text(NAME));
     }
 
     @Test

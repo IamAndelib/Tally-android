@@ -4,8 +4,21 @@
  */
 "use strict";
 
+/* the currencies Home's ring and the Summary can show: the open accounts', then one only archived accounts have, while
+   the period holds spending or money received in it (the balances and totals keep to currencies()) */
+function viewCurs() {
+  const cs = currencies(),
+    old = [...new Set(S.accounts.map(a => a.currency))].filter(c => !cs.includes(c));
+  if (!old.length) return cs;
+  const [s, e] = range(),
+    used = new Set();
+  eachSpend(S.txns, x => {
+    if (x.date >= s && x.date <= e) used.add(x.cur);
+  });
+  return [...cs, ...old.filter(c => used.has(c) || gotIn(c, s, e) > 0)];
+}
 function viewCur() {
-  const cs = currencies();
+  const cs = viewCurs();
   if (V.cur && cs.includes(V.cur)) return V.cur;
   if (cs.includes(S.settings.cur)) return S.settings.cur;
   return cs[0] || S.settings.cur;
@@ -115,6 +128,7 @@ function catchUpToday() {
     if (el.dataset.max === was) el.dataset.max = t;
     if (el.dataset.minToday) el.dataset.min = t;
     if (el.dataset.now) setDateField(el, t, true);
+    else if (el.dataset.v) setDateField(el, el.dataset.v); // the same day, no longer called Today (or Tomorrow)
   });
   fixOptSync(); // an open form's fix option: "today's fix" is yesterday's now
   /* an open date or period picker: today's ring, its Today button and the first and latest days it allows */

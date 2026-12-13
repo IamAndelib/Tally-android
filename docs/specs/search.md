@@ -34,8 +34,11 @@ Every typed word must be found in the entry (the same rule as today's search):
   `Intl.Segmenter` finds them in the phone's number and date locale (once per entry in the folded-text cache; Chrome
   87+, Tally's WebView floor; where it is missing, a single character matches anywhere too). Latin and other scripts
   with spaces: word starts only;
+- what is typed is split into words as an entry's text is, so a name is found as it is written ("coca-cola",
+  "amazon.com", "24/7", "#42");
 - a number matches an amount: `45` means 45.00 to 45.99, `45.50` exactly that, read with the phone's separators
-  (`evalAmt`, `NUMSEP`);
+  (`evalAmt`, `NUMSEP`), so also as a row shows it: "1 250,50" where spaces group thousands, or in the phone's own
+  digits (৪৫);
 - an add-on's words and amount find its entry (a charge or extra is never a row of its own);
 - the words narrow History's list together with the period and every filter.
 

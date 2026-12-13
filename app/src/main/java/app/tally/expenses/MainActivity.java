@@ -151,9 +151,22 @@ public class MainActivity extends Activity {
         return i;
     }
 
+    /**
+     * Whether this launch lies over a Tally already open in the same task: opened from App info or a store, with a
+     * screen of its own on top (Restore's file picker), an older Android answers the launcher's tap with a second copy.
+     * Each would hold a notebook of its own, and the one used last would save over the other's entries.
+     */
+    private boolean alreadyOpen() {
+        return live != null && !live.isFinishing() && !live.isDestroyed() && live.getTaskId() == getTaskId();
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState == null && alreadyOpen()) {
+            finish();
+            return;
+        }
         live = this;
         // answers that arrived while the activity was being recreated; a fresh launch (Tally was closed) drops them
         if (savedInstanceState != null) queued.addAll(orphans);

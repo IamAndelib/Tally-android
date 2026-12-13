@@ -189,7 +189,7 @@ const ago = n => {
     deleteLoanEntry("d2");
   });
   await settle();
-  await page.click("#pop .cd-destroy"); // it asks first (Delete / Archive instead / Cancel)
+  await page.click("#pop .cd-destroy"); // it asks first (Delete / Cancel / Archive)
   await settle();
   S = await state();
   ok(S.loans[0].account === "a" && S.txns.length === 2, "loan sheet Delete on a draw relinks the loan");

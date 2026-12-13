@@ -35,7 +35,7 @@ function summarySheet(keep) {
     : { mode: { month: "m", year: "y" }[V.period] || "d", end: e > t ? t : e, sel: null, cur: viewCur(), open: null };
   rowsClose($("#app")); // one open row at a time: not the page's behind the Summary (rowToggle)
   openSheet(
-    T("summary.title") + (currencies().length > 1 ? " · " + SM.cur : ""),
+    T("summary.title") + (new Set([...viewCurs(), SM.cur]).size > 1 ? " · " + SM.cur : ""),
     '<div class="seg">' +
       ["d", "w", "m", "y"]
         .map(

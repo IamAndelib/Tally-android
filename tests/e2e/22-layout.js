@@ -143,6 +143,8 @@ function sampleState(t, nCats) {
   );
   add(ago(7), "adjust", 0, "c");
   link(tx[tx.length - 1], ago(10), "fun", -24);
+  /* the line a deleted account's entries left when they moved here (moveAccount) */
+  add(ago(6), "adjust", 0, "b", { movedFrom: "Shared household wallet", moved: 128, came: 12480.75 });
   const cats = [];
   for (let i = 0; i < nCats - 12; i++)
     cats.push({
@@ -256,6 +258,8 @@ function figureState(t) {
           { ts: Date.parse(ago(1) + "T18:30:00"), amount: -63 },
         ],
       }),
+      /* the record of a deleted account's entries moved here (moveAccount) */
+      x("MV", 10, "adjust", 0, "b", { movedFrom: "Shared household wallet", moved: 128, came: 12480.75 }),
     ],
   };
 }
@@ -874,6 +878,18 @@ function inspect() {
       "loan-unpaid",
       ev(() => loanOpen("L2"))
     );
+    /* no open account in its currency: the archived one offered, under a long name, and picked */
+    const archivedPay = pick => () =>
+      page.evaluate(p => {
+        Object.assign(acc("s"), { archived: true, name: "Savings abroad for the long summer holidays" });
+        loanOpen("L2");
+        const chip = $('#sheet [data-act="f-acc"]');
+        if (p) chip.click();
+        chip.scrollIntoView({ block: "center" });
+      }, pick);
+    await shot("loan-archived-account", archivedPay(false));
+    await shot("loan-archived-picked", archivedPay(true));
+    await page.evaluate(() => Object.assign(acc("s"), { archived: false, name: "Savings abroad" }));
     await shot(
       "balance-fix",
       ev(() => adjSheet(S.txns.find(t => t.type === "adjust").id))
@@ -1059,6 +1075,18 @@ function inspect() {
       );
     await openNote("history-open-loan-note", "loan");
     await openNote("history-open-fix-note", "adjust");
+    await shot("history-open-moved", () =>
+      page.evaluate(() => {
+        histClear();
+        V.screen = "history";
+        render();
+        V.open = S.txns.find(isMoved).id;
+        render();
+        const o = document.querySelector(".txo");
+        if (!o || o.querySelectorAll(".fbox").length !== 2) throw new Error("the move's record isn't open");
+        o.scrollIntoView({ block: "center" });
+      })
+    );
     /* a fix entries were taken out of: its receipt in the opened row; one at 0: dim, "Fully explained" (fixes.js) */
     await shot("history-open-fix-explained", () =>
       page.evaluate(() => {
@@ -1874,9 +1902,57 @@ function inspect() {
         catForm(S.txns.find(t => t.type === "expense" && !t.feeOf && t.cat).cat);
         deleteCat();
         $("#pop .cd-keep").click();
-        catMoveTo($('#pop [data-act="cat-mv"]').dataset.v);
+        pickMoveTo("cat-mv", $('#pop [data-act="cat-mv"]').dataset.v);
       })
     );
+    /* an account's panel at its foot (Edit account | Delete) and the questions its Delete asks: with the switch, its
+       longest line (two accounts), one with a loan's entries, the Move picker with one picked, and below zero */
+    const delAcc = (what, then) => () =>
+      page.evaluate(
+        ([what, then]) => {
+          const was = [S.txns, S.accounts, S.loans];
+          S.accounts = was[1].concat([
+            { id: "lz", name: "Old mobile wallet", type: "wallet", currency: "USD", opening: 0, archived: false },
+            { id: "ly", name: "Emergency money", type: "savings", currency: "USD", opening: 900, archived: false },
+          ]);
+          const e = (id, type, amount, account, more) => ({
+            id,
+            ts: 1,
+            date: today(),
+            type,
+            amount,
+            account,
+            note: "",
+            ...more,
+          });
+          S.txns = was[0].concat([
+            e("lz1", "transfer", 1234.5, "b", { to: "lz" }),
+            e("lz2", "expense", 200, "lz", { cat: "groceries" }),
+            ...(what === "two" ? [e("lz3", "transfer", 60, "ly", { to: "lz" })] : []),
+            ...(what === "loan" ? [e("lz4", "loan", 15, "lz", { loan: was[2][0].id, dir: "in" })] : []),
+          ]);
+          RBC = LPC = null;
+          accOpen("lz");
+          if (what === "panel") {
+            const b = $('#sheet [data-act="acc-del"]');
+            b.scrollIntoView({ block: "end" });
+          } else deleteAccount("lz");
+          if (then === "off") accKeepToggle();
+          if (then === "move") {
+            $("#pop .cd-keep").click();
+            pickMoveTo("acc-mv", "ly");
+          }
+          [S.txns, S.accounts, S.loans] = was;
+          RBC = LPC = null;
+        },
+        [what, then]
+      );
+    await shot("account-panel-foot", delAcc("panel"));
+    await shot("account-delete-ask", delAcc("one"));
+    await shot("account-delete-off", delAcc("one", "off"));
+    await shot("account-delete-two", delAcc("two"));
+    await shot("account-delete-loan", delAcc("loan"));
+    await shot("account-move", delAcc("two", "move"));
     /* Settings' hidden categories, under each kind */
     await shot(
       "settings-hidden-cats",

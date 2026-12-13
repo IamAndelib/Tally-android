@@ -1300,6 +1300,12 @@ html[dir="rtl"] .strip.fade {
   color: var(--on-surface-variant);
   opacity: 0.8;
 }
+.chip.addnew[aria-pressed="true"] {
+  border-style: solid;
+  border-color: transparent;
+  color: var(--on-secondary-container);
+  opacity: 1;
+}
 .chip.addnew .ic {
   width: 18px;
   height: 18px;
@@ -3264,6 +3270,18 @@ input[data-fill] {
   display: block;
   position: relative;
 }
+/* the same switch as a line of a question (choiceDialog's html), with no card of its own */
+.cdsw {
+  width: calc(100% + 16px); /* its words stay in line with the question's, the pressed tint goes round them */
+  min-height: 48px;
+  margin: 8px -8px 0;
+  padding: 4px 8px 4px 12px;
+  border-radius: 12px;
+  background: none;
+}
+.cdsw .t {
+  font-weight: 400;
+}
 .sheet.s2 {
   z-index: 12;
 }
@@ -3662,6 +3680,20 @@ html.lock {
 .cd-btns.cd-row .btn {
   flex: 1 1 0;
   min-width: 0;
+}
+/* the last two side by side, as wide as each other; where a word doesn't fit they stack, the second above the first (the
+   way out stays last) */
+.cd-pair {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  gap: 10px;
+}
+.cd-pair .btn {
+  flex: 1 1 0;
+  width: auto;
+  min-width: fit-content;
+  padding: 10px 12px;
+  border: 1px solid transparent; /* as the outlined one's, so both are as wide */
 }
 .btn.cd-keep {
   background: var(--got);

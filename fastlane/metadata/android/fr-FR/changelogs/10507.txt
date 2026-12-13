@@ -1,0 +1,5 @@
+- Supprimez un compte même s’il a des opérations : déplacez-les vers un autre compte ou supprimez-les aussi.
+- Un interrupteur garde les soldes de vos autres comptes.
+- Annuler rétablit tout.
+- Chaque bouton Archiver a maintenant son icône.
+- De nombreuses corrections pour le quotidien, de la recherche aux rappels.

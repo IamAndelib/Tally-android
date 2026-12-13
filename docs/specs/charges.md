@@ -135,7 +135,9 @@ an amount on top from what is owed, but never a balance.
 - A linked add-on's `account` and `date` are its entry's (a transfer's From account); every edit of the entry moves
   them with it, in the same change. An entry carries at most one linked add-on (`feeId`) and at most one `onTop`.
 - The `cat` of an `expense` add-on is only for older versions and the CSV export: a purchase's charge carries the
-  purchase's category, kept equal to it whenever the purchase is saved; any other charge `"fees"`, as today.
+  purchase's category, kept equal to it whenever the purchase is saved; any other charge `"fees"`, as today. (1.5.7: a
+  charge whose transfer went with a deleted account has no entry any more; its category becomes `"charges"`, so it
+  stays in Charges.)
 - **Never stored, always worked out by `loanInfo()`:** what each draw and the loan owe, how payments are shared out,
   the parts that count as income or spending and on which day, what a write-off or forgiveness lets go.
 

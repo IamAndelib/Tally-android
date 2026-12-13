@@ -114,6 +114,7 @@ const P = {
   eye: "M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z",
   eyeOff:
     "M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78 3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z",
+  lock: "M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z",
   more: "M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",
 };
 const ic = n => '<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="' + P[n] + '"/></svg>';
@@ -343,13 +344,21 @@ function monthLabel(m, always) {
   if (always || y !== new Date().getFullYear()) o.year = "numeric";
   return new Date(y, mo - 1, 1).toLocaleDateString(DATE_LOC, o);
 }
+/* a day at midnight UTC, for a formatter kept for long: it stays in the time zone it was made in, so a day in the
+   phone's own would be named a day early after a flight east. Those formatters and their days are both in UTC. */
+const utcDay = d => new Date(d + "T00:00:00Z");
 /* toLocaleDateString builds a formatter on every call (History calls this once per day shown): built once instead */
 const DAY_DTF = {};
 function dayLabel(d) {
-  const x = parseISO(d),
-    y = x.getFullYear() !== new Date().getFullYear() ? "y" : "n";
+  const x = utcDay(d),
+    y = x.getUTCFullYear() !== new Date().getFullYear() ? "y" : "n";
   if (!DAY_DTF[y]) {
-    const o = /** @type {Intl.DateTimeFormatOptions} */ ({ weekday: "short", day: "numeric", month: "short" });
+    const o = /** @type {Intl.DateTimeFormatOptions} */ ({
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      timeZone: "UTC",
+    });
     if (y === "y") o.year = "numeric";
     DAY_DTF[y] = new Intl.DateTimeFormat(DATE_LOC, o);
   }
@@ -359,11 +368,17 @@ function dayLabel(d) {
 let FULL_DTF = null,
   FULL_KEY = "";
 function dayFull(d) {
-  const x = parseISO(d);
+  const x = utcDay(d);
   if (isNaN(+x)) return "";
   if (FULL_KEY !== String(DATE_LOC)) {
     FULL_KEY = String(DATE_LOC);
-    FULL_DTF = new Intl.DateTimeFormat(DATE_LOC, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+    FULL_DTF = new Intl.DateTimeFormat(DATE_LOC, {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    });
   }
   return FULL_DTF.format(x);
 }
@@ -478,8 +493,9 @@ function formatAmountInput(inp, ev) {
     /* written elsewhere: the last "." or "," is the decimal point when both appear ("1,234.567", "1.234,56"), when it
        follows a 0 ("0,250") or doesn't stand before exactly 3 digits ("12,50"), or is the only separator and the
        phone's decimal point; otherwise they group thousands ("1,234,567"). A currency sign or code around one amount
-       ("$12.50", "12,50 €") goes. */
+       ("$12.50", "12,50 €") goes, with the dot it ends in ("Rs.500", "kr. 500"). */
     const p = v
+      .replace(/\p{L}[\p{L}\p{M}.]*/gu, "")
       .replace(/\d[\d.,'’\s]*\d|\d/g, n => {
         const last = Math.max(n.lastIndexOf("."), n.lastIndexOf(",")),
           head = n.slice(0, Math.max(last, 0)),
@@ -557,6 +573,14 @@ function snack(msg, undo) {
     },
     undo ? 5000 : 2600
   );
+}
+/* the message bar lets taps through for a moment: a field saved because something else was tapped shows it in the middle
+   of that tap, which is for the button under it */
+function snackLetThrough() {
+  const el = /** @type {HTMLElement | null} */ ($("#snack .snack"));
+  if (!el) return;
+  el.style.pointerEvents = "none";
+  setTimeout(() => (el.style.pointerEvents = ""), 700);
 }
 /* the message bar goes now, with its Undo */
 function hideSnack() {

@@ -1,0 +1,5 @@
+- Exclua uma conta mesmo com lançamentos: mova-os para outra conta ou exclua-os também.
+- Uma chave mantém os saldos das suas outras contas.
+- Desfazer traz tudo de volta.
+- Todo botão Arquivar agora tem seu ícone.
+- Muitas correções para o dia a dia, da busca aos lembretes.

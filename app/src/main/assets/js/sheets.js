@@ -24,7 +24,8 @@ function setArchived(id, on) {
       amount: hideFig(money(Math.abs(bal), a.currency), "acc:" + id),
     }),
     T("account.archive"),
-    go
+    go,
+    { icon: icArchive() }
   );
   render(); // a dragged row goes back to its place until the answer
 }
@@ -240,6 +241,14 @@ function hideName(kind, name) {
   undo.keep = true; // the open form stays
   snack(T("suggest.removed", { name }), undo);
 }
+/* an entry saved with a name typed in full that was taken out of the suggestions brings it back; was: the name the entry
+   had, as leaving that one alone asks for nothing */
+function showName(kind, name, was) {
+  const key = kind === "people" ? "hiddenPeople" : "hiddenPayees",
+    f = curFold(name).trim();
+  if (f === curFold(was || "").trim() || !hiddenNames(kind).includes(f)) return;
+  S.settings[key] = hiddenNames(kind).filter(x => x !== f); // saved with the entry
+}
 /* up to four earlier payees whose name or one of its words starts with what's typed (not one typed out in full) */
 function payeeSuggest(q) {
   const el = $("#f-payee-sug"),
@@ -282,6 +291,7 @@ function txSheet(id, type, catId, draft) {
     trSheet(id);
     return;
   }
+  if (t && isMoved(t)) return; // a move's record has nothing to edit
   if (t && t.type === "adjust") {
     adjSheet(id);
     return;
@@ -307,7 +317,7 @@ function txSheet(id, type, catId, draft) {
     type,
     /* a new entry, spent or received, starts with its categories to pick from; a draft's category may have been
        deleted meanwhile */
-    cat: d ? (S.cats.some(c => c.id === d.cat) ? d.cat : null) : t ? t.cat : catId || null,
+    cat: d ? (d.cat === FREE_CHARGE || S.cats.some(c => c.id === d.cat) ? d.cat : null) : t ? t.cat : catId || null,
     account: d ? d.account : t ? t.account : def,
   };
   if (d && d.fixOpt) F.fixOpt = d.fixOpt;
@@ -351,7 +361,7 @@ function txSheet(id, type, catId, draft) {
         {
           kind: "charge",
           open: d ? d.charge != null : !!fee,
-          value: d ? d.charge || "" : fee ? amtPre(fee.amount, (acc(fee.account) || {}).currency) : "",
+          value: d ? amtCanon(d.charge) : fee ? amtPre(fee.amount, (acc(fee.account) || {}).currency) : "",
         },
       ],
       a ? a.currency : ""
@@ -603,10 +613,8 @@ function pickAccount(id) {
   const c = $("#amt-cur");
   if (c) c.textContent = acc(id).currency;
   if (F.kind === "loanf") {
-    if (F.merge) {
-      const ml = loan(F.merge);
-      if (!ml || loanInfo(ml).cur !== acc(id).currency) F.merge = null;
-    }
+    const ml = F.merge && loan(F.merge);
+    if (!ml || loanInfo(ml).cur !== acc(id).currency) personMatch(); // the name's tab in this account's currency
     personSuggest(($("#f-person") || {}).value || "");
   }
   formPreview(); // a lend's or borrow's with its hint, Spending's with the card's code
@@ -868,7 +876,7 @@ function trSheet(id, draft) {
       {
         kind: "xcharge",
         open: d ? d.charge != null : !!fee,
-        value: d ? d.charge || "" : fee ? amtPre(fee.amount, (acc(fee.account) || {}).currency) : "",
+        value: d ? amtCanon(d.charge) : fee ? amtPre(fee.amount, (acc(fee.account) || {}).currency) : "",
       },
     ],
     ""
@@ -987,7 +995,7 @@ function trPreview() {
 /* Edit balance fix: its account and day (they stay), which way it moved money (Adds | Removes) and its own amount (what
    it was set to, its first amount: entries taken out of it later don't change it), the balance it started from → what
    it sets, its receipt once entries were taken out of it, "+ Add what it was" while some of it is still not found (not
-   on an archived account), Save changes, Delete. */
+   on an archived account, nor on a deleted account's side of a transfer), Save changes, Delete. */
 function adjSheet(id) {
   const t = entry(id);
   if (!t) return;
@@ -1013,7 +1021,7 @@ function adjSheet(id) {
   const rc = fixReceipt(t);
   if (rc) h += '<div class="gap"></div>' + fixReceiptHTML(rc, cur);
   h += '<div class="preview" id="adj-prev"></div>';
-  if (a && !a.archived && !t.archived && t.amount !== 0)
+  if (a && !a.archived && !t.archived && t.amount !== 0 && !t.side)
     h +=
       '<div class="gap"></div><button class="btn text adjadd" data-act="adj-add">' +
       ic("add") +
@@ -1115,7 +1123,7 @@ function adjAdd() {
     fixOpt: [{ id, on: true }],
   });
 }
-/* account: live balance, set actual balance, transfer, edit */
+/* account: live balance, set actual balance, archive, history, edit, delete */
 function accOpen(id) {
   const a = acc(id);
   if (!a) return;
@@ -1175,12 +1183,15 @@ function accOpen(id) {
     TH("common.history") +
     "</button></div>";
   h +=
-    '<div class="gap"></div><button class="btn text" data-act="acc-form" data-v="' +
+    '<div class="gap"></div><div class="row"><button class="btn text" data-act="acc-form" data-v="' +
     a.id +
     '">' +
     ic("edit") +
     TH("account.edit") +
-    "</button>";
+    '</button><button class="btn text dng" data-act="acc-del">' +
+    ic("delete") +
+    TH("common.delete") +
+    "</button></div>";
   openSheet(a.name, h);
 }
 /* the balance "Doesn't match?" asks for: what was typed, or for a card what it owes (250 owed: −250); null when it
@@ -1325,10 +1336,6 @@ function accForm(id, then, type) {
     '<div class="gap"></div><button class="btn" data-act="acc-save">' +
     TH(id ? "common.save" : "account.add") +
     "</button>";
-  if (id) {
-    if (!used)
-      h += '<div class="gap"></div><button class="btn danger" data-act="acc-del">' + TH("common.delete") + "</button>";
-  }
   openSheet(T(id ? "account.edit" : "account.new"), h);
 }
 /* the opening field's label and hint for an account of that type: a card's is what it owes */
@@ -1402,20 +1409,159 @@ function saveAccount() {
     );
   else go();
 }
-/* only accounts without entries can be deleted (deleting would change other balances through transfers); the rest are
-   archived. Nothing else changes, so it goes at once, with Undo, as an asset does */
-function deleteAccount() {
-  const id = F.id;
-  if (S.txns.some(t => t.account === id || t.to === id)) return;
-  const card = (acc(id) || {}).type === "card";
-  closeSheet();
-  withUndo(
-    T("common.deleted"),
-    () => {
-      S.accounts = S.accounts.filter(a => a.id !== id);
-    },
-    aroundTile("acc-open", id, [card ? '[data-act="card-new"]' : '[data-act="acc-form"]'])
+/* Delete, on the account's panel (docs/design.md, dialogs): an unused account goes at once, with Undo; a used one asks
+   first: Move its entries to… (accMovePick), Delete it and its entries, Cancel or Archive. Where transfers link it with
+   other accounts, a switch keeps their balances as they are (dropAccount's keep), on at first, and its line says what
+   they become either way. One with a loan's entries can't be deleted with them, only moved or archived: the loan would
+   lose its draws or payments. History's filter on it goes with it; Undo (withUndo) restores the rest exactly. */
+let ACC_DEL = /** @type {{id: string, keep: boolean, after: any} | null} */ (null);
+const accGoneFx = id =>
+  aroundTile("acc-open", id, [acc(id).type === "card" ? '[data-act="card-new"]' : '[data-act="acc-form"]']);
+function accUnfilter(id) {
+  ["acc", "from", "to"].forEach(k => {
+    if (HF[k] === id) HF[k] = "";
+  });
+}
+/* the open accounts whose entries another's could be: in its currency */
+const accMoveTo = id => activeAccounts().filter(a => a.id !== id && a.currency === acc(id).currency);
+function deleteAccount(id) {
+  const a = acc(id);
+  if (!a) return;
+  const { name } = a,
+    count = accUsers(id).length,
+    fx = accGoneFx(id),
+    loans = accLoans(id),
+    one = count === 1,
+    go = (msg, keep) => {
+      closeSheet();
+      withUndo(
+        msg,
+        () => {
+          dropAccount(id, keep);
+          accUnfilter(id);
+        },
+        fx
+      );
+    };
+  if (!count) return go(T("common.deleted"), false);
+  ACC_DEL = { id, keep: true, after: loans.length ? balances() : balancesAfter(() => dropAccount(id, false)) };
+  const has = k => S.txns.some(t => t.type === k && t.account === id),
+    others = accDelOthers(), // none with a loan: nothing can be deleted
+    buttons = [];
+  if (accMoveTo(id).length)
+    buttons.push({ role: "keep", label: T(one ? "account.moveOne" : "account.moveAll"), run: () => accMovePick(id) });
+  if (!loans.length)
+    buttons.push({
+      role: "destroy",
+      label: T("account.deleteAll", { count }),
+      run: () => go(T("account.deletedAll", { name, count }), others.length > 0 && !!ACC_DEL && ACC_DEL.keep),
+    });
+  buttons.push({ role: "out", label: T("common.cancel") });
+  if (!a.archived)
+    buttons.push({
+      role: "alt",
+      label: T("account.archive"),
+      icon: icArchive(),
+      run: () => {
+        closeSheet();
+        setArchived(id, true);
+      },
+    });
+  choiceDialog(
+    T("account.deleteQ", { name }),
+    loans.length > 1
+      ? T("account.usedByLoans", { count: loans.length })
+      : loans.length
+        ? T(loans[0].kind === "lend" ? "account.usedByLend" : "account.usedByLoan", { who: loanWho(loans[0]) })
+        : T("account.uses", { count }) +
+          (has("expense")
+            ? " " + T(one ? "account.delSpendOne" : "account.delSpend")
+            : has("income")
+              ? " " + T(one ? "account.delGotOne" : "account.delGot")
+              : ""),
+    buttons,
+    {
+      pair: !a.archived,
+      html: others.length
+        ? '<button class="fxo cdsw" role="switch" data-act="acc-keep" aria-describedby="cdsw-s"><span class="mid"><span class="t">' +
+          (others.length > 1 ? TH("account.keepOthers") : TH("account.keepOne", { account: others[0].name })) +
+          '</span><span class="s" id="cdsw-s"></span></span><span class="sw" aria-hidden="true"></span></button>'
+        : "",
+    }
   );
+  accKeepSync();
+}
+/* the other accounts whose balance would change if the transfers went too */
+function accDelOthers() {
+  const b = balances(),
+    { id, after } = ACC_DEL;
+  return S.accounts.filter(a => a.id !== id && Math.abs(after[a.id] - b[a.id]) > 0.0005);
+}
+/* the switch in that question, tapped */
+function accKeepToggle() {
+  if (!ACC_DEL) return;
+  ACC_DEL.keep = !ACC_DEL.keep;
+  accKeepSync();
+}
+/* its line: what the other accounts come to; balances hidden, only whether they stay */
+function accKeepSync() {
+  const el = $("#pop .cdsw");
+  if (!el || !ACC_DEL) return;
+  const { keep, after } = ACC_DEL,
+    others = accDelOthers(),
+    [x, y] = others,
+    now = balances()[x.id],
+    b = keep ? now : after[x.id],
+    amount = x.type === "card" ? cardFig(b, x.currency) : money(b, x.currency);
+  el.setAttribute("aria-checked", String(keep));
+  el.querySelector(".s").textContent =
+    others.length > 2
+      ? T(keep ? "account.manyStay" : "account.manyChange", { count: others.length })
+      : y
+        ? T(keep ? "account.twoStay" : "account.twoChange", { a: x.name, b: y.name })
+        : hidden()
+          ? T(keep ? "fix.optStaysHidden" : b > now ? "fix.optUp" : "fix.optDown", { account: x.name })
+          : T(keep ? "account.staysAt" : "account.backTo", { account: x.name, amount });
+}
+/* Move its entries to…: the other open accounts in its currency; Move (on once one is picked, the only one already is)
+   joins the two (moveAccount), asking first when that takes the other one below zero, as a save does */
+function accMovePick(id) {
+  const a = acc(id),
+    { name } = a,
+    count = accUsers(id).length,
+    fx = accGoneFx(id),
+    to = accMoveTo(id),
+    bal = balances()[id],
+    amount = money(Math.abs(bal), a.currency);
+  MOVE_TO = null;
+  askDialog(
+    T("category.moveTitle", { count }),
+    hidden() || !shown(bal, a.currency)
+      ? T("account.moveThen", { name })
+      : T(bal > 0 ? "account.moveHas" : "account.moveOwes", { name, amount }),
+    T("category.move"),
+    () => {
+      const into = MOVE_TO;
+      if (!into) return;
+      guardOverdraw(
+        () => moveAccount(id, into),
+        today(),
+        () => {
+          closeSheet();
+          withUndo(
+            T("account.moved", { name, count }),
+            () => {
+              moveAccount(id, into);
+              accUnfilter(id);
+            },
+            fx
+          );
+        }
+      );
+    },
+    { html: accChips("acc-mv", "", null, to), off: true }
+  );
+  if (to.length === 1) pickMoveTo("acc-mv", to[0].id);
 }
 /* then: after a new one is saved, gets its id (the entry form's Add, txQuickAdd) */
 function catForm(id, kind, then) {
@@ -1549,8 +1695,8 @@ function deleteCat() {
   ]);
 }
 /* what a used category's entries hold and what deleting them does: "3 entries use it ($12.00 in all). Deleting them
-   puts $12.00 back in Cash." The money is what the balances would really change by (tried on copies, as
-   guardOverdraw() does: a purchase's charge goes too, and what an entry took from a balance fix goes back to the fix),
+   puts $12.00 back in Cash." The money is what the balances would really change by
+   (balancesAfter(): a purchase's charge goes too, and what an entry took from a balance fix goes back to the fix),
    in the account it changes or "their accounts". With balances hidden, or more than one currency, no figures. */
 function catUseText(c, list) {
   const count = list.length,
@@ -1558,18 +1704,7 @@ function catUseText(c, list) {
     all = list.concat(list.map(addOnOf).filter(a => a && a.type === "expense")),
     curs = new Set(all.map(curOf)),
     b0 = balances(),
-    txs = S.txns,
-    L = S.loans;
-  let b1;
-  S.txns = txs.map(t => ({ ...t }));
-  S.loans = L.map(l => ({ ...l }));
-  try {
-    deleteEntries(list.map(t => t.id));
-    b1 = balances();
-  } finally {
-    S.txns = txs;
-    S.loans = L;
-  }
+    b1 = balancesAfter(() => deleteEntries(list.map(t => t.id)));
   const moved = S.accounts.filter(a => Math.abs(b1[a.id] - b0[a.id]) > 0.0005),
     one = curs.size === 1 && !hidden() && [...curs][0],
     sum = rnd(all.reduce((s, t) => s + t.amount, 0)),
@@ -1598,7 +1733,6 @@ function catUseText(c, list) {
 }
 /* Move its entries to…: the other shown categories of its kind as the entry form's grid; Move (on once one is picked)
    files every entry under it, a purchase's charge with its purchase, so no balance moves, then deletes the category */
-let CAT_MV = /** @type {string | null} */ (null);
 function catMovePick(c, count, gone, fx) {
   const name = catName(c),
     tiles = S.cats
@@ -1614,13 +1748,13 @@ function catMovePick(c, count, gone, fx) {
           "</span></button>"
       )
       .join("");
-  CAT_MV = null;
+  MOVE_TO = null;
   askDialog(
     T("category.moveTitle", { count }),
     T("category.moveThen", { name }),
     T("category.move"),
     () => {
-      const to = CAT_MV;
+      const to = MOVE_TO;
       if (!to) return;
       closeSheet();
       withUndo(
@@ -1639,10 +1773,11 @@ function catMovePick(c, count, gone, fx) {
     { html: '<div class="catgrid mvgrid">' + tiles + "</div>", off: true }
   );
 }
-/* a category picked in the Move picker: marked, and Move goes on */
-function catMoveTo(id) {
-  CAT_MV = id;
-  setPressed("cat-mv", id, "#pop");
+/* a category or an account picked in a Move picker (catMovePick, accMovePick): marked, and Move goes on */
+let MOVE_TO = /** @type {string | null} */ (null);
+function pickMoveTo(act, id) {
+  MOVE_TO = id;
+  setPressed(act, id, "#pop");
   const b = $('#pop [data-act="ask-ok"]');
   if (b) b.disabled = false;
 }
@@ -1725,6 +1860,7 @@ function saveTx() {
     // the account to offer next time, once saved (not when Go back answers a question)
     if (t.type === "income") S.settings.lastAccIn = t.account;
     else S.settings.lastAcc = t.account;
+    showName("payees", payee, id ? entry(id).payee : "");
     closeSheet();
     buzz("confirm");
     withUndo(said, m, { row: id || nid, cat: t.cat });
@@ -1821,9 +1957,8 @@ const trMutate = (id, x, fee, nid, ts) => () => {
 };
 /* Deleting asks first, once for a whole selection (ids: History's rows, so its count is theirs; an add-on goes with its
    entry): the title, one line warning what Delete changes (an account's balance, both accounts' for a transfer, and the
-   loan for a loan or lending entry), then Delete (go(false)), Archive instead (go(true): the entries leave History and
-   nothing else changes, archiveEntries()) and Cancel. o.archive false leaves Archive instead out (for entries already
-   archived). A loan's only draw takes the whole loan with it (deleteEntries): "Delete Sam’s lending?", what goes,
+   loan for a loan or lending entry), then Delete (go(false)), Cancel and Archive (go(true): the entries leave History and nothing
+   else changes, archiveEntries()). o.archive false leaves Archive out (for entries already archived). A loan's only draw takes the whole loan with it (deleteEntries): "Delete Sam’s lending?", what goes,
    Cancel · Delete.
    Cancel and Back change nothing; the focus goes back to the Delete that asked. */
 function deleteAsk(ids, go, o = {}) {
@@ -1865,19 +2000,22 @@ function deleteAsk(ids, go, o = {}) {
     sel = new Set(ids),
     linked = S.txns.filter(
       x => !sel.has(x.id) && ((x.fromFix && sel.has(x.fromFix)) || (x.fromFix2 && sel.has(x.fromFix2)))
-    ).length;
+    ).length,
+    arch = o.archive !== false;
   choiceDialog(
     count === 1 ? T("entries.delThis") : T("entries.delTitle", { count }),
-    T(stays ? "fix.deleteStays" : warn) + (linked ? " " + T("fix.deleteLinked", { count: linked }) : ""),
+    T(t && isMoved(t) ? "tx.movedDel" : stays ? "fix.deleteStays" : warn) +
+      (linked ? " " + T("fix.deleteLinked", { count: linked }) : ""),
     [
       { role: "destroy", label: T("common.delete"), run: () => go(false) },
-      o.archive !== false && { role: "alt", label: T("entries.archiveInstead"), run: () => go(true) },
       { role: "out", label: T("common.cancel") },
-    ].filter(Boolean)
+      ...(arch ? [{ role: "alt", label: T("account.archive"), icon: icArchive(), run: () => go(true) }] : []),
+    ],
+    { pair: arch }
   );
 }
 /* Delete in an opened row: the entry goes with its fee (and a loan's only draw takes its loan), with an Undo, as in
-   History's selection, unless loanBlock() refuses it (Archive instead is offered, but not for an entry already
+   History's selection, unless loanBlock() refuses it (Archive is offered, but not for an entry already
    archived, the Archived screen, nor a loan's only draw); the list is drawn again where it was */
 function rowDelete(id) {
   const t = entry(id);

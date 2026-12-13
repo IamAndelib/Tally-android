@@ -62,7 +62,8 @@ final class SavedCopy {
 
     /**
      * Whether save {@code seq} is on disk: 1 written (or a newer one that has it), -1 refused, 0 not yet. The page asks
-     * when localStorage refused a save (state.js save()), so a save in neither copy is said.
+     * after every save (state.js save()): a refused one is said, also when localStorage took it, which on a full phone
+     * it does in memory only.
      */
     static int status(int seq) {
         return okSeq >= seq ? 1 : failSeq >= seq ? -1 : 0;

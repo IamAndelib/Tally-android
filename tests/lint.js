@@ -28,6 +28,21 @@ const where = line => {
   return s.file + ":" + (line - s.line + 1);
 };
 
+/* every icon asked for by name, ic("lock") or ic(open ? "down" : "right"), has a drawing in core.js's P (a name without
+   one draws nothing, silently) */
+function iconsMissing() {
+  const set = text.slice(text.indexOf("\nconst P = "));
+  const has = new Set([...set.slice(0, set.indexOf("\n};")).matchAll(/^ {2}"?(\w+)"?:/gm)].map(m => m[1]));
+  let n = 0;
+  for (const m of text.matchAll(/\bic\(((?:[^()]|\([^()]*\))*)\)/g))
+    for (const [, name] of m[1].matchAll(/"(\w+)"/g))
+      if (!has.has(name)) {
+        n++;
+        console.log(`${where(text.slice(0, m.index).split("\n").length)}  no drawing for the icon "${name}"`);
+      }
+  return n;
+}
+
 (async () => {
   const eslint = new ESLint({
     overrideConfigFile: true,
@@ -85,6 +100,7 @@ const where = line => {
   for (const m of xml.matchAll(/<string name="(\w+)"[^>]*>([\s\S]*?)<\/string>/g))
     if (/['"]/.test(m[2]) && ++errors)
       console.log(`app/src/main/res/values/strings.xml  ${m[1]}: a straight quote, use ’ “ ”: ${m[2]}`);
+  errors += iconsMissing();
   console.log(errors ? `\n${errors} problem(s)` : `lint: ${files.length} scripts, no problems`);
   process.exit(errors ? 1 : 0);
 })();

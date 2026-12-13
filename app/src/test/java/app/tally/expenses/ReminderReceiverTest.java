@@ -114,6 +114,17 @@ public class ReminderReceiverTest {
 
     // ---------- the evening nudge and the balance check ----------
 
+    /** 21:00 was missed (phone off), and landing in the east then makes it 01:30 of the next day: 21:00 is ahead again. */
+    @Test
+    public void aMissedNudgeWaitsForTheEveningWhenItsTimeIsAheadAgain() {
+        sync(daily(21, day(-1)));
+        ctx.getSharedPreferences("tally_reminders", Context.MODE_PRIVATE).edit()
+                .putLong("due:nudge", now + 60_000).putBoolean("late:nudge", true).commit();
+        fire(ReminderReceiver.A_DAILY, null); // the catch-up, at noon here: nothing to show yet
+        assertNull(shown(NUDGE));
+        assertArmed(at(0, 21), ReminderReceiver.A_DAILY, null);
+    }
+
     @Test
     public void nudgesOnceWhenNothingIsWrittenToday() {
         sync(daily(11, day(-1)));
@@ -231,6 +242,65 @@ public class ReminderReceiverTest {
         assertEquals("[]", ReminderReceiver.takeActions(ctx));
     }
 
+    /** A tab with two due days, as the page sends it: $100 on the first, $300 more on the second. */
+    private static String twoDays(int first, int second) {
+        return "{\"id\":\"a\",\"date\":\"" + day(first) + "\",\"kind\":\"lend\",\"who\":\"Robin\",\"amount\":\"$100\","
+                + "\"total\":\"$400\",\"next\":{\"date\":\"" + day(second) + "\",\"amount\":\"$300\",\"total\":\"$400\","
+                + "\"both\":\"$400\",\"bothTotal\":\"\"}}";
+    }
+
+    private void putOff(int days) {
+        new ReminderReceiver().onReceive(ctx, new Intent(ReminderReceiver.A_EXTEND).putExtra("id", "a").putExtra("days", days));
+    }
+
+    private void assertSays(String has, String hasNot) {
+        fire(ReminderReceiver.A_DUE, "a");
+        String title = only().extras.getString(Notification.EXTRA_TITLE);
+        assertTrue(title, title.contains(has));
+        assertFalse(title, title.contains(hasNot));
+    }
+
+    @Test
+    public void puttingOffOneDueDayKeepsTheNext() {
+        sync(dues(9, twoDays(0, 2)));
+        assertSays("$100", "$400");
+        putOff(7);
+        assertArmed(at(2, 9), ReminderReceiver.A_DUE, "a");
+        assertSays("$300", "$100");
+        putOff(1); // the second, from its day: the first, put off to day 7, still comes after it
+        assertArmed(at(3, 9), ReminderReceiver.A_DUE, "a");
+        putOff(7);
+        assertArmed(at(7, 9), ReminderReceiver.A_DUE, "a");
+        assertSays("$100", "$300");
+    }
+
+    @Test
+    public void aDueDayPutOffToTheNextBecomesOne() {
+        sync(dues(9, twoDays(0, 7)));
+        putOff(7);
+        assertArmed(at(7, 9), ReminderReceiver.A_DUE, "a");
+        assertSays("$400", "$100");
+    }
+
+    @Test
+    public void aDueDayPutOffBeforeTheNextKeepsBoth() {
+        sync(dues(9, twoDays(0, 4)));
+        putOff(1);
+        assertArmed(at(1, 9), ReminderReceiver.A_DUE, "a");
+        assertSays("$100", "$400");
+        putOff(7); // from day 1, past the second
+        assertArmed(at(4, 9), ReminderReceiver.A_DUE, "a");
+    }
+
+    @Test
+    public void onceBothDaysHaveComeTheReminderAsksForBoth() {
+        sync(dues(9, twoDays(-3, 0)));
+        assertSays("$400", "$100");
+        putOff(1);
+        assertArmed(at(1, 9), ReminderReceiver.A_DUE, "a");
+        assertSays("$400", "$100");
+    }
+
     // ---------- the lock screen, restarts and alarm permission ----------
 
     @Test
@@ -255,7 +325,7 @@ public class ReminderReceiverTest {
 
     @Test
     public void aNudgeMissedWhileThePhoneWasOffComesWithinAMinuteOfStarting() {
-        sync(daily(21, day(-1)));
+        sync(daily(11, day(-1)));
         ctx.getSharedPreferences("tally_reminders", Context.MODE_PRIVATE).edit().putLong("due:nudge", at(0, 11)).commit();
         new BootReceiver().onReceive(ctx, new Intent(Intent.ACTION_BOOT_COMPLETED));
         assertArmedInAMinute(ReminderReceiver.A_DAILY, null);

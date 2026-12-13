@@ -298,7 +298,7 @@ function ringHTML(cats, o) {
     Math.max(11, Math.min(22, D * 0.11, (0.62 * D) / (Math.max(3, String(txt).length) * 0.6))).toFixed(1) + "px";
   let center;
   if (home) {
-    const cs = currencies(),
+    const cs = viewCurs(),
       mode = S.settings.donut;
     /* what the middle shows (Settings: tap the donut): spent, received, both, or nothing; the ring itself never changes */
     const big = (n, cls, sign) =>

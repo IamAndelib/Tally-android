@@ -18,7 +18,7 @@ let HF = histBlank();
 const HIST_KINDS = /** @type {[string, (t: any) => boolean][]} */ ([
   ["out", isSpend],
   ["in", t => t.type === "income"],
-  ["xfer", t => t.type === "transfer"],
+  ["xfer", t => t.type === "transfer" || isMoved(t)],
   ["lend", t => t.type === "loan" && (loan(t.loan) || {}).kind === "lend"],
   ["borrow", t => t.type === "loan"],
   ["fix", t => t.type === "adjust"],
@@ -26,14 +26,15 @@ const HIST_KINDS = /** @type {[string, (t: any) => boolean][]} */ ([
 /* Charges and Extras, offered after them: not kinds of movement but what an entry carries (docs/specs/charges.md), so an
    entry is in its own kind and in either or both of these. Charges: a charge paid with it (a purchase's, a transfer's
    or a loan payment's, a lending payment's older paid fee), a lend's transfer charge, a borrow's charges (listed while
-   unpaid too) or a payment covering them; Extras: a tip on a payback, a lend's extra or a payment covering one. With an
+   unpaid too), a payment covering them, or a charge whose entry is gone; Extras: a tip on a payback, a lend's extra or a payment covering one. With an
    account filter a charge or tip is carried only into the view of the account it is paid from or into, as on Spending
    and Received (histCarries). Worked out from the entries and loanParts(), never stored; the id goes in HF.kind like
    any kind's. */
 const HIST_MORE = /** @type {[string, (t: any, f?: any, skip?: any) => boolean][]} */ ([
   [
     "charges",
-    (t, f, skip) => histAddOn(t, ["expense", "loan"], f, skip) || histDraw(t, "borrow") || histCarry(t, "out"),
+    (t, f, skip) =>
+      histAddOn(t, ["expense", "loan"], f, skip) || histDraw(t, "borrow") || histCarry(t, "out") || isFreeCharge(t),
   ],
   ["extras", (t, f, skip) => histAddOn(t, ["income"], f, skip) || histDraw(t, "lend") || histCarry(t, "in")],
 ]);
@@ -165,6 +166,7 @@ function histLines(list, kind, span, parts) {
     only = kind === "charges" ? ["expense", "spend"] : kind === "extras" ? ["income", "income"] : null;
   list.forEach(t => {
     const cur = (acc(t.account) || {}).currency || S.settings.cur;
+    if (isMoved(t)) return;
     if (only) return t.feeOf && t.type === only[0] ? add(kind, cur, t.amount) : 0;
     if (t.feeOf && t.type === "expense")
       return words ? add("charges", cur, t.amount) : !kind || kind === "out" ? add("spent", cur, t.amount) : 0;

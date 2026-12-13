@@ -115,7 +115,7 @@ const ok = (c, m) => {
   });
   await page.click('[data-act="sel-del"]');
   await settle();
-  await page.click("#pop .cd-destroy"); // the question comes first: Archive instead is always offered
+  await page.click("#pop .cd-destroy"); // the question comes first: Archive is always offered
   await settle();
   ok(
     (await state()).txns.some(x => x.id === "d2") && (await state()).txns.some(x => x.id === "x1"),

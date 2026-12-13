@@ -71,7 +71,8 @@ tools/gen_i18n.py         regenerates js/i18n/ from l10n/web/
 - **`ReminderReceiver` / `BootReceiver`** schedule and show notifications from the reminder settings the page sends;
   **`BackupReceiver`** writes the daily backup file from the copy of the data the page mirrors to it;
   **`TallyWidget` / `QuickAddActivity` / `OpenActivity`** are the home-screen widget. The page is always the source of
-  truth: it sends ready-formatted numbers to the widget and a list of due dates to the reminders.
+  truth: it sends ready-formatted numbers to the widget and a list of due dates to the reminders (each loan's first
+  and the one after it, so "+1 week" on a notification keeps the second while Tally stays closed).
 - **The page** is plain HTML/CSS/JS. `index.html` loads `css/colors.css`, then an empty `<style id="dyn">` that
   `js/theme.js` fills with the wallpaper palette, then `css/app.css`, then the scripts in order. The scripts are
   classic scripts that share one global scope (no modules, no bundler): a file may use anything defined in any file,
@@ -133,6 +134,14 @@ the Android shell (`SavedCopy.java`); start-up loads whichever copy is newer (se
   holds (`fixLinksCheck()`). An account has at most one fix per day: a later save that day folds into it
   (`fixFold()`), listed in `steps` (`[{ts, amount}]`, from two on, adding up to `was` or else `amount`; the array is
   replaced, never changed in place, so Undo's shallow copies stay exact), and `migrate()` folds older same-day fixes.
+  A fix with `side: true` is no fix the person set: it is what a transfer left on this account when the account at its
+  other end was deleted (`dropAccount()`), so no entry is ever taken out of it.
+- The line a move leaves in History (`moveAccount()`, `isMoved()`) is a fix of 0 on the account the entries went to, with
+  `movedFrom` (the deleted account's name), `came` (its balance) and `moved` (how many entries). It moves no money, as
+  the entries and the starting balance are that account's own now, and counts in no total. An older Tally shows a
+  balance fix of 0 with the note "From Old wallet (deleted)".
+- A transfer's charge whose transfer went with a deleted account stands on its own with `cat: "charges"` (no category has
+  that id), so it still counts in Charges; an older Tally shows it as Other.
 - A **loan** is a person tab, `{id, kind: "borrow" | "lend", person, account, date, note, status}`. Its amounts, what's
   left and its status are always derived from its entries by `loanInfo()`, never stored. That covers what each draw owes
   (with its transfer charge and `onTop`), how payments are shared out, `topPaid` (the part of a payment that covered an
