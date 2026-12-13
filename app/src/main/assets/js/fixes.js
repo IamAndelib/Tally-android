@@ -40,9 +40,10 @@ function fixEffect(t, id, find = entry) {
 }
 /* The balance fix entry t could explain: the nearest fix dated on or after its day on its account (to: on a
    transfer's To account), when that fix moved money the same way as t (a fix below 0 for money out, above 0 for money
-   in) and isn't at 0. null otherwise. Never a deleted account's side of a transfer (side: dropAccount), which is no
-   fix the person set. old (an edit: fixWas): the fix it is already part of stays its fix while it could be, unless the
-   entry moved to an earlier day, so a fix that came in between since (moveAccount) changes nothing. */
+   in) and isn't at 0. null otherwise. Never a deleted account's side of a transfer (side: dropAccount) or a move's
+   record (isMoved), which are no fixes the person set. old (an edit: fixWas): the fix it is already part of stays its
+   fix while it could be, unless the entry moved to an earlier day, so a fix that came in between since (moveAccount)
+   changes nothing. */
 function fixFor(t, to, old) {
   if (!t || (to && t.type !== "transfer")) return null;
   const id = to ? t.to : t.account,
@@ -52,7 +53,7 @@ function fixFor(t, to, old) {
     was = old && t.date >= old.date && old.ids[to ? 1 : 0] && entry(old.ids[to ? 1 : 0]);
   if (was && was.type === "adjust" && was.account === id && was.date >= t.date && fits(was)) return was;
   const f = S.txns
-    .filter(x => x.type === "adjust" && !x.side && x.account === id && x.date >= t.date)
+    .filter(x => x.type === "adjust" && !x.side && !isMoved(x) && x.account === id && x.date >= t.date)
     .reduce((a, x) => (!a || byOldest(x, a) < 0 ? x : a), null);
   return fits(f) ? f : null;
 }
@@ -184,11 +185,13 @@ function fixSetFirst(f, n) {
 const fixExplained = f => f.type === "adjust" && f.amount === 0 && (f.was != null || !!f.steps);
 /* Folds fix x into fix f, a fix of the same account and day (x the later one: a new save, or one migrate() finds): the
    amounts and first amounts add up, x's steps follow f's, x's links move to f. Where the links no longer hold (the
-   first amount 0, or turned to the other side of 0, or less than they took) they end: the fix keeps its amount, so no
-   balance changes, and its first step takes up the difference. txns: the entries holding the links. */
+   first amount 0, or turned to the other side of 0, or less than they took; or entries were taken out of both, one
+   fix adding money and the other removing it: moveAccount) they end: the fix keeps its amount, so no balance changes,
+   and its first step takes up the difference. txns: the entries holding the links. */
 function fixFold(f, x, txns) {
   const first = rnd(fixFirst(f) + fixFirst(x)),
     links = f.was != null || x.was != null,
+    apart = f.was != null && x.was != null && f.was < 0 !== x.was < 0,
     steps = fixSteps(f).concat(fixSteps(x));
   f.amount = rnd(f.amount + x.amount);
   if (links) f.was = first;
@@ -200,7 +203,10 @@ function fixFold(f, x, txns) {
     })
   );
   const w = f.was;
-  if (w != null && (!w || (f.amount !== 0 && (f.amount < 0 !== w < 0 || Math.abs(f.amount) > Math.abs(w) + 0.0005)))) {
+  if (
+    w != null &&
+    (!w || apart || (f.amount !== 0 && (f.amount < 0 !== w < 0 || Math.abs(f.amount) > Math.abs(w) + 0.0005)))
+  ) {
     txns.forEach(t =>
       FIX_SIDES.forEach(([id, amt]) => {
         if (t[id] === f.id) {

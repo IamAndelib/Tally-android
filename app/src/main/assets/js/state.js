@@ -1043,7 +1043,8 @@ function moveAccount(from, to) {
   const a = acc(from),
     b = acc(to),
     came = rnd(balances()[from] || 0),
-    moved = accUsers(from).length;
+    moved = accUsers(from).length,
+    gone = new Set(); // dropped together at the end: a new list each time would have entry() index the notebook again
   b.opening = rnd((+b.opening || 0) + (+a.opening || 0));
   S.txns
     .filter(t => t.type === "transfer" && ((t.account === from && t.to === to) || (t.account === to && t.to === from)))
@@ -1054,8 +1055,9 @@ function moveAccount(from, to) {
       delete t.to;
       delete t.toAmount;
       if (lost) Object.assign(t, { type: "adjust", amount: lost, account: to });
-      else S.txns = S.txns.filter(x => x !== t);
+      else gone.add(t);
     });
+  S.txns = S.txns.filter(t => !gone.has(t));
   S.txns.forEach(t => {
     if (t.account === from) t.account = to;
     if (t.to === from) t.to = to;

@@ -454,6 +454,163 @@ const ok = (c, m) => {
     );
     await raw.close();
   }
+  // ---- 11. two accounts fixed on one day in opposite ways, entries taken out of both fixes, then one moved into the
+  // other: whatever is done to those entries next, the balance stays as each question promises
+  for (const then of [
+    "note on the income",
+    "income deleted",
+    "restart, expense deleted",
+    "restart, note on the expense",
+  ]) {
+    const got = await page.evaluate(then => {
+      const o = blank(),
+        add = (type, account, amount, id) => {
+          const t = { id, ts: Date.now(), date: today(), type, amount, account, cat: "food", note: "" };
+          S.txns.push(t);
+          fixApply(t, fixFor(t));
+        },
+        fix = (account, amount, id) =>
+          S.txns.push({ id, ts: Date.now(), date: today(), type: "adjust", amount, account, note: "" });
+      S = migrate({
+        ...o,
+        settings: { ...o.settings, cur: "USD", lastCheck: today(), backupAsk: today() },
+        accounts: [
+          { id: "c", name: "Cash", type: "cash", currency: "USD", opening: 200 },
+          { id: "o", name: "Old wallet", type: "cash", currency: "USD", opening: 50 },
+        ],
+      });
+      fix("c", -100, "f1");
+      add("expense", "c", 80, "out");
+      fix("o", 30, "f2");
+      add("income", "o", 29, "in");
+      moveAccount("o", "c");
+      commit();
+      const before = balances().c;
+      if (/^restart/.test(then)) S = migrate(JSON.parse(JSON.stringify(S)));
+      const id = /income/.test(then) ? "in" : "out";
+      if (/deleted/.test(then)) deleteEntries([id]);
+      else {
+        txSheet(id);
+        $("#f-note").value = "from Sam";
+        saveTx();
+        if ($("#pop").innerHTML) $('#pop [data-act="ask-ok"]').click();
+      }
+      const kept = S.txns.filter(t => t.fromFix).length;
+      closePop();
+      closeSheet();
+      return { before, after: balances().c, kept };
+    }, then);
+    const loose = got.kept === 0; // its links ended with the move, so a deleted entry's own amount goes back
+    const want = /deleted/.test(then) && loose ? (/income/.test(then) ? 151 : 260) : 180;
+    ok(got.before === 180 && got.after === want, `after a move, ${then}: ${JSON.stringify(got)}, ${want} expected`);
+  }
+
+  // ---- 12. after a move, a later fix still takes in a receipt dated before the move
+  const late = await page.evaluate(() => {
+    const o = blank();
+    S = migrate({
+      ...o,
+      settings: { ...o.settings, cur: "USD", lastCheck: today(), backupAsk: today() },
+      accounts: [
+        { id: "c", name: "Cash", type: "cash", currency: "USD", opening: 100 },
+        { id: "o", name: "Old wallet", type: "cash", currency: "USD", opening: 7 },
+      ],
+    });
+    moveAccount("o", "c");
+    S.txns.push({ id: "f", ts: Date.now() + 1, date: today(), type: "adjust", amount: -12, account: "c", note: "" });
+    commit();
+    const f = fixFor({ type: "expense", amount: 12, account: "c", date: addDays(today(), -3), cat: "food" });
+    return f && f.id;
+  });
+  ok(late === "f", "a receipt from before a move is offered the fix made after it: " + late);
+
+  // ---- 13. restoring an old backup with two fixes on one day: folded into one, not "can't be read"
+  const old = await page.evaluate(() => {
+    const fix = (id, amount, e) => ({
+        id,
+        ts: +id.slice(1),
+        date: "2026-05-02",
+        type: "adjust",
+        amount,
+        account: "c",
+        note: "",
+        ...e,
+      }),
+      back = txns =>
+        restorePlan(
+          JSON.stringify({
+            v: 5,
+            settings: { cur: "USD" },
+            accounts: [{ id: "c", name: "Cash", type: "cash", currency: "USD", opening: 100 }],
+            txns,
+            loans: [],
+            assets: [],
+          })
+        );
+    const a = back([fix("f1", -5), fix("f2", -3)]),
+      b = back([fix("f1", -5), fix("f2", -3), fix("f3", -3, { account: "gone" })]);
+    return { n: a.n.txns.length, notes: a.notes.filter(Boolean), lost: b.notes.filter(Boolean).length };
+  });
+  ok(
+    old.n === 1 && !old.notes.length && old.lost === 1,
+    "two fixes of one day fold without a warning, a lost one still warns: " + JSON.stringify(old)
+  );
+
+  // ---- 14. moving an account with many transfers to the other one looks each up once, not the whole notebook each time
+  const many = await page.evaluate(() => {
+    const o = blank(),
+      txns = [];
+    for (let i = 0; i < 4000; i++)
+      txns.push({ id: "e" + i, ts: i, date: today(), type: "expense", amount: 1, account: "c", cat: "food", note: "" });
+    for (let i = 0; i < 400; i++)
+      txns.push(
+        {
+          id: "t" + i,
+          ts: i,
+          date: today(),
+          type: "transfer",
+          amount: 4,
+          account: "o",
+          to: "c",
+          note: "",
+          feeId: "c" + i,
+        },
+        {
+          id: "c" + i,
+          ts: i,
+          date: today(),
+          type: "expense",
+          amount: 1,
+          account: "o",
+          cat: "fees",
+          note: "",
+          feeOf: "t" + i,
+        }
+      );
+    S = migrate({
+      ...o,
+      settings: { ...o.settings, cur: "USD", lastCheck: today(), backupAsk: today() },
+      accounts: [
+        { id: "c", name: "Cash", type: "cash", currency: "USD", opening: 9000 },
+        { id: "o", name: "Old wallet", type: "cash", currency: "USD", opening: 9000 },
+      ],
+      txns,
+    });
+    const was = balances().c + balances().o;
+    let maps = 0;
+    const M = Map;
+    window.Map = class extends M {
+      constructor(a) {
+        super(a);
+        if (a && a.length > 3000) maps++;
+      }
+    };
+    moveAccount("o", "c");
+    window.Map = M;
+    return { maps, same: balances().c === was, left: S.txns.filter(t => t.type === "transfer").length };
+  });
+  ok(many.maps < 10 && many.same && !many.left, "a move indexes the notebook once: " + JSON.stringify(many));
+
   await ctx.close();
 
   ok(!errors.length, "no page errors: " + JSON.stringify(errors));

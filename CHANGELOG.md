@@ -37,6 +37,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - The first tap on Write off or Reopen right after typing a note on a loan counts.
 - A form open over midnight no longer calls the day before "Today".
 - The padlock beside a used account's currency is drawn again.
+- Restoring a backup from 1.5.2 or earlier no longer says an entry can't be read when two balance fixes of one day became
+  one.
 
 ## [1.5.6] — 2026-12-12
 
