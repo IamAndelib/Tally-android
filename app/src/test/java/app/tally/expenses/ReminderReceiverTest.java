@@ -231,6 +231,65 @@ public class ReminderReceiverTest {
         assertEquals("[]", ReminderReceiver.takeActions(ctx));
     }
 
+    /** A tab with two due days, as the page sends it: $100 on the first, $300 more on the second. */
+    private static String twoDays(int first, int second) {
+        return "{\"id\":\"a\",\"date\":\"" + day(first) + "\",\"kind\":\"lend\",\"who\":\"Robin\",\"amount\":\"$100\","
+                + "\"total\":\"$400\",\"next\":{\"date\":\"" + day(second) + "\",\"amount\":\"$300\",\"total\":\"$400\","
+                + "\"both\":\"$400\",\"bothTotal\":\"\"}}";
+    }
+
+    private void putOff(int days) {
+        new ReminderReceiver().onReceive(ctx, new Intent(ReminderReceiver.A_EXTEND).putExtra("id", "a").putExtra("days", days));
+    }
+
+    private void assertSays(String has, String hasNot) {
+        fire(ReminderReceiver.A_DUE, "a");
+        String title = only().extras.getString(Notification.EXTRA_TITLE);
+        assertTrue(title, title.contains(has));
+        assertFalse(title, title.contains(hasNot));
+    }
+
+    @Test
+    public void puttingOffOneDueDayKeepsTheNext() {
+        sync(dues(9, twoDays(0, 2)));
+        assertSays("$100", "$400");
+        putOff(7);
+        assertArmed(at(2, 9), ReminderReceiver.A_DUE, "a");
+        assertSays("$300", "$100");
+        putOff(1); // the second, from its day: the first, put off to day 7, still comes after it
+        assertArmed(at(3, 9), ReminderReceiver.A_DUE, "a");
+        putOff(7);
+        assertArmed(at(7, 9), ReminderReceiver.A_DUE, "a");
+        assertSays("$100", "$300");
+    }
+
+    @Test
+    public void aDueDayPutOffToTheNextBecomesOne() {
+        sync(dues(9, twoDays(0, 7)));
+        putOff(7);
+        assertArmed(at(7, 9), ReminderReceiver.A_DUE, "a");
+        assertSays("$400", "$100");
+    }
+
+    @Test
+    public void aDueDayPutOffBeforeTheNextKeepsBoth() {
+        sync(dues(9, twoDays(0, 4)));
+        putOff(1);
+        assertArmed(at(1, 9), ReminderReceiver.A_DUE, "a");
+        assertSays("$100", "$400");
+        putOff(7); // from day 1, past the second
+        assertArmed(at(4, 9), ReminderReceiver.A_DUE, "a");
+    }
+
+    @Test
+    public void onceBothDaysHaveComeTheReminderAsksForBoth() {
+        sync(dues(9, twoDays(-3, 0)));
+        assertSays("$400", "$100");
+        putOff(1);
+        assertArmed(at(1, 9), ReminderReceiver.A_DUE, "a");
+        assertSays("$400", "$100");
+    }
+
     // ---------- the lock screen, restarts and alarm permission ----------
 
     @Test

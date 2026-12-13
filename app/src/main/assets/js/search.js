@@ -10,25 +10,32 @@
  */
 "use strict";
 
-const srFold = s => curFold(s || "").trim();
+/* digits are read alike whichever script they are in (৪৫ is 45) */
+const srFold = s => {
+  const f = curFold(s || "").trim();
+  return /(?![0-9])\p{Nd}/u.test(f) ? latinDigits(f) : f;
+};
 /* scripts written without spaces between words (Chinese, Japanese kana, Thai, Lao, Myanmar, Khmer;
    Korean too: srFold decomposes Hangul into jamo): their word breaks come from Intl.Segmenter. */
 const NO_SPACES =
   /[\u0E00-\u0EFF\u1000-\u109F\u1100-\u11FF\u1780-\u17FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF]/;
-const SR_SEP_CH = /[\s.,;:!?()[\]{}"«»“”/\\|·•–—_-]/,
+const SR_SEP_CH = /[\s.,;:!?#()[\]{}"«»“”/\\|·•–—_-]/,
   SR_SEP = new RegExp(SR_SEP_CH.source + "+");
 const srSplit = f => f.split(SR_SEP).filter(Boolean);
-/* the words typed: split at spaces only, so "4.75" or "1,250" stays one number; punctuation around a word goes, except
-   the ">" or "<" in front of a number ("<50": less than 50) */
-const srTerms = s =>
-  srFold(s)
+/* what was typed, split at spaces, a number the phone groups with spaces kept whole ("1 250,50") */
+const srWords = s =>
+  (isGrp(" ") ? s.replace(/(?<![\d.,])\d{1,3}(\s\d{3})+(?!\d)/g, n => n.replace(/\s/g, "\0")) : s)
     .split(/\s+/)
-    .map(w => {
-      const cmp = /^[<>]/.test(w) ? w.charAt(0) : "",
-        rest = w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
-      return cmp && srNum(rest) != null ? cmp + rest : rest;
-    })
-    .filter(Boolean);
+    .filter(Boolean)
+    .map(w => w.replace(/\0/g, " "));
+/* the words typed: "4.75" or "1,250" stays one number, any other is split as an entry's own text is ("coca-cola" is
+   coca and cola); punctuation around a word goes, except the ">" or "<" in front of a number ("<50": less than 50) */
+const srTerms = s =>
+  srWords(srFold(s)).flatMap(w => {
+    const cmp = /^[<>]/.test(w) ? w.charAt(0) : "",
+      rest = w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+    return srNum(rest) != null ? cmp + rest : srSplit(rest);
+  });
 /* the word segmenter of the phone's number and date locale (Chrome 87 on), null where it is missing */
 let SEG = null,
   SEG_KEY = "";
@@ -266,7 +273,7 @@ function srWarm() {
    by"). srRowFigs: the row's figure (a purchase: with its charge), which "more than" and "less than" compare. */
 function srRowFigs(t) {
   const a = addOnOf(t);
-  if (isMoved(t)) return [Math.abs(t.came)];
+  if (isMoved(t)) return hidden() ? [] : [Math.abs(t.came)]; // a whole balance: not found while balances are hidden
   if (t.type === "adjust") return [Math.abs(t.amount)];
   return [t.type === "expense" && a && a.type === "expense" ? rnd(t.amount + a.amount) : t.amount, t.toAmount].filter(
     v => v != null
@@ -296,7 +303,10 @@ function srEntryHit(t, q, fuzzy) {
       n = srNum(c ? w.slice(1) : w);
     if (c) return srRowFigs(t).some(a => (c[0] === ">" ? a > rnd(n.lo) : a < rnd(n.lo)));
     if (n && srFigs(t).some(a => a >= n.lo - 1e-9 && a < n.hi)) return true;
-    return words(t, w) || (!!fee && words(fee, w));
+    /* a number typed with spaces ("1 250") is in a text as its pieces */
+    return /\s/.test(w)
+      ? srSplit(w).every(x => words(t, x) || (!!fee && words(fee, x)))
+      : words(t, w) || (!!fee && words(fee, w));
   });
 }
 /* ---- the payee and amount filters of History (`HF.pay`, `HF.amt`) */
@@ -627,13 +637,9 @@ const SUG_MAX = 3, // shown per group
   SUG_LOOK = 8; // counted per group before the three with entries are picked
 /* the typed words with their folded spelling; ">50" and "<50" are amounts only, never part of a name */
 function sugTokens(q) {
-  return q
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .map(raw => {
-      return { raw, f: /^[<>]/.test(raw) ? "" : srFold(raw).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "") };
-    });
+  return srWords(q).map(raw => {
+    return { raw, f: /^[<>]/.test(raw) ? "" : srFold(raw).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "") };
+  });
 }
 /* which typed words find a name, by the rule of the entries (srHitFolded): it starts one of its words, or, in scripts
    without spaces, a word of two characters or more is anywhere in it. `whole`: from 3 letters on, or the whole name,
@@ -644,7 +650,8 @@ function sugHits(name, toks, whole) {
   const out = [];
   toks.forEach((t, i) => {
     if (Array.from(t.f).length < 2 && !NO_SPACES.test(t.f)) return; // from two typed letters (one character is a word in scripts without spaces)
-    const starts = srHitFolded(fold, ws, t.f, false);
+    const ps = srSplit(t.f), // "coca-cola" finds the name by each of its words
+      starts = ps.length > 0 && ps.every(p => srHitFolded(fold, ws, p, false));
     if (whole ? t.f === fold || (t.f.length >= 3 && starts) : starts) out.push(i);
   });
   return out;

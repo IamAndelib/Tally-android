@@ -344,13 +344,21 @@ function monthLabel(m, always) {
   if (always || y !== new Date().getFullYear()) o.year = "numeric";
   return new Date(y, mo - 1, 1).toLocaleDateString(DATE_LOC, o);
 }
+/* a day at midnight UTC, for a formatter kept for long: it stays in the time zone it was made in, so a day in the
+   phone's own would be named a day early after a flight east. Those formatters and their days are both in UTC. */
+const utcDay = d => new Date(d + "T00:00:00Z");
 /* toLocaleDateString builds a formatter on every call (History calls this once per day shown): built once instead */
 const DAY_DTF = {};
 function dayLabel(d) {
-  const x = parseISO(d),
-    y = x.getFullYear() !== new Date().getFullYear() ? "y" : "n";
+  const x = utcDay(d),
+    y = x.getUTCFullYear() !== new Date().getFullYear() ? "y" : "n";
   if (!DAY_DTF[y]) {
-    const o = /** @type {Intl.DateTimeFormatOptions} */ ({ weekday: "short", day: "numeric", month: "short" });
+    const o = /** @type {Intl.DateTimeFormatOptions} */ ({
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      timeZone: "UTC",
+    });
     if (y === "y") o.year = "numeric";
     DAY_DTF[y] = new Intl.DateTimeFormat(DATE_LOC, o);
   }
@@ -360,11 +368,17 @@ function dayLabel(d) {
 let FULL_DTF = null,
   FULL_KEY = "";
 function dayFull(d) {
-  const x = parseISO(d);
+  const x = utcDay(d);
   if (isNaN(+x)) return "";
   if (FULL_KEY !== String(DATE_LOC)) {
     FULL_KEY = String(DATE_LOC);
-    FULL_DTF = new Intl.DateTimeFormat(DATE_LOC, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+    FULL_DTF = new Intl.DateTimeFormat(DATE_LOC, {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    });
   }
   return FULL_DTF.format(x);
 }
@@ -559,6 +573,14 @@ function snack(msg, undo) {
     },
     undo ? 5000 : 2600
   );
+}
+/* the message bar lets taps through for a moment: a field saved because something else was tapped shows it in the middle
+   of that tap, which is for the button under it */
+function snackLetThrough() {
+  const el = /** @type {HTMLElement | null} */ ($("#snack .snack"));
+  if (!el) return;
+  el.style.pointerEvents = "none";
+  setTimeout(() => (el.style.pointerEvents = ""), 700);
 }
 /* the message bar goes now, with its Undo */
 function hideSnack() {

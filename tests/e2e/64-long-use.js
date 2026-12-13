@@ -1,6 +1,9 @@
 // Found by a sweep for bugs of daily use: a charge typed before "Add account" or "Add category" comes back as typed on
 // phones that write 12.500; a pasted amount loses the dot of a currency sign ("Rs.500"); a day picked as Today stops
-// being called Today after midnight; the charge a deleted account left keeps its Charges part through the form.
+// being called Today after midnight; the charge a deleted account left keeps its Charges part through the form; days
+// keep their names when the phone flies east; search finds names with a hyphen or dot and amounts as a row shows them; a
+// moved account's balance hides with the others; a lending typed name first still joins that person's tab; a due day put
+// off from a notification is neither added to a picked day nor put back; a tap right after a note is not lost.
 const { chromium, appUrl, launchOptions } = require("./harness");
 let fails = 0;
 const ok = (c, m) => {
@@ -168,6 +171,289 @@ const ok = (c, m) => {
     (await page.evaluate(() => F.cat)) === "charges" && (await page.isVisible("#f-catchip")),
     "a freed charge is still in Charges after Add account is closed"
   );
+
+  // ---- 5. an entry's words: a name is found as it is written, a figure as its row shows it
+  const find = (page, list, figs) =>
+    page.evaluate(
+      ([list, figs]) => {
+        S.txns = list.map(([payee, note], i) => ({
+          id: "s" + i,
+          ts: i + 1,
+          date: today(),
+          type: "expense",
+          amount: figs ? figs[i] : 1000 + i,
+          account: "b",
+          cat: "food",
+          payee,
+          note,
+        }));
+        commit();
+      },
+      [list, figs]
+    );
+  const hits = (page, q) =>
+    page.evaluate(q => S.txns.filter(t => srEntryHit(t, srTerms(q), false)).map(t => t.payee || t.note), q);
+  const sugs = (page, q) => page.evaluate(q => sugFind(sugTokens(q)).map(s => s.title), q);
+  await find(page, [
+    ["Coca-Cola", ""],
+    ["7-Eleven", ""],
+    ["Amazon.com", ""],
+    ["", "24/7 gym"],
+    ["", "bill #42"],
+    ["Cola Museum", ""],
+  ]);
+  for (const [q, want] of [
+    ["Coca-Cola", "Coca-Cola"],
+    ["coca cola", "Coca-Cola"],
+    ["coca-co", "Coca-Cola"],
+    ["7-Eleven", "7-Eleven"],
+    ["amazon.com", "Amazon.com"],
+    ["24/7", "24/7 gym"],
+    ["#42", "bill #42"],
+    ["42", "bill #42"],
+  ]) {
+    const got = await hits(page, q);
+    ok(got.join() === want, `search "${q}" finds ${want}: ${got.join()}`);
+  }
+  for (const q of ["Coca-Cola", "Amazon.com"])
+    ok((await sugs(page, q)).includes(q), `"${q}" is suggested as a payee: ${(await sugs(page, q)).join()}`);
+  for (const [locale, q] of [
+    ["fr-FR", "1 250,50"],
+    ["fr-FR", "1\u202f250,50"],
+    ["fr-FR", "1 250"],
+    ["fr-FR", ">1 000"],
+    ["ru-RU", "1 250,50"],
+    ["de-DE", "1.250,50"],
+    ["bn-BD", "১২৫০"],
+    ["ar-EG", "١٢٥٠٫٥"],
+  ]) {
+    const x = await open(locale);
+    await find(
+      x.page,
+      [
+        ["Big", ""],
+        ["Small", ""],
+      ],
+      [1250.5, 45]
+    );
+    const got = await hits(x.page, q);
+    ok(got.join() === "Big", `${locale}: "${q}" finds 1250.50: ${got.join()}`);
+    await x.ctx.close();
+  }
+
+  // ---- 6. the line a moved account leaves: its balance hides with the others
+  const moved = await page.evaluate(() => {
+    const row = () => txLine(S.txns.find(isMoved));
+    S.settings.hide = false;
+    S.txns = [{ id: "e", ts: 1, date: today(), type: "expense", amount: 1000, account: "c", cat: "food", note: "" }];
+    commit();
+    moveAccount("c", "b");
+    commit();
+    const open = row();
+    S.settings.hide = true;
+    const shut = row(),
+      found = S.txns.filter(t => isMoved(t) && srEntryHit(t, srTerms("99000"), false)).length;
+    S.settings.hide = false;
+    return { open: /99,000/.test(open), shut: /99,000/.test(shut), found };
+  });
+  ok(
+    moved.open && !moved.shut && moved.found === 0,
+    "hidden balances hide what came with a moved account: " + JSON.stringify(moved)
+  );
+
+  // ---- 7. Lend: the name first, then the account whose currency that person's tab is in
+  const lend = await page.evaluate(() => {
+    const o = blank(),
+      draw = (id, l, amount, ts) => ({
+        id,
+        ts,
+        date: today(),
+        type: "loan",
+        dir: "out",
+        principal: true,
+        loan: l,
+        amount,
+        account: "u",
+        note: "",
+      }),
+      people = ["Rafi", "Ann", "Anna", "Anne", "Annie", "Annika", "Annabel", "Annette"];
+    S = migrate({
+      ...o,
+      settings: { ...o.settings, cur: "USD", lastCheck: today(), backupAsk: today() },
+      accounts: [
+        { id: "e", name: "Euro", type: "bank", currency: "EUR", opening: 900 },
+        { id: "u", name: "Bank", type: "bank", currency: "USD", opening: 900 },
+      ],
+      loans: people.map((person, i) => ({
+        id: "L" + i,
+        ts: i + 1,
+        kind: "lend",
+        person,
+        account: "u",
+        date: today(),
+        note: "",
+        status: "open",
+      })),
+      txns: people.map((p, i) => draw("d" + i, "L" + i, 100, i + 1)),
+    });
+    commit();
+    loanForm("lend");
+    const type = name => {
+        const i = $("#f-person");
+        i.value = name;
+        i.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: name.slice(-1) }));
+      },
+      out = {};
+    pickAccount("e");
+    type("Rafi");
+    out.other = F.merge;
+    pickAccount("u");
+    out.back = F.merge;
+    pickAccount("e");
+    out.away = F.merge;
+    pickAccount("u");
+    type("Ann");
+    out.cut = F.merge;
+    closeSheet();
+    return out;
+  });
+  ok(
+    lend.other === null && lend.back === "L0" && lend.away === null,
+    "the tab is found again when the account changes after the name: " + JSON.stringify(lend)
+  );
+  ok(lend.cut === "L1", "a name typed in full is matched behind six longer ones: " + lend.cut);
+
+  // ---- 8. +1 week tapped on a notification while a day is being picked, or an entry edited
+  const put = await page.evaluate(async () => {
+    const q = [],
+      out = {},
+      sent = [];
+    window.Android = { takeActions: () => JSON.stringify(q.splice(0)), setReminders: j => sent.push(JSON.parse(j)) };
+    const ext = () => q.push({ type: "extend", id: "L0", days: 7, on: today() }),
+      d = () => entry("d0").due;
+    entry("d0").due = today();
+    commit();
+    loanOpen("L0");
+    ext();
+    $("#f-due2").click();
+    dpSet(addDays(today(), 3));
+    out.picked = daysBetween(today(), d());
+    closeSheet();
+    entry("d0").due = today();
+    commit();
+    loanDrawEdit("d0");
+    $("#ed-note").value = "lunch";
+    ext();
+    saveLoanDraw();
+    out.kept = daysBetween(today(), d());
+    out.note = entry("d0").note;
+    closeSheet();
+    /* back in the app: the open sheet shows the day as it is now */
+    entry("d0").due = today();
+    commit();
+    loanOpen("L0");
+    ext();
+    onAppResume();
+    out.sheet = daysBetween(today(), $("#f-due2").dataset.v);
+    closeSheet();
+    /* two due days on one tab: the shell is told the second too */
+    S.txns.push({ ...entry("d0"), id: "d0b", ts: 99, amount: 300, due: addDays(today(), 9) });
+    commit();
+    syncReminders();
+    out.next = sent.pop().dues.find(x => x.id === "L0");
+    delete window.Android;
+    return out;
+  });
+  ok(put.picked === 3, "the day picked by hand is the one saved: in " + put.picked + " days");
+  ok(put.kept === 7 && put.note === "lunch", "a note saved leaves the due day put off: in " + put.kept + " days");
+  ok(put.sheet === 7, "the open loan shows the day put off: in " + put.sheet + " days");
+  ok(
+    put.next.amount === "$100.00" &&
+      put.next.total === "$400.00" &&
+      put.next.next.amount === "$300.00" &&
+      put.next.next.total === "$400.00" &&
+      put.next.next.both === "$400.00" &&
+      put.next.next.bothTotal === "",
+    "a reminder carries the due day after it: " + JSON.stringify(put.next)
+  );
+
+  // ---- 9. a note typed on the loan sheet, then Write off tapped once
+  for (const touch of [false, true]) {
+    const c = await browser.newContext({ viewport: { width: 393, height: 852 }, locale: "en-US", hasTouch: touch }),
+      p = await c.newPage();
+    p.on("pageerror", e => errors.push(e.message));
+    await p.goto(appUrl);
+    await p.evaluate(() => {
+      const o = blank();
+      S = migrate({
+        ...o,
+        settings: { ...o.settings, cur: "USD", lastCheck: today(), backupAsk: today() },
+        accounts: [{ id: "u", name: "Bank", type: "bank", currency: "USD", opening: 900 }],
+        loans: [
+          { id: "L", ts: 1, kind: "lend", person: "Rafi", account: "u", date: today(), note: "", status: "open" },
+        ],
+        txns: [
+          {
+            id: "d",
+            ts: 1,
+            date: today(),
+            type: "loan",
+            dir: "out",
+            principal: true,
+            loan: "L",
+            amount: 100,
+            account: "u",
+            note: "",
+          },
+        ],
+      });
+      commit();
+      loanOpen("L");
+    });
+    await settle(p);
+    await p.locator("#l-note").fill("for the trip");
+    const b = await p.evaluate(() => {
+      const b = [...document.querySelectorAll("#sheet button")].find(b => /Write off/.test(b.textContent));
+      b.scrollIntoView({ block: "end" });
+      const r = b.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+    await settle(p);
+    if (touch) await p.touchscreen.tap(b.x, b.y);
+    else await p.mouse.click(b.x, b.y);
+    await settle(p);
+    const r = await p.evaluate(() => ({ status: loanInfo(loan("L")).st, note: loan("L").note }));
+    ok(
+      r.status === "writeoff" && r.note === "for the trip",
+      (touch ? "touch" : "mouse") + ": the first tap on Write off counts, the note is saved: " + JSON.stringify(r)
+    );
+    await c.close();
+  }
+
+  // ---- 10. the phone flies east with Tally open: every day keeps its name
+  {
+    /* the browser itself: the harness's own pages already have a time zone set, which can't be changed under them */
+    const raw = await require("playwright").chromium.launch(launchOptions),
+      c = await raw.newContext({ viewport: { width: 393, height: 852 } }),
+      p = await c.newPage(),
+      cdp = await c.newCDPSession(p),
+      zoneTo = async timezoneId => {
+        await cdp.send("Emulation.setTimezoneOverride", { timezoneId: "" });
+        await cdp.send("Emulation.setTimezoneOverride", { timezoneId });
+      };
+    await zoneTo("America/New_York");
+    await p.goto(appUrl);
+    const names = () => p.evaluate(() => [dayLabel("2026-06-14"), dayLabel("2025-01-01"), dayFull("2026-06-14")]);
+    const home = await names();
+    await zoneTo("Asia/Dhaka");
+    const zone = await p.evaluate(() => new Date(2026, 5, 14).getTimezoneOffset()),
+      away = await names();
+    ok(
+      zone === -360 && home.join() === away.join() && /14/.test(home[0]) && /14/.test(home[2]),
+      "in another time zone: " + home.join(" | ") + " → " + away.join(" | ") + " (" + zone + ")"
+    );
+    await raw.close();
+  }
   await ctx.close();
 
   ok(!errors.length, "no page errors: " + JSON.stringify(errors));

@@ -19,6 +19,25 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Every Archive button carries the archive icon, and deleting an entry asks with Cancel and Archive side by side.
 - Delete moved from Edit account to the account's panel, beside Edit account.
 
+### Fixed
+
+- A charge of 1,000 or more typed in the Spending or Transfer form was divided by 1,000 after "Add account" or "Add
+  category" was opened from it, on phones that write 12.500.
+- Pasting an amount such as "Rs.500" or "kr. 500" saved 0.50: the dot of the currency sign is no longer read as the
+  decimal point.
+- Days in History and on Home were named a day early after the phone had moved to a time zone further east, until Tally
+  was restarted.
+- Search finds names typed as they are written ("Coca-Cola", "7-Eleven", "Amazon.com"), "#42", and amounts typed the way
+  a row shows them where numbers are grouped with spaces or written in other digits.
+- "+1 day" or "+1 week" on a reminder no longer skips the next due day of the same loan, and once both days have come the
+  reminder asks for both amounts. Tapped while Tally is open, it is no longer added to a day picked by hand, or undone by
+  saving an entry.
+- Lend and Borrow find a person's open tab when the account is changed after the name was typed, and when many longer
+  names start the same way; before, a second tab was made.
+- The first tap on Write off or Reopen right after typing a note on a loan counts.
+- A form open over midnight no longer calls the day before "Today".
+- The padlock beside a used account's currency is drawn again.
+
 ## [1.5.6] — 2026-12-12
 
 ### Added

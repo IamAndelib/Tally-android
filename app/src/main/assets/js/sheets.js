@@ -605,10 +605,8 @@ function pickAccount(id) {
   const c = $("#amt-cur");
   if (c) c.textContent = acc(id).currency;
   if (F.kind === "loanf") {
-    if (F.merge) {
-      const ml = loan(F.merge);
-      if (!ml || loanInfo(ml).cur !== acc(id).currency) F.merge = null;
-    }
+    const ml = F.merge && loan(F.merge);
+    if (!ml || loanInfo(ml).cur !== acc(id).currency) personMatch(); // the name's tab in this account's currency
     personSuggest(($("#f-person") || {}).value || "");
   }
   formPreview(); // a lend's or borrow's with its hint, Spending's with the card's code

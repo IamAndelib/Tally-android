@@ -959,7 +959,7 @@ function txLine(t, o = {}) {
   } else if (isMoved(t)) {
     em = XFER_EMB;
     cls = "xfer";
-    amt = esc(signed(t.came, cur));
+    amt = figHTML(signed(t.came, cur)); // a whole balance, so it hides with them
     sub += " \u00b7 " + TH("tx.moved", { count: t.moved });
   } else if (t.type === "adjust") {
     em = { i: "balance", c: "#7a8190" };

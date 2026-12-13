@@ -305,10 +305,20 @@ function personCandidates(kind, cur, q, chips) {
     seen.add(key);
     out.push({ l, ts: i.draws.length ? i.draws[i.draws.length - 1].ts || 0 : 0 });
   });
+  const typed = x => +(curFold(x.l.person) === qq); // the name typed in full is never among those cut off
   return out
-    .sort((a, b) => b.ts - a.ts)
+    .sort((a, b) => typed(b) - typed(a) || b.ts - a.ts)
     .slice(0, 6)
     .map(x => x.l);
+}
+/* a name typed out in full that has an open tab (same kind and the account's currency) adds to it, as picking it
+   would: the hint says so, and changing the name undoes it */
+function personMatch() {
+  const q = ($("#f-person") || {}).value || "",
+    name = curFold(q.trim()), // any case, any script's (Turkish İrem / irem / IREM)
+    cur = (acc(F.account) || {}).currency,
+    same = name && cur ? personCandidates(F.lk, cur, q).find(l => curFold(l.person) === name) : null;
+  F.merge = same ? same.id : null;
 }
 function personSuggest(q) {
   if (!F || F.kind !== "loanf") return;
@@ -735,6 +745,7 @@ function loanDrawEdit(txnId) {
   }
   F.editTxn = txnId;
   F.editAcc = t.account;
+  F.edDue = t.due || "";
   F.edLayer = over ? "#sheet2" : "#sheet";
   const accs = accChoices(t.account).filter(a => a.currency === i.cur),
     first = !t.principal && i.draws.length ? i.draws[0].date : ""; // a payment can't be older than the first draw
@@ -794,9 +805,9 @@ function saveLoanDraw() {
     return;
   }
   const dueEl = $("#ed-due"),
-    setDue = !!dueEl,
-    due2 = dueEl ? dueEl.dataset.v || "" : "";
-  if (setDue && due2 && due2 < date2) {
+    due2 = dueEl ? dueEl.dataset.v || "" : "",
+    setDue = !!dueEl && due2 !== F.edDue; // left alone, it stays as it is now (a +1 day tapped meanwhile)
+  if (due2 && due2 < date2) {
     snack(T("loan.dueBefore"));
     return;
   }

@@ -439,6 +439,7 @@ function dpSet(v) {
     el = $("#" + id);
   closePop();
   if (!el) return;
+  if (id === "f-due2") applyNativeActions(); // a +1 day tapped meanwhile goes in first: the day picked here is the last word
   setDateField(el, v);
   formPreview(); // a payment's day changes what it covers
   if (id === "f-due2" && F && F.kind === "loan") {

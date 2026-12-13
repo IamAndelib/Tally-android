@@ -261,6 +261,7 @@ public class ReminderReceiver extends BroadcastReceiver {
 
     /** quiet: re-writes one already on screen (new amount, total or date), without a sound or a "shown" mark. */
     private static void showDue(Context ctx, JSONObject d, boolean quiet) {
+        if (nextCame(d, today())) joinNext(d);
         String id = d.optString("id"), date = d.optString("date"), who = d.optString("who"), amount = d.optString("amount");
         String total = d.optString("total");
         if (who.isEmpty()) who = ctx.getString(R.string.n_someone); // a loan without a name
@@ -407,7 +408,7 @@ public class ReminderReceiver extends BroadcastReceiver {
                 Calendar c = parse(due.compareTo(t) > 0 ? due : t); // same rule as the page: from the later of due and today
                 if (c == null) break;
                 c.add(Calendar.DAY_OF_MONTH, days);
-                d.put("date", fmt().format(c.getTime()));
+                putOff(d, fmt().format(c.getTime()), t);
             }
             JSONArray q = new JSONArray(p.getString("actions", "[]"));
             // the day it was tapped: the page counts from it, not from when Tally is next opened
@@ -416,6 +417,43 @@ public class ReminderReceiver extends BroadcastReceiver {
         } catch (JSONException ignored) { }
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null) nm.cancel(code(ctx, id));
+    }
+
+    /*
+     * A loan's "next" is its due day after the first, which the page can't send again while Tally stays closed:
+     * {date, amount, total} what is due on it alone, {both, bothTotal} what is due with the first.
+     */
+
+    /** Whether the loan's second due day has come too. */
+    private static boolean nextCame(JSONObject d, String t) {
+        JSONObject n = d.optJSONObject("next");
+        return n != null && n.optString("date").compareTo(t) <= 0;
+    }
+
+    /** Both due days count as one: what is due is the two together. */
+    private static void joinNext(JSONObject d) {
+        JSONObject n = d.optJSONObject("next");
+        try {
+            d.put("amount", n.optString("both")).put("total", n.optString("bothTotal")).remove("next");
+        } catch (JSONException ignored) { }
+    }
+
+    /** What was due by {@code t} (or by its day) moves to {@code to}; a due day before that comes first. */
+    private static void putOff(JSONObject d, String to, String t) throws JSONException {
+        if (nextCame(d, t)) joinNext(d);
+        JSONObject n = d.optJSONObject("next");
+        String was = d.optString("date");
+        d.put("date", to);
+        if (n == null) return;
+        String first = n.optString("date");
+        // the page moves everything due by the later of the first due day and today
+        if (first.compareTo(was) <= 0 || first.equals(to)) joinNext(d);
+        else if (first.compareTo(to) < 0) {
+            JSONObject moved = new JSONObject().put("date", to).put("amount", d.optString("amount"))
+                    .put("total", d.optString("total")).put("both", n.optString("both"))
+                    .put("bothTotal", n.optString("bothTotal"));
+            d.put("date", first).put("amount", n.optString("amount")).put("total", n.optString("total")).put("next", moved);
+        }
     }
 
     // ---------- helpers ----------

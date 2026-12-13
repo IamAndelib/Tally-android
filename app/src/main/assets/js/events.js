@@ -918,12 +918,7 @@ document.addEventListener(
     else if (id === "find-q") findInput(ev.target.value);
     else if (id === "hx-in") hexPreview();
     else if (id === "f-person" && F && F.kind === "loanf") {
-      /* a name typed out in full that has an open tab (same kind and currency) adds to it, as picking it would: the
-       hint says so, and changing the name undoes it */
-      const name = curFold(ev.target.value.trim()), // any case, any script's (Turkish İrem / irem / IREM)
-        cur = (acc(F.account) || {}).currency,
-        same = name && cur ? personCandidates(F.lk, cur, ev.target.value).find(l => curFold(l.person) === name) : null;
-      F.merge = same ? same.id : null;
+      personMatch();
       formPreview(); // the hint and the preview, which names the person
       personSuggest(ev.target.value);
     } else if (id === "f-payee" && F && F.kind === "tx") payeeSuggest(ev.target.value);
@@ -934,12 +929,18 @@ document.addEventListener(
   "change",
   /** @param {Event & {target: HTMLInputElement}} ev */ ev => {
     if (ev.target.id === "restore-file") restoreFile(ev.target);
-    else if (ev.target.id === "l-note") loanNoteSave(ev.target);
+    else if (ev.target.id === "l-note") {
+      loanNoteSave(ev.target);
+      snackLetThrough();
+    }
   }
 );
 /* the loan sheet's name field left: the rename is done (loanRenameDone) */
 document.addEventListener("focusout", ev => {
-  if (/** @type {HTMLElement} */ (ev.target).id === "l-person") loanRenameDone(true, true);
+  if (/** @type {HTMLElement} */ (ev.target).id === "l-person") {
+    loanRenameDone(true, true);
+    snackLetThrough();
+  }
 });
 document.addEventListener(
   "keydown",
