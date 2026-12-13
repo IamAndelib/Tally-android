@@ -78,7 +78,7 @@ A fourth tab, **Plan**, between Home and Assets. From top to bottom:
 3. **Spending limits** (1.7.0, §5).
 4. **Later**: things planned once that are further off, or have no date yet ("Someday").
 5. **Repeating**: everything that comes back, with how often and when next.
-6. At most one **suggestion** from History (1.6.1), with Add and No thanks.
+6. At most one **suggestion** from History (1.6.2), with Add and No thanks.
 
 It is one scrolling list (recommended over tabs inside Plan: a beginner would never find a hidden tab). Empty Plan
 shows one sentence, one dashed example row ("Rent · Every month, on the 1st · −$1,200.00") and one button, **Plan
@@ -166,7 +166,7 @@ an open question: the entry form says Spending · Received, which reads oddly fo
   tested in JUnit).
 - It uses the existing reminders switch and time, so there is no new permission or prompt.
 
-### 4.8 Suggestions from History (1.6.1)
+### 4.8 Suggestions from History (1.6.2)
 - Tally looks for a payee with the same amount, roughly the same day, in at least 3 of the last 4 months (or weeks,
   for weekly items). It shows at most one suggestion, at the end of Plan: "Oak Street Rentals · −$1,200.00 · every
   month, around the 9th · Add · No thanks".

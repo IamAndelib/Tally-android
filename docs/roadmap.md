@@ -88,13 +88,16 @@ people ask for once they use it, and small additions that fit it.
      - Remind me: on the day, or the day before (maintainer, 2026-12-05, for #68's subscriptions);
      - a reminder missed while the phone was off comes when it's back on (JUnit).
    - CONTRIBUTING's "no budgets" line is rewritten.
-5. **1.6.x · Plan, polished** · patches
-   - 1.6.1, **suggestions from your entries** (spec §4.8): "Oak Street Rentals · −$1,200 · every month · Add"; one
+5. **1.6.1 · A softer look** · patch
+   - The light theme easier on the eyes: buttons in pale colours with dark words, dark grey text, gentler red and green.
+   - Depth in both themes: buttons, cards and banners look raised, and a pressed button sinks in.
+6. **1.6.x · Plan, polished** · patches
+   - 1.6.2, **suggestions from your entries** (spec §4.8): "Oak Street Rentals · −$1,200 · every month · Add"; one
      at a time, never added by itself.
    - **Lend again** (a user's request): a cleared loan's or lending's sheet gets a button that adds new money to it, so
      a person's whole history stays in one place. Today a new amount joins only a loan that is still open.
    - Then fixes and what people ask for once they use Plan.
-6. **1.7.0 · Budgeting: limits** (#58, #24) · minor: new things to keep (data v10) · spec §5.1
+7. **1.7.0 · Budgeting: limits** (#58, #24) · minor: new things to keep (data v10) · spec §5.1
    - **Limits** on a category or an account, by week, month or year:
      - rows with "left", a pace mark and On track / A bit fast / Over;
      - a one-screen start pre-filled from past spending;
@@ -102,12 +105,12 @@ people ask for once they use it, and small additions that fit it.
      - dated changes ("June and after").
    - Limits follow the month start that came with 1.6.0. The "last 30 days" Range shortcut (#41's open part).
    - **Free to spend** subtracts what's kept for limits.
-7. **1.7.x · Budgeting, polished** · patches
+8. **1.7.x · Budgeting, polished** · patches
    - an account filter in the Summary (#33);
    - Received in the Summary (#71): where money comes from, by category, as a pie like Spent's;
    - weekly or fortnightly pay periods;
    - fixes and feedback.
-8. **1.8.0 · Credit cards** (#52) · minor: new card settings (data v11), bills, instalments · spec §7, checked
+9. **1.8.0 · Credit cards** (#52) · minor: new card settings (data v11), bills, instalments · spec §7, checked
    against the credit-card research first
    - Optional setup: limit, closing and due days, "Not sure? 1st and 21st".
    - The card's sheet: what you owe, the limit, the bill to pay, the next bills.
@@ -115,8 +118,8 @@ people ask for once they use it, and small additions that fit it.
    - Liabilities and Plan rows, and a reminder 2 days before the due day.
    - **Instalments:** full spending today, the whole price off the limit, one part per bill.
    - "Move to the bill due …".
-9. **1.8.x · Cards, polished** · patches: fixes, and what card users ask for.
-10. **1.9.0 · Privacy and backups** (#42) · minor: a new backup format · docs/specs/42-protected-backups.md
+10. **1.8.x · Cards, polished** · patches: fixes, and what card users ask for.
+11. **1.9.0 · Privacy and backups** (#42) · minor: a new backup format · docs/specs/42-protected-backups.md
     - Password-protected backups.
     - **A daily copy in your own cloud** (a user's request: Google Drive, OneDrive), off until turned on:
       - Tally writes the file through Android's file picker and the cloud's own app sends it, so Tally still has no
@@ -125,7 +128,7 @@ people ask for once they use it, and small additions that fit it.
       - offered together with the password, as the file leaves the phone;
       - a short "Moving to a new phone" guide: save, install, restore.
     - A security review before release.
-11. **1.9.x · Small additions** · patches
+12. **1.9.x · Small additions** · patches
     - **Export what you see** (a user's request): the CSV export takes a period and History's filters; the same list as
       a PDF, with Android's Share; and one person's loans as a statement to send them. Made on the phone, no network;
     - the widget shows the total or one chosen account (#72's comment);
