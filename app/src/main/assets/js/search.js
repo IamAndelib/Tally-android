@@ -266,12 +266,14 @@ function srWarm() {
    by"). srRowFigs: the row's figure (a purchase: with its charge), which "more than" and "less than" compare. */
 function srRowFigs(t) {
   const a = addOnOf(t);
+  if (isMoved(t)) return [Math.abs(t.came)];
   if (t.type === "adjust") return [Math.abs(t.amount)];
   return [t.type === "expense" && a && a.type === "expense" ? rnd(t.amount + a.amount) : t.amount, t.toAmount].filter(
     v => v != null
   );
 }
 function srFigs(t) {
+  if (isMoved(t)) return srRowFigs(t);
   if (t.type === "adjust") return [Math.abs(t.amount), Math.abs(fixFirst(t))];
   const a = addOnOf(t),
     out = srRowFigs(t).concat(t.amount);

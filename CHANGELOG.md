@@ -11,7 +11,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 - An account with entries can be deleted, from its own panel. Move its entries, and its money, to another account in the
   same currency, or delete them with it. If money was transferred to or from other accounts, a switch keeps their
-  balances as they are. Everything comes back with Undo. An account that a loan or lending uses can be moved or archived.
+  balances as they are. Everything comes back with Undo. A move leaves its own line in History on that day: what came,
+  from which account, and the balance before and after. An account that a loan or lending uses can be moved or archived.
 
 ### Changed
 

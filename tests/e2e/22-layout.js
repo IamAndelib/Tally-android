@@ -143,6 +143,8 @@ function sampleState(t, nCats) {
   );
   add(ago(7), "adjust", 0, "c");
   link(tx[tx.length - 1], ago(10), "fun", -24);
+  /* the line a deleted account's entries left when they moved here (moveAccount) */
+  add(ago(6), "adjust", 0, "b", { movedFrom: "Shared household wallet", moved: 128, came: 12480.75 });
   const cats = [];
   for (let i = 0; i < nCats - 12; i++)
     cats.push({
@@ -256,6 +258,8 @@ function figureState(t) {
           { ts: Date.parse(ago(1) + "T18:30:00"), amount: -63 },
         ],
       }),
+      /* the record of a deleted account's entries moved here (moveAccount) */
+      x("MV", 10, "adjust", 0, "b", { movedFrom: "Shared household wallet", moved: 128, came: 12480.75 }),
     ],
   };
 }
@@ -1059,6 +1063,18 @@ function inspect() {
       );
     await openNote("history-open-loan-note", "loan");
     await openNote("history-open-fix-note", "adjust");
+    await shot("history-open-moved", () =>
+      page.evaluate(() => {
+        histClear();
+        V.screen = "history";
+        render();
+        V.open = S.txns.find(isMoved).id;
+        render();
+        const o = document.querySelector(".txo");
+        if (!o || o.querySelectorAll(".fbox").length !== 2) throw new Error("the move's record isn't open");
+        o.scrollIntoView({ block: "center" });
+      })
+    );
     /* a fix entries were taken out of: its receipt in the opened row; one at 0: dim, "Fully explained" (fixes.js) */
     await shot("history-open-fix-explained", () =>
       page.evaluate(() => {

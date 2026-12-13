@@ -906,6 +906,7 @@ const accTag = a => (a ? '<bdi><span class="adot"' + accVar(a) + "></span>" + hl
    own: its note, else its word (addOnWord()) */
 function txTitle(t) {
   if (t.type === "transfer") return t.note ? hl(t.note) : esc(T("transfer.title"));
+  if (isMoved(t)) return TH("tx.movedFrom", { name: { html: "<bdi>" + hl(t.movedFrom) + "</bdi>" } });
   if (t.type === "adjust") return TH("fix.title");
   if (t.type === "loan") {
     const l = loan(t.loan),
@@ -955,6 +956,11 @@ function txLine(t, o = {}) {
     sub += ' <span class="ar">\u2192</span> ' + accTag(to);
     if (t.toAmount != null && to && to.currency !== cur)
       small += "<small>\u2192 " + esc(money(t.toAmount, to.currency)) + "</small>";
+  } else if (isMoved(t)) {
+    em = XFER_EMB;
+    cls = "xfer";
+    amt = esc(signed(t.came, cur));
+    sub += " \u00b7 " + TH("tx.moved", { count: t.moved });
   } else if (t.type === "adjust") {
     em = { i: "balance", c: "#7a8190" };
     amt = esc(signed(t.amount, cur));
@@ -1005,7 +1011,7 @@ function txLine(t, o = {}) {
     isOpen = lr ? o.open === t.id : !selMode && V.open === t.id;
   /* search mode: a loan's or balance fix's note is not on its row; when a word matched it, it is a third line */
   let noteLine = "";
-  if (HLW && !lr && t.note && (t.type === "loan" || t.type === "adjust")) {
+  if (HLW && !lr && t.note && !isMoved(t) && (t.type === "loan" || t.type === "adjust")) {
     const n = hl(t.note);
     if (n.includes("<mark"))
       noteLine = '<span class="hnote">' + TH("search.noteLine", { note: { html: "<bdi>" + n + "</bdi>" } }) + "</span>";
@@ -1156,7 +1162,7 @@ function txOpenView(t, inLoan) {
             date: { html: "<b>" + esc(w.toLocaleDateString(DATE_LOC, { day: "numeric", month: "short" })) + "</b>" },
             time: { html: time },
           })
-        : TH("tx.addedAt", { time: { html: time } })) +
+        : TH(isMoved(t) ? "tx.movedAt" : "tx.addedAt", { time: { html: time } })) +
       "</span></div>";
   }
   /* an entry taken out of a balance fix says so, one line per fix (a transfer can be part of one on each side) */
@@ -1171,6 +1177,7 @@ function txOpenView(t, inLoan) {
   /* a loan's or fix's note lives here only; an expense's, income's and transfer's is their title */
   if (
     t.note &&
+    !isMoved(t) &&
     (t.type === "loan" || t.type === "adjust") &&
     !(autoNote(t.note) && (t.type === "adjust" || isAddOn(t))) && // Tally never wrote one on a loan's own entry
     !(inLoan && t.note === (loan(t.loan) || {}).note) // the loan's own note, which its sheet shows once, under the list
@@ -1253,8 +1260,9 @@ function txOpenView(t, inLoan) {
   } else if (t.type === "adjust") {
     h += fixReceiptHTML(fixReceipt(t), cur);
     /* the balance around the fix: not for a fix that moved nothing (the same figure twice), nor while hidden (dots) */
-    if (after.a != null && t.amount !== 0 && !hidden())
-      h += row(box(TH("tx.before"), H(after.a - t.amount, cur)) + box(TH("tx.after"), H(after.a, cur)));
+    const by = isMoved(t) ? t.came : t.amount;
+    if (after.a != null && by !== 0 && !hidden())
+      h += row(box(TH("tx.before"), H(rnd(after.a - by), cur)) + box(TH("tx.after"), H(after.a, cur)));
   } else if (t.type === "expense" && f) h += row(box(TH("tx.charge"), M(f.amount, fc)) + bal(a, after.a));
   else h += row(bal(a, after.a));
   return (
@@ -1263,13 +1271,17 @@ function txOpenView(t, inLoan) {
     '">' +
     h +
     /* an archived entry (the Archived screen, or search) is unarchived or deleted, not edited */
-    '<div class="acts"><button class="btn tonal" data-act="' +
-    (t.archived ? "unarchive" : inLoan ? "loandraw-edit" : "tx-open") +
-    '" data-v="' +
-    t.id +
-    '">' +
-    (t.archived ? icUnarchive() + TH("archive.unarchive") : ic("edit") + TH("common.edit")) +
-    '</button><button class="btn text dng" data-act="' +
+    '<div class="acts">' +
+    (isMoved(t) && !t.archived // a move's record has nothing to edit
+      ? ""
+      : '<button class="btn tonal" data-act="' +
+        (t.archived ? "unarchive" : inLoan ? "loandraw-edit" : "tx-open") +
+        '" data-v="' +
+        t.id +
+        '">' +
+        (t.archived ? icUnarchive() + TH("archive.unarchive") : ic("edit") + TH("common.edit")) +
+        "</button>") +
+    '<button class="btn text dng" data-act="' +
     (inLoan ? "loanpay-del" : "tx-del") +
     '" data-v="' +
     t.id +

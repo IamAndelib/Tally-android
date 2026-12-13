@@ -283,6 +283,7 @@ function txSheet(id, type, catId, draft) {
     trSheet(id);
     return;
   }
+  if (t && isMoved(t)) return; // a move's record has nothing to edit
   if (t && t.type === "adjust") {
     adjSheet(id);
     return;
@@ -1996,7 +1997,8 @@ function deleteAsk(ids, go, o = {}) {
     arch = o.archive !== false;
   choiceDialog(
     count === 1 ? T("entries.delThis") : T("entries.delTitle", { count }),
-    T(stays ? "fix.deleteStays" : warn) + (linked ? " " + T("fix.deleteLinked", { count: linked }) : ""),
+    T(t && isMoved(t) ? "tx.movedDel" : stays ? "fix.deleteStays" : warn) +
+      (linked ? " " + T("fix.deleteLinked", { count: linked }) : ""),
     [
       { role: "destroy", label: T("common.delete"), run: () => go(false) },
       { role: "out", label: T("common.cancel") },

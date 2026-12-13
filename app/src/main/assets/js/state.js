@@ -313,6 +313,9 @@ function migrate(o) {
         fixLinkRead(t, t0);
       } else if (t0.type === "adjust") {
         if (t0.side === true) t.side = true; // the other side of a transfer with a deleted account (dropAccount)
+        /* the record of a move (moveAccount): only at 0, with the old account's name, what came and how many entries */
+        if (t.amount === 0 && str(t0.movedFrom) && okNum(t0.came) && Number.isInteger(t0.moved) && t0.moved >= 0)
+          Object.assign(t, { movedFrom: str(t0.movedFrom), moved: t0.moved, came: rnd(+t0.came) });
         /* signed amount; one that entries were taken out of keeps its first amount (`was`: never 0, nor smaller than
            what is left or on the other side of 0) */
         const w = okNum(t0.was) ? rnd(+t0.was) : 0;
@@ -1034,10 +1037,13 @@ function freeCharge(t) {
 }
 /* Joins account `from` to account `to`, of the same currency, and deletes it (its Delete's "Move its entries to…"): the
    starting balances add up, every entry and loan of the one is the other's, and a transfer between the two, which now
-   moves nothing, goes (its charge stays spent). The two balances add up to the same as before. */
+   moves nothing, goes (its charge stays spent). The two balances add up to the same as before. The move leaves its own
+   line in History, today (isMoved): `movedFrom` the old name, `came` its balance, `moved` how many entries. */
 function moveAccount(from, to) {
   const a = acc(from),
-    b = acc(to);
+    b = acc(to),
+    came = rnd(balances()[from] || 0),
+    moved = accUsers(from).length;
   b.opening = rnd((+b.opening || 0) + (+a.opening || 0));
   S.txns
     .filter(t => t.type === "transfer" && ((t.account === from && t.to === to) || (t.account === to && t.to === from)))
@@ -1059,7 +1065,22 @@ function moveAccount(from, to) {
   });
   S.accounts = S.accounts.filter(x => x.id !== from);
   S.txns = fixFoldDays(S.txns); // one balance fix per account per day
+  S.txns.push({
+    id: newId(),
+    ts: Date.now(),
+    date: today(),
+    type: "adjust",
+    amount: 0,
+    account: to,
+    note: T("account.fromDeleted", { name: a.name }), // for older versions: a fix of 0 with this note
+    movedFrom: a.name,
+    moved,
+    came,
+  });
 }
+/* the record a move leaves (moveAccount): it says what came from a deleted account and moves nothing itself, as its
+   entries and starting balance are the account's own now. Shown like a transfer; it can only be archived or deleted. */
+const isMoved = t => t.type === "adjust" && !!t.movedFrom;
 /* Deletes account id with its entries (never one that holds a loan: accLoans). keep: the other accounts' balances stay
    as they are, so the other side of each transfer stays as a balance fix, "To Old wallet (deleted)" (its note keeps it
    out of that day's real fix: fixFolds; side: true, out of the fixes an entry could be part of: fixFor); otherwise the

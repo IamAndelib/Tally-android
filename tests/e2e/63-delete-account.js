@@ -163,7 +163,7 @@ const wallet = (t1 = T1, more = []) => [t1, ...SPENT, E5, ...more].filter(Boolea
   r = await move("a fix on each, the same day", "o", "c");
   ok(
     near(r.b, { c: 120 + 24 - 4 + 7 }) &&
-      r.t.filter(t => t.type === "adjust").length === 1 &&
+      r.t.filter(t => t.type === "adjust" && !t.movedFrom).length === 1 &&
       by(r, "x1").steps.length === 2,
     "they fold into one fix with both saves " + J(r.t.filter(t => t.type === "adjust"))
   );
@@ -886,6 +886,120 @@ const wallet = (t1 = T1, more = []) => [t1, ...SPENT, E5, ...more].filter(Boolea
     "a double tap on Delete only asks (under it: " + under.slice(0, 20) + ")"
   );
   await page.setViewportSize({ width: 393, height: 852 });
+
+  // ---- 10. a move leaves its own line in History, on the day it happened: a record, which moves no money
+  const rec = t => t.filter(x => x.movedFrom);
+  await load(wallet());
+  r = await move("its record", "o", "c");
+  const m = rec(r.t)[0] || {};
+  ok(
+    rec(r.t).length === 1 &&
+      J([m.type, m.amount, m.account, m.date, m.movedFrom, m.moved, m.came, m.note]) ===
+        J(["adjust", 0, "c", "2026-06-17", "Old wallet", 5, 24, "From Old wallet (deleted)"]),
+    "one line on Cash, today, at 0 (an older version reads a fix of 0 with a note): " + J(m)
+  );
+  ok(near(r.b, { b: 1658, c: 144 }) && r.spent === 0, "the money isn't added twice " + J(r.b));
+  await load(wallet(T1, [fix("x2", 910, 7, "c")]).map(t => (t.id === "x2" ? { ...t, date: "2026-06-17" } : t)));
+  r = await move("its record beside a fix of today", "o", "c");
+  ok(rec(r.t).length === 1 && by(r, "x2").amount === 7 && !by(r, "x2").steps, "it never folds into that day's fix");
+  for (const bad of [
+    { movedFrom: 5 },
+    { movedFrom: "" },
+    { movedFrom: "X", came: "y", moved: 2 },
+    { movedFrom: "X", came: 4, moved: -1 },
+    { movedFrom: "X", came: 4, moved: 1, amount: 3 },
+  ]) {
+    await load([x("h", 1, "2026-06-03", "adjust", 0, "b", { note: "n", ...bad })]);
+    const h = await page.evaluate(() => [entry("h").movedFrom, balances().b]);
+    ok(h[0] === undefined && h[1] === 1800 + (bad.amount || 0), "a broken record is a plain fix " + J([bad, h]));
+  }
+
+  await load(wallet());
+  await page.evaluate(() => {
+    withUndo("x", () => moveAccount("o", "c"));
+    hideSnack();
+    openHistory({});
+  });
+  const mrow = () =>
+    page.evaluate(() => {
+      const b = document.querySelector("#app .tx.en"),
+        t = (b && entry(b.dataset.v)) || {},
+        q = s => (b.querySelector(s) || {}).textContent,
+        o = document.querySelector("#app .txo");
+      return {
+        rec: !!t.movedFrom,
+        d: q(".d"),
+        a: q(".a").replace(/\u2060/g, ""),
+        s: q(".s"),
+        o: o && [...o.querySelectorAll(".added, .bcap, .bval, .onote")].map(e => e.textContent.trim()),
+        acts: o && [...o.querySelectorAll(".acts button")].map(e => e.dataset.act),
+      };
+    });
+  let mr = await mrow();
+  ok(
+    mr.rec && mr.d === "From Old wallet" && mr.a === "+$24.00" && mr.s === "Cash · 5 entries moved",
+    "its row, first: " + J(mr)
+  );
+  await tap("#app .tx.en");
+  mr = await mrow();
+  ok(
+    /^Moved at /.test(mr.o[0]) && J(mr.o.slice(1)) === J(["Before", "$120.00", "After", "$144.00"]),
+    "opened: when, and Cash before and after " + J(mr.o)
+  );
+  ok(J(mr.acts) === J(["tx-del"]), "only Delete: there is nothing to edit " + J(mr.acts));
+  await page.evaluate(() => {
+    S.settings.hide = true;
+    render();
+  });
+  mr = await mrow();
+  ok(mr.o.length === 1, "balances hidden: no before and after " + J(mr.o));
+  await page.evaluate(() => {
+    delete S.settings.hide;
+    render();
+  });
+  await tap('#app .txo [data-act="tx-del"]');
+  ok(
+    (await page.textContent("#pop .dialog")).includes("Only this line goes. Balances and entries stay."),
+    "Delete says what goes: " + (await page.textContent("#pop .dialog"))
+  );
+  await cd("Delete").click();
+  await page.waitForTimeout(260);
+  ok(
+    near(await bal(), { c: 144 }) && (await page.evaluate(() => S.txns.filter(t => t.movedFrom).length)) === 0,
+    "deleted: Cash stays at $144 " + J(await bal())
+  );
+
+  await load(wallet(T1, [fix("x2", 910, 7, "c")]));
+  const kinds = await page.evaluate(() => {
+    moveAccount("o", "c");
+    commit();
+    const t = S.txns.find(x => x.movedFrom),
+      hit = q => srEntryHit(t, [srFold(q)], false);
+    return {
+      k: [histKind(t), histKind(entry("x2"))],
+      sum: histLines([t], "", null, []).concat(histLines([t], "xfer", null, [])).length,
+      find: [hit("wallet"), hit("24"), hit("99")],
+      fix: fixFor(x("n", 1, "2026-06-02", "expense", 5, "c"), false) === t,
+    };
+    function x(id, ts, date, type, amount, account) {
+      return { id, ts, date, type, amount, account, note: "" };
+    }
+  });
+  ok(J(kinds.k) === J(["xfer", "fix"]), "Filters: with the transfers, not the balance fixes " + J(kinds.k));
+  ok(kinds.sum === 0, "it counts in no heading " + kinds.sum);
+  ok(J(kinds.find) === J([true, true, false]), "search finds it by its name and its amount " + J(kinds.find));
+  ok(!kinds.fix, "no entry is ever taken out of it");
+
+  await load([x("a1", 1, "2026-06-02", "expense", 30, "o", { cat: "food" })], { c: { type: "card", opening: -50 } });
+  r = await move("its record, a debt", "o", "c");
+  ok(rec(r.t)[0].came === -30 && rec(r.t)[0].moved === 1, "money owed comes as −$30 " + J(rec(r.t)));
+  await page.evaluate(() => {
+    moveAccount("o", "c");
+    commit();
+    openHistory({});
+  });
+  mr = await mrow();
+  ok(mr.a === "\u2212$30.00" && mr.s === "Cash · 1 entry moved", "its row: " + J(mr));
 
   ok(errors.length === 0, "no page errors " + J(errors));
   await browser.close();

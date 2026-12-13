@@ -34,6 +34,7 @@ Where the build changed something, a dated note says so.
    - a transfer: "Deleting changes both accounts’ balances." (1.5.6)
    - a loan or lending entry: "Deleting changes the account balance and the loan."
    - several: "Deleting changes the account balances."
+   - the line a moved account left: "Only this line goes. Balances and entries stay." (1.5.7)
    "Change the account balance" and "Keep the current balance" go: archiving replaces keeping the balance, and
    nothing moves into an account's opening balance any more. Deleting from the loan's own page stays as it is.
 3. **After archiving:** the row leaves the list and the message reads "Archived", with Undo.

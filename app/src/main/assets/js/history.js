@@ -18,7 +18,7 @@ let HF = histBlank();
 const HIST_KINDS = /** @type {[string, (t: any) => boolean][]} */ ([
   ["out", isSpend],
   ["in", t => t.type === "income"],
-  ["xfer", t => t.type === "transfer"],
+  ["xfer", t => t.type === "transfer" || isMoved(t)],
   ["lend", t => t.type === "loan" && (loan(t.loan) || {}).kind === "lend"],
   ["borrow", t => t.type === "loan"],
   ["fix", t => t.type === "adjust"],
@@ -166,6 +166,7 @@ function histLines(list, kind, span, parts) {
     only = kind === "charges" ? ["expense", "spend"] : kind === "extras" ? ["income", "income"] : null;
   list.forEach(t => {
     const cur = (acc(t.account) || {}).currency || S.settings.cur;
+    if (isMoved(t)) return;
     if (only) return t.feeOf && t.type === only[0] ? add(kind, cur, t.amount) : 0;
     if (t.feeOf && t.type === "expense")
       return words ? add("charges", cur, t.amount) : !kind || kind === "out" ? add("spent", cur, t.amount) : 0;

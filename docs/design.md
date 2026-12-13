@@ -63,8 +63,8 @@ whose line says what Bank comes to either way.
 **9. Every change can be undone, and nothing is lost.**
 Every change to entries goes through Undo. An account with entries is deleted only after a question that says what
 happens to them. Unreadable saved data is kept and offered as a file.
-*Example:* an account's Delete offers to move its entries to another account (the money goes with them), to delete them
-too, or to archive it; one that a loan uses can only be moved or archived.
+*Example:* an account's Delete offers to move its entries to another account (the money goes with them, and
+History gets a line saying so), to delete them too, or to archive it; one that a loan uses can only be moved or archived.
 
 **10. One pattern per job.**
 A new screen uses the app's own patterns (sheets, chips, rows, figure boxes, `askDialog`, `choiceDialog`) before
