@@ -479,8 +479,9 @@ function formatAmountInput(inp, ev) {
     /* written elsewhere: the last "." or "," is the decimal point when both appear ("1,234.567", "1.234,56"), when it
        follows a 0 ("0,250") or doesn't stand before exactly 3 digits ("12,50"), or is the only separator and the
        phone's decimal point; otherwise they group thousands ("1,234,567"). A currency sign or code around one amount
-       ("$12.50", "12,50 €") goes. */
+       ("$12.50", "12,50 €") goes, with the dot it ends in ("Rs.500", "kr. 500"). */
     const p = v
+      .replace(/\p{L}[\p{L}\p{M}.]*/gu, "")
       .replace(/\d[\d.,'’\s]*\d|\d/g, n => {
         const last = Math.max(n.lastIndexOf("."), n.lastIndexOf(",")),
           head = n.slice(0, Math.max(last, 0)),

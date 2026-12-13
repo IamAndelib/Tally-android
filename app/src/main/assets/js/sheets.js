@@ -309,7 +309,7 @@ function txSheet(id, type, catId, draft) {
     type,
     /* a new entry, spent or received, starts with its categories to pick from; a draft's category may have been
        deleted meanwhile */
-    cat: d ? (S.cats.some(c => c.id === d.cat) ? d.cat : null) : t ? t.cat : catId || null,
+    cat: d ? (d.cat === FREE_CHARGE || S.cats.some(c => c.id === d.cat) ? d.cat : null) : t ? t.cat : catId || null,
     account: d ? d.account : t ? t.account : def,
   };
   if (d && d.fixOpt) F.fixOpt = d.fixOpt;
@@ -353,7 +353,7 @@ function txSheet(id, type, catId, draft) {
         {
           kind: "charge",
           open: d ? d.charge != null : !!fee,
-          value: d ? d.charge || "" : fee ? amtPre(fee.amount, (acc(fee.account) || {}).currency) : "",
+          value: d ? amtCanon(d.charge) : fee ? amtPre(fee.amount, (acc(fee.account) || {}).currency) : "",
         },
       ],
       a ? a.currency : ""
@@ -870,7 +870,7 @@ function trSheet(id, draft) {
       {
         kind: "xcharge",
         open: d ? d.charge != null : !!fee,
-        value: d ? d.charge || "" : fee ? amtPre(fee.amount, (acc(fee.account) || {}).currency) : "",
+        value: d ? amtCanon(d.charge) : fee ? amtPre(fee.amount, (acc(fee.account) || {}).currency) : "",
       },
     ],
     ""

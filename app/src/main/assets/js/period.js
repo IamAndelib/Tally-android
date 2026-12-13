@@ -115,6 +115,7 @@ function catchUpToday() {
     if (el.dataset.max === was) el.dataset.max = t;
     if (el.dataset.minToday) el.dataset.min = t;
     if (el.dataset.now) setDateField(el, t, true);
+    else if (el.dataset.v) setDateField(el, el.dataset.v); // the same day, no longer called Today (or Tomorrow)
   });
   fixOptSync(); // an open form's fix option: "today's fix" is yesterday's now
   /* an open date or period picker: today's ring, its Today button and the first and latest days it allows */
