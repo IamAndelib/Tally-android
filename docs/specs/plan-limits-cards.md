@@ -261,8 +261,8 @@ an open question: the entry form says Spending · Received, which reads oddly fo
   fix"), with a line saying what Save leaves, worked out live: "Cash becomes $82.10" (off), "Cash stays $94.50" (on),
   "Fix covers $20.00 · Cash becomes $84.50" (on, the entry bigger than what is left). While balances are hidden the
   line names no balance ("Cash stays as it is", "Cash goes down"; what the fix covers stays). The nearest fix is used;
-  an entry already part of a fix stays with it when it is edited, and a deleted account's side of a transfer is never
-  offered (1.5.7).
+  an entry already part of a fix stays with it when it is edited, and a deleted account's side of a transfer or the
+  line a move leaves is never offered (1.5.7).
   (1.5.3 beta feedback: it replaces the question on Save, so catching up on 30 receipts asks nothing.)
   - Off for a new entry; on for an entry dated before the fix's day once the fix already took one in (catching up);
     an entry dated on the fix's own day always starts off; on for an edit of a linked entry. Once switched, it stays

@@ -71,7 +71,8 @@ tools/gen_i18n.py         regenerates js/i18n/ from l10n/web/
 - **`ReminderReceiver` / `BootReceiver`** schedule and show notifications from the reminder settings the page sends;
   **`BackupReceiver`** writes the daily backup file from the copy of the data the page mirrors to it;
   **`TallyWidget` / `QuickAddActivity` / `OpenActivity`** are the home-screen widget. The page is always the source of
-  truth: it sends ready-formatted numbers to the widget and a list of due dates to the reminders.
+  truth: it sends ready-formatted numbers to the widget and a list of due dates to the reminders (each loan's first
+  and the one after it, so "+1 week" on a notification keeps the second while Tally stays closed).
 - **The page** is plain HTML/CSS/JS. `index.html` loads `css/colors.css`, then an empty `<style id="dyn">` that
   `js/theme.js` fills with the wallpaper palette, then `css/app.css`, then the scripts in order. The scripts are
   classic scripts that share one global scope (no modules, no bundler): a file may use anything defined in any file,
