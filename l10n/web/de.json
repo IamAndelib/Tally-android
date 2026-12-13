@@ -472,6 +472,7 @@
     "whoBorrow": "Wer hat dir das Geld geliehen?",
     "feeNote": "Zahlungsgebühr",
     "noAccountIn": "Kein Konto in {{cur}}",
+    "useArchived": "{{name}} verwenden (archiviert)",
     "msg": {
       "lent": "{{amount}} an {{who}} verliehen",
       "lentOwes": "{{amount}} an {{who}} verliehen · {{who}} schuldet dir {{owed}}",

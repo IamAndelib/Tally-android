@@ -272,7 +272,7 @@ document.addEventListener(
         }
         break;
       case "cur-next": {
-        const cs = currencies();
+        const cs = viewCurs();
         V.cur = cs[(cs.indexOf(viewCur()) + 1) % cs.length];
         render();
         break;

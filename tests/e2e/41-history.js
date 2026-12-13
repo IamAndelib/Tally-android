@@ -2278,7 +2278,7 @@ const ok = (c, m) => {
       const u = await page.evaluate(id => {
         const a = document.activeElement,
           r = a.getBoundingClientRect();
-        return { v: a.dataset.v, back: !!entry(id), seen: r.top >= 0 && r.bottom <= innerHeight };
+        return { v: a.dataset.v, back: !!entry(id), seen: r.top >= 0 && r.bottom < innerHeight + 1 }; // scrolled to whole pixels
       }, gone);
       ok(drawnBefore, "drawn anew from the top, History no longer draws that row");
       ok(

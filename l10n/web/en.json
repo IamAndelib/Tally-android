@@ -472,6 +472,7 @@
     "whoBorrow": "Who lent you the money?",
     "feeNote": "Payment charge",
     "noAccountIn": "No account in {{cur}}",
+    "useArchived": "Use {{name}} (archived)",
     "msg": {
       "lent": "Lent {{amount}} to {{who}}",
       "lentOwes": "Lent {{amount}} to {{who}} · {{who}} owes you {{owed}}",

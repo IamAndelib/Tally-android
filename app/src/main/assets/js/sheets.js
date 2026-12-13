@@ -241,6 +241,14 @@ function hideName(kind, name) {
   undo.keep = true; // the open form stays
   snack(T("suggest.removed", { name }), undo);
 }
+/* an entry saved with a name typed in full that was taken out of the suggestions brings it back; was: the name the entry
+   had, as leaving that one alone asks for nothing */
+function showName(kind, name, was) {
+  const key = kind === "people" ? "hiddenPeople" : "hiddenPayees",
+    f = curFold(name).trim();
+  if (f === curFold(was || "").trim() || !hiddenNames(kind).includes(f)) return;
+  S.settings[key] = hiddenNames(kind).filter(x => x !== f); // saved with the entry
+}
 /* up to four earlier payees whose name or one of its words starts with what's typed (not one typed out in full) */
 function payeeSuggest(q) {
   const el = $("#f-payee-sug"),
@@ -1852,6 +1860,7 @@ function saveTx() {
     // the account to offer next time, once saved (not when Go back answers a question)
     if (t.type === "income") S.settings.lastAccIn = t.account;
     else S.settings.lastAcc = t.account;
+    showName("payees", payee, id ? entry(id).payee : "");
     closeSheet();
     buzz("confirm");
     withUndo(said, m, { row: id || nid, cat: t.cat });

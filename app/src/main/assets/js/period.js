@@ -4,8 +4,21 @@
  */
 "use strict";
 
+/* the currencies Home's ring and the Summary can show: the open accounts', then one only archived accounts have, while
+   the period holds spending or money received in it (the balances and totals keep to currencies()) */
+function viewCurs() {
+  const cs = currencies(),
+    old = [...new Set(S.accounts.map(a => a.currency))].filter(c => !cs.includes(c));
+  if (!old.length) return cs;
+  const [s, e] = range(),
+    used = new Set();
+  eachSpend(S.txns, x => {
+    if (x.date >= s && x.date <= e) used.add(x.cur);
+  });
+  return [...cs, ...old.filter(c => used.has(c) || gotIn(c, s, e) > 0)];
+}
 function viewCur() {
-  const cs = currencies();
+  const cs = viewCurs();
   if (V.cur && cs.includes(V.cur)) return V.cur;
   if (cs.includes(S.settings.cur)) return S.settings.cur;
   return cs[0] || S.settings.cur;

@@ -459,6 +459,7 @@
     "whoBorrow": "Kamu pinjam dari siapa?",
     "feeNote": "Biaya pembayaran",
     "noAccountIn": "Tidak ada akun dalam {{cur}}",
+    "useArchived": "Gunakan {{name}} (diarsipkan)",
     "msg": {
       "lent": "{{amount}} dipinjamkan ke {{who}}",
       "lentOwes": "{{amount}} dipinjamkan ke {{who}} · {{who}} berutang {{owed}} padamu",

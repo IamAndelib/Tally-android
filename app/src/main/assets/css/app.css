@@ -1300,6 +1300,12 @@ html[dir="rtl"] .strip.fade {
   color: var(--on-surface-variant);
   opacity: 0.8;
 }
+.chip.addnew[aria-pressed="true"] {
+  border-style: solid;
+  border-color: transparent;
+  color: var(--on-secondary-container);
+  opacity: 1;
+}
 .chip.addnew .ic {
   width: 18px;
   height: 18px;

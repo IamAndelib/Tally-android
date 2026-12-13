@@ -459,6 +459,7 @@
     "whoBorrow": "谁借给你的？",
     "feeNote": "还款费用",
     "noAccountIn": "没有{{cur}}账户",
+    "useArchived": "使用{{name}}（已归档）",
     "msg": {
       "lent": "已借给{{who}}{{amount}}",
       "lentOwes": "已借给{{who}}{{amount}} · {{who}}欠你{{owed}}",

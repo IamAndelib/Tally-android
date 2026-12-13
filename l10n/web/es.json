@@ -485,6 +485,7 @@
     "whoBorrow": "¿Quién te prestó el dinero?",
     "feeNote": "Cargo del pago",
     "noAccountIn": "No hay ninguna cuenta en {{cur}}",
+    "useArchived": "Usar {{name}} (archivada)",
     "msg": {
       "lent": "Prestaste {{amount}} a {{who}}",
       "lentOwes": "Prestaste {{amount}} a {{who}} · {{who}} te debe {{owed}}",

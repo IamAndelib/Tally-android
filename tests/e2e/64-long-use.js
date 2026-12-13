@@ -3,7 +3,8 @@
 // being called Today after midnight; the charge a deleted account left keeps its Charges part through the form; days
 // keep their names when the phone flies east; search finds names with a hyphen or dot and amounts as a row shows them; a
 // moved account's balance hides with the others; a lending typed name first still joins that person's tab; a due day put
-// off from a notification is neither added to a picked day nor put back; a tap right after a note is not lost.
+// off from a notification is neither added to a picked day nor put back; a tap right after a note is not lost; and
+// dead ends of long use: a closed account's currency, a payment into it, a removed name typed again.
 const { chromium, appUrl, launchOptions } = require("./harness");
 let fails = 0;
 const ok = (c, m) => {
@@ -612,6 +613,216 @@ const ok = (c, m) => {
   ok(many.maps < 10 && many.same && !many.left, "a move indexes the notebook once: " + JSON.stringify(many));
 
   await ctx.close();
+
+  // ---- 15. dead ends of long use: a closed account's currency, a payment into it, a removed name typed again
+  {
+    const { ctx: c, page: p } = await open("en-US");
+    /* Bank and Cash in dollars; the euro account, archived, with a day's spending and what Jo and Max left open there */
+    const seed = extra =>
+      p.evaluate(x => {
+        closePop();
+        closeSheet();
+        const o = blank(),
+          d = n => addDays(today(), n),
+          tx = (id, type, amount, account, date, more) => ({
+            id,
+            ts: 1,
+            date,
+            type,
+            amount,
+            account,
+            note: "",
+            ...more,
+          }),
+          lent = (loan, dir, more) => ({ dir, loan, principal: !more, ...more });
+        S = migrate({
+          ...o,
+          settings: { ...o.settings, cur: "USD", lastCheck: today(), backupAsk: today() },
+          accounts: [
+            { id: "b", name: "Bank", type: "bank", currency: "USD", opening: 500 },
+            { id: "e", name: "Euro account", type: "bank", currency: "EUR", opening: 300, archived: true },
+            { id: "e2", name: "Old euros", type: "cash", currency: "EUR", opening: 5, archived: true },
+            ...(x.accounts || []),
+          ],
+          loans: [
+            { id: "J", ts: 1, kind: "lend", person: "Jo", account: "e", date: d(-9), note: "", status: "open" },
+            { id: "M", ts: 1, kind: "borrow", person: "Max", account: "e", date: d(-9), note: "", status: "open" },
+          ],
+          txns: [
+            tx("u1", "expense", 12, "b", d(0), { cat: "food", payee: "City Vet" }),
+            tx("e1", "expense", 20, "e", d(-1), { cat: "food", payee: "Boulangerie" }),
+            tx("l1", "loan", 150, "e", d(-9), lent("J", "out")),
+            tx("l2", "loan", 900, "e", d(-9), lent("M", "in")),
+            tx("e3", "expense", 1000, "e", d(-9), { cat: "bills" }),
+          ],
+        });
+        V.cur = null;
+        V.screen = "home";
+        V.period = "day";
+        V.anchor = today();
+        commit();
+        render();
+      }, extra || {});
+    const home = () =>
+      p.evaluate(() => ({
+        ring: $(".dcenter .s").textContent,
+        btn: ($(".curbtn") || { textContent: "" }).textContent,
+        said: ($('button.vh[data-act="cur-next"]') || { textContent: "" }).textContent,
+        bar: $(".balbar").getAttribute("aria-label"),
+      }));
+    await seed();
+    let h = await home();
+    ok(h.btn === "" && /12/.test(h.ring), "a day without euros offers no other currency: " + JSON.stringify(h));
+    await p.click('[data-act="prev"]');
+    h = await home();
+    ok(
+      /^USD/.test(h.btn) && /EUR/.test(h.said),
+      "a day with spending in a closed account's currency offers it: " + h.said
+    );
+    await p.click(".curbtn");
+    h = await home();
+    ok(/€20/.test(h.ring) && /^EUR/.test(h.btn), "a tap shows what was spent there: " + JSON.stringify(h));
+    ok(/Total in USD/.test(h.bar) && !/€/.test(h.bar), "the total stays the open accounts' own: " + h.bar);
+    await p.click(".dwrap", { position: { x: 12, y: 60 } });
+    await settle(p);
+    const sum = await p.evaluate(() => ({ t: $("#sheet h2").textContent, b: $("#sm").textContent }));
+    ok(sum.t === "Spending · EUR" && /€20/.test(sum.b), "Summary opens on it and names it: " + sum.t);
+    await p.evaluate(() => closeSheet());
+    await settle(p);
+    await p.click('[data-act="next"]');
+    h = await home();
+    ok(h.btn === "" && /\$12/.test(h.ring), "a day without it is back in dollars: " + JSON.stringify(h));
+
+    // a payment into the archived account: offered by name, brought back with it, all undone together
+    const now = () =>
+      p.evaluate(() => ({
+        off: acc("e").archived,
+        off2: acc("e2").archived,
+        e: balances().e,
+        J: loanInfo(loan("J")).st,
+        M: loanInfo(loan("M")).st,
+        snack: $("#snack").textContent,
+        pop: $("#pop").textContent,
+      }));
+    const chips = () =>
+      p.evaluate(() => [...document.querySelectorAll('#sheet [data-act="f-acc"]')].map(x => x.textContent));
+    await p.evaluate(() => loanOpen("J"));
+    ok(
+      (await chips()).join() === "Use Euro account (archived),Use Old euros (archived)",
+      "no open account in euros: the archived ones are offered, the loan's own first: " + (await chips())
+    );
+    await tap(p, '[data-act="loan-pay"]');
+    let n = await now();
+    ok(/Pick an account/.test(n.snack) && n.off && n.J !== "cleared", "none picked: it asks for one: " + n.snack);
+    await tap(p, '[data-act="f-acc"][data-v="e"]');
+    ok(
+      await p.evaluate(() => $('#sheet [data-act="f-acc"][data-v="e"]').getAttribute("aria-pressed") === "true"),
+      "a tap picks it"
+    );
+    ok((await now()).off, "picked only, it is still archived");
+    await tap(p, '[data-act="loan-pay"]');
+    n = await now();
+    ok(
+      !n.off && n.off2 && n.J === "cleared" && n.e === 180,
+      "recorded: the account is open again, only that one, with the money: " + JSON.stringify(n)
+    );
+    ok(/Euro account is back/.test(n.snack), "the message says the account is back: " + n.snack);
+    await p.click('#snack [data-act="undo"]');
+    n = await now();
+    ok(n.off && n.J !== "cleared" && n.e === 30, "Undo archives it again and takes the payment back");
+
+    // paying someone back out of it: the low-balance question answered with Go back changes nothing
+    await settle(p);
+    await p.evaluate(() => loanOpen("M"));
+    await tap(p, '[data-act="f-acc"][data-v="e"]');
+    await tap(p, '[data-act="loan-pay"]');
+    n = await now();
+    ok(
+      n.pop !== "" && n.off && n.M !== "cleared",
+      "not enough there: it asks first, nothing changed: " + n.pop.slice(0, 60)
+    );
+    await p.evaluate(() => closePop());
+    n = await now();
+    ok(n.off && n.M !== "cleared", "closed, the account is still archived");
+
+    // paid over, and dragged to Cleared
+    await seed();
+    await p.evaluate(() => loanOpen("J"));
+    await tap(p, '[data-act="f-acc"][data-v="e"]');
+    await p.fill("#f-amt", "160");
+    await tap(p, '[data-act="loan-pay"]');
+    n = await now();
+    ok(n.off && /10/.test(n.pop), "paid more than owed: it asks, the account still archived: " + n.pop.slice(0, 60));
+    await p.evaluate(() => [...document.querySelectorAll("#pop button")][0].click());
+    n = await now();
+    ok(
+      !n.off && n.J === "cleared" && n.e === 190,
+      "the answer records it and brings the account back: " + JSON.stringify(n)
+    );
+    await seed();
+    await p.evaluate(() => clearLoan("J"));
+    n = await now();
+    ok(
+      /Euro account \(archived\)/.test(n.pop) && !/No account/.test(n.pop),
+      "dragged to Cleared: into it, by name: " + n.pop
+    );
+    await settle(p);
+    await p.evaluate(() => $('#pop [data-act="ask-ok"]').click());
+    n = await now();
+    ok(!n.off && n.J === "cleared" && n.e === 180, "and it is recorded there: " + JSON.stringify(n));
+    await seed({ accounts: [{ id: "e3", name: "New euros", type: "bank", currency: "EUR", opening: 0 }] });
+    await p.evaluate(() => loanOpen("J"));
+    ok(
+      (await chips()).join() === "New euros",
+      "with an open account in euros only that is offered: " + (await chips())
+    );
+
+    // a name taken out of the suggestions comes back once an entry is saved with it, typed in full
+    await seed();
+    const offered = () =>
+      p.evaluate(() => {
+        txSheet(null, "expense", "food");
+        payeeSuggest("city");
+        const r = [...document.querySelectorAll("#f-payee-sug .nchip-pick")].map(x => x.textContent);
+        closeSheet();
+        return r.join();
+      });
+    const save = async (id, payee) => {
+      await p.evaluate(x => txSheet(x || null, "expense", "food"), id);
+      if (!id) await p.fill("#f-amt", "5");
+      if (payee != null) await p.fill("#f-payee", payee);
+      await tap(p, '[data-act="tx-save"]');
+      await settle(p);
+    };
+    ok((await offered()) === "City Vet", "offered at first");
+    await p.evaluate(() => hideName("payees", "City Vet"));
+    ok((await offered()) === "", "removed: not offered");
+    await save("u1", null);
+    ok((await offered()) === "", "an old entry saved without touching the name leaves it out");
+    await save("", "City Bakery");
+    ok((await offered()) === "City Bakery", "another name leaves it out: " + (await offered()));
+    await save("", "city vet");
+    ok(/city vet/i.test(await offered()), "typed again and saved, it is offered again: " + (await offered()));
+    await p.evaluate(() => {
+      S.accounts.find(a => a.id === "e").archived = false;
+      hideName("people", "Jo");
+      loanForm("lend");
+      pickAccount("e");
+    });
+    const people = () =>
+      p.evaluate(() =>
+        personCandidates("lend", "EUR", "", true)
+          .map(l => l.person)
+          .join()
+      );
+    ok((await people()) === "", "a person removed isn't offered");
+    await p.fill("#f-person", "Jo");
+    await p.fill("#f-amt", "5");
+    await tap(p, '[data-act="loan-save"]');
+    await settle(p);
+    ok((await people()) === "Jo", "lent to again by name, they are: " + (await people()));
+    await c.close();
+  }
 
   ok(!errors.length, "no page errors: " + JSON.stringify(errors));
   await browser.close();

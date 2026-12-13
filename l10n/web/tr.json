@@ -472,6 +472,7 @@
     "whoBorrow": "Sana kim borç verdi?",
     "feeNote": "Ödeme masrafı",
     "noAccountIn": "{{cur}} hesabı yok",
+    "useArchived": "{{name}} hesabını kullan (arşivde)",
     "msg": {
       "lent": "{{who}} kişisine {{amount}} borç verdin",
       "lentOwes": "{{who}} kişisine {{amount}} borç verdin · {{who}} sana {{owed}} borçlu",

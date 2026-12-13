@@ -498,6 +498,7 @@
     "whoBorrow": "Кто дал вам в долг?",
     "feeNote": "Комиссия за платёж",
     "noAccountIn": "Нет счёта в {{cur}}",
+    "useArchived": "Использовать «{{name}}» (в архиве)",
     "msg": {
       "lent": "{{who}}: дали в долг {{amount}}",
       "lentOwes": "{{who}}: дали в долг {{amount}} · вам должны {{owed}}",

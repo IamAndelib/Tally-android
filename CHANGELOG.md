@@ -13,6 +13,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
   same currency, or delete them with it. If money was transferred to or from other accounts, a switch keeps their
   balances as they are. Everything comes back with Undo. A move leaves its own line in History on that day: what came,
   from which account, and the balance before and after. An account that a loan or lending uses can be moved or archived.
+- Home and its spending summary can show a currency only an archived account has, for a period with entries in it: tap
+  the currency in the ring.
+- A payment on a loan or lending can go into an archived account when no open one has its currency. The account comes
+  back with it.
+- A name removed from the suggestions is suggested again once you save an entry with it.
 
 ### Changed
 

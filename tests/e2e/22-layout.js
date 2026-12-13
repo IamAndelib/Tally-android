@@ -878,6 +878,18 @@ function inspect() {
       "loan-unpaid",
       ev(() => loanOpen("L2"))
     );
+    /* no open account in its currency: the archived one offered, under a long name, and picked */
+    const archivedPay = pick => () =>
+      page.evaluate(p => {
+        Object.assign(acc("s"), { archived: true, name: "Savings abroad for the long summer holidays" });
+        loanOpen("L2");
+        const chip = $('#sheet [data-act="f-acc"]');
+        if (p) chip.click();
+        chip.scrollIntoView({ block: "center" });
+      }, pick);
+    await shot("loan-archived-account", archivedPay(false));
+    await shot("loan-archived-picked", archivedPay(true));
+    await page.evaluate(() => Object.assign(acc("s"), { archived: false, name: "Savings abroad" }));
     await shot(
       "balance-fix",
       ev(() => adjSheet(S.txns.find(t => t.type === "adjust").id))
