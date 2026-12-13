@@ -2,3 +2,4 @@
 - Satu sakelar menjaga saldo akunmu yang lain tetap sama.
 - Urungkan mengembalikan semuanya.
 - Setiap tombol Arsipkan kini punya ikonnya.
+- Banyak perbaikan untuk pemakaian sehari-hari, dari pencarian hingga pengingat.

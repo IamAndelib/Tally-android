@@ -2,3 +2,4 @@
 - A switch keeps your other accounts’ balances as they are.
 - Undo brings everything back.
 - Every Archive button now has its icon.
+- Many fixes for everyday use, from search to reminders.

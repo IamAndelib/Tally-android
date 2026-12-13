@@ -2,3 +2,4 @@
 - Un interruptor deja igual los saldos de tus otras cuentas.
 - Deshacer lo recupera todo.
 - Todos los botones Archivar llevan ahora su icono.
+- Muchas correcciones para el día a día, de la búsqueda a los recordatorios.
