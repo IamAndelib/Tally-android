@@ -251,7 +251,9 @@ public class ReminderReceiver extends BroadcastReceiver {
         String t = today();
         boolean owed = was > 0 && t.equals(fmt().format(new Date(was))) && applies
                 && !t.equals(p.getString("shown:" + kind, ""));
-        boolean late = owed && (was <= now || p.getBoolean("late:" + kind, false)); // missed, or its catch-up waiting
+        // reached: a clock or zone change can put the time ahead again, and onReceive shows nothing before it
+        boolean late = owed && reached(o, defH)
+                && (was <= now || p.getBoolean("late:" + kind, false)); // missed, or its catch-up waiting
         long at = !late ? nextAt(o.optInt("h", defH), o.optInt("m", 0)) : was <= now ? now + 60_000 : was;
         arm(am, at, pi);
         p.edit().putLong("due:" + kind, at).putBoolean("late:" + kind, late).apply();

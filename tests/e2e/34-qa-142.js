@@ -221,6 +221,17 @@ const ok = (c, m) => {
       lo = await late(false);
     ok(!lf[0] && lf[1], "a write refused after a moment still says so: " + lf);
     ok(!lo[0] && !lo[1], "a write done after a moment says nothing: " + lo);
+    // the phone is full: localStorage takes the save in memory only, so the shell's "refused" alone must be said
+    const full = async fails =>
+      page.evaluate(f => {
+        closePop();
+        window.__native.keepFails = f;
+        window.__native.slow = 2;
+        save();
+        return new Promise(res => setTimeout(() => res(!!$("#pop h3")), 900));
+      }, fails);
+    ok(await full(true), "a save only the shell refused says so too (a full phone)");
+    ok(!(await full(false)), "and says nothing once both took it");
     await ctx.close();
   }
 

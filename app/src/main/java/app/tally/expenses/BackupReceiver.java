@@ -249,8 +249,18 @@ public class BackupReceiver extends BroadcastReceiver {
             return null;
         } catch (SecurityException e) {
             return E_NO_ACCESS;
-        } catch (Exception e) { // FileNotFoundException, IllegalArgumentException: the folder or card is gone
-            return E_GONE;
+        } catch (Exception e) { // FileNotFoundException, IllegalArgumentException: the folder or card is gone, or full
+            return answers(cr, tree) ? E_WRITE : E_GONE;
+        }
+    }
+
+    /** Whether the picked folder is still there: it can be listed. */
+    private static boolean answers(ContentResolver cr, Uri tree) {
+        try {
+            find(cr, tree, NAME);
+            return true;
+        } catch (Exception e) {
+            return false;
         }
     }
 

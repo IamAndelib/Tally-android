@@ -541,30 +541,33 @@ function save() {
   try {
     if (shell) Android.keepState(saveSeq, savedJson);
   } catch (e) {}
+  let stored = true;
   try {
     localStorage.setItem(LS, savedJson);
     localStorage.setItem(LS + ":seq", String(saveSeq)); // after the data: a number never claims data that didn't fit
   } catch (e) {
-    /* localStorage is full (a notebook of tens of thousands of entries) or blocked: with the shell's copy, which gets
-       this save moments later and wins at the next start (its number is higher), nothing is lost; if that write
-       fails too, or there is no shell, say so */
-    if (shell) whenKept(saveSeq, 0);
-    else setTimeout(saveFailed);
+    stored = false; // full (a notebook of tens of thousands of entries) or blocked
   }
+  /* With the shell's copy, which gets this save moments later and wins at the next start (its number is higher),
+     nothing is lost when localStorage refuses. The shell's refusal counts alone too: on a full phone localStorage
+     takes the save in memory, and it is gone once Tally closes. */
+  if (shell) whenKept(saveSeq, 0, stored);
+  else if (!stored) setTimeout(saveFailed);
   mirrorSoon();
 }
 const saveFailed = () =>
   askDialog(T("data.saveFailed.title"), T("data.saveFailed.body"), T("backup.save"), () => saveBackup(), {
     cancel: T("common.notNow"),
   });
-/* the shell writes its copy on a thread of its own: asked again until it says written (1) or failed (-1), for 5 s */
-function whenKept(seq, tries) {
-  let st = -1;
+/* the shell writes its copy on a thread of its own: asked again until it says written (1) or failed (-1), for 5 s;
+   no answer (0) is a failure only when localStorage didn't take the save either (stored) */
+function whenKept(seq, tries, stored) {
+  let st = stored ? 0 : -1;
   try {
     st = Android.keptStatus(seq);
   } catch (e) {}
-  if (st === 0 && tries < 25) setTimeout(() => whenKept(seq, tries + 1), 200);
-  else if (st !== 1) saveFailed();
+  if (st === 0 && tries < 25) setTimeout(() => whenKept(seq, tries + 1, stored), 200);
+  else if (st === -1 || (st === 0 && !stored)) saveFailed();
 }
 function commit() {
   dropUndo(); // an Undo still on screen would restore its snapshot over this newer change

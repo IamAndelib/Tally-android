@@ -28,6 +28,8 @@ public class FakeFolder extends ContentProvider {
     boolean losesWrites;
     /** Thrown by every request: the folder is gone, or Tally may no longer use it. */
     RuntimeException broken;
+    /** No room for a new file, as Android's own folders answer it. */
+    boolean full;
     /** Run once, when a file is next opened for writing. */
     Runnable onWrite;
     /** The files opened for writing, in order. */
@@ -65,6 +67,7 @@ public class FakeFolder extends ContentProvider {
         Bundle out = new Bundle();
         try {
             if ("android:createDocument".equals(method)) {
+                if (full) throw new IllegalStateException("Failed to touch");
                 String name = extras.getString(DocumentsContract.Document.COLUMN_DISPLAY_NAME);
                 put(name, "");
                 out.putParcelable("uri", DocumentsContract.buildDocumentUriUsingTree(TREE, name));

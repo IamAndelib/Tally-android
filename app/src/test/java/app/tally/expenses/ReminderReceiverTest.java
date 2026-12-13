@@ -114,6 +114,17 @@ public class ReminderReceiverTest {
 
     // ---------- the evening nudge and the balance check ----------
 
+    /** 21:00 was missed (phone off), and landing in the east then makes it 01:30 of the next day: 21:00 is ahead again. */
+    @Test
+    public void aMissedNudgeWaitsForTheEveningWhenItsTimeIsAheadAgain() {
+        sync(daily(21, day(-1)));
+        ctx.getSharedPreferences("tally_reminders", Context.MODE_PRIVATE).edit()
+                .putLong("due:nudge", now + 60_000).putBoolean("late:nudge", true).commit();
+        fire(ReminderReceiver.A_DAILY, null); // the catch-up, at noon here: nothing to show yet
+        assertNull(shown(NUDGE));
+        assertArmed(at(0, 21), ReminderReceiver.A_DAILY, null);
+    }
+
     @Test
     public void nudgesOnceWhenNothingIsWrittenToday() {
         sync(daily(11, day(-1)));
@@ -314,7 +325,7 @@ public class ReminderReceiverTest {
 
     @Test
     public void aNudgeMissedWhileThePhoneWasOffComesWithinAMinuteOfStarting() {
-        sync(daily(21, day(-1)));
+        sync(daily(11, day(-1)));
         ctx.getSharedPreferences("tally_reminders", Context.MODE_PRIVATE).edit().putLong("due:nudge", at(0, 11)).commit();
         new BootReceiver().onReceive(ctx, new Intent(Intent.ACTION_BOOT_COMPLETED));
         assertArmedInAMinute(ReminderReceiver.A_DAILY, null);

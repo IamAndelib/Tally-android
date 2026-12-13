@@ -29,16 +29,22 @@ and versions follow [Semantic Versioning](https://semver.org/).
   was restarted.
 - Search finds names typed as they are written ("Coca-Cola", "7-Eleven", "Amazon.com"), "#42", and amounts typed the way
   a row shows them where numbers are grouped with spaces or written in other digits.
-- "+1 day" or "+1 week" on a reminder no longer skips the next due day of the same loan, and once both days have come the
-  reminder asks for both amounts. Tapped while Tally is open, it is no longer added to a day picked by hand, or undone by
-  saving an entry.
+- "+1 day" or "+1 week" on a reminder no longer skips the next due day of the same loan, and once both days have come
+  the reminder asks for both amounts. Tapped while Tally is open, it is no longer added to a day picked by hand, or
+  undone by saving an entry.
 - Lend and Borrow find a person's open tab when the account is changed after the name was typed, and when many longer
   names start the same way; before, a second tab was made.
 - The first tap on Write off or Reopen right after typing a note on a loan counts.
 - A form open over midnight no longer calls the day before "Today".
 - The padlock beside a used account's currency is drawn again.
-- Restoring a backup from 1.5.2 or earlier no longer says an entry can't be read when two balance fixes of one day became
-  one.
+- On a phone with no storage left, Tally says at once that a change couldn't be saved. Before, the entry showed as added
+  and could be gone at the next start.
+- On older Android versions, opening Tally from its icon while its file picker was still open could start a second copy,
+  and entries written there could be lost. The open one is used now.
+- An evening reminder missed while the phone was off no longer wakes the phone every minute after a flight east, and a
+  full phone is no longer reported as a missing backup folder.
+- Restoring a backup from 1.5.2 or earlier no longer says an entry can't be read when two balance fixes of one day
+  became one.
 
 ## [1.5.6] — 2026-12-12
 
