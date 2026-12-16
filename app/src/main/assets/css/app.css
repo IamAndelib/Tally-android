@@ -911,27 +911,31 @@ html[dir="rtl"] .strip.fade {
   display: inline-flex;
   align-items: center;
 }
+/* a chip is only as wide as its text: 11px from the name to its ✕, however short the name. The ✕ lies over the end of a
+   short name's tap area, which reaches out to 48px before it (docs/design.md: 32px or more is left to tap) */
 .nchip-pick {
-  min-width: 48px; /* a one-character name (common in Chinese) still has a 48px target to tap */
-  padding: 0 4px 0 12px;
+  min-width: 0;
+  padding: 0 0 0 12px;
   text-align: start;
 }
 .nchip-x {
   flex: none;
   justify-content: center;
   width: 40px;
+  z-index: 1;
 }
 .nchip-pick::after,
 .nchip-x::after {
   content: "";
   position: absolute;
-  inset: -8px -8px;
+  inset: -8px 0;
 }
 .nchip-pick::after {
-  inset: -8px 0 -8px -1px;
+  inset: -8px 0 -8px auto;
+  width: max(calc(100% + 9px), 48px);
 }
-.nchip-x::after {
-  inset: -8px -8px -8px 0; /* from the ✕'s own edge outwards, so it never covers the name's target */
+.nchip:last-child .nchip-x::after {
+  right: -8px; /* no chip after it: its area reaches 48px */
 }
 .nchip .chn {
   min-width: 0;

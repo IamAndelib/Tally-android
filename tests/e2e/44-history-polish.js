@@ -376,24 +376,65 @@ const ok = (c, m) => {
     return [...h.querySelectorAll(".big")].map(x => x.textContent.replace(/[\d.,\s\u00a0\u2060\u2212-]/g, ""));
   });
   ok(r.join() === "$,A$,€,£", "curLines: the main currency first, the rest by code: " + r);
-  // a one-character name (common in Chinese) still gives both buttons a 48px tap area
+  /* a chip is as wide as its text (docs/design.md): the same 11px from the name to its ✕ whatever the name's length, and
+     what a finger really gets (elementFromPoint): the name 32px wide or more, the ✕ 40px, both 48px high */
   r = await p.evaluate(() => {
     const box = $("#f-person-sug");
     box.hidden = false;
-    box.insertAdjacentHTML("beforeend", nameChip("people", "f-person-pick", "x", "王"));
-    const c = box.lastElementChild,
-      area = el => {
-        const b = el.getBoundingClientRect(),
-          a = getComputedStyle(el, "::after");
-        return { w: Math.max(b.width, parseFloat(a.width)), h: Math.max(b.height, parseFloat(a.height)) };
+    const out = {};
+    for (const name of ["王", "Jo", "Maya", "Samuel"]) {
+      /* between two others, where its neighbours' areas take the most */
+      box.innerHTML = ["Ab", name, "Next"].map(n => nameChip("people", "f-person-pick", "x", n)).join("");
+      const c = box.children[1],
+        t = c.querySelector(".chn").getBoundingClientRect(),
+        x = c.querySelector(".nchip-x .ic").getBoundingClientRect(),
+        mid = c.getBoundingClientRect(),
+        span = (sel, horiz) => {
+          const el = c.querySelector(sel),
+            e = el.getBoundingClientRect(),
+            cx = sel === ".nchip-pick" ? t.left + 2 : e.left + e.width / 2,
+            cy = mid.top + mid.height / 2;
+          let n = 0;
+          for (let d = -60; d <= 160; d++) {
+            const hit = horiz ? document.elementFromPoint(cx + d, cy) : document.elementFromPoint(cx, cy + d);
+            if (hit && hit.closest("button") === el) n++;
+          }
+          return n;
+        };
+      out[name] = {
+        gap: Math.round(x.left - t.right),
+        h: c.offsetHeight,
+        pickW: span(".nchip-pick", true),
+        pickH: span(".nchip-pick", false),
+        xW: span(".nchip-x", true),
+        xH: span(".nchip-x", false),
       };
-    const out = { pick: area(c.querySelector(".nchip-pick")), x: area(c.querySelector(".nchip-x")), h: c.offsetHeight };
-    c.remove();
+    }
+    box.innerHTML = "";
     return out;
   });
+  for (const [name, m] of Object.entries(r))
+    ok(
+      Math.abs(m.gap - 11) <= 1 && m.h <= 35 && m.pickW >= 32 && m.pickH >= 48 && m.xW >= 40 && m.xH >= 48,
+      "A16: the chip is as wide as “" + name + "”, and easy to tap: " + JSON.stringify(m)
+    );
+  /* a long name wraps inside the screen, its ✕ on it; a right-to-left name keeps its ✕ clear of the name */
+  await p.setViewportSize({ width: 360, height: 800 });
+  r = await p.evaluate(() => {
+    const box = $("#f-person-sug");
+    return ["Maximiliana Wolfeschlegelstein", "מרים כהן", "سارة"].map(name => {
+      box.innerHTML = nameChip("people", "f-person-pick", "x", name);
+      const c = box.firstElementChild.getBoundingClientRect(),
+        t = box.querySelector(".chn").getBoundingClientRect(),
+        x = box.querySelector(".nchip-x .ic").getBoundingClientRect();
+      box.innerHTML = "";
+      return { name, right: Math.round(c.right), xIn: x.right <= c.right, gap: Math.round(x.left - t.right) };
+    });
+  });
+  await p.setViewportSize({ width: 393, height: 852 });
   ok(
-    r.pick.w >= 48 && r.pick.h >= 48 && r.x.w >= 48 && r.x.h >= 48 && r.h <= 35,
-    "A16: a one-character name has 48px targets and the same chip height: " + JSON.stringify(r)
+    r.every(m => m.right <= 360 && m.xIn && m.gap >= 10),
+    "A16: long and right-to-left names keep their ✕ on the screen: " + JSON.stringify(r)
   );
   // payees, after a letter
   await p.evaluate(() => (closeSheet(), txSheet(null, "expense", "food")));

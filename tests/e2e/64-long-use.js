@@ -100,6 +100,10 @@ const ok = (c, m) => {
     ["pl-PL", "Rs.500", 500],
     ["pl-PL", "Rp.50.000", 50000],
     ["de-DE", "Fr. 1.250,50", 1250.5],
+    ["en-US", "B/. 500", 500],
+    ["en-US", "S/. 1,500.50", 1500.5],
+    ["es-PE", "S/.12.50", 12.5],
+    ["en-US", "500/month", 500],
   ]) {
     const { ctx, page } = await open(locale),
       got = await page.evaluate(t => {

@@ -189,7 +189,9 @@ links that would need the internet.
 - **Main button last and full width**, at the bottom of the sheet, with an icon only when it adds meaning (✓ Save).
 - **Verbs on buttons**, saying what happens: "Record payment", "Fix balance", "Show 96 entries". Not "OK" or "Yes"
   where a verb fits.
-- **48 dp touch targets** everywhere, even where the visible shape is smaller (period ‹ ›, chip ✕).
+- **48 dp touch targets** everywhere, even where the visible shape is smaller (period ‹ ›, chip ✕). One exception: a
+  suggestion chip (a name, a payee, a unit) is only as wide as its text, so a one- or two-letter name is 32 dp wide or
+  more to tap and its ✕ 40, both 48 high; a wrong tap there costs nothing, as the ✕ has Undo.
 
 ## 7. Lists and rows
 
