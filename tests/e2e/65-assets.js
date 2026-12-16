@@ -40,6 +40,29 @@ const J = x => JSON.stringify(x);
       "a number as plain text: " + J(r.text)
     );
     ok(J(r.worth) === "[2180,1600,7.901,null]", "quantity × price: " + J(r.worth));
+    /* a worth split over a quantity is still itself at the next start, however big (a flat in Iranian rial), and a
+       figure changed by hand is still noticed */
+    const big = await page.evaluate(() => {
+      const lost = [],
+        one = (qty, value) =>
+          migrate({
+            ...blank(),
+            assets: [{ id: "a", name: "Flat", currency: "IRR", value, qty, price: keepDp(value / qty, 8) }],
+          }).assets[0];
+      for (const value of [1e3, 1e8, 123456789012, 1e12, 5e12, 8999999999999])
+        for (const qty of [3, 7, 85, 700, 0.3, 1234.56789]) {
+          if (amtOk(value / qty) == null) continue; // the form says it's too much
+          const x = one(qty, value);
+          if (x.qty !== qty || x.value !== value) lost.push([qty, value]);
+        }
+      const off = migrate({
+        ...blank(),
+        assets: [{ id: "a", name: "Flat", currency: "IRR", value: 1e12 + 1, qty: 100, price: 1e10 }],
+      }).assets[0];
+      return { lost, off: "qty" in off };
+    });
+    ok(!big.lost.length, "a big worth split up keeps its quantity at the next start: " + J(big.lost));
+    ok(!big.off, "one rial off in a trillion is still noticed");
     await ctx.close();
   }
   for (const [locale, want] of [
@@ -490,6 +513,20 @@ const J = x => JSON.stringify(x);
       a.qty === 30 && a.price === 109 && a.value === 3270 && a.asOf === "2026-05-28",
       "only the quantity changed: " + J(a)
     );
+    /* a worth typed after the figures left the fields wins over the price they had */
+    const before = J(await page.evaluate(() => S.assets));
+    await page.evaluate(() => assetForm("g"));
+    await sheet(page, "asset-qty");
+    await page.fill("#f-aval", "2500");
+    await sheet(page, "asset-qty");
+    await page.fill("#f-aqty", "10");
+    await sheet(page, "asset-save");
+    a = await asset(page, "Gold");
+    ok(a.value === 2500 && a.qty === 10 && a.price === 250, "hidden: a worth typed is the worth saved: " + J(a));
+    await page.evaluate(was => {
+      S.assets = JSON.parse(was);
+      commit();
+    }, before);
     await page.evaluate(() => assetForm("l"));
     await sheet(page, "asset-qty");
     await page.fill("#f-aqty", "2");

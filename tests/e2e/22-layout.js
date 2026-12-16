@@ -1378,6 +1378,14 @@ function inspect() {
       await page.click("#pop .cd-destroy");
     });
     await shot("choice-unreadable", () => folderAsk('{"v":6,"accounts":['));
+    await shot("choice-unreadable-days", () =>
+      page.evaluate(() => {
+        window.__readAuto = readAutoBackup;
+        readAutoBackup = cb => cb({ text: "{", days: [addDays(today(), -1), addDays(today(), -2)] });
+        folderCheck();
+        readAutoBackup = window.__readAuto;
+      })
+    );
     await shot("choice-unreadable-overwrite", async () => {
       await folderAsk('{"v":6,"accounts":[');
       await page.click("#pop .cd-destroy");

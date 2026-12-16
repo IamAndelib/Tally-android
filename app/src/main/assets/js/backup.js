@@ -167,7 +167,7 @@ function restoreBody(plan, when) {
 }
 /* A backup's text (a chosen file, or the auto backup): checked, then one confirmation, then it replaces everything.
    auto: {when, days} for the auto backup file, whose dialog also offers "Pick another file" and, when there are any, its
-   earlier days; {day} for one of those. False when the text isn't a backup that can be read. */
+   earlier days; {day, after} for one of those (after: what follows its restore). False when the text isn't a backup that can be read. */
 function restoreText(t, auto) {
   const plan = restorePlan(t);
   if (plan.err) {
@@ -184,7 +184,7 @@ function restoreText(t, auto) {
       label: T("restore.ok"),
       run: () => {
         closeSheet(); // the list of days
-        plan.run();
+        plan.run(auto && auto.after);
       },
     },
     no = { role: "out", label: T("common.cancel") },
@@ -211,7 +211,9 @@ const earlierDays = r =>
   (Array.isArray(r.days) ? r.days : []).filter(
     d => /^\d{4}-\d{2}-\d{2}$/.test(d) && !(typeof r.text === "string" && r.when && d === iso(new Date(r.when)))
   );
-function daysSheet(days) {
+/* after: what follows a day's restore (a folder just picked: auto backup goes on in it) */
+function daysSheet(days, after) {
+  F = { kind: "days", after };
   openSheet(
     T("restore.days"),
     '<p class="hint" style="margin:0 4px 12px">' +
@@ -234,8 +236,9 @@ function daysSheet(days) {
 }
 /* a day tapped: its own question over the list; one that can't be read says so, and the list stays */
 function restoreDay(day) {
+  const after = F && F.kind === "days" ? F.after : undefined;
   readBackupDay(day, r => {
-    if (typeof r.text === "string") restoreText(r.text, { day });
+    if (typeof r.text === "string") restoreText(r.text, { day, after });
     else snack(nativeErr(r.error));
   });
 }

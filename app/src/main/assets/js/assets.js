@@ -37,14 +37,14 @@ function priceFig(n, cur) {
 }
 /* What a save's asset x has of a quantity (migrate()): qty, unit and price together or not at all. They go when one
    isn't a number, or when quantity × price isn't the worth saved (a file changed by hand: the worth wins), give or take
-   what a price cut at 8 decimals loses over a big quantity. */
+   what a price cut at 8 decimals loses over a big quantity, or one cut at numText()'s 15 digits in a big worth. */
 function assetQty(x, value) {
   const num = n => typeof n === "number" && amtOk(n) != null,
     qty = num(x.qty) ? keepDp(x.qty, 8) : 0;
   if (!(qty > 0) || !num(x.price)) return {};
   const price = keepDp(x.price, 8),
     unit = typeof x.unit === "string" ? unitText(x.unit) : "";
-  if (Math.abs(qty * price - value) > 0.001 + qty * 5e-9) return {};
+  if (Math.abs(qty * price - value) > 0.001 + qty * 5e-9 + Math.abs(value) * 1e-14) return {};
   return { qty, ...(unit ? { unit } : {}), price };
 }
 /* a unit as it is kept: trimmed, 12 characters at most (an emoji, two of them, never cut in half) */
@@ -174,7 +174,8 @@ function assetRead() {
       value == null || amtOk(price) == null
         ? { err: "asset.tooBig" }
         : { value, qty, ...(unit ? { unit } : {}), price },
-    price = v.price ? evalAmt(v.price, 8) : F.keep && x.qty ? x.price : null;
+    /* left empty while hidden: as it was, unless another worth was typed meanwhile (assetQtyToggle), which wins */
+    price = v.price ? evalAmt(v.price, 8) : F.keep && x.qty && F.base === x.value ? x.price : null;
   if (v.price && price == null) return { err: "asset.notNumber" };
   /* no price: the worth it has, split up (the price cut at 8 decimals, the worth untouched) */
   if (price == null) return out(keepDp((F.base || 0) / qty, 8), F.base || 0);

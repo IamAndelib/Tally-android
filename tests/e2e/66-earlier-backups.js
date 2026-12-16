@@ -283,6 +283,51 @@ const J = x => JSON.stringify(x);
     (await n()) === 2 && (await page.evaluate(() => S.settings.backup.on)),
     "Restore takes the newest of them, then auto backup is on"
   );
+  /* the backup there can't be read, or the newest day can't: the good days are offered before Overwrite */
+  for (const [what, o] of [
+    [
+      "the main file damaged",
+      {
+        main: '{"accounts":[{"id',
+        days: [
+          [3, 2],
+          [4, 1],
+        ],
+      },
+    ],
+    [
+      "the main file gone, the newest day damaged",
+      {
+        main: null,
+        days: [
+          [2, "{not a backup"],
+          [3, 2],
+          [4, 1],
+        ],
+      },
+    ],
+  ]) {
+    await seed(o);
+    await pick();
+    ok(
+      J(await buttons()) === J(["Pick an earlier day", "Pick another folder", "Overwrite", "Cancel"]),
+      what + ": " + J(await buttons())
+    );
+    if (!(await buttons()).includes("Pick an earlier day")) continue;
+    await press("Pick an earlier day");
+    ok((await rows()).length === 2 && !(await page.evaluate(() => S.settings.backup.on)), what + ": the days to pick");
+    await page.click('#sheet [data-act="bk-day"] >> nth=0');
+    await wait();
+    await press("Restore");
+    ok(
+      (await n()) === 2 && (await page.evaluate(() => S.settings.backup.on)) && !(await rows()).length,
+      what + ": the day is restored, and auto backup goes on in that folder"
+    );
+  }
+  await seed({ main: '{"accounts":[{"id' });
+  await pick();
+  ok(!(await buttons()).includes("Pick an earlier day"), "damaged, no days: as before: " + J(await buttons()));
+  await press("Cancel");
   await seed({ days: [[1, 1]] });
   await pick();
   ok((await buttons()).includes("Restore"), "a backup there still asks");
