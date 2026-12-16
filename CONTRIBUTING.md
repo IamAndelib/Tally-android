@@ -61,7 +61,7 @@ tools/gen_i18n.py         regenerates js/i18n/ from l10n/web/
   (`Lang.java`: the texts' language and the number format), `is24h`, `fontScale`, `reminderHealth` /
   `openSetting` / `permsIntro` (permissions), `keepState` / `keptStatus` / `keptState` (the shell's own copy
   of every save, `SavedCopy.java`), the auto backup's `setBackup` / `setBackupData` / `pickBackupFolder` /
-  `backupStatus` / `backupNow`, Restore's `readAutoBackup` / `pickRestoreFile`, and History search's `recentGet` /
+  `backupStatus` / `backupNow`, Restore's `readAutoBackup` / `readBackupDay` / `pickRestoreFile`, and History search's `recentGet` /
   `recentSet` (the last five searches, in the `tally_recent` preferences file, excluded from Android's backup and device
   transfer in `backup_rules.xml` and `data_extraction_rules.xml`, and never part of Tally's own backups). In the other
   direction it calls the page's hooks `window.tallyBack`, `tallyOpen`, `tallyResume`, `tallyPause`, `tallyTheme`,
@@ -69,7 +69,10 @@ tools/gen_i18n.py         regenerates js/i18n/ from l10n/web/
   installs last; answers that arrive before the page is up wait in a queue (`callPage`), and background threads answer
   through the activity on screen (`deliver`).
 - **`ReminderReceiver` / `BootReceiver`** schedule and show notifications from the reminder settings the page sends;
-  **`BackupReceiver`** writes the daily backup file from the copy of the data the page mirrors to it;
+  **`BackupReceiver`** writes the daily backup from the copy of the data the page mirrors to it: "Tally backup.json",
+  always the same document, and beside it "Tally backup 2026-12-14.json" for each of the last 7 days backed up. Only
+  files with exactly such a name are ever deleted, the oldest, and only once the day's own is written and read back; a
+  day's file that fails is no failed backup;
   **`TallyWidget` / `QuickAddActivity` / `OpenActivity`** are the home-screen widget. The page is always the source of
   truth: it sends ready-formatted numbers to the widget and a list of due dates to the reminders (each loan's first
   and the one after it, so "+1 week" on a notification keeps the second while Tally stays closed).
@@ -93,7 +96,7 @@ tools/gen_i18n.py         regenerates js/i18n/ from l10n/web/
 | `js/ring.js` | the category ring and donut on Home (and its Settings preview) |
 | `js/loans.js` | loans and lendings |
 | `js/sheets.js` | entry, transfer, balance-fix, account and category forms, the entries sheet, the charge and extra card, name suggestions |
-| `js/assets.js` | other assets: the form, a quantity × price (`qtyFig()`, `priceFig()`, `assetWorth()`) |
+| `js/assets.js` | other assets: the form, an asset's sheet (Update price / Update worth), a quantity × price (`qtyFig()`, `priceFig()`, `assetWorth()`) |
 | `js/summary.js` | the spending summary |
 | `js/screens.js` | `render()`; the Home, Assets, Liabilities and Settings screens; the rows they share (`txLine`, `txOpenView`, `dayList`, `dayGroups`); the fitting helpers (`fitFigures`, `fitWrapped`) |
 | `js/history.js` | History: its filters and kinds, the screen (period chip, Filters, months in chunks), the Filters sheet, the Archived screen, selection, and the pinned headings (Settings' too) |
@@ -151,6 +154,12 @@ the Android shell (`SavedCopy.java`); start-up loads whichever copy is newer (se
 - CSV (`exportCsv()` in `js/backup.js`): one line per entry in the same columns. A transfer's charge is
   `transfer-fee`, a loan payment's `loan-fee`, a purchase's `expense-fee`, a lend's transfer charge `lend-fee`, a
   tip `loan-extra`; an amount on top gets its own line after its draw: `lend-extra`, `borrow-fee`.
+- An **asset** (`assets`) is `{id, name, currency, value, e, i, c}`, with `asOf` (the day its price, or its worth, was
+  last typed). One kept by quantity also has `qty` and `price` (both to 8 decimals, where amounts keep 3) and, when
+  filled, `unit` (up to 12 characters). `value` stays the whole worth, always stored, so an older Tally shows the same
+  net worth (it drops the quantity when it saves). `migrate()` keeps a quantity only when quantity × price gives
+  `value` (`assetQty()`), so a figure changed by hand or by an older version is never multiplied into another.
+  `settings.hiddenUnits` lists the units removed from the suggestions.
 - Balances are never stored either: `balances()` adds every entry to each account's opening balance.
 - A built-in category keeps its English default `name` until the user renames it; `catName()` shows such a name in
   Tally's language. Stored text is never translated.

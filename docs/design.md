@@ -255,6 +255,11 @@ links that would need the internet.
   is the last step before data is lost (restoring over the current data, Delete all data), it asks again in a second
   step, where Cancel and Android's Back both close the whole dialog. Deleting an entry or an account does not: Delete
   and Archive act at once and the snackbar's Undo is the way back.
+- **A row of a thing you keep opens its panel, not its form:** what it is worth on top, the one everyday action under it
+  (an account's Fix balance, an asset's Update price), and Edit and Delete last. The day a figure is from stands beside
+  it ("Price from Jun 1"), so an old one is never taken for today's.
+- **A long list of answers is a sheet, not more buttons:** "Pick an earlier day" opens the days Tally kept, newest first;
+  a day tapped asks its own question over the list, and Cancel goes back to it.
 - **Pickers** (date, time, period, currency, emblem) share one look: a tabbed or gridded body and "Today" / "Cancel" at
   the foot; picking a value is the confirmation where that's unambiguous (date, month, year), "OK" only on a wheel.
 

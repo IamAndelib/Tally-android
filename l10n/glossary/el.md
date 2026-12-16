@@ -35,7 +35,7 @@ The user's own names are never inflected. A word before them takes the case inst
 | cleared | εξοφλήθηκε, εξοφλημένο |
 | asset | περιουσιακό στοιχείο |
 | quantity / unit / price of 1 | ποσότητα / μονάδα / τιμή για 1 |
-| liabilities | υποχρεώσεις |
+| Assets / Liabilities (the tabs) | Περιουσία / Οφειλές |
 | net worth | καθαρή περιουσία |
 | category | κατηγορία |
 | archive / archived / unarchive | αρχειοθέτηση / αρχειοθετημένο / άρση αρχειοθέτησης |
@@ -53,4 +53,6 @@ The user's own names are never inflected. A word before them takes the case inst
   is *κάτω από το μηδέν* (*θα μηδενίσει* says it becomes zero); “Back in History”, the message after Unarchive, is
   *Ξανά στο Ιστορικό*.
 - **Bills** (*cat.bills*) and **accounts** are both *Λογαριασμοί*. Check it is clear enough on the ring.
+- **The two tabs** were *Περιουσιακά στοιχεία* and *Υποχρεώσεις*: too long for the title on a 320px phone with large
+  text.
 - **Written off**: *ανεπίδεκτο είσπραξης* is exact but long and formal for a small label.

@@ -1,0 +1,5 @@
+- Bienes por cantidad: 5 g de oro, 0,025 BTC. Escribe el precio de hoy y Tally calcula el valor.
+- Toca un bien para ver su valor y de cuándo es.
+- La copia automática guarda los últimos 7 días, y puedes restaurar uno de ellos.
+- Tally ya habla griego.
+- Los importes pegados como «B/. 500» se leen bien.

@@ -1,0 +1,5 @@
+- Miktarıyla varlıklar: 5 g altın, 0,025 BTC. Bugünkü fiyatı yaz, değeri Tally hesaplasın.
+- Değerini ve tarihini görmek için bir varlığa dokun.
+- Otomatik yedek son 7 günü saklar, birine geri dönebilirsin.
+- Tally artık Yunanca konuşuyor.
+- “B/. 500” gibi yapıştırılan tutarlar doğru okunuyor.

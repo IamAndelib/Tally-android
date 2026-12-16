@@ -41,6 +41,11 @@ demo.
   - an account with entries can be deleted: they move to another account with its money, or go with it, with Undo;
   - the archive icon on every Archive button;
   - about 20 bugs of daily use fixed, and three dead ends of long use opened.
+- **1.5.8** · Assets by quantity (#60, #72)
+  - an asset can keep a quantity, a unit and the price of 1 (gold, crypto, shares), and opens a panel of its own;
+  - auto backup keeps the last seven days, and Restore can go back to one of them;
+  - Greek, contributed by OuiDelaportas (#83);
+  - suggestion chips only as wide as their text, and pasted amounts such as "B/. 500".
 
 ## How releases are cut
 
@@ -52,23 +57,20 @@ people ask for once they use it, and small additions that fit it.
 
 ## Next, in order
 
-1. **1.5.8 · Assets by quantity** (#60, #72) · patch
-   - **Assets by quantity:** gold by weight × a price typed in, crypto included (0.025 BTC; a coin's quantity can need
-     8 decimals, more than the 3 amounts keep). An asset without a quantity (land, a laptop) stays one worth.
-   - **Several days of backups** kept, so a mistake noticed the next day isn't in the only copy.
-   - Small fixes: suggestion chips only as wide as their text, and pasted amounts such as "B/. 500".
-2. **1.5.9 · Buying and selling assets** (#60, #72) · patch
+1. **1.5.9 · Buying and selling assets** (#60, #72) · patch
    - Money moves between an account and an asset, for all of it or a part, as a transfer does: never spending or income
      (a charge paid with it is spending).
    - Stored so that an older version shows the same balances; the data format's v9 stays 1.6.0's.
-3. **1.5.10 · Change what you already wrote** (#82) · patch, from a long-use review
+2. **1.5.10 · Change what you already wrote** (#82) · patch, from a long-use review
    - several entries re-filed at once (category, account);
    - an entry changed to another kind (spending to received, a transfer or a loan);
    - the same person written two ways joined;
    - an account made in the wrong currency put right;
+   - a reminder for a loan with three or more due days names every amount that has come due, also after Tally stayed
+     closed for days (it knows two today, and "+1 day" moves them all);
    - an opened entry gets **Copy**, its amount, category, payee and date as text to paste in a chat or a note (#82), and
      **Duplicate**, the same entry again for today.
-4. **1.6.0 · Plan: what's coming** (#26, #44, #56, #57, #63, #64, #68) · minor: a new tab, data v9, a new habit · spec §4.1–4.7, §5.2, §12
+3. **1.6.0 · Plan: what's coming** (#26, #44, #56, #57, #63, #64, #68) · minor: a new tab, data v9, a new habit · spec §4.1–4.7, §5.2, §12
    - First, under the hood:
      - the file splits (`rows.js`, `addons.js`, `settings.js`), the near-copies merged, shared test scaffolding in
        `harness.js`;
@@ -90,11 +92,11 @@ people ask for once they use it, and small additions that fit it.
      - Remind me: on the day, or the day before (maintainer, 2026-12-05, for #68's subscriptions);
      - a reminder missed while the phone was off comes when it's back on (JUnit).
    - CONTRIBUTING's "no budgets" line is rewritten.
-5. **1.6.1 · A livelier look** · patch: the whole interface restyled, nothing moves
+4. **1.6.1 · A livelier look** · patch: the whole interface restyled, nothing moves
    - **Depth, in both themes:** buttons, cards and banners look raised and touchable instead of flat, and a pressed button
      sinks in.
    - **A milder light theme:** buttons in pale colours with dark words, dark grey text, gentler red and green.
-6. **1.6.x · Plan, polished** · patches
+5. **1.6.x · Plan, polished** · patches
    - 1.6.2, **suggestions from your entries** (spec §4.8): "Oak Street Rentals · −$1,200 · every month · Add"; one
      at a time, never added by itself.
    - **Lend again** (a user's request): a cleared loan's or lending's sheet gets a button that adds new money to it, so
@@ -108,7 +110,7 @@ people ask for once they use it, and small additions that fit it.
        already in Tally left out, and one Undo for the whole import;
      - no change to the saved data: imported entries are ordinary ones. Its own design round first.
    - Then fixes and what people ask for once they use Plan.
-7. **1.7.0 · Budgeting: limits** (#58, #24) · minor: new things to keep (data v10) · spec §5.1
+6. **1.7.0 · Budgeting: limits** (#58, #24) · minor: new things to keep (data v10) · spec §5.1
    - **Limits** on a category or an account, by week, month or year:
      - rows with "left", a pace mark and On track / A bit fast / Over;
      - a one-screen start pre-filled from past spending;
@@ -116,12 +118,12 @@ people ask for once they use it, and small additions that fit it.
      - dated changes ("June and after").
    - Limits follow the month start that came with 1.6.0. The "last 30 days" Range shortcut (#41's open part).
    - **Free to spend** subtracts what's kept for limits.
-8. **1.7.x · Budgeting, polished** · patches
+7. **1.7.x · Budgeting, polished** · patches
    - an account filter in the Summary (#33);
    - Received in the Summary (#71): where money comes from, by category, as a pie like Spent's;
    - weekly or fortnightly pay periods;
    - fixes and feedback.
-9. **1.8.0 · Credit cards** (#52) · minor: new card settings (data v11), bills, instalments · spec §7, checked
+8. **1.8.0 · Credit cards** (#52) · minor: new card settings (data v11), bills, instalments · spec §7, checked
    against the credit-card research first
    - Optional setup: limit, closing and due days, "Not sure? 1st and 21st".
    - The card's sheet: what you owe, the limit, the bill to pay, the next bills.
@@ -129,8 +131,8 @@ people ask for once they use it, and small additions that fit it.
    - Liabilities and Plan rows, and a reminder 2 days before the due day.
    - **Instalments:** full spending today, the whole price off the limit, one part per bill.
    - "Move to the bill due …".
-10. **1.8.x · Cards, polished** · patches: fixes, and what card users ask for.
-11. **1.9.0 · Privacy and backups** (#42) · minor: a new backup format · docs/specs/42-protected-backups.md
+9. **1.8.x · Cards, polished** · patches: fixes, and what card users ask for.
+10. **1.9.0 · Privacy and backups** (#42) · minor: a new backup format · docs/specs/42-protected-backups.md
     - Password-protected backups.
     - **A daily copy in your own cloud** (a user's request: Google Drive, OneDrive), off until turned on:
       - Tally writes the file through Android's file picker and the cloud's own app sends it, so Tally still has no
@@ -139,7 +141,7 @@ people ask for once they use it, and small additions that fit it.
       - offered together with the password, as the file leaves the phone;
       - a short "Moving to a new phone" guide: save, install, restore.
     - A security review before release.
-12. **1.9.x · Small additions** · patches
+11. **1.9.x · Small additions** · patches
     - **Export what you see** (a user's request): the CSV export takes a period and History's filters; the same list as
       a PDF, with Android's Share; and one person's loans as a statement to send them. Made on the phone, no network;
     - the widget shows the total or one chosen account (#72's comment);
