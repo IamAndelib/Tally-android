@@ -471,8 +471,8 @@ and banks' pages; details are in the research report. These corrections replace 
   - weekly or fortnightly pay periods.
 - **Larger, each its own design round:**
   - Arabic and right-to-left layout (#53);
-  - a one-time start from another app (#36: balances, and past entries from a CSV mapped by the person to their own
-    categories);
+  - a one-time start from another app (#36: past entries from a CSV or JSON file, mapped by the person to their own
+    categories; on the roadmap as 1.6.3);
   - native speakers checking the drafts.
 - **Never:** bank sync, a server (#49), an account.
 
