@@ -122,7 +122,27 @@
     "added": "已添加{{name}}",
     "edit": "编辑资产",
     "new": "新资产",
-    "notNumber": "价值不是有效的数字"
+    "notNumber": "价值不是有效的数字",
+    "addQty": "添加数量",
+    "removeQty": "移除数量",
+    "howMuch": "数量",
+    "unit": "单位",
+    "unitExample": "克、盎司、BTC…",
+    "priceOf": "1 {{unit}}的价格",
+    "price1": "单价",
+    "worthNow": "价值 {{amount}}",
+    "typeQty": "请输入数量",
+    "tooBig": "数额太大",
+    "kind": "资产",
+    "newPrice": "新价格？",
+    "newPriceHint": "1 {{unit}}现在值多少",
+    "newPriceHint1": "1 个现在值多少",
+    "updatePrice": "更新价格",
+    "worthChanged": "价值变了？",
+    "worthHint": "现在值多少",
+    "updateWorth": "更新价值",
+    "priceFrom": "{{day}}的价格",
+    "worthFrom": "{{day}}的价值"
   },
   "transfer": {
     "untracked": "转账（未记账）",
@@ -953,7 +973,11 @@
     "newer": "这个备份来自更新版本的 Tally：请先更新 Tally，以免遗漏内容。",
     "ok": "恢复",
     "done": "备份已恢复",
-    "other": "选择其他文件"
+    "other": "选择其他文件",
+    "earlier": "选择更早的一天",
+    "days": "更早的日子",
+    "daysHint_other": "Tally 保留最近 {{count}} 天的备份。",
+    "dayQ": "恢复{{day}}的备份？"
   },
   "perms": {
     "title": "权限",

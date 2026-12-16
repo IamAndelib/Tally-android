@@ -129,7 +129,27 @@
     "added": "{{name}} added",
     "edit": "Edit asset",
     "new": "New asset",
-    "notNumber": "That value isn’t a number"
+    "notNumber": "That value isn’t a number",
+    "addQty": "Add a quantity",
+    "removeQty": "Remove quantity",
+    "howMuch": "How much",
+    "unit": "Unit",
+    "unitExample": "g, oz, BTC…",
+    "priceOf": "Price of 1 {{unit}}",
+    "price1": "Price of 1",
+    "worthNow": "Worth {{amount}}",
+    "typeQty": "Type how much",
+    "tooBig": "That’s too much",
+    "kind": "Asset",
+    "newPrice": "New price?",
+    "newPriceHint": "What 1 {{unit}} is worth now",
+    "newPriceHint1": "What 1 is worth now",
+    "updatePrice": "Update price",
+    "worthChanged": "Worth changed?",
+    "worthHint": "What it is worth now",
+    "updateWorth": "Update worth",
+    "priceFrom": "Price from {{day}}",
+    "worthFrom": "Worth from {{day}}"
   },
   "transfer": {
     "untracked": "Transfer (not tracked)",
@@ -988,7 +1008,12 @@
     "newer": "It was made by a newer version of Tally: update Tally first so nothing is left out.",
     "ok": "Restore",
     "done": "Backup restored",
-    "other": "Pick another file"
+    "other": "Pick another file",
+    "earlier": "Pick an earlier day",
+    "days": "Earlier days",
+    "daysHint_one": "Tally keeps the last day it backed up.",
+    "daysHint_other": "Tally keeps the last {{count}} days it backed up.",
+    "dayQ": "Restore the backup from {{day}}?"
   },
   "perms": {
     "title": "Permissions",

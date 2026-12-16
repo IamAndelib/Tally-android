@@ -27,6 +27,7 @@ interface TallyBridge {
   pickBackupFolder(): void;
   pickRestoreFile(): void;
   readAutoBackup(id: number): void;
+  readBackupDay(id: number, day: string): void;
   ready(): void;
   recentGet(): string;
   recentSet(json: string): void;

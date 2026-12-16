@@ -136,7 +136,27 @@
     "added": "Bien ajouté : {{name}}",
     "edit": "Modifier le bien",
     "new": "Nouveau bien",
-    "notNumber": "Cette valeur n’est pas un nombre"
+    "notNumber": "Cette valeur n’est pas un nombre",
+    "addQty": "Ajouter une quantité",
+    "removeQty": "Retirer la quantité",
+    "howMuch": "Combien",
+    "unit": "Unité",
+    "unitExample": "g, oz, BTC…",
+    "priceOf": "Prix de 1 {{unit}}",
+    "price1": "Prix de 1",
+    "worthNow": "Vaut {{amount}}",
+    "typeQty": "Saisissez combien",
+    "tooBig": "C’est trop",
+    "kind": "Bien",
+    "newPrice": "Nouveau prix ?",
+    "newPriceHint": "Ce que vaut 1 {{unit}} maintenant",
+    "newPriceHint1": "Ce que vaut 1 maintenant",
+    "updatePrice": "Mettre à jour le prix",
+    "worthChanged": "Valeur changée ?",
+    "worthHint": "Ce que ça vaut maintenant",
+    "updateWorth": "Mettre à jour la valeur",
+    "priceFrom": "Prix du {{day}}",
+    "worthFrom": "Valeur du {{day}}"
   },
   "transfer": {
     "untracked": "Virement (non suivi)",
@@ -1023,7 +1043,13 @@
     "newer": "Elle a été créée par une version plus récente de Tally : mettez d’abord Tally à jour pour ne rien perdre.",
     "ok": "Restaurer",
     "done": "Sauvegarde restaurée",
-    "other": "Choisir un autre fichier"
+    "other": "Choisir un autre fichier",
+    "earlier": "Choisir un jour précédent",
+    "days": "Jours précédents",
+    "daysHint_one": "Tally garde le dernier jour sauvegardé ({{count}}).",
+    "daysHint_many": "Tally garde les {{count}} de derniers jours sauvegardés.",
+    "daysHint_other": "Tally garde les {{count}} derniers jours sauvegardés.",
+    "dayQ": "Restaurer la sauvegarde du {{day}} ?"
   },
   "perms": {
     "title": "Autorisations",

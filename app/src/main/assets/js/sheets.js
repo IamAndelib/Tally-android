@@ -129,8 +129,8 @@ function payeeIndex() {
   ));
 }
 /* a name offered under a field (a payee, a person): a compact chip (as the Filters sheet's: 34px to see, 48px to tap
-   through the row gap), the name that picks it and its own ✕ that takes it out of the suggestions (`kind`: "people" or
-   "payees"; hideName) */
+   through the row gap), the name that picks it and its own ✕ that takes it out of the suggestions (`kind`: "people",
+   "payees" or "units"; hideName) */
 const nameChip = (kind, act, v, name) =>
   '<span class="nchip"><button class="nchip-pick" data-act="' +
   act +
@@ -148,14 +148,16 @@ const nameChip = (kind, act, v, name) =>
   ic("close") +
   "</button></span>";
 /* the names taken out of the suggestions (folded), per kind */
-const hiddenNames = kind => S.settings[kind === "people" ? "hiddenPeople" : "hiddenPayees"] || [];
+const HIDDEN_KEY = { people: "hiddenPeople", payees: "hiddenPayees", units: "hiddenUnits" };
+const hiddenNames = kind => S.settings[HIDDEN_KEY[kind]] || [];
 /* a name's ✕: it leaves the suggestions (the entries keep it), with an Undo that leaves the form as it is */
 function hideName(kind, name) {
-  const key = kind === "people" ? "hiddenPeople" : "hiddenPayees",
+  const key = HIDDEN_KEY[kind],
     f = curFold(name).trim();
   if (!f || hiddenNames(kind).includes(f)) return;
   const redraw = () => {
     if (kind === "people") personSuggest(($("#f-person") || {}).value || "");
+    else if (kind === "units") unitSuggest(($("#f-aunit") || {}).value || "");
     else payeeSuggest(($("#f-payee") || {}).value || "");
   };
   S.settings[key] = [...hiddenNames(kind), f].slice(-200);
@@ -173,7 +175,7 @@ function hideName(kind, name) {
 /* an entry saved with a name typed in full that was taken out of the suggestions brings it back; was: the name the entry
    had, as leaving that one alone asks for nothing */
 function showName(kind, name, was) {
-  const key = kind === "people" ? "hiddenPeople" : "hiddenPayees",
+  const key = HIDDEN_KEY[kind],
     f = curFold(name).trim();
   if (f === curFold(was || "").trim() || !hiddenNames(kind).includes(f)) return;
   S.settings[key] = hiddenNames(kind).filter(x => x !== f); // saved with the entry

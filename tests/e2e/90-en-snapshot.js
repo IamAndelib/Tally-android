@@ -114,7 +114,20 @@ function sampleState(t) {
       { id: "L2", kind: "borrow", person: "Sam", account: "s", date: ago(8), note: "Car", status: "open" },
       { id: "L3", kind: "lend", person: "", account: "b", date: ago(30), note: "", status: "open" },
     ],
-    assets: [{ id: "a1", name: "Laptop", i: "laptop", c: "#5b6cff", value: 1400, currency: "USD" }],
+    assets: [
+      { id: "a1", name: "Laptop", i: "laptop", c: "#5b6cff", value: 1400, currency: "USD", asOf: t },
+      {
+        id: "a2",
+        name: "Gold",
+        i: "diamond",
+        c: "#c98500",
+        value: 2180,
+        currency: "USD",
+        qty: 20,
+        unit: "g",
+        price: 109,
+      },
+    ],
   };
 }
 
@@ -476,6 +489,18 @@ function sampleState(t) {
   await shot(
     "asset-new",
     ev(() => assetForm())
+  );
+  await shot(
+    "asset-quantity",
+    ev(() => assetForm("a2"))
+  );
+  await shot(
+    "asset-sheet",
+    ev(() => assetOpen("a1"))
+  );
+  await shot(
+    "asset-sheet-quantity",
+    ev(() => assetOpen("a2"))
   );
   // dialogs
   await shot(

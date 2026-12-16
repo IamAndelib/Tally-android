@@ -887,8 +887,16 @@ html[dir="rtl"] .strip.fade {
 /* the names offered under a field (sheets.js nameChip): the Filters sheet's compact chip (34px to see; the row gap makes
    up 48px to tap, each button's ::after reaches 8px up and down), the name that picks it and its own ✕ */
 #f-payee-sug,
-#f-person-sug {
+#f-person-sug,
+#f-aunit-sug {
   gap: 14px 8px;
+}
+#f-aunit-sug {
+  margin: 12px 0 4px;
+}
+/* an asset's "Add a quantity" / "Remove quantity" */
+.btn.asqty {
+  margin-top: 6px;
 }
 .nchip {
   display: inline-flex;

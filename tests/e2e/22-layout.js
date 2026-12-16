@@ -191,7 +191,22 @@ function sampleState(t, nCats) {
       },
       { id: "L2", kind: "borrow", person: "Sam", account: "s", date: ago(8), note: "", status: "open" },
     ],
-    assets: [{ id: "a1", name: "Laptop", i: "laptop", c: "#5b6cff", value: 1400, currency: "USD" }],
+    assets: [
+      { id: "a1", name: "Laptop", i: "laptop", c: "#5b6cff", value: 1400, currency: "USD", asOf: ago(200) },
+      /* the longest a quantity gets: 8 decimals, a 12-letter unit, a price with every decimal */
+      {
+        id: "a2",
+        name: "Grandmother's silver coins",
+        i: "diamond",
+        c: "#c98500",
+        currency: "USD",
+        qty: 12345.67890123,
+        unit: "troy ounces",
+        price: 0.24999999,
+        value: 3086.42,
+        asOf: t,
+      },
+    ],
   };
 }
 
@@ -1370,6 +1385,14 @@ function inspect() {
       "choice-restore-file",
       ev(() => restoreText(JSON.stringify(S), { when: Date.now() }))
     );
+    const DAYS = await page.evaluate(() => [1, 2, 3, 5, 8, 40, 400].map(n => addDays(today(), -n)));
+    await shot("choice-restore-days", () =>
+      page.evaluate(days => restoreText(JSON.stringify(S), { when: Date.now(), days }), DAYS)
+    );
+    await shot("restore-days", () => page.evaluate(days => daysSheet(days), DAYS));
+    await shot("restore-day", () =>
+      page.evaluate(days => (daysSheet(days), restoreText(JSON.stringify(S), { day: days[6] })), DAYS)
+    );
     await shot(
       "choice-restore-picked",
       ev(() => restoreText(JSON.stringify(S)))
@@ -1974,6 +1997,40 @@ function inspect() {
     await shot(
       "asset-form",
       ev(() => assetForm("a1"))
+    );
+    await shot(
+      "asset-form-quantity",
+      ev(() => assetForm("a2"))
+    );
+    await shot(
+      "asset-form-units",
+      ev(() => {
+        S.assets.push(...["g", "BTC", "王"].map((unit, n) => ({ ...S.assets[1], id: "au" + n, name: "U" + n, unit })), {
+          ...S.assets[1],
+          id: "au9",
+          name: "U9",
+          unit: "grammes 999",
+        });
+        assetForm("a1");
+        assetQtyToggle();
+      })
+    );
+    await page.evaluate(() => (S.assets = S.assets.filter(x => !x.id.startsWith("au"))));
+    await shot(
+      "asset-sheet",
+      ev(() => assetOpen("a1"))
+    );
+    await shot(
+      "asset-sheet-quantity",
+      ev(() => assetOpen("a2"))
+    );
+    await shot(
+      "asset-sheet-typed",
+      ev(() => {
+        assetOpen("a2");
+        $("#f-actual").value = groupDigits("12345.67890123");
+        fitFigures($("#sheet"));
+      })
     );
     await shot(
       "assets-all",

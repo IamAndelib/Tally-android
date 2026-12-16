@@ -136,7 +136,27 @@
     "added": "Se añadió {{name}}",
     "edit": "Editar bien",
     "new": "Nuevo bien",
-    "notNumber": "Ese valor no es un número"
+    "notNumber": "Ese valor no es un número",
+    "addQty": "Añadir una cantidad",
+    "removeQty": "Quitar la cantidad",
+    "howMuch": "Cuánto",
+    "unit": "Unidad",
+    "unitExample": "g, oz, BTC…",
+    "priceOf": "Precio de 1 {{unit}}",
+    "price1": "Precio de 1",
+    "worthNow": "Vale {{amount}}",
+    "typeQty": "Escribe cuánto",
+    "tooBig": "Es demasiado",
+    "kind": "Bien",
+    "newPrice": "¿Nuevo precio?",
+    "newPriceHint": "Lo que vale 1 {{unit}} ahora",
+    "newPriceHint1": "Lo que vale 1 ahora",
+    "updatePrice": "Actualizar precio",
+    "worthChanged": "¿Cambió su valor?",
+    "worthHint": "Lo que vale ahora",
+    "updateWorth": "Actualizar valor",
+    "priceFrom": "Precio del {{day}}",
+    "worthFrom": "Valor del {{day}}"
   },
   "transfer": {
     "untracked": "Transferencia (sin registrar)",
@@ -1023,7 +1043,13 @@
     "newer": "La hizo una versión más nueva de Tally: actualiza Tally primero para no dejar nada fuera.",
     "ok": "Restaurar",
     "done": "Copia restaurada",
-    "other": "Elegir otro archivo"
+    "other": "Elegir otro archivo",
+    "earlier": "Elegir un día anterior",
+    "days": "Días anteriores",
+    "daysHint_one": "Tally guarda el último día que copió.",
+    "daysHint_many": "Tally guarda los últimos {{count}} de días que copió.",
+    "daysHint_other": "Tally guarda los últimos {{count}} días que copió.",
+    "dayQ": "¿Restaurar la copia del {{day}}?"
   },
   "perms": {
     "title": "Permisos",

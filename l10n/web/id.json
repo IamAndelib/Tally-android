@@ -122,7 +122,27 @@
     "added": "{{name}} ditambahkan",
     "edit": "Ubah aset",
     "new": "Aset baru",
-    "notNumber": "Nilai itu bukan angka"
+    "notNumber": "Nilai itu bukan angka",
+    "addQty": "Tambah jumlah",
+    "removeQty": "Hapus jumlah",
+    "howMuch": "Berapa banyak",
+    "unit": "Satuan",
+    "unitExample": "g, oz, BTC…",
+    "priceOf": "Harga 1 {{unit}}",
+    "price1": "Harga 1",
+    "worthNow": "Senilai {{amount}}",
+    "typeQty": "Ketik berapa banyak",
+    "tooBig": "Itu terlalu besar",
+    "kind": "Aset",
+    "newPrice": "Harga baru?",
+    "newPriceHint": "Nilai 1 {{unit}} sekarang",
+    "newPriceHint1": "Nilai 1 sekarang",
+    "updatePrice": "Perbarui harga",
+    "worthChanged": "Nilainya berubah?",
+    "worthHint": "Nilainya sekarang",
+    "updateWorth": "Perbarui nilai",
+    "priceFrom": "Harga per {{day}}",
+    "worthFrom": "Nilai per {{day}}"
   },
   "transfer": {
     "untracked": "Transfer (tidak dicatat)",
@@ -953,7 +973,11 @@
     "newer": "Cadangan ini dibuat oleh versi Tally yang lebih baru: perbarui Tally dulu agar tidak ada yang terlewat.",
     "ok": "Pulihkan",
     "done": "Cadangan dipulihkan",
-    "other": "Pilih file lain"
+    "other": "Pilih file lain",
+    "earlier": "Pilih hari sebelumnya",
+    "days": "Hari sebelumnya",
+    "daysHint_other": "Tally menyimpan {{count}} hari terakhir yang dicadangkan.",
+    "dayQ": "Pulihkan cadangan tanggal {{day}}?"
   },
   "perms": {
     "title": "Izin",

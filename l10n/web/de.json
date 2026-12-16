@@ -129,7 +129,27 @@
     "added": "{{name}} hinzugefügt",
     "edit": "Sachwert bearbeiten",
     "new": "Neuer Sachwert",
-    "notNumber": "Der Wert ist keine Zahl"
+    "notNumber": "Der Wert ist keine Zahl",
+    "addQty": "Menge hinzufügen",
+    "removeQty": "Menge entfernen",
+    "howMuch": "Wie viel",
+    "unit": "Einheit",
+    "unitExample": "g, oz, BTC…",
+    "priceOf": "Preis für 1 {{unit}}",
+    "price1": "Preis für 1",
+    "worthNow": "Wert {{amount}}",
+    "typeQty": "Gib ein, wie viel",
+    "tooBig": "Das ist zu viel",
+    "kind": "Sachwert",
+    "newPrice": "Neuer Preis?",
+    "newPriceHint": "Was 1 {{unit}} jetzt wert ist",
+    "newPriceHint1": "Was 1 jetzt wert ist",
+    "updatePrice": "Preis aktualisieren",
+    "worthChanged": "Wert geändert?",
+    "worthHint": "Was es jetzt wert ist",
+    "updateWorth": "Wert aktualisieren",
+    "priceFrom": "Preis vom {{day}}",
+    "worthFrom": "Wert vom {{day}}"
   },
   "transfer": {
     "untracked": "Umbuchung (nicht erfasst)",
@@ -988,7 +1008,12 @@
     "newer": "Es stammt aus einer neueren Tally-Version: Aktualisiere Tally zuerst, damit nichts fehlt.",
     "ok": "Wiederherstellen",
     "done": "Backup wiederhergestellt",
-    "other": "Andere Datei wählen"
+    "other": "Andere Datei wählen",
+    "earlier": "Früheren Tag wählen",
+    "days": "Frühere Tage",
+    "daysHint_one": "Tally behält den letzten gesicherten Tag.",
+    "daysHint_other": "Tally behält die letzten {{count}} gesicherten Tage.",
+    "dayQ": "Backup vom {{day}} wiederherstellen?"
   },
   "perms": {
     "title": "Berechtigungen",

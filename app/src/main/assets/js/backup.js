@@ -166,24 +166,78 @@ function restoreBody(plan, when) {
   return sentences(T(what.when ? "restore.bodySaved" : "restore.body", what), ...plan.notes);
 }
 /* A backup's text (a chosen file, or the auto backup): checked, then one confirmation, then it replaces everything.
-   auto: {when} for the auto backup file, whose dialog also offers "Pick another file". False when the text isn't a
-   backup that can be read. */
+   auto: {when, days} for the auto backup file, whose dialog also offers "Pick another file" and, when there are any, its
+   earlier days; {day} for one of those. False when the text isn't a backup that can be read. */
 function restoreText(t, auto) {
   const plan = restorePlan(t);
   if (plan.err) {
     snack(T(plan.err));
     return false;
   }
-  /* each as its layout does (design.md): with the auto backup's file, stacked, Restore / Pick another file / Cancel
-     (Cancel last, as every stacked dialog); a file just picked, a row, Cancel | Restore (the way out left) */
-  const yes = { role: "keep", label: T("restore.ok"), run: () => plan.run() },
-    no = { role: "out", label: T("common.cancel") };
+  /* each as its layout does (design.md): with the auto backup's file, stacked, Restore / Pick an earlier day / Pick
+     another file / Cancel (Cancel last, as every stacked dialog); a file or a day just picked, a row, Cancel | Restore
+     (the way out left) */
+  const day = auto && auto.day,
+    days = auto && !day ? earlierDays(auto) : [],
+    yes = {
+      role: "keep",
+      label: T("restore.ok"),
+      run: () => {
+        closeSheet(); // the list of days
+        plan.run();
+      },
+    },
+    no = { role: "out", label: T("common.cancel") },
+    row = !auto || !!day;
   choiceDialog(
-    auto ? T("restore.autoQ", { file: BACKUP_FILE }) : T("restore.q"),
+    day ? T("restore.dayQ", { day: monthDay(day) }) : auto ? T("restore.autoQ", { file: BACKUP_FILE }) : T("restore.q"),
     restoreBody(plan, auto && auto.when),
-    auto ? [yes, { role: "alt", label: T("restore.other"), run: pickRestoreFile }, no] : [no, yes],
-    { row: !auto }
+    row
+      ? [no, yes]
+      : [
+          yes,
+          ...(days.length ? [{ role: "alt", label: T("restore.earlier"), run: () => daysSheet(days) }] : []),
+          { role: "alt", label: T("restore.other"), run: pickRestoreFile },
+          no,
+        ],
+    { row }
   );
+}
+/* ---- the auto backup's earlier days (BackupReceiver.java keeps a file for each of the last BACKUP_DAYS backed up) ---- */
+const BACKUP_DAYS = 7;
+/* the days of the shell's answer r, newest first, without the one the main file itself is from (r.when; after a
+   reinstall that isn't known, and every day is there) */
+const earlierDays = r =>
+  (Array.isArray(r.days) ? r.days : []).filter(
+    d => /^\d{4}-\d{2}-\d{2}$/.test(d) && !(typeof r.text === "string" && r.when && d === iso(new Date(r.when)))
+  );
+function daysSheet(days) {
+  openSheet(
+    T("restore.days"),
+    '<p class="hint" style="margin:0 4px 12px">' +
+      TH("restore.daysHint", { count: BACKUP_DAYS }) +
+      '</p><div class="list">' +
+      days
+        .map(
+          d =>
+            '<button class="tx" data-act="bk-day" data-v="' +
+            d +
+            '"><span class="mid"><div class="d">' +
+            esc(dayName(d)) +
+            "</div></span></button>"
+        )
+        .join("") +
+      '</div><div class="gap"></div><button class="btn tonal" data-act="bk-file">' +
+      TH("restore.other") +
+      "</button>"
+  );
+}
+/* a day tapped: its own question over the list; one that can't be read says so, and the list stays */
+function restoreDay(day) {
+  readBackupDay(day, r => {
+    if (typeof r.text === "string") restoreText(r.text, { day });
+    else snack(nativeErr(r.error));
+  });
 }
 /* the file input (a browser without the Android shell): Settings → Restore from backup */
 function restoreFile(input) {
@@ -202,9 +256,12 @@ function restoreStart() {
   // while the saved data can't be read, the shell's own setting says whether auto backup runs
   const on = S.settings.backup.on || (unreadable && (backupStatus() || {}).on);
   if (!(on && Android.readAutoBackup)) return pickRestoreFile();
-  /* the auto backup's file first; with none that can be read, the picker */
+  /* the auto backup's file first; with none that can be read, its earlier days; with none of those, the picker */
   readAutoBackup(r => {
-    if (typeof r.text !== "string" || restoreText(r.text, r) === false) pickRestoreFile();
+    if (typeof r.text === "string" && restoreText(r.text, r) !== false) return;
+    const days = earlierDays({ days: r.days });
+    if (days.length) daysSheet(days);
+    else pickRestoreFile();
   });
 }
 function pickRestoreFile() {

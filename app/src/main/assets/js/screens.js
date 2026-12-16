@@ -779,7 +779,7 @@ function assetsView() {
         S.assets
           .map(
             x =>
-              '<button class="tx stk" data-act="asset-edit" data-v="' +
+              '<button class="tx stk" data-act="asset-open" data-v="' +
               x.id +
               '" data-drag="asset:' +
               x.id +
@@ -787,7 +787,9 @@ function assetsView() {
               emblem(x, "em") +
               '<span class="mid"><div class="d" dir="auto">' +
               esc(x.name) +
-              '</div></span><span class="a">' +
+              "</div>" +
+              (x.qty ? '<div class="s" dir="auto">' + figHTML(qtyFig(x)) + "</div>" : "") +
+              '</span><span class="a">' +
               figHTML(money(x.value, x.currency)) +
               "</span></button>"
           )

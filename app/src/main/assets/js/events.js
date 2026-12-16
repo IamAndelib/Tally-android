@@ -124,15 +124,28 @@ document.addEventListener(
       case "loan-del":
         deleteLoan();
         break;
-      case "asset-edit":
-        PEEK = v ? "asset:" + v : "";
+      case "asset-open":
+        PEEK = "asset:" + v;
+        assetOpen(v);
+        break;
+      case "asset-price":
+        saveAssetPrice();
+        break;
+      case "asset-edit": // Edit on its sheet (its figures still show), or a new one
         assetForm(v);
+        break;
+      case "asset-qty":
+        assetQtyToggle();
+        break;
+      case "f-unit-pick":
+        pickUnit(v);
         break;
       case "pick-assetcur":
         curPicker(F.cur, c => {
           if (F && F.kind === "assetf") {
             F.cur = c;
             $("#f-cur span").textContent = c;
+            assetPreview();
           }
         });
         break;
@@ -153,6 +166,13 @@ document.addEventListener(
         break;
       case "rem-fix":
         fixReminders(v);
+        break;
+      case "bk-day":
+        restoreDay(v);
+        break;
+      case "bk-file": // under the days: any other file
+        closeSheet();
+        pickRestoreFile();
         break;
       case "bk-auto":
         toggleAutoBackup();
@@ -913,7 +933,10 @@ document.addEventListener(
       loanPreviews();
     else if (F && F.kind === "adj" && id === "f-amt") adjPreview();
     else if (id === "f-actual") fixPreview();
-    else if (id === "cur-q") curList(ev.target.value);
+    else if (["f-aqty", "f-aunit", "f-aprice"].includes(id)) {
+      if (id === "f-aunit") unitSuggest(ev.target.value);
+      assetPreview();
+    } else if (id === "cur-q") curList(ev.target.value);
     else if (id === "ic-q") icList(ev.target.value);
     else if (id === "find-q") findInput(ev.target.value);
     else if (id === "hx-in") hexPreview();
@@ -989,6 +1012,7 @@ document.addEventListener(
         loanf: "loan-save",
         loan: "loan-pay",
         assetf: "asset-save",
+        asset: "asset-price",
       };
       const act = two || F.solo ? (F.kind === "loan" ? "loandraw-save" : "") : map[F.kind],
         b = act && $((two ? "#sheet2" : "#sheet") + ' [data-act="' + act + '"]');
@@ -1109,13 +1133,14 @@ function hideAgain() {
   }
   render();
   if (!$("#sheet").innerHTML || !F) return;
-  if (F.kind === "acc" || (F.kind === "loan" && !F.solo)) {
+  if (F.kind === "acc" || F.kind === "asset" || (F.kind === "loan" && !F.solo)) {
     const { kind, id } = F;
-    keepTyped(() => (kind === "acc" ? accOpen(id) : loanOpen(id, false, true)));
-  } else if (F.kind === "accf" || F.kind === "assetf") {
-    const el = $(F.kind === "accf" ? "#f-open" : "#f-aval"),
-      kept = F.id && (F.kind === "accf" ? acc(F.id).opening : (S.assets.find(x => x.id === F.id) || {}).value),
-      way = F.kind === "accf" && F.type === "card" ? -1 : 1; // a card's field shows what it owes
+    keepTyped(() => (kind === "acc" ? accOpen(id) : kind === "asset" ? assetOpen(id) : loanOpen(id, false, true)));
+  } else if (F.kind === "assetf") assetHide();
+  else if (F.kind === "accf") {
+    const el = $("#f-open"),
+      kept = F.id && acc(F.id).opening,
+      way = F.type === "card" ? -1 : 1; // a card's field shows what it owes
     if (el && el.value.trim() && typeof kept === "number" && evalAmt(el.value) === way * kept) {
       el.value = "";
       el.placeholder = HIDE_DOTS;

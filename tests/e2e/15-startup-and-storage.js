@@ -256,7 +256,7 @@ const daysFromNow = n => {
   await settle();
   await act("tab", "assets");
   await settle();
-  await act("asset-edit", "g");
+  await act("asset-open", "g");
   await settle();
   await page.click('#sheet [data-act="asset-del"]');
   await settle();

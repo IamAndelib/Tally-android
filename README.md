@@ -114,8 +114,8 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
 - Everything stays on the phone. No account, no ads, no analytics, **no network requests**.
 - **Backup and restore** (a JSON file you keep anywhere) and **CSV export** of every entry, with its payee, for a
   spreadsheet or an accounting app; a charge or an extra is its own line after its entry.
-- **Daily auto backup** into one file, "Tally backup.json", in a folder you pick; it stays there even if Tally is
-  uninstalled.
+- **Daily auto backup** into a folder you pick: the latest in "Tally backup.json", and one file for each of the last 7
+  days it backed up, so Restore can go back to an earlier day. The files stay there even if Tally is uninstalled.
 - **Undo** for every change.
 
 ## Requirements
