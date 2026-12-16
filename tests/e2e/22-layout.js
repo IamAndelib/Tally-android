@@ -332,6 +332,18 @@ function ringNames() {
   return { named: named.length > 0, out };
 }
 
+/* whatever slides or fades in is in its place (History's Filters row coming back on a phone held sideways): on a busy
+   machine it starts late, and a look half-way finds it under the bar. Endless ones (a spinner) aren't waited for */
+const settled = () =>
+  Promise.race([
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(a => a.effect && Number.isFinite(a.effect.getComputedTiming().endTime))
+        .map(a => a.finished.catch(() => {}))
+    ),
+    new Promise(r => setTimeout(r, 2000)),
+  ]).then(() => {});
 /* runs in the page: problems with the layer on top (dialog, sheet2, sheet or the screen) */
 function inspect() {
   const vw = innerWidth,
@@ -790,6 +802,7 @@ function inspect() {
       });
       if (open) await open();
       await page.waitForTimeout(80);
+      await page.evaluate(settled);
       const probs = await page.evaluate(inspect);
       if (probs.length || ALL_SHOTS) await page.screenshot({ path: OUT + "/" + tag + "-" + label + ".png" });
       states.push(label);
