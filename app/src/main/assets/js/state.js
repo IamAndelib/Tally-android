@@ -34,6 +34,7 @@ function blank() {
       backup: { on: false, time: "23:00" },
       hiddenPeople: [], // folded names taken out of the people suggestions (Lend, Borrow)
       hiddenPayees: [], // … and out of the payee suggestions (Spending, Received)
+      hiddenUnits: [], // … and units out of an asset's
       /* the received Other's emblem is the spending Other's (1.5.6): set once migrate() has moved an older notebook's
          add_circle over, so one picked again later stays. settings.goneCats (only when there are some): the built-in
          categories deleted (1.5.6), which migrate() doesn't give back; an older Tally drops the list and gives them
@@ -282,9 +283,9 @@ function migrate(o) {
     .map(sid)
     .filter(id => accIds.has(id) && !seen.has(id) && seen.add(id));
   if (!s.settings.chipOrder.length) delete s.settings.chipOrder;
-  /* names taken out of the Lent to / Borrowed from and Paid to / Received from suggestions, folded (curFold) and
-     once each; at most 200 */
-  ["hiddenPeople", "hiddenPayees"].forEach(k => {
+  /* names taken out of the Lent to / Borrowed from and Paid to / Received from suggestions, and units out of an asset's,
+     folded (curFold) and once each; at most 200 */
+  ["hiddenPeople", "hiddenPayees", "hiddenUnits"].forEach(k => {
     const once = new Set();
     s.settings[k] = (Array.isArray(os[k]) ? os[k] : [])
       .filter(v => typeof v === "string")
@@ -443,6 +444,8 @@ function migrate(o) {
       c: hex(x.c) ? x.c : "#a646c9",
       value: num(x.value),
       currency: curOf(x.currency),
+      ...assetQty(x, num(x.value)),
+      ...(isDay(x.asOf) && day(x.asOf) === x.asOf ? { asOf: x.asOf } : {}), // a day that never was is no day
     }));
   uniq(s.assets);
   return s;

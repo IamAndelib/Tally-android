@@ -1,5 +1,5 @@
 /*
- * sheets.js — Entry sheets: spending / income, transfer, balance fix, the account sheet and account / category / asset
+ * sheets.js — Entry sheets: spending / income, transfer, balance fix, the account sheet and account / category
  * forms, and the entries list; the charge and extra card the forms share.
  */
 "use strict";
@@ -28,77 +28,6 @@ function setArchived(id, on) {
     { icon: icArchive() }
   );
   render(); // a dragged row goes back to its place until the answer
-}
-function assetForm(id) {
-  if (!id && !S.settings.cur) return pickMainCur(() => assetForm());
-  const x = id
-    ? S.assets.find(a => a.id === id)
-    : { name: "", e: "", i: "diamond", c: "#a646c9", value: "", currency: S.settings.cur };
-  if (!x) return;
-  /* balances hidden: an asset's value starts empty, and kept as it is unless one is typed (saveAsset) */
-  const keep = !!id && hidden("asset:" + id);
-  F = { kind: "assetf", id, cur: x.currency, i: x.i || "", e: x.e || "", col: x.c || "#a646c9", keep };
-  let h =
-    emblemEditor({ i: F.i, e: F.e, c: F.col }) +
-    '<label class="field"><span>' +
-    TH("common.name") +
-    '</span><input id="f-aname" value="' +
-    esc(x.name) +
-    '" maxlength="30" placeholder="' +
-    TH("asset.example") +
-    '"></label>';
-  h +=
-    '<div class="row"><div class="field"><span>' +
-    TH("common.currency") +
-    '</span><button class="fieldbtn" id="f-cur" data-act="pick-assetcur"><span>' +
-    esc(x.currency) +
-    "</span>" +
-    ic("down") +
-    "</button></div>" +
-    '<label class="field"><span>' +
-    TH("asset.worth") +
-    '</span><input id="f-aval" inputmode="decimal" autocomplete="off" value="' +
-    esc(keep ? "" : x.value) +
-    '" placeholder="' +
-    (keep ? HIDE_DOTS : "0") +
-    '"></label></div>';
-  h +=
-    '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="asset-save">' +
-    TH(id ? "common.save" : "asset.add") +
-    "</button>";
-  if (id)
-    h += '<div class="gap"></div><button class="btn danger" data-act="asset-del">' + TH("common.delete") + "</button>";
-  openSheet(T(id ? "asset.edit" : "asset.new"), h);
-}
-function saveAsset() {
-  const name = $("#f-aname").value.trim(),
-    raw = $("#f-aval").value.trim(),
-    val = raw ? evalAmt(raw) : 0;
-  if (!name) {
-    snack(T("common.nameIt"));
-    return;
-  }
-  if (val == null) {
-    snack(T("asset.notNumber"));
-    return;
-  }
-  /* its value was hidden and nothing typed: it stays as it was, never 0 */
-  const data = { name, i: F.i, e: F.e, c: F.col, ...(F.keep && !raw ? {} : { value: val }), currency: F.cur },
-    id = F.id;
-  closeSheet();
-  /* "Gold added" for a new one, "Saved" for a change, with Undo: a new value typed over the old one can be taken back */
-  withUndo(T(id ? "common.saved" : "asset.added", { name }), () => {
-    const x = id && S.assets.find(a => a.id === id);
-    if (x) Object.assign(x, data);
-    else S.assets.push(Object.assign({ id: newId() }, data));
-  });
-}
-function deleteAsset() {
-  const id = F.id;
-  closeSheet();
-  withUndo(T("common.deleted"), () => {
-    S.assets = S.assets.filter(x => x.id !== id);
-  });
 }
 /* account chips; the picked one is tinted in its account's colour (.acchip); addAct: a dashed "Add account" chip at the end */
 const accChips = (act, sel, disabled, list, addAct) =>

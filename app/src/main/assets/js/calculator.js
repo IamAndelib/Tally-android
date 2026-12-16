@@ -101,8 +101,8 @@ function hintFill(inp, op = "") {
 /* the keyboard's operators as an amount field writes them */
 const HINT_OPS = { "+": "+", "-": "-", "−": "−", "×": "×", "÷": "÷", "*": "×", "/": "÷" };
 /* left-to-right with standard × ÷ before + − precedence (no parentheses — this is a phone calculator, not a parser).
-   expr is canonical, or the keypad's own text (the phone's decimal separator, no grouping) */
-function calcEval(expr) {
+   expr is canonical, or the keypad's own text (the phone's decimal separator, no grouping); dp as evalAmt()'s */
+function calcEval(expr, dp = 3) {
   const m = String(expr || "")
     .split(NUMSEP.dec)
     .join(".")
@@ -142,7 +142,7 @@ function calcEval(expr) {
   }
   terms.push(sign * val);
   const tot = terms.reduce((a, b) => a + b, 0);
-  return amtOk(rnd(tot));
+  return amtOk(keepDp(tot, dp));
 }
 let CALC = null;
 /* CALC.expr is the keypad's own text (the phone's decimal separator, no grouping); it is shown with every number

@@ -92,7 +92,8 @@ tools/gen_i18n.py         regenerates js/i18n/ from l10n/web/
 | `js/calculator.js` | the calculator under amount fields |
 | `js/ring.js` | the category ring and donut on Home (and its Settings preview) |
 | `js/loans.js` | loans and lendings |
-| `js/sheets.js` | entry, transfer, balance-fix, account, category and asset forms, the entries sheet, the charge and extra card, name suggestions |
+| `js/sheets.js` | entry, transfer, balance-fix, account and category forms, the entries sheet, the charge and extra card, name suggestions |
+| `js/assets.js` | other assets: the form, a quantity × price (`qtyFig()`, `priceFig()`, `assetWorth()`) |
 | `js/summary.js` | the spending summary |
 | `js/screens.js` | `render()`; the Home, Assets, Liabilities and Settings screens; the rows they share (`txLine`, `txOpenView`, `dayList`, `dayGroups`); the fitting helpers (`fitFigures`, `fitWrapped`) |
 | `js/history.js` | History: its filters and kinds, the screen (period chip, Filters, months in chunks), the Filters sheet, the Archived screen, selection, and the pinned headings (Settings' too) |

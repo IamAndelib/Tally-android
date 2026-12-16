@@ -160,6 +160,16 @@ const monthEnd = m => m + "-" + pad(monthDays(m));
 const weekdayName = (d, style) => parseISO(addDays("2024-01-07", d)).toLocaleDateString(DATE_LOC, { weekday: style });
 /* amounts are kept to 3 decimals, the most any currency uses (dinars); "+ 0" turns −0 into 0 */
 const rnd = n => Math.round(n * 1000) / 1000 + 0;
+/* a number as plain text ("0.00000001", "1234.5"), never with an exponent as String(1e-8) has: at most dp decimals, and
+   no more than the 15 digits a number really keeps (123456789.123, not 123456789.12300000) */
+function numText(n, dp = 8) {
+  const whole = String(Math.trunc(Math.abs(n))).length,
+    s = n.toFixed(Math.max(0, Math.min(dp, 15 - whole))),
+    t = s.includes(".") ? s.replace(/\.?0+$/, "") : s;
+  return +t === 0 ? "0" : t;
+}
+/* n kept to dp decimals: an amount's 3, or the 8 of a quantity and its price (a coin's smallest part) */
+const keepDp = (n, dp) => (dp === 3 ? rnd(n) : +numText(n, dp));
 /* whether the phone has a font for every non-ASCII character of s. A missing glyph ("tofu") draws exactly like a code
    point no font has (U+10FFFD), so compare the two on a tiny canvas; the answer is cached per string. */
 const DRAWN = new Map();
@@ -530,21 +540,21 @@ function formatAmountInput(inp, ev) {
 const amtOk = n => (n != null && isFinite(n) && Math.abs(n) < 9e12 ? n : null);
 /* amount field: accepts the field's own text ("1,250.50", or "1.250,50" on a German phone), "12,50" and "12.50" alike,
    quick sums like "12+3.5", and the calculator's own expression ("12×3", "50−5") when Save is tapped with the keypad
-   still open */
-function evalAmt(v) {
+   still open. dp: the decimals it keeps (an asset's quantity and price: 8) */
+function evalAmt(v, dp = 3) {
   let s = latinDigits(v).replace(/−/g, "-");
   const t = s.replace(/\s+/g, "");
   if (!t) return null;
   /* one separator before one or two digits is the decimal point, whatever the phone writes */
   s = /^[-+]?\d+[.,]\d{1,2}$/.test(t) ? t.replace(",", ".") : amtCanon(s).replace(/\s+/g, "");
-  if (/[×÷]/.test(s)) return /^[\d.+\-×÷]+$/.test(s) ? amtOk(calcEval(s)) : null;
+  if (/[×÷]/.test(s)) return /^[\d.+\-×÷]+$/.test(s) ? amtOk(calcEval(s, dp)) : null;
   if (!/^[-+]?(\d+\.?\d*|\.\d+)([-+](\d+\.?\d*|\.\d+))*$/.test(s)) return null;
   let tot = 0;
   s.replace(/([-+]?)(\d+\.?\d*|\.\d+)/g, (m, sg, n) => {
     tot += (sg === "-" ? -1 : 1) * parseFloat(n);
     return m;
   });
-  return amtOk(rnd(tot));
+  return amtOk(keepDp(tot, dp));
 }
 let snackT = null,
   undoFn = null,
