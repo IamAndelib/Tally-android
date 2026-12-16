@@ -36,7 +36,7 @@ Tanpa perlu daftar, tanpa iklan, tanpa pelacakan, tanpa internet. Semuanya tersi
 saja, pulihkan di ponsel baru, atau ekspor semua transaksi sebagai CSV.
 
 DALAM BAHASAMU
-English, Español, Português (Brasil), Français, Deutsch, Русский, 简体中文, Bahasa Indonesia, dan Türkçe: Tally
+English, Español, Português (Brasil), Français, Deutsch, Русский, 简体中文, Bahasa Indonesia, Türkçe, dan Ελληνικά: Tally
 mengikuti bahasa ponselmu, dan menulis angka, tanggal, serta uang sesuai format ponselmu.
 
 Mengikuti warna Material You ponselmu, dalam mode terang dan gelap.

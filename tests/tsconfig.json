@@ -13,6 +13,7 @@
     "types/tally.d.ts",
     "../app/src/main/assets/js/icons.js",
     "../app/src/main/assets/js/i18n/de.js",
+    "../app/src/main/assets/js/i18n/el.js",
     "../app/src/main/assets/js/i18n/en.js",
     "../app/src/main/assets/js/i18n/es.js",
     "../app/src/main/assets/js/i18n/fr.js",

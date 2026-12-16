@@ -60,7 +60,7 @@ const matrix = (SIZES.length ? SIZES : DEVICES.filter(d => !ONLY.length || ONLY.
 
 /* other languages, on the sizes where room is tightest; the locale writes numbers and dates as that phone would */
 const LANG_LOCALE = { de: "de-DE", ru: "ru-RU", "zh-Hans": "zh-CN", es: "es-ES", "pt-BR": "pt-BR", fr: "fr-FR" };
-Object.assign(LANG_LOCALE, { id: "id-ID", tr: "tr-TR", "en-XA": "en-US" });
+Object.assign(LANG_LOCALE, { id: "id-ID", tr: "tr-TR", el: "el-GR", "en-XA": "en-US" });
 const LANGS = (process.env.LAYOUT_LANGS || "de,ru,zh-Hans").split(",").filter(Boolean);
 const runs = matrix
   .map(d => ({ ...d, lang: "en" }))
@@ -487,7 +487,8 @@ function inspect() {
   for (let i = 0; i < rects.length; i++) {
     const [a, ra] = rects[i];
     if (ra.width < 32 || ra.height < 32) {
-      if (!a.matches("input[type=search], .x, .chip, a"))
+      // (a suggestion chip's tap area reaches past its short name: 24 and 44 measure that)
+      if (!a.matches("input[type=search], .x, .chip, a, .nchip-pick"))
         out.push("small target " + name(a) + " " + Math.round(ra.width) + "x" + Math.round(ra.height));
     }
     for (let j = i + 1; j < rects.length; j++) {

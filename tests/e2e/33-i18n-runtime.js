@@ -78,6 +78,7 @@ const EN = {
     [["zh-HK"], "en"],
     [["in"], "id"],
     [["id-ID"], "id"],
+    [["el-GR"], "el"],
     [["nb-NO"], "en"],
     [["nb-NO", "de-AT"], "de"],
     [["en-GB", "de"], "en"],

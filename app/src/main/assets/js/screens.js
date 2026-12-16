@@ -537,9 +537,15 @@ function fitFigures(root) {
     if (!room || !inp.placeholder) return;
     const cs = getComputedStyle(inp),
       c = (PH_CTX = PH_CTX || document.createElement("canvas").getContext("2d"));
-    c.font = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
-    const need = c.measureText(inp.placeholder).width;
-    if (need > room) inp.style.setProperty("--phf", Math.max(0.55, Math.floor((room / need) * 100) / 100) + "em");
+    const need = f => {
+      c.font = cs.fontWeight + " " + parseFloat(cs.fontSize) * f + "px " + cs.fontFamily;
+      return c.measureText(inp.placeholder).width;
+    };
+    let f = 1;
+    /* again at the smaller size: the font's small figures are a little wider for their size */
+    for (let i = 0; i < 3 && f > 0.55 && need(f) > room; i++)
+      f = Math.max(0.55, Math.floor(((f * room) / need(f)) * 100) / 100);
+    if (f < 1) inp.style.setProperty("--phf", f + "em");
   });
   /* Home's balance check: one layout for the whole card, as a tight list's rows: when any row's name, balance and Fix
      don't fit on one line, every row puts its name on a line of its own and the balance and Fix under it (.ckstack) */

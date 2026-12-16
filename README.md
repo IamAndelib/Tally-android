@@ -104,7 +104,7 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
 - **Region settings:** your main currency, what Home opens on (today, this month or this year), the first day of the
   week and 12- or 24-hour time.
 - **In your language:** English, Spanish, Brazilian Portuguese, French, German, Russian, Simplified Chinese,
-  Indonesian and Turkish, following the phone's language (or the one picked for Tally on Android 13+), with numbers,
+  Indonesian, Turkish and Greek, following the phone's language (or the one picked for Tally on Android 13+), with numbers,
   dates and money always written the phone's way. Translations other than English are drafts awaiting native
   speakers' review.
 - **Haptic feedback** on every tap, with an on/off switch and a strength slider.

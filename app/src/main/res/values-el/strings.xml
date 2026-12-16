@@ -1,5 +1,4 @@
 <resources>
-    <string name="app_name" translatable="false">Tally</string>
     <string name="w_name">Tally · Σήμερα</string>
     <string name="w_desc">Το σημερινό υπόλοιπο και οι δαπάνες, με γρήγορη προσθήκη +</string>
     <string name="w_label">Tally · Σήμερα</string>
