@@ -11,6 +11,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.After;
 import org.junit.Before;
@@ -21,8 +22,11 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.shadows.ShadowAlarmManager.ScheduledAlarm;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
 
 /** The daily backup: a good backup file is never lost, half-written or replaced by an empty one, and a failure is said. */
 @RunWith(RobolectricTestRunner.class)
@@ -83,7 +87,7 @@ public class BackupReceiverTest {
         assertNull(BackupReceiver.run(ctx, false));
         assertTrue(folder.written.isEmpty());
         assertNull(BackupReceiver.run(ctx, true)); // "Back up now"
-        assertEquals(Arrays.asList(TEMP, NAME), folder.written);
+        assertEquals(Arrays.asList(TEMP, NAME, day(now)), folder.written);
     }
 
     @Test
@@ -95,6 +99,140 @@ public class BackupReceiverTest {
             assertEquals(BackupReceiver.E_NOTHING, BackupReceiver.run(ctx, true));
             assertEquals(notebook("kept"), folder.text(NAME));
         }
+    }
+
+    // ---------- the last seven days ----------
+
+    private static String day(long ms) { return BackupReceiver.dayName(ms); }
+
+    private static final long DAY = 24 * 3600_000L;
+
+    /** A backup holding {@code note}, made {@code days} days from now (at noon, so a clock change never moves it). */
+    private void backUp(int days, String note) {
+        BackupReceiver.setData(ctx, notebook(note));
+        assertNull(BackupReceiver.run(ctx, false, now + days * DAY));
+    }
+
+    private static List<String> days(JSONObject o) throws Exception {
+        List<String> out = new ArrayList<>();
+        JSONArray a = o.getJSONArray("days");
+        for (int i = 0; i < a.length(); i++) out.add(a.getString(i));
+        return out;
+    }
+
+    private JSONObject readAuto() throws Exception { return new JSONObject(BackupReceiver.readAuto(ctx)); }
+
+    private static String iso(long ms) { return day(ms).substring("Tally backup ".length()).replace(".json", ""); }
+
+    @Test
+    public void aDaysFileIsNamedByItsDateInAnyLanguage() {
+        assertTrue(day(now), day(now).matches("Tally backup \\d{4}-\\d{2}-\\d{2}\\.json"));
+        Locale was = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.forLanguageTag("ar-EG-u-nu-arab"));
+            assertTrue(day(now), day(now).matches("Tally backup [0-9]{4}-[0-9]{2}-[0-9]{2}\\.json"));
+        } finally {
+            Locale.setDefault(was);
+        }
+    }
+
+    @Test
+    public void keepsOneFileADay() throws Exception {
+        backUp(0, "morning");
+        backUp(0, "evening");
+        backUp(1, "next day");
+        assertEquals(notebook("evening"), folder.text(day(now)));
+        assertEquals(notebook("next day"), folder.text(day(now + DAY)));
+        assertEquals(notebook("next day"), folder.text(NAME));
+        assertEquals(3, folder.names().size());
+    }
+
+    @Test
+    public void keepsTheNewestSeven() throws Exception {
+        for (int d = 0; d < 9; d++) backUp(d * 3, "day " + d); // days nothing changed don't count
+        assertEquals(Arrays.asList(day(now), day(now + 3 * DAY)), folder.deleted.stream()
+                .filter(n -> !n.equals(TEMP)).collect(Collectors.toList()));
+        assertEquals(notebook("day 8"), folder.text(NAME));
+        List<String> want = new ArrayList<>();
+        for (int d = 8; d > 1; d--) want.add(iso(now + d * 3 * DAY));
+        assertEquals(want, days(readAuto()));
+    }
+
+    @Test
+    public void onlyItsOwnDatedFilesAreDeleted() throws Exception {
+        String[] others = {"Tally backup 2020-01-01 (1).json", "Tally backup 2020-01-01.json.bak",
+                "tally-backup-2020-01-01.json", "My Tally backup 2020-01-01.json", "Tally backup 20-01-01.json", "photo.jpg"};
+        for (String n : others) folder.put(n, "kept");
+        folder.put("Tally backup 2020-01-01.json", notebook("old"));
+        for (int d = 0; d < 9; d++) backUp(d, "day " + d);
+        for (String n : others) assertEquals("kept", folder.text(n));
+        assertNull(folder.text("Tally backup 2020-01-01.json"));
+        assertEquals(BackupReceiver.DAYS, days(readAuto()).size());
+    }
+
+    @Test
+    public void aDatedFileThatCantBeWrittenIsNoFailure() throws Exception {
+        for (int d = 0; d < 7; d++) backUp(d, "day " + d);
+        folder.deleted.clear();
+        folder.locked = day(now + 7 * DAY);
+        backUp(7, "day 7");
+        assertEquals(notebook("day 7"), folder.text(NAME));
+        assertEquals("", status().getString("error"));
+        assertEquals(Arrays.asList(TEMP), folder.deleted); // no earlier day goes before today's is there
+        assertEquals(7, days(readAuto()).size());
+    }
+
+    @Test
+    public void aDatedFileThatDidNotLandDeletesNothing() throws Exception {
+        for (int d = 0; d < 7; d++) backUp(d, "day " + d);
+        folder.put(day(now + 7 * DAY), "half of a ba");
+        folder.locked = day(now + 7 * DAY);
+        folder.deleted.clear();
+        backUp(7, "day 7");
+        assertEquals(Arrays.asList(TEMP), folder.deleted);
+        assertEquals(notebook("day 0"), folder.text(day(now)));
+    }
+
+    @Test
+    public void aPhoneSetToAnOldDateKeepsTodaysFile() throws Exception {
+        for (int d = 0; d < 7; d++) backUp(d, "day " + d);
+        backUp(-3000, "clock set back");
+        assertEquals(notebook("clock set back"), folder.text(day(now - 3000 * DAY)));
+        assertNull(folder.text(day(now))); // the oldest of the others made room
+        assertEquals(notebook("day 6"), folder.text(day(now + 6 * DAY)));
+        assertEquals(7, days(readAuto()).size());
+    }
+
+    @Test
+    public void theDaysAreListedWhenTheMainFileIsGoneOrBroken() throws Exception {
+        assertEquals(0, days(readAuto()).size());
+        backUp(0, "first");
+        backUp(1, "second");
+        List<String> want = Arrays.asList(iso(now + DAY), iso(now));
+        assertEquals(want, days(readAuto()));
+        folder.put(NAME, "{\"accou");
+        assertEquals("{\"accou", readAuto().getString("text"));
+        assertEquals(want, days(readAuto()));
+        folder.remove(NAME);
+        assertTrue(readAuto().getBoolean("none"));
+        assertEquals(want, days(readAuto()));
+        folder.broken = new SecurityException("not allowed");
+        assertFalse(readAuto().has("days"));
+    }
+
+    @Test
+    public void aDayIsReadBackAndNothingElse() throws Exception {
+        backUp(0, "first");
+        backUp(1, "second");
+        JSONObject o = new JSONObject(BackupReceiver.readDay(ctx, iso(now)));
+        assertEquals(notebook("first"), o.getString("text"));
+        assertEquals(iso(now), o.getString("day"));
+        folder.put("Tally backup x.json", "other");
+        for (String bad : new String[]{"../x", "", "x", "2026-12-14.json", "2020-01-01", null})
+            assertEquals(bad, BackupReceiver.E_NO_FILE, new JSONObject(BackupReceiver.readDay(ctx, bad)).getString("error"));
+        folder.broken = new SecurityException("not allowed");
+        assertEquals(BackupReceiver.E_NO_ACCESS, new JSONObject(BackupReceiver.readDay(ctx, iso(now))).getString("error"));
+        assertEquals(BackupReceiver.E_NO_FILE, new JSONObject(BackupReceiver.readDay(ctx, "../x")).getString("error"));
     }
 
     // ---------- failures ----------

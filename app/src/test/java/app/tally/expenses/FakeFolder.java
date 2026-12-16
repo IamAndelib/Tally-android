@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /** A backup folder as Android's file picker hands one over (a document tree), kept in a real folder, that can fail. */
@@ -22,7 +23,7 @@ public class FakeFolder extends ContentProvider {
     static final String AUTHORITY = "app.tally.test.folder";
     static final Uri TREE = DocumentsContract.buildTreeDocumentUri(AUTHORITY, "root");
 
-    /** The file that can't be written, or null. */
+    /** The file that can't be written, nor made when it isn't there, or null. */
     String locked;
     /** Writes are accepted and lost, as a full or faulty card may do. */
     boolean losesWrites;
@@ -34,6 +35,8 @@ public class FakeFolder extends ContentProvider {
     Runnable onWrite;
     /** The files opened for writing, in order. */
     final List<String> written = new ArrayList<>();
+    /** The files deleted, in order. */
+    final List<String> deleted = new ArrayList<>();
     private File dir;
 
     @Override
@@ -47,6 +50,15 @@ public class FakeFolder extends ContentProvider {
         File f = new File(dir, name);
         return f.exists() ? new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8) : null;
     }
+
+    /** The names of the files there, in order. */
+    List<String> names() {
+        String[] n = dir.list();
+        Arrays.sort(n);
+        return Arrays.asList(n);
+    }
+
+    void remove(String name) throws IOException { Files.delete(new File(dir, name).toPath()); }
 
     void put(String name, String text) throws IOException {
         Files.write(new File(dir, name).toPath(), text.getBytes(StandardCharsets.UTF_8));
@@ -69,10 +81,13 @@ public class FakeFolder extends ContentProvider {
             if ("android:createDocument".equals(method)) {
                 if (full) throw new IllegalStateException("Failed to touch");
                 String name = extras.getString(DocumentsContract.Document.COLUMN_DISPLAY_NAME);
+                if (name.equals(locked)) throw new IllegalStateException("Failed to touch " + name);
                 put(name, "");
                 out.putParcelable("uri", DocumentsContract.buildDocumentUriUsingTree(TREE, name));
             } else if ("android:deleteDocument".equals(method)) {
-                Files.delete(new File(dir, DocumentsContract.getDocumentId(doc)).toPath());
+                String name = DocumentsContract.getDocumentId(doc);
+                deleted.add(name);
+                Files.delete(new File(dir, name).toPath());
             }
         } catch (IOException e) {
             throw new IllegalStateException(e);

@@ -1230,6 +1230,24 @@ public class MainActivity extends Activity {
             }).start();
         }
 
+        /**
+         * The auto backup of one of its earlier days ("2026-12-14", from readAutoBackup's days), answered as
+         * readAutoBackup is: {text, day} or {error}.
+         */
+        @JavascriptInterface
+        public void readBackupDay(final int id, final String day) {
+            final Context app = getApplicationContext();
+            new Thread(() -> {
+                String json;
+                try {
+                    json = BackupReceiver.readDay(app, day);
+                } catch (Throwable e) {
+                    json = "{\"error\":\"" + BackupReceiver.E_READ + "\"}";
+                }
+                deliver("window.tallyAutoBackup&&window.tallyAutoBackup(" + json + "," + id + ")");
+            }).start();
+        }
+
         /** Settings → Restore, any file: Android's document picker; the text comes back through window.tallyRestore. */
         @JavascriptInterface
         public void pickRestoreFile() {
