@@ -381,6 +381,8 @@ const ok = (c, m) => {
           if (!b.width || !b.height || getComputedStyle(e).visibility === "hidden") return;
           if (e.tagName === "A" && b.height < 24) return; // a link inside a sentence
           if (e.dataset.act === "calc-pos") return; // the caret's mirror over a field: the field itself, not a button
+          /* the one exception (design.md): a suggestion chip is as wide as its text, 32px or more, still 48px high */
+          if (["nchip-pick", "nchip-x"].some(c => e.classList.contains(c)) && b.width >= 32 && b.height >= 48) return;
           if (e.classList.contains("dd") ? b.height >= 48 && b.width >= 42 : b.width >= 48 && b.height >= 48) return;
           out.push(
             (e.dataset.act || e.className || e.tagName) + " " + Math.round(b.width) + "x" + Math.round(b.height)

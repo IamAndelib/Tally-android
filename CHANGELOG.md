@@ -5,6 +5,28 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.8] — 2026-12-18
+
+### Added
+
+- An asset can keep how much of it you have and the price of 1: 5 g of gold, 0.025 BTC, 12 shares. Tally works out the
+  worth, from either side: type the price, or the whole worth. The unit is any short word, and those you used before are
+  suggested. An asset without a quantity stays one worth, as before.
+- Tapping an asset opens its own panel: its worth, since when that is, and one field to put today's price (or worth) in.
+- Auto backup keeps a file for each of the last seven days it backed up, beside "Tally backup.json", and Restore offers
+  them with "Pick an earlier day". When the main file is damaged or gone, the days come up by themselves.
+- Tally speaks Greek, thanks to OuiDelaportas.
+
+### Fixed
+
+- Home's ring could leave out every category name once something was spent, with the 11 starting categories on most
+  phones: a single % a pixel too close to the next icon hid them all. The icons now give up a little room first, and a
+  name longer than its tile ends in "…" instead of hiding the rest.
+- The ring's lines stop before the names and % they used to run through.
+- Suggestion chips (people, payees) are only as wide as their name.
+- Pasting an amount such as "B/. 500" or "S/. 500" saved 0.50, or nothing.
+- The grey balance in an account's "Doesn't match?" field could lose its last digit on a small phone.
+
 ## [1.5.7] — 2026-12-14
 
 ### Added

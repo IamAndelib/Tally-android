@@ -62,8 +62,8 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
   payment or a lend (owed back on a lend), interest as an extra on a lend, charges on a borrow, a tip on a payback,
   "paid more than owed" (Tally asks: a charge or an extra, or a new loan or lending the other way), write-off /
   forgive, and reopen. What is owed includes them.
-- **Assets and Liabilities** tabs with net worth per currency, other assets (a laptop, gold, …), cleared loans and
-  archived accounts. Hold and drag a row to reorder its list (Home's balance chips too), or onto another section to
+- **Assets and Liabilities** tabs with net worth per currency, other assets (a laptop, or 5 g of gold × today's price),
+  cleared loans and archived accounts. Hold and drag a row to reorder its list (Home's balance chips too), or onto another section to
   archive it, mark it cleared or reopen it.
 
 **Looking back**
@@ -104,7 +104,7 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
 - **Region settings:** your main currency, what Home opens on (today, this month or this year), the first day of the
   week and 12- or 24-hour time.
 - **In your language:** English, Spanish, Brazilian Portuguese, French, German, Russian, Simplified Chinese,
-  Indonesian and Turkish, following the phone's language (or the one picked for Tally on Android 13+), with numbers,
+  Indonesian, Turkish and Greek, following the phone's language (or the one picked for Tally on Android 13+), with numbers,
   dates and money always written the phone's way. Translations other than English are drafts awaiting native
   speakers' review.
 - **Haptic feedback** on every tap, with an on/off switch and a strength slider.
@@ -114,8 +114,8 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
 - Everything stays on the phone. No account, no ads, no analytics, **no network requests**.
 - **Backup and restore** (a JSON file you keep anywhere) and **CSV export** of every entry, with its payee, for a
   spreadsheet or an accounting app; a charge or an extra is its own line after its entry.
-- **Daily auto backup** into one file, "Tally backup.json", in a folder you pick; it stays there even if Tally is
-  uninstalled.
+- **Daily auto backup** into a folder you pick: the latest in "Tally backup.json", and one file for each of the last 7
+  days it backed up, so Restore can go back to an earlier day. The files stay there even if Tally is uninstalled.
 - **Undo** for every change.
 
 ## Requirements

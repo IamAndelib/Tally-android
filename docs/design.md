@@ -24,8 +24,9 @@ soft flash on the changed row, a snackbar with Undo and a short vibration. No ri
 *Example:* saving an entry closes the sheet, flashes the new row once and offers "Undo" in the snackbar. That is all.
 
 **3. Information is never cut or shrunk.**
-Words wrap and take more lines; they are never cut to "…" or set smaller. Only figures may shrink to fit, and a name
-on Home's ring is shown whole or left out.
+Words wrap and take more lines; they are never cut to "…" or set smaller. Only figures may shrink to fit, and Home's
+ring, with one line per name, cuts a name to "…" only when it is longer than its tile (the tile's label still says it
+all).
 *Example:* the maintainer's ruling "shortening texts don't help, it's information going missing" (2026-11-05):
 Home's balance chips let a long account name take two lines, and their box is as wide as the longest line.
 
@@ -189,7 +190,9 @@ links that would need the internet.
 - **Main button last and full width**, at the bottom of the sheet, with an icon only when it adds meaning (✓ Save).
 - **Verbs on buttons**, saying what happens: "Record payment", "Fix balance", "Show 96 entries". Not "OK" or "Yes"
   where a verb fits.
-- **48 dp touch targets** everywhere, even where the visible shape is smaller (period ‹ ›, chip ✕).
+- **48 dp touch targets** everywhere, even where the visible shape is smaller (period ‹ ›, chip ✕). One exception: a
+  suggestion chip (a name, a payee, a unit) is only as wide as its text, so a one- or two-letter name is 32 dp wide or
+  more to tap and its ✕ 40, both 48 high; a wrong tap there costs nothing, as the ✕ has Undo.
 
 ## 7. Lists and rows
 
@@ -253,6 +256,11 @@ links that would need the internet.
   is the last step before data is lost (restoring over the current data, Delete all data), it asks again in a second
   step, where Cancel and Android's Back both close the whole dialog. Deleting an entry or an account does not: Delete
   and Archive act at once and the snackbar's Undo is the way back.
+- **A row of a thing you keep opens its panel, not its form:** what it is worth on top, the one everyday action under it
+  (an account's Fix balance, an asset's Update price), and Edit and Delete last. The day a figure is from stands beside
+  it ("Price from Jun 1"), so an old one is never taken for today's.
+- **A long list of answers is a sheet, not more buttons:** "Pick an earlier day" opens the days Tally kept, newest first;
+  a day tapped asks its own question over the list, and Cancel goes back to it.
 - **Pickers** (date, time, period, currency, emblem) share one look: a tabbed or gridded body and "Today" / "Cancel" at
   the foot; picking a value is the confirmation where that's unambiguous (date, month, year), "OK" only on a wheel.
 

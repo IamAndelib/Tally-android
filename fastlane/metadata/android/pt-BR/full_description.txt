@@ -36,7 +36,7 @@ Sem cadastro, sem anúncios, sem rastreamento, sem precisar de internet. Tudo fi
 backup em um arquivo quando quiser, restaure em um celular novo ou exporte todos os lançamentos em CSV.
 
 NO SEU IDIOMA
-English, Español, Português (Brasil), Français, Deutsch, Русский, 简体中文, Bahasa Indonesia e Türkçe: o Tally segue o
+English, Español, Português (Brasil), Français, Deutsch, Русский, 简体中文, Bahasa Indonesia, Türkçe e Ελληνικά: o Tally segue o
 idioma do seu celular e escreve números, datas e valores do jeito que o seu celular escreve.
 
 Segue as cores do Material You do seu celular, no tema claro e no escuro.

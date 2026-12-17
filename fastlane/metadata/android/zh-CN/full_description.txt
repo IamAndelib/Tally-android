@@ -25,7 +25,7 @@ Tally 就像一本装在口袋里的记账本。每天早上，各账户余额�
 无需注册，没有广告，不做追踪，也不用联网。所有数据都保存在你的手机上。随时备份成文件，在新手机上恢复，或把全部记录导出为 CSV。
 
 说你的语言
-English、Español、Português (Brasil)、Français、Deutsch、Русский、简体中文、Bahasa Indonesia 和 Türkçe：Tally 跟随手机语言，数字、日期和金额的写法也和你的手机一致。
+English、Español、Português (Brasil)、Français、Deutsch、Русский、简体中文、Bahasa Indonesia、Türkçe 和 Ελληνικά：Tally 跟随手机语言，数字、日期和金额的写法也和你的手机一致。
 
 跟随手机的 Material You 配色，支持浅色和深色。
 

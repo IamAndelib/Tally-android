@@ -36,7 +36,7 @@ Sin cuenta, sin anuncios, sin rastreo y sin necesidad de internet. Todo se guard
 archivo cuando quieras, restáurala en un teléfono nuevo o exporta todos los movimientos como CSV.
 
 EN TU IDIOMA
-English, Español, Português (Brasil), Français, Deutsch, Русский, 简体中文, Bahasa Indonesia y Türkçe: Tally sigue el
+English, Español, Português (Brasil), Français, Deutsch, Русский, 简体中文, Bahasa Indonesia, Türkçe y Ελληνικά: Tally sigue el
 idioma de tu teléfono y escribe los números, las fechas y el dinero como lo hace tu teléfono.
 
 Usa los colores Material You de tu teléfono, en modo claro y oscuro.

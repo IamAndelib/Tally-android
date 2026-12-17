@@ -37,7 +37,7 @@ Sauvegardez dans un fichier quand vous voulez, restaurez-le sur un nouveau tél�
 en CSV.
 
 DANS VOTRE LANGUE
-English, Español, Português (Brasil), Français, Deutsch, Русский, 简体中文, Bahasa Indonesia et Türkçe : Tally suit la
+English, Español, Português (Brasil), Français, Deutsch, Русский, 简体中文, Bahasa Indonesia, Türkçe et Ελληνικά : Tally suit la
 langue de votre téléphone, et écrit les nombres, les dates et les montants comme lui.
 
 Suit les couleurs Material You de votre téléphone, en clair et en sombre.

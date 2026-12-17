@@ -114,7 +114,10 @@ function demo() {
     ],
     assets: [
       { id: "a1", name: "Laptop", i: "laptop", c: "#4b5fd6", value: 1100, currency: "USD" },
-      { id: "a2", name: "Bike", i: "pedal_bike", c: "#15a06f", value: 450, currency: "USD" },
+      {
+        ...{ id: "a2", name: "Gold", i: "diamond", c: "#c98500", value: 1350, currency: "USD" },
+        ...{ qty: 10, unit: "g", price: 135, asOf: ago(3) },
+      },
     ],
   };
 }

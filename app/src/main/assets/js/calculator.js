@@ -50,7 +50,8 @@ const calcPanelHtml = id =>
   "</div>";
 /* a field's amount box: currency label, the input, the calculator toggle, and its (hidden) panel.
    o: {curId} id for the currency label (so it can follow the chosen account), {label} for screen readers (or {labelledBy}, an id), {placeholder},
-   {fill} the hint's number (canonical) when the hint is one the field can start from (hintFill) */
+   {fill} the hint's number (canonical) when the hint is one the field can start from (hintFill), {dp} the decimals it
+   keeps when not an amount's 3 (an asset's price: 8) */
 function amtField(id, cur, val, o = {}) {
   return (
     '<div class="amtwrap"><span class="cur"' +
@@ -62,6 +63,7 @@ function amtField(id, cur, val, o = {}) {
     '" inputmode="decimal" autocomplete="off" placeholder="' +
     esc(o.placeholder ?? "0") +
     (o.fill ? '" data-fill="' + esc(o.fill) : "") +
+    (o.dp && o.dp !== 3 ? '" data-dp="' + o.dp : "") +
     '" value="' +
     esc(val || "") +
     (o.labelledBy ? '" aria-labelledby="' + o.labelledBy : '" aria-label="' + esc(o.label || T("common.amount"))) +
@@ -101,8 +103,8 @@ function hintFill(inp, op = "") {
 /* the keyboard's operators as an amount field writes them */
 const HINT_OPS = { "+": "+", "-": "-", "−": "−", "×": "×", "÷": "÷", "*": "×", "/": "÷" };
 /* left-to-right with standard × ÷ before + − precedence (no parentheses — this is a phone calculator, not a parser).
-   expr is canonical, or the keypad's own text (the phone's decimal separator, no grouping) */
-function calcEval(expr) {
+   expr is canonical, or the keypad's own text (the phone's decimal separator, no grouping); dp as evalAmt()'s */
+function calcEval(expr, dp = 3) {
   const m = String(expr || "")
     .split(NUMSEP.dec)
     .join(".")
@@ -142,9 +144,11 @@ function calcEval(expr) {
   }
   terms.push(sign * val);
   const tot = terms.reduce((a, b) => a + b, 0);
-  return amtOk(rnd(tot));
+  return amtOk(keepDp(tot, dp));
 }
 let CALC = null;
+/* the decimals a field's sums keep (amtField's dp) */
+const calcDp = inp => +((inp && inp.dataset.dp) || 3);
 /* CALC.expr is the keypad's own text (the phone's decimal separator, no grouping); it is shown with every number
    grouped the phone's way ("1,250+300", "1.250+300"). Shown text only adds group separators, so a caret position maps
    across by skipping them. */
@@ -179,8 +183,9 @@ function calcMirrorSync(id) {
   calcCaretIntoView(mirror);
   const res = $("#cr-" + id);
   if (res) {
-    const v = /[+−×÷]/.test(CALC.expr.slice(1)) ? calcEval(CALC.expr) : null,
-      eq = v == null ? "" : "= " + v.toLocaleString(LOC.fmt, { maximumFractionDigits: 3 }),
+    const dp = calcDp(CALC.inp),
+      v = /[+−×÷]/.test(CALC.expr.slice(1)) ? calcEval(CALC.expr, dp) : null,
+      eq = v == null ? "" : "= " + v.toLocaleString(LOC.fmt, { maximumFractionDigits: dp }),
       name = calcName(CALC.inp);
     /* while a card is open the bar names its field, the result right after the name (under it when they don't fit) */
     res.classList.toggle("named", !!name);
@@ -309,8 +314,9 @@ function calcClose(id, btn) {
   stopRepeat();
   const inp = $("#" + id);
   if (CALC && CALC.id === id && CALC.inp === inp && CALC.expr) {
-    const val = calcEval(CALC.expr);
-    if (val != null && inp) inp.value = groupDigits(String(val));
+    const dp = calcDp(inp),
+      val = calcEval(CALC.expr, dp);
+    if (val != null && inp) inp.value = groupDigits(dp === 3 ? String(val) : numText(val, dp));
   }
   if (inp) {
     inp.readOnly = false;

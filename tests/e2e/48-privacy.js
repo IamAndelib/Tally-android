@@ -322,8 +322,8 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   ok(/\d/.test(s.hero) && /\d/.test(s.pay) && s.bar, "a tapped loan shows what is left, and its bar " + J(s));
   await page.evaluate(() => closeSheet());
   await go("assets");
-  await tap('#app [data-act="asset-edit"][data-v="a1"]');
-  s = await page.evaluate(() => $("#f-aval").value);
+  await tap('#app [data-act="asset-open"][data-v="a1"]');
+  s = await page.evaluate(() => $("#sheet .hero .v").textContent);
   ok(/\d/.test(s), "a tapped asset shows its value " + s);
   await page.evaluate(() => closeSheet());
   ok(await page.evaluate(() => PEEK === "" && hidden()), "closed: hidden again");
@@ -565,7 +565,9 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   /* an asset's or account's form opened with its figure shown: the figure empties again, and Save keeps it */
   const aWas = await asset();
   await go("assets");
-  await tap('#app [data-act="asset-edit"][data-v="a1"]');
+  await tap('#app [data-act="asset-open"][data-v="a1"]');
+  await tap('#sheet [data-act="asset-edit"]');
+  ok(/\d/.test(await page.evaluate(() => $("#f-aval").value)), "shown: its form has the value");
   await leave();
   s = await page.evaluate(() => [$("#f-aval").value, $("#f-aval").placeholder]);
   ok(s[0] === "" && s[1] === DOTS, "the asset's value hides again " + J(s));

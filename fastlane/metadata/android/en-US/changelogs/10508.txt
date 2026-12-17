@@ -1,0 +1,6 @@
+- Assets by quantity: 5 g of gold, 0.025 BTC. Type today’s price and Tally works out the worth.
+- Tap an asset to see its worth and since when.
+- Auto backup keeps the last 7 days, and Restore can go back to one of them.
+- Tally now speaks Greek.
+- Pasted amounts such as “B/. 500” are read right.
+- Category names on Home’s ring show again.

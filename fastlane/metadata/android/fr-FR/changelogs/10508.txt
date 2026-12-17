@@ -1,0 +1,6 @@
+- Biens par quantité : 5 g d’or, 0,025 BTC. Saisissez le prix du jour, Tally calcule la valeur.
+- Touchez un bien pour voir sa valeur et sa date.
+- La sauvegarde auto garde les 7 derniers jours, et vous pouvez restaurer l’un d’eux.
+- Tally parle maintenant grec.
+- Les montants collés comme « B/. 500 » sont bien lus.
+- Les noms des catégories s’affichent de nouveau autour de l’anneau de l’Accueil.

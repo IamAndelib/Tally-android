@@ -129,7 +129,27 @@
     "added": "{{name}} eklendi",
     "edit": "Varlığı düzenle",
     "new": "Yeni varlık",
-    "notNumber": "Bu değer bir sayı değil"
+    "notNumber": "Bu değer bir sayı değil",
+    "addQty": "Miktar ekle",
+    "removeQty": "Miktarı kaldır",
+    "howMuch": "Ne kadar",
+    "unit": "Birim",
+    "unitExample": "g, ons, BTC…",
+    "priceOf": "1 {{unit}} fiyatı",
+    "price1": "1 tanesinin fiyatı",
+    "worthNow": "Değeri {{amount}}",
+    "typeQty": "Ne kadar olduğunu yaz",
+    "tooBig": "Bu çok fazla",
+    "kind": "Varlık",
+    "newPrice": "Yeni fiyat?",
+    "newPriceHint": "1 {{unit}} şu an ne kadar",
+    "newPriceHint1": "1 tanesi şu an ne kadar",
+    "updatePrice": "Fiyatı güncelle",
+    "worthChanged": "Değeri değişti mi?",
+    "worthHint": "Şu anki değeri",
+    "updateWorth": "Değeri güncelle",
+    "priceFrom": "Fiyat: {{day}}",
+    "worthFrom": "Değer: {{day}}"
   },
   "transfer": {
     "untracked": "Transfer (izlenmedi)",
@@ -988,7 +1008,12 @@
     "newer": "Tally’nin daha yeni bir sürümüyle yapılmış: hiçbir şey dışarıda kalmasın diye önce Tally’yi güncelle.",
     "ok": "Geri yükle",
     "done": "Yedek geri yüklendi",
-    "other": "Başka dosya seç"
+    "other": "Başka dosya seç",
+    "earlier": "Daha önceki bir günü seç",
+    "days": "Önceki günler",
+    "daysHint_one": "Tally yedeklediği son günü saklar.",
+    "daysHint_other": "Tally yedeklediği son {{count}} günü saklar.",
+    "dayQ": "{{day}} tarihli yedek geri yüklensin mi?"
   },
   "perms": {
     "title": "İzinler",

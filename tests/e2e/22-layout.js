@@ -60,7 +60,7 @@ const matrix = (SIZES.length ? SIZES : DEVICES.filter(d => !ONLY.length || ONLY.
 
 /* other languages, on the sizes where room is tightest; the locale writes numbers and dates as that phone would */
 const LANG_LOCALE = { de: "de-DE", ru: "ru-RU", "zh-Hans": "zh-CN", es: "es-ES", "pt-BR": "pt-BR", fr: "fr-FR" };
-Object.assign(LANG_LOCALE, { id: "id-ID", tr: "tr-TR", "en-XA": "en-US" });
+Object.assign(LANG_LOCALE, { id: "id-ID", tr: "tr-TR", el: "el-GR", "en-XA": "en-US" });
 const LANGS = (process.env.LAYOUT_LANGS || "de,ru,zh-Hans").split(",").filter(Boolean);
 const runs = matrix
   .map(d => ({ ...d, lang: "en" }))
@@ -191,7 +191,22 @@ function sampleState(t, nCats) {
       },
       { id: "L2", kind: "borrow", person: "Sam", account: "s", date: ago(8), note: "", status: "open" },
     ],
-    assets: [{ id: "a1", name: "Laptop", i: "laptop", c: "#5b6cff", value: 1400, currency: "USD" }],
+    assets: [
+      { id: "a1", name: "Laptop", i: "laptop", c: "#5b6cff", value: 1400, currency: "USD", asOf: ago(200) },
+      /* the longest a quantity gets: 8 decimals, a 12-letter unit, a price with every decimal */
+      {
+        id: "a2",
+        name: "Grandmother's silver coins",
+        i: "diamond",
+        c: "#c98500",
+        currency: "USD",
+        qty: 12345.67890123,
+        unit: "troy ounces",
+        price: 0.24999999,
+        value: 3086.42,
+        asOf: t,
+      },
+    ],
   };
 }
 
@@ -264,13 +279,14 @@ function figureState(t) {
   };
 }
 
-/* runs in the page: Home's ring names (ringHTML). Every tile shows its name or none does; a name shown is whole (no
-   "…", nothing clipped), inside its tile and clear of every other tile's icon and name; every tile's label names its
-   category either way */
+/* runs in the page: Home's ring names (ringHTML). Every tile shows its name or none does; a name shown is whole, or,
+   too long for its tile, fills its line and ends in "…" (data-cut); inside its tile and clear of every other tile's
+   icon and name; every tile's label names its category either way */
 function ringNames() {
   const tiles = [...document.querySelectorAll("#ring .rt")],
     out = [],
     text = e => {
+      if (e.hasAttribute("data-cut")) return e.getBoundingClientRect(); // its line: the range would measure it all
       const r = document.createRange();
       r.selectNodeContents(e);
       return r.getBoundingClientRect();
@@ -285,8 +301,6 @@ function ringNames() {
     out.push("names on " + named.length + " of " + tiles.length + " tiles");
   if (document.querySelector("#ring .cn[hidden]"))
     out.push("names measured too narrow: hidden once laid out (fitFigures)");
-  if (named.length && getComputedStyle(named[0].querySelector(".cn")).textOverflow !== "clip")
-    out.push("names may end in an ellipsis");
   for (const t of tiles) {
     const c = cat(t.dataset.v),
       id = catName(c);
@@ -296,8 +310,15 @@ function ringNames() {
     const b = text(n),
       tb = t.getBoundingClientRect();
     if (n.textContent !== catName(c)) out.push(id + ": name shown as '" + n.textContent + "'");
+    const cut = n.hasAttribute("data-cut");
     if (
-      n.scrollWidth > n.clientWidth ||
+      n.scrollWidth > n.clientWidth &&
+      cut &&
+      (getComputedStyle(n).textOverflow !== "ellipsis" || n.clientWidth < tb.width * 0.92 - 1)
+    )
+      out.push(id + ": cut, but not to a whole line ending in …");
+    if (
+      (n.scrollWidth > n.clientWidth && !cut) ||
       b.left < tb.left - 0.5 ||
       b.right > tb.right + 0.5 ||
       b.bottom > tb.bottom + 0.5
@@ -317,6 +338,18 @@ function ringNames() {
   return { named: named.length > 0, out };
 }
 
+/* whatever slides or fades in is in its place (History's Filters row coming back on a phone held sideways): on a busy
+   machine it starts late, and a look half-way finds it under the bar. Endless ones (a spinner) aren't waited for */
+const settled = () =>
+  Promise.race([
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(a => a.effect && Number.isFinite(a.effect.getComputedTiming().endTime))
+        .map(a => a.finished.catch(() => {}))
+    ),
+    new Promise(r => setTimeout(r, 2000)),
+  ]).then(() => {});
 /* runs in the page: problems with the layer on top (dialog, sheet2, sheet or the screen) */
 function inspect() {
   const vw = innerWidth,
@@ -423,8 +456,8 @@ function inspect() {
         tiny[1].textContent.trim().slice(0, 20) +
         "'"
     );
-  // 9. a category name cut (Home's ring too, full or not: its names are whole or left out)
-  for (const e of layer.querySelectorAll(".cat .cn")) {
+  // 9. a category name cut (Home's ring too, full or not: there only one too long for its tile, to "…": ringNames)
+  for (const e of layer.querySelectorAll(".cat .cn:not([data-cut])")) {
     if (vis(e) && e.scrollWidth > e.clientWidth + 1) out.push("name cut " + name(e) + " '" + e.textContent + "'");
   }
   // 2b. Home's balance bar: every figure and code lies wholly inside the bar, the codes in one column, the figures
@@ -472,7 +505,8 @@ function inspect() {
   for (let i = 0; i < rects.length; i++) {
     const [a, ra] = rects[i];
     if (ra.width < 32 || ra.height < 32) {
-      if (!a.matches("input[type=search], .x, .chip, a"))
+      // (a suggestion chip's tap area reaches past its short name: 24 and 44 measure that)
+      if (!a.matches("input[type=search], .x, .chip, a, .nchip-pick"))
         out.push("small target " + name(a) + " " + Math.round(ra.width) + "x" + Math.round(ra.height));
     }
     for (let j = i + 1; j < rects.length; j++) {
@@ -564,9 +598,21 @@ function inspect() {
       const [ea, a] = tiles[i],
         [eb, b] = tiles[j];
       if (ea.closest(".cat") === eb.closest(".cat")) continue;
+      /* an icon is a circle: a label in the empty corner of its box is clear of it (ringNamesFit) */
+      const round = (e, r, o) => {
+        if (!e.classList.contains("ci")) return true;
+        const x = (r.left + r.right) / 2,
+          y = (r.top + r.bottom) / 2;
+        return (
+          Math.hypot(Math.max(o.left - x, 0, x - o.right), Math.max(o.top - y, 0, y - o.bottom)) <
+          (r.right - r.left) / 2
+        );
+      };
       if (
         Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 &&
-        Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2
+        Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2 &&
+        round(ea, a, b) &&
+        round(eb, b, a)
       )
         out.push(
           "ring overlap " +
@@ -774,6 +820,7 @@ function inspect() {
       });
       if (open) await open();
       await page.waitForTimeout(80);
+      await page.evaluate(settled);
       const probs = await page.evaluate(inspect);
       if (probs.length || ALL_SHOTS) await page.screenshot({ path: OUT + "/" + tag + "-" + label + ".png" });
       states.push(label);
@@ -1362,6 +1409,14 @@ function inspect() {
       await page.click("#pop .cd-destroy");
     });
     await shot("choice-unreadable", () => folderAsk('{"v":6,"accounts":['));
+    await shot("choice-unreadable-days", () =>
+      page.evaluate(() => {
+        window.__readAuto = readAutoBackup;
+        readAutoBackup = cb => cb({ text: "{", days: [addDays(today(), -1), addDays(today(), -2)] });
+        folderCheck();
+        readAutoBackup = window.__readAuto;
+      })
+    );
     await shot("choice-unreadable-overwrite", async () => {
       await folderAsk('{"v":6,"accounts":[');
       await page.click("#pop .cd-destroy");
@@ -1369,6 +1424,14 @@ function inspect() {
     await shot(
       "choice-restore-file",
       ev(() => restoreText(JSON.stringify(S), { when: Date.now() }))
+    );
+    const DAYS = await page.evaluate(() => [1, 2, 3, 5, 8, 40, 400].map(n => addDays(today(), -n)));
+    await shot("choice-restore-days", () =>
+      page.evaluate(days => restoreText(JSON.stringify(S), { when: Date.now(), days }), DAYS)
+    );
+    await shot("restore-days", () => page.evaluate(days => daysSheet(days), DAYS));
+    await shot("restore-day", () =>
+      page.evaluate(days => (daysSheet(days), restoreText(JSON.stringify(S), { day: days[6] })), DAYS)
     );
     await shot(
       "choice-restore-picked",
@@ -1976,6 +2039,40 @@ function inspect() {
       ev(() => assetForm("a1"))
     );
     await shot(
+      "asset-form-quantity",
+      ev(() => assetForm("a2"))
+    );
+    await shot(
+      "asset-form-units",
+      ev(() => {
+        S.assets.push(...["g", "BTC", "王"].map((unit, n) => ({ ...S.assets[1], id: "au" + n, name: "U" + n, unit })), {
+          ...S.assets[1],
+          id: "au9",
+          name: "U9",
+          unit: "grammes 999",
+        });
+        assetForm("a1");
+        assetQtyToggle();
+      })
+    );
+    await page.evaluate(() => (S.assets = S.assets.filter(x => !x.id.startsWith("au"))));
+    await shot(
+      "asset-sheet",
+      ev(() => assetOpen("a1"))
+    );
+    await shot(
+      "asset-sheet-quantity",
+      ev(() => assetOpen("a2"))
+    );
+    await shot(
+      "asset-sheet-typed",
+      ev(() => {
+        assetOpen("a2");
+        $("#f-actual").value = groupDigits("12345.67890123");
+        fitFigures($("#sheet"));
+      })
+    );
+    await shot(
       "assets-all",
       ev(() => {
         S.accounts[1].archived = true;
@@ -2255,8 +2352,8 @@ function inspect() {
   );
   /* Home's ring with long names (docs/decisions.md, 2026-11-05: ring names are whole or left out): 12, 14 and 16
      categories on a phone and a tablet, at both text sizes, in English and German; once with names that fit some
-     rings ("Personal care", "Versicherung") and once with one that fits none at these counts ("Travel and
-     holidays"). Each ring shows every name whole or none (ringNames) */
+     rings ("Personal care", "Versicherung") and once with one too long for any tile at these counts ("Travel and
+     holidays", cut to "…"). Each ring shows every name or none (ringNames) */
   if (!SIZES.length) {
     const ringSeen = { named: [], bare: [] };
     for (const lang of ["en", "de"])
@@ -2330,11 +2427,10 @@ function inspect() {
       }
     ok(
       /* where shorter names fit is left to the measuring (on a phone at 1× "Personal care" sits at the edge, and a
-         headless browser's text widths differ by a hair): some ring shows them, none cuts or crosses (summary) */
-      ringSeen.named.some(x => x.endsWith("-2")) &&
-        ringSeen.bare.some(x => x.startsWith("ring-galaxy-s@1.3-")) &&
-        !ringSeen.named.some(x => x.endsWith("-1")),
-      "Home's ring shows its names where every one fits whole and leaves them all out where one doesn't " +
+         headless browser's text widths differ by a hair): some ring shows them; every name shown is whole or, too
+         long, cut to "…", and none crosses (summary) */
+      ringSeen.named.some(x => x.endsWith("-2")) && ringSeen.named.some(x => x.endsWith("-1")),
+      "Home's ring shows its names, a long one ending in … rather than leaving them all out (issue #85) " +
         JSON.stringify(ringSeen)
     );
   }

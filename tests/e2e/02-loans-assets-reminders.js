@@ -348,9 +348,9 @@ const ok = (c, m) => {
   S = await state();
   ok(S.assets[0].value === 20000, "asset saved");
   // a new value says Saved, with an Undo that puts the old one back (1.5.2)
-  await page.click(`#app [data-act="asset-edit"][data-v="${S.assets[0].id}"]`);
-  await page.fill("#f-aval", "25000");
-  await sact("asset-save");
+  await page.click(`#app [data-act="asset-open"][data-v="${S.assets[0].id}"]`);
+  await page.fill("#f-actual", "25000");
+  await sact("asset-price");
   const assetSnack = await page.textContent("#snack");
   S = await state();
   ok(S.assets[0].value === 25000 && /Saved/.test(assetSnack) && /Undo/.test(assetSnack), "new value: Saved, with Undo");

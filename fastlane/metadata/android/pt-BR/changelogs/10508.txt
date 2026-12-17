@@ -1,0 +1,6 @@
+- Bens por quantidade: 5 g de ouro, 0,025 BTC. Digite o preço de hoje e o Tally calcula o valor.
+- Toque em um bem para ver o valor e a data dele.
+- O backup automático guarda os últimos 7 dias, e você pode restaurar um deles.
+- O Tally agora fala grego.
+- Valores colados como “B/. 500” são lidos corretamente.
+- Os nomes das categorias voltam a aparecer no anel do Início.

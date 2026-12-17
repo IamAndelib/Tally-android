@@ -35,7 +35,7 @@ No account, no ads, no tracking, no internet needed. Everything is stored on you
 you like, restore it on a new phone, or export all entries as CSV.
 
 IN YOUR LANGUAGE
-English, Español, Português (Brasil), Français, Deutsch, Русский, 简体中文, Bahasa Indonesia and Türkçe: Tally follows
+English, Español, Português (Brasil), Français, Deutsch, Русский, 简体中文, Bahasa Indonesia, Türkçe and Ελληνικά: Tally follows
 your phone's language, and writes numbers, dates and money the way your phone does.
 
 Follows your phone's Material You colours, in light and dark.

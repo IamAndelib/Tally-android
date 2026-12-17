@@ -398,7 +398,8 @@ function onFolderPicked(err) {
 /* Before auto backup first writes into a folder: a Tally backup already there (after a reinstall, from another phone,
    or Tally Dev's) is never written over unasked, nor one that can't be read; only an empty folder goes straight on */
 function folderCheck() {
-  readAutoBackup(r => {
+  /* days: the earlier ones to offer when this one can't be read */
+  const found = (r, days) => {
     if (r.none) return backupOn();
     // the shell already writes to the new folder on schedule: until Restore or Overwrite, auto backup is off
     if (S.settings.backup.on) {
@@ -424,6 +425,7 @@ function folderCheck() {
         { role: "out", label: T("common.cancel") },
       ]);
     choiceDialog(T("backup.badFile.title"), r.error ? nativeErr(r.error) : T("backup.badFile.cantRead"), [
+      ...(days.length ? [{ role: "keep", label: T("restore.earlier"), run: () => daysSheet(days, backupOn) }] : []),
       { role: "main", label: T("backup.badFile.other"), run: pickBackupFolder },
       {
         ...over,
@@ -431,6 +433,12 @@ function folderCheck() {
       },
       { role: "out", label: T("common.cancel") },
     ]);
+  };
+  /* only days there, the main file gone: the newest of them is the backup */
+  readAutoBackup(r => {
+    const days = earlierDays({ days: r.days });
+    if (r.none && days.length) readBackupDay(days[0], d => found(d, days.slice(1)));
+    else found(r, days);
   });
 }
 /* Answers from the shell's own threads (a slow folder can't freeze the page), each matched to its request by number,
@@ -452,10 +460,18 @@ function shellAnswer(id, v) {
   if (then) then(v);
 }
 /* the auto backup's file (window.tallyAutoBackup): `then` gets {text, when}, or {error}, with none: true when
-   the folder holds no backup */
+   the folder holds no backup; either way with days, the days that have a file of their own ("2026-12-14", newest first) */
 function readAutoBackup(then) {
   askShell(
     id => Android.readAutoBackup(id),
+    then,
+    id => onAutoBackup({ error: T("backup.unavailable") }, id)
+  );
+}
+/* the backup of one of those days: {text, day} or {error} */
+function readBackupDay(day, then) {
+  askShell(
+    id => Android.readBackupDay(id, day),
     then,
     id => onAutoBackup({ error: T("backup.unavailable") }, id)
   );

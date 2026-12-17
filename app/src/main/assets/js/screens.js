@@ -537,9 +537,15 @@ function fitFigures(root) {
     if (!room || !inp.placeholder) return;
     const cs = getComputedStyle(inp),
       c = (PH_CTX = PH_CTX || document.createElement("canvas").getContext("2d"));
-    c.font = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
-    const need = c.measureText(inp.placeholder).width;
-    if (need > room) inp.style.setProperty("--phf", Math.max(0.55, Math.floor((room / need) * 100) / 100) + "em");
+    const need = f => {
+      c.font = cs.fontWeight + " " + parseFloat(cs.fontSize) * f + "px " + cs.fontFamily;
+      return c.measureText(inp.placeholder).width;
+    };
+    let f = 1;
+    /* again at the smaller size: the font's small figures are a little wider for their size */
+    for (let i = 0; i < 3 && f > 0.55 && need(f) > room; i++)
+      f = Math.max(0.55, Math.floor(((f * room) / need(f)) * 100) / 100);
+    if (f < 1) inp.style.setProperty("--phf", f + "em");
   });
   /* Home's balance check: one layout for the whole card, as a tight list's rows: when any row's name, balance and Fix
      don't fit on one line, every row puts its name on a line of its own and the balance and Fix under it (.ckstack) */
@@ -625,12 +631,13 @@ function fitFigures(root) {
     });
   }
   fitRows([...root.querySelectorAll(".tx .a")].filter(el => !el.closest("[data-far]")));
-  /* ring names are whole or left out (ringHTML measures them): should one still not fit its line as laid out (the web
-     font arriving after the ring was drawn), the ring shows none */
+  /* ring names fit as ringHTML measured them, one too long for its tile cut to "…" on purpose (data-cut): should
+     another still not fit its line as laid out (the web font arriving after the ring was drawn), the ring shows none */
   root.querySelectorAll(".ring").forEach(ring => {
     const cn = [...ring.querySelectorAll(".rt .cn")];
     cn.forEach(el => (el.hidden = false));
-    if (cn.some(el => el.scrollWidth > el.clientWidth + 1)) cn.forEach(el => (el.hidden = true));
+    if (cn.some(el => !el.hasAttribute("data-cut") && el.scrollWidth > el.clientWidth + 1))
+      cn.forEach(el => (el.hidden = true));
   });
   fitChargeLabel(root); // after the names, which it must stay clear of
 }
@@ -779,7 +786,7 @@ function assetsView() {
         S.assets
           .map(
             x =>
-              '<button class="tx stk" data-act="asset-edit" data-v="' +
+              '<button class="tx stk" data-act="asset-open" data-v="' +
               x.id +
               '" data-drag="asset:' +
               x.id +
@@ -787,7 +794,9 @@ function assetsView() {
               emblem(x, "em") +
               '<span class="mid"><div class="d" dir="auto">' +
               esc(x.name) +
-              '</div></span><span class="a">' +
+              "</div>" +
+              (x.qty ? '<div class="s" dir="auto">' + figHTML(qtyFig(x)) + "</div>" : "") +
+              '</span><span class="a">' +
               figHTML(money(x.value, x.currency)) +
               "</span></button>"
           )

@@ -56,29 +56,39 @@ function ringTextW(s, f, bold) {
   RING_TEXT.g.font = (bold ? "700 " : "") + f.toFixed(1) + "px " + RING_TEXT.family;
   return RING_TEXT.g.measureText(s).width;
 }
-/* whether every tile's name fits whole (docs/decisions.md, 2026-11-05: ring names are whole or left out): on its one
-   line within its tile (.rt .cn: 92%), with it and the % under it (Home) clear of the next tile's icon, name and %,
-   by a pixel across. Laid out as .rt does it: the icon (d) 4px from the top, then 2px apart the name's line (1.3) and
-   the %'s (1.1), each centred. */
-function ringNamesFit(L, cats, d, f, share) {
+/* a name's width on its tile: as measured, or the line's whole width (.rt .cn: 92% of the tile) for one too long for
+   it, which ends in "…" (docs/decisions.md, 2026-12-18; the tile's label still says it all) */
+const ringNameW = (c, f, u) => Math.min(ringTextW(catName(c), f), u * 0.92);
+/* whether every tile's name fits (docs/decisions.md, 2026-12-18: on every tile or on none): it and the % under it
+   (Home) clear of the next tile's icon, name and %, by a pixel across; a line that only reaches into a corner of the
+   icon's box is clear of it too, as the icon is a circle. Laid out as .rt does it: the icon (d) 4px from the top, then
+   2px apart the name's line (1.3) and the %'s (1.1), each centred (ringLabels). */
+function ringLabels(L, cats, d, f, share, names) {
   const { u, slots } = L,
-    n = cats.length,
     rect = (x, w, t, h) => ({ l: x - w / 2, r: x + w / 2, t, b: t + h });
-  const tiles = cats.map((c, i) => {
+  return cats.map((c, i) => {
     const { x, y } = slots[i],
-      w = ringTextW(catName(c), f),
       t = y - u / 2 + 6 + d, // the name's line
       p = share(c),
-      lines = [rect(x, w, t, 1.3 * f)];
-    if (p) lines.push(rect(x, ringTextW(p, f, true), t + 1.3 * f + 2, 1.1 * f));
-    return { w, icon: rect(x, d, y - u / 2 + 4, d), lines };
+      lines = names ? [rect(x, ringNameW(c, f, u), t, 1.3 * f)] : [];
+    if (p) lines.push(rect(x, ringTextW(p, f, true), names ? t + 1.3 * f + 2 : t, 1.1 * f));
+    return { icon: rect(x, d, y - u / 2 + 4, d), lines };
   });
+}
+function ringNamesFit(L, cats, d, f, share) {
+  const n = cats.length,
+    tiles = ringLabels(L, cats, d, f, share, true);
   const meet = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > -1 && Math.min(a.b, b.b) > Math.max(a.t, b.t),
-    clear = (a, b) => a.lines.every(l => !meet(l, b.icon) && b.lines.every(m => !meet(l, m)));
-  return tiles.every((a, i) => {
-    const b = tiles[(i + 1) % n];
-    return a.w + 1 <= u * 0.92 && (n < 2 || (clear(a, b) && clear(b, a)));
-  });
+    /* the icon's box, and within a pixel of the circle in it: the line's nearest point to its centre */
+    onIcon = (l, c) => {
+      const x = (c.l + c.r) / 2,
+        y = (c.t + c.b) / 2;
+      return (
+        meet(l, c) && Math.hypot(Math.max(l.l - x, 0, x - l.r), Math.max(l.t - y, 0, y - l.b)) < (c.r - c.l) / 2 + 1
+      );
+    },
+    clear = (a, b) => a.lines.every(l => !onIcon(l, b.icon) && b.lines.every(m => !meet(l, m)));
+  return n < 2 || tiles.every((a, i) => clear(a, tiles[(i + 1) % n]) && clear(tiles[(i + 1) % n], a));
 }
 function ringHTML(cats, o) {
   const home = o.mode === "home",
@@ -93,22 +103,27 @@ function ringHTML(cats, o) {
       Math.min(12, u * 0.13) * ((parseFloat(document.documentElement.style.fontSize) || 16) / 16)
     ),
     /* the icon gives up a little room (down to 42% of the tile) so the lines fit under it; if they still don't, the
-       name is left out rather than cut (the button's label still names it) */
+       names are left out (the button's label still names each) */
     /* room under the icon: within the tile, and within the distance to its neighbour (closer than a tile in a full
        ring), so nothing reaches the next icon */
     pitch = L.slots.length > 1 ? Math.hypot(L.slots[1].x - L.slots[0].x, L.slots[1].y - L.slots[0].y) : u,
     room = Math.min(u, pitch - 2) - 4 - f * rows,
     d0 = Math.round(u * (u < 70 ? 0.5 : 0.56)),
     dfit = Math.round(Math.max(u * 0.42, Math.min(d0, room))),
-    /* and across: every name whole and clear of the next tile, or no name on the whole ring */
+    /* and across: every name clear of the next tile, or no name on the whole ring */
     share = c => {
       const v = home ? o.by[c.id] || 0 : 0;
       return v ? percent(Math.max(1, Math.round((v / o.spent) * 100))) : "";
     },
-    names = room >= dfit - 1 && ringNamesFit(L, cats, dfit, f, share),
+    dmin = Math.ceil(u * 0.42);
+  /* before the names are left out, the icons give up more room, a pixel at a time down to dmin, until every name and
+     % is clear of its neighbours: a % touching the next icon by a pixel hid every name (issue #85) */
+  let dn = room >= dfit - 1 ? dfit : 0;
+  while (dn && !ringNamesFit(L, cats, dn, f, share)) dn = dn > dmin ? dn - 1 : 0;
+  const names = dn > 0,
     /* no name: only the % on Home, which still has to fit, clear of the next icon on the diagonal too (a small
        ring on a phone held sideways): the name's line less a little */
-    d = names ? dfit : Math.round(Math.max(u * 0.42, Math.min(d0, room + (home ? 1 * f : f * rows))));
+    d = names ? dn : Math.round(Math.max(u * 0.42, Math.min(d0, room + (home ? 1 * f : f * rows))));
   const pos = cats.map((c, i) => {
     const s = L.slots[i];
     return {
@@ -149,7 +164,14 @@ function ringHTML(cats, o) {
         : "") +
       ">" +
       emblem(p.c, "ci") +
-      (names ? '<span class="cn" dir="auto">' + esc(catName(p.c)) + "</span>" : "") +
+      (names
+        ? '<span class="cn" dir="auto"' +
+          /* cut to "…" on purpose: fitFigures leaves it be */
+          (ringTextW(catName(p.c), f) > u * 0.92 - 1 ? " data-cut" : "") +
+          ">" +
+          esc(catName(p.c)) +
+          "</span>"
+        : "") +
       (home
         ? '<span class="cp" style="color:' +
           inkOn(p.c.c) + // the category's colour, readable on the surface
@@ -212,6 +234,10 @@ function ringHTML(cats, o) {
       }
     }
     rot = phi * 360 - 90;
+    /* every name and % on the ring, with 2px of air: a line stops before the first it would cross */
+    const words = ringLabels(L, cats, d, f, share, names).flatMap(t =>
+      t.lines.map(l => ({ l: l.l - 2, r: l.r + 2, t: l.t - 2, b: l.b + 2 }))
+    );
     const gap = ent.length > 1 ? 1.4 : 0;
     ent.forEach(s => {
       const len = s.w * C,
@@ -250,6 +276,26 @@ function ringHTML(cats, o) {
         x2 = p.ix - (dx / Ln) * rr;
         y2 = p.iy - (dy / Ln) * rr;
       }
+      /* the first word the line meets (Liang–Barsky): it ends there */
+      let k = 1;
+      for (const w of words) {
+        let lo = 0,
+          hi = k;
+        for (const [q, e] of [
+          [x1 - x2, x1 - w.l],
+          [x2 - x1, w.r - x1],
+          [y1 - y2, y1 - w.t],
+          [y2 - y1, w.b - y1],
+        ]) {
+          if (!q) {
+            if (e < 0) hi = -1;
+          } else if (q < 0) lo = Math.max(lo, e / q);
+          else hi = Math.min(hi, e / q);
+        }
+        if (lo < hi) k = lo;
+      }
+      x2 = x1 + (x2 - x1) * k;
+      y2 = y1 + (y2 - y1) * k;
       if (Math.hypot(x2 - x1, y2 - y1) < 4) return;
       const col = cat(s.id).c;
       lines +=

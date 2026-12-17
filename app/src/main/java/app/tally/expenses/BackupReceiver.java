@@ -26,19 +26,33 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
+import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * The daily automatic backup: one file, "Tally backup.json", in a folder the user picked once (kept after Tally is
  * uninstalled), rewritten at the chosen time whenever the data changed since. The page mirrors its data to
  * files/snapshot.json (Android.setBackupData) after every save while auto backup is on, so the alarm needs no WebView.
+ * Beside it, one file for each of the last {@link #DAYS} days that were backed up ("Tally backup 2026-12-14.json"), so a
+ * mistake noticed days later isn't in the only copy.
  * The file is exactly the manual backup, so Settings → Restore reads it (natively: readAuto, MainActivity's picker).
  * An empty state (after "Delete all data", or a start that couldn't read the saved data) never overwrites it.
  */
 public class BackupReceiver extends BroadcastReceiver {
     static final String A_BACKUP = "app.tally.expenses.BACKUP";
     static final String NAME = "Tally backup.json", TEMP = "Tally backup (new).json";
+    /** How many days keep a file of their own. */
+    static final int DAYS = 7;
+    /** A day's file: these and no others are ever deleted (the oldest beyond DAYS), whatever else the folder holds. */
+    private static final Pattern DAY_FILE = Pattern.compile("Tally backup ([0-9]{4}-[0-9]{2}-[0-9]{2})\\.json");
     /**
      * What went wrong, as a code: kept in prefs and handed to the page, which says it in its language (native.err.*);
      * the notification says it with R.string.bk_err_*. Never a sentence, so a language change finds no stale English.
@@ -199,7 +213,10 @@ public class BackupReceiver extends BroadcastReceiver {
      * Writes the backup file when the data changed since the last one (or always, with {@code force}: "Back up now").
      * Returns null when done or when there was nothing to do, else a short reason.
      */
-    static String run(Context ctx, boolean force) {
+    static String run(Context ctx, boolean force) { return run(ctx, force, System.currentTimeMillis()); }
+
+    /** The same at {@code now}: the day whose file it writes, and when the last backup was. */
+    static String run(Context ctx, boolean force, long now) {
         synchronized (RUN) {
             SharedPreferences p = prefs(ctx);
             String tree = p.getString("tree", null);
@@ -213,11 +230,11 @@ public class BackupReceiver extends BroadcastReceiver {
             if (data == null) return force ? E_NOT_READY : null;
             if (!force && !p.getBoolean("dirty", false)) return null;
             if (!worthKeeping(data)) return force ? E_NOTHING : null;
-            String err = write(ctx, Uri.parse(tree), data.getBytes(StandardCharsets.UTF_8));
+            String err = write(ctx, Uri.parse(tree), data.getBytes(StandardCharsets.UTF_8), now);
             synchronized (DATA) {
                 SharedPreferences.Editor e = p.edit();
                 if (err == null) {
-                    e.putLong("last", System.currentTimeMillis()).remove("error");
+                    e.putLong("last", now).remove("error");
                     if (gen == g) e.putBoolean("dirty", false); // saved again meanwhile: still to back up
                 } else e.putString("error", err);
                 e.apply();
@@ -231,9 +248,9 @@ public class BackupReceiver extends BroadcastReceiver {
      * Writes {@code bytes} as NAME in the folder. NAME stays one and the same document, rewritten in place: replacing
      * it (delete + rename) left the picker's index with a stale size, and then WebView refused to read it for Restore.
      * The data goes to TEMP first and is read back; only then is NAME rewritten and read back, and TEMP deleted. If
-     * NAME can't be written, TEMP stays as a full copy.
+     * NAME can't be written, TEMP stays as a full copy. The day's own file comes last (keepDay).
      */
-    private static String write(Context ctx, Uri tree, byte[] bytes) {
+    private static String write(Context ctx, Uri tree, byte[] bytes, long now) {
         ContentResolver cr = ctx.getContentResolver();
         try {
             Uri dir = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
@@ -246,12 +263,48 @@ public class BackupReceiver extends BroadcastReceiver {
             if (main == null || !put(cr, main, bytes)) return E_TEMP;
             // the backup is written and checked: a temp file the provider won't delete is no failure
             try { DocumentsContract.deleteDocument(cr, tmp); } catch (Exception ignored) { }
+            try { keepDay(cr, tree, dir, bytes, dayName(now)); } catch (Exception ignored) { } // NAME is safe: this is no failure
             return null;
         } catch (SecurityException e) {
             return E_NO_ACCESS;
         } catch (Exception e) { // FileNotFoundException, IllegalArgumentException: the folder or card is gone, or full
             return answers(cr, tree) ? E_WRITE : E_GONE;
         }
+    }
+
+    /**
+     * Today's file with the same backup, written in place and read back; only once it is there do the oldest days beyond
+     * the newest DAYS go. Today's own stays even when the clock was set back and it looks the oldest.
+     */
+    private static void keepDay(ContentResolver cr, Uri tree, Uri dir, byte[] bytes, String today) throws IOException {
+        Uri doc = find(cr, tree, today);
+        if (doc == null) doc = DocumentsContract.createDocument(cr, dir, "application/json", today);
+        if (doc == null || !put(cr, doc, bytes)) return;
+        TreeMap<String, Uri> days = days(cr, tree);
+        days.remove(dayOf(today));
+        while (days.size() > DAYS - 1) DocumentsContract.deleteDocument(cr, days.pollFirstEntry().getValue());
+    }
+
+    /** The file of the day {@code ms} falls on, by the phone's own clock: "Tally backup 2026-12-14.json". */
+    static String dayName(long ms) {
+        return "Tally backup " + new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new Date(ms)) + ".json";
+    }
+
+    /** The day ("2026-12-14") whose file is called {@code name}, or null when it isn't a day's file. */
+    private static String dayOf(String name) {
+        Matcher m = DAY_FILE.matcher(name == null ? "" : name);
+        return m.matches() ? m.group(1) : null;
+    }
+
+    /** The days' files in the picked folder, by day, oldest first. */
+    private static TreeMap<String, Uri> days(ContentResolver cr, Uri tree) {
+        TreeMap<String, Uri> out = new TreeMap<>();
+        list(cr, tree, (name, doc) -> {
+            String day = dayOf(name);
+            if (day != null) out.put(day, doc);
+            return false;
+        });
+        return out;
     }
 
     /** Whether the picked folder is still there: it can be listed. */
@@ -318,7 +371,8 @@ public class BackupReceiver extends BroadcastReceiver {
 
     /**
      * The auto backup file's text for Settings → Restore and a newly picked folder, read straight from the folder:
-     * {text, when (ms, the last backup)} or {error}, with none: true when the folder holds no backup file.
+     * {text, when (ms, the last backup)} or {error}, with none: true when the folder holds no backup file. Either way
+     * days: the days with a file of their own, newest first, when the folder can be listed (readDay reads one).
      */
     static String readAuto(Context ctx) {
         synchronized (RUN) { // never half-way through a backup's rewrite of the file
@@ -333,6 +387,9 @@ public class BackupReceiver extends BroadcastReceiver {
         try {
             try {
                 if (tree == null) return o.put("error", E_NO_FOLDER).toString();
+                List<String> days = new ArrayList<>(days(ctx.getContentResolver(), Uri.parse(tree)).keySet());
+                Collections.reverse(days);
+                o.put("days", new JSONArray(days));
                 Uri doc = find(ctx.getContentResolver(), Uri.parse(tree), NAME);
                 if (doc == null) {
                     return o.put("none", true).put("error", E_NO_FILE).toString();
@@ -349,16 +406,51 @@ public class BackupReceiver extends BroadcastReceiver {
         }
     }
 
+    /** The backup of {@code day} ("2026-12-14", one readAuto listed): {text, day} or {error}. */
+    static String readDay(Context ctx, String day) {
+        JSONObject o = new JSONObject();
+        String tree = prefs(ctx).getString("tree", null), name = "Tally backup " + day + ".json";
+        try {
+            try {
+                if (tree == null) return o.put("error", E_NO_FOLDER).toString();
+                if (dayOf(name) == null) return o.put("error", E_NO_FILE).toString(); // not a day: nothing is looked up
+                synchronized (RUN) {
+                    Uri doc = find(ctx.getContentResolver(), Uri.parse(tree), name);
+                    if (doc == null) return o.put("error", E_NO_FILE).toString();
+                    byte[] b = readDoc(ctx.getContentResolver(), doc, MAX);
+                    return o.put("text", new String(b, StandardCharsets.UTF_8)).put("day", day).toString();
+                }
+            } catch (SecurityException e) {
+                return o.put("error", E_NO_ACCESS).toString();
+            } catch (Exception e) {
+                return o.put("error", E_READ).toString();
+            }
+        } catch (JSONException e) {
+            return "{}";
+        }
+    }
+
     /** A file directly in the picked folder, by its exact name. */
     private static Uri find(ContentResolver cr, Uri tree, String name) {
+        Uri[] found = {null};
+        list(cr, tree, (n, doc) -> {
+            if (name.equals(n)) found[0] = doc;
+            return found[0] != null;
+        });
+        return found[0];
+    }
+
+    /** Handed each file of a folder; true ends the listing. */
+    private interface Each { boolean file(String name, Uri doc); }
+
+    private static void list(ContentResolver cr, Uri tree, Each each) {
         Uri kids = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
         String[] cols = {DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME};
         try (Cursor c = cr.query(kids, cols, null, null, null)) {
             while (c != null && c.moveToNext()) {
-                if (name.equals(c.getString(1))) return DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(0));
+                if (each.file(c.getString(1), DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(0)))) return;
             }
         }
-        return null;
     }
 
     /**
