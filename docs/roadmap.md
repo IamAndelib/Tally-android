@@ -41,10 +41,12 @@ demo.
   - an account with entries can be deleted: they move to another account with its money, or go with it, with Undo;
   - the archive icon on every Archive button;
   - about 20 bugs of daily use fixed, and three dead ends of long use opened.
-- **1.5.8** · Assets by quantity (#60, #72)
+- **1.5.8** · Assets by quantity (#60, #72) (2026-12-18)
   - an asset can keep a quantity, a unit and the price of 1 (gold, crypto, shares), and opens a panel of its own;
   - auto backup keeps the last seven days, and Restore can go back to one of them;
   - Greek, contributed by OuiDelaportas (#83);
+  - Home's ring keeps its category names with spending (#85): a name too long for its tile ends in "…", and the lines
+    stop before the words;
   - suggestion chips only as wide as their text, and pasted amounts such as "B/. 500".
 
 ## How releases are cut
