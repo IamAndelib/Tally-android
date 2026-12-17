@@ -24,8 +24,9 @@ soft flash on the changed row, a snackbar with Undo and a short vibration. No ri
 *Example:* saving an entry closes the sheet, flashes the new row once and offers "Undo" in the snackbar. That is all.
 
 **3. Information is never cut or shrunk.**
-Words wrap and take more lines; they are never cut to "…" or set smaller. Only figures may shrink to fit, and a name
-on Home's ring is shown whole or left out.
+Words wrap and take more lines; they are never cut to "…" or set smaller. Only figures may shrink to fit, and Home's
+ring, with one line per name, cuts a name to "…" only when it is longer than its tile (the tile's label still says it
+all).
 *Example:* the maintainer's ruling "shortening texts don't help, it's information going missing" (2026-11-05):
 Home's balance chips let a long account name take two lines, and their box is as wide as the longest line.
 

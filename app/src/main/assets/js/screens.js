@@ -631,12 +631,13 @@ function fitFigures(root) {
     });
   }
   fitRows([...root.querySelectorAll(".tx .a")].filter(el => !el.closest("[data-far]")));
-  /* ring names are whole or left out (ringHTML measures them): should one still not fit its line as laid out (the web
-     font arriving after the ring was drawn), the ring shows none */
+  /* ring names fit as ringHTML measured them, one too long for its tile cut to "…" on purpose (data-cut): should
+     another still not fit its line as laid out (the web font arriving after the ring was drawn), the ring shows none */
   root.querySelectorAll(".ring").forEach(ring => {
     const cn = [...ring.querySelectorAll(".rt .cn")];
     cn.forEach(el => (el.hidden = false));
-    if (cn.some(el => el.scrollWidth > el.clientWidth + 1)) cn.forEach(el => (el.hidden = true));
+    if (cn.some(el => !el.hasAttribute("data-cut") && el.scrollWidth > el.clientWidth + 1))
+      cn.forEach(el => (el.hidden = true));
   });
   fitChargeLabel(root); // after the names, which it must stay clear of
 }

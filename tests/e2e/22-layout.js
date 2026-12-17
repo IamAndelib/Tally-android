@@ -279,13 +279,14 @@ function figureState(t) {
   };
 }
 
-/* runs in the page: Home's ring names (ringHTML). Every tile shows its name or none does; a name shown is whole (no
-   "…", nothing clipped), inside its tile and clear of every other tile's icon and name; every tile's label names its
-   category either way */
+/* runs in the page: Home's ring names (ringHTML). Every tile shows its name or none does; a name shown is whole, or,
+   too long for its tile, fills its line and ends in "…" (data-cut); inside its tile and clear of every other tile's
+   icon and name; every tile's label names its category either way */
 function ringNames() {
   const tiles = [...document.querySelectorAll("#ring .rt")],
     out = [],
     text = e => {
+      if (e.hasAttribute("data-cut")) return e.getBoundingClientRect(); // its line: the range would measure it all
       const r = document.createRange();
       r.selectNodeContents(e);
       return r.getBoundingClientRect();
@@ -300,8 +301,6 @@ function ringNames() {
     out.push("names on " + named.length + " of " + tiles.length + " tiles");
   if (document.querySelector("#ring .cn[hidden]"))
     out.push("names measured too narrow: hidden once laid out (fitFigures)");
-  if (named.length && getComputedStyle(named[0].querySelector(".cn")).textOverflow !== "clip")
-    out.push("names may end in an ellipsis");
   for (const t of tiles) {
     const c = cat(t.dataset.v),
       id = catName(c);
@@ -311,8 +310,11 @@ function ringNames() {
     const b = text(n),
       tb = t.getBoundingClientRect();
     if (n.textContent !== catName(c)) out.push(id + ": name shown as '" + n.textContent + "'");
+    const cut = n.hasAttribute("data-cut");
+    if (cut && (getComputedStyle(n).textOverflow !== "ellipsis" || n.clientWidth < tb.width * 0.92 - 1))
+      out.push(id + ": cut, but not to a whole line ending in …");
     if (
-      n.scrollWidth > n.clientWidth ||
+      (n.scrollWidth > n.clientWidth && !cut) ||
       b.left < tb.left - 0.5 ||
       b.right > tb.right + 0.5 ||
       b.bottom > tb.bottom + 0.5
@@ -450,8 +452,8 @@ function inspect() {
         tiny[1].textContent.trim().slice(0, 20) +
         "'"
     );
-  // 9. a category name cut (Home's ring too, full or not: its names are whole or left out)
-  for (const e of layer.querySelectorAll(".cat .cn")) {
+  // 9. a category name cut (Home's ring too, full or not: there only one too long for its tile, to "…": ringNames)
+  for (const e of layer.querySelectorAll(".cat .cn:not([data-cut])")) {
     if (vis(e) && e.scrollWidth > e.clientWidth + 1) out.push("name cut " + name(e) + " '" + e.textContent + "'");
   }
   // 2b. Home's balance bar: every figure and code lies wholly inside the bar, the codes in one column, the figures
@@ -2334,8 +2336,8 @@ function inspect() {
   );
   /* Home's ring with long names (docs/decisions.md, 2026-11-05: ring names are whole or left out): 12, 14 and 16
      categories on a phone and a tablet, at both text sizes, in English and German; once with names that fit some
-     rings ("Personal care", "Versicherung") and once with one that fits none at these counts ("Travel and
-     holidays"). Each ring shows every name whole or none (ringNames) */
+     rings ("Personal care", "Versicherung") and once with one too long for any tile at these counts ("Travel and
+     holidays", cut to "…"). Each ring shows every name or none (ringNames) */
   if (!SIZES.length) {
     const ringSeen = { named: [], bare: [] };
     for (const lang of ["en", "de"])
@@ -2409,11 +2411,10 @@ function inspect() {
       }
     ok(
       /* where shorter names fit is left to the measuring (on a phone at 1× "Personal care" sits at the edge, and a
-         headless browser's text widths differ by a hair): some ring shows them, none cuts or crosses (summary) */
-      ringSeen.named.some(x => x.endsWith("-2")) &&
-        ringSeen.bare.some(x => x.startsWith("ring-galaxy-s@1.3-")) &&
-        !ringSeen.named.some(x => x.endsWith("-1")),
-      "Home's ring shows its names where every one fits whole and leaves them all out where one doesn't " +
+         headless browser's text widths differ by a hair): some ring shows them; every name shown is whole or, too
+         long, cut to "…", and none crosses (summary) */
+      ringSeen.named.some(x => x.endsWith("-2")) && ringSeen.named.some(x => x.endsWith("-1")),
+      "Home's ring shows its names, a long one ending in … rather than leaving them all out (issue #85) " +
         JSON.stringify(ringSeen)
     );
   }
