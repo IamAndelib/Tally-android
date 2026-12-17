@@ -33,9 +33,13 @@ const SPREADS = (() => {
           isMobile: true,
           hasTouch: true,
         });
-        await ctx.addInitScript(sc => {
-          window.Android = { fontScale: () => sc, getLocale: () => "en", ready() {}, permsIntro: () => false };
-        }, s);
+        /* the phone's own locale too, for its numbers ("26 %" in German, French) */
+        await ctx.addInitScript(
+          ([sc, lc]) => {
+            window.Android = { fontScale: () => sc, getLocale: () => lc, ready() {}, permsIntro: () => false };
+          },
+          [s, lang]
+        );
         const page = await ctx.newPage();
         const errors = [];
         page.on("pageerror", e => errors.push(e.message));
@@ -94,7 +98,7 @@ const SPREADS = (() => {
                     (cs.add ? " with " + cs.add : "") +
                     ", spending " +
                     (amts ? "spread " + k : "none"),
-                  named = tiles.filter(t => t.querySelector(".cn"));
+                  named = tiles.filter(t => t.querySelector(".cn:not([hidden])"));
                 if (named.length !== tiles.length) {
                   out.push(tag + ": names on " + named.length + " of " + tiles.length);
                   return;
@@ -143,12 +147,16 @@ const SPREADS = (() => {
                     .flatMap(t => [...t.querySelectorAll(".cn, .cp")])
                     .filter(e => e.textContent)
                     .map(e => [e.textContent, box(e)]);
+                /* and is there: one per tile with a share, from its slice */
+                const shares = tiles.filter(t => t.querySelector(".cp").textContent).length,
+                  drawn = svg ? svg.querySelectorAll("line").length : 0;
+                if (drawn !== shares) out.push(tag + ": " + drawn + " lines for " + shares + " slices");
                 if (svg) {
                   const o = svg.getBoundingClientRect();
                   for (const ln of svg.querySelectorAll("line")) {
                     const [x1, y1, x2, y2] = ["x1", "y1", "x2", "y2"].map(a => +ln.getAttribute(a));
                     for (const [txt, r] of words)
-                      for (let q = 0; q <= 1; q += 0.02) {
+                      for (let q = 0; q <= 1; q += 0.005) {
                         const x = o.left + x1 + (x2 - x1) * q,
                           y = o.top + y1 + (y2 - y1) * q;
                         if (x > r.left - 1 && x < r.right + 1 && y > r.top - 1 && y < r.bottom + 1) {

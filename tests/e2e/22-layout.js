@@ -311,7 +311,11 @@ function ringNames() {
       tb = t.getBoundingClientRect();
     if (n.textContent !== catName(c)) out.push(id + ": name shown as '" + n.textContent + "'");
     const cut = n.hasAttribute("data-cut");
-    if (cut && (getComputedStyle(n).textOverflow !== "ellipsis" || n.clientWidth < tb.width * 0.92 - 1))
+    if (
+      n.scrollWidth > n.clientWidth &&
+      cut &&
+      (getComputedStyle(n).textOverflow !== "ellipsis" || n.clientWidth < tb.width * 0.92 - 1)
+    )
       out.push(id + ": cut, but not to a whole line ending in …");
     if (
       (n.scrollWidth > n.clientWidth && !cut) ||
@@ -594,9 +598,21 @@ function inspect() {
       const [ea, a] = tiles[i],
         [eb, b] = tiles[j];
       if (ea.closest(".cat") === eb.closest(".cat")) continue;
+      /* an icon is a circle: a label in the empty corner of its box is clear of it (ringNamesFit) */
+      const round = (e, r, o) => {
+        if (!e.classList.contains("ci")) return true;
+        const x = (r.left + r.right) / 2,
+          y = (r.top + r.bottom) / 2;
+        return (
+          Math.hypot(Math.max(o.left - x, 0, x - o.right), Math.max(o.top - y, 0, y - o.bottom)) <
+          (r.right - r.left) / 2
+        );
+      };
       if (
         Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 &&
-        Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2
+        Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2 &&
+        round(ea, a, b) &&
+        round(eb, b, a)
       )
         out.push(
           "ring overlap " +
