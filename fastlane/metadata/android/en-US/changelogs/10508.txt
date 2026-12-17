@@ -3,3 +3,4 @@
 - Auto backup keeps the last 7 days, and Restore can go back to one of them.
 - Tally now speaks Greek.
 - Pasted amounts such as “B/. 500” are read right.
+- Category names on Home’s ring show again.

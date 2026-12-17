@@ -3,3 +3,4 @@
 - Das Auto-Backup behält die letzten 7 Tage, und du kannst einen davon wiederherstellen.
 - Tally spricht jetzt Griechisch.
 - Eingefügte Beträge wie „B/. 500“ werden richtig gelesen.
+- Die Kategorienamen im Ring auf „Start“ sind wieder da.

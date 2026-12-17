@@ -3,3 +3,4 @@
 - Cadangan otomatis menyimpan 7 hari terakhir, dan Anda bisa memulihkan salah satunya.
 - Tally kini berbahasa Yunani.
 - Jumlah yang ditempel seperti “B/. 500” terbaca benar.
+- Nama kategori di lingkaran Beranda tampil lagi.

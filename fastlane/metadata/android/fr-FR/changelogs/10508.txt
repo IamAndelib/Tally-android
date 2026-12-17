@@ -3,3 +3,4 @@
 - La sauvegarde auto garde les 7 derniers jours, et vous pouvez restaurer l’un d’eux.
 - Tally parle maintenant grec.
 - Les montants collés comme « B/. 500 » sont bien lus.
+- Les noms des catégories s’affichent de nouveau autour de l’anneau de l’Accueil.

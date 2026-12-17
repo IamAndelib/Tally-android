@@ -3,3 +3,4 @@
 - Otomatik yedek son 7 günü saklar, birine geri dönebilirsin.
 - Tally artık Yunanca konuşuyor.
 - “B/. 500” gibi yapıştırılan tutarlar doğru okunuyor.
+- Ana sayfadaki halkada kategori adları yeniden görünüyor.

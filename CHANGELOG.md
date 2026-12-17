@@ -19,6 +19,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Home's ring could leave out every category name once something was spent, with the 11 starting categories on most
+  phones: a single % a pixel too close to the next icon hid them all. The icons now give up a little room first.
 - Suggestion chips (people, payees) are only as wide as their name.
 - Pasting an amount such as "B/. 500" or "S/. 500" saved 0.50, or nothing.
 - The grey balance in an account's "Doesn't match?" field could lose its last digit on a small phone.

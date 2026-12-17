@@ -58,8 +58,9 @@ function ringTextW(s, f, bold) {
 }
 /* whether every tile's name fits whole (docs/decisions.md, 2026-11-05: ring names are whole or left out): on its one
    line within its tile (.rt .cn: 92%), with it and the % under it (Home) clear of the next tile's icon, name and %,
-   by a pixel across. Laid out as .rt does it: the icon (d) 4px from the top, then 2px apart the name's line (1.3) and
-   the %'s (1.1), each centred. */
+   by a pixel across; a line that only reaches into a corner of the icon's box is clear of it too, as the icon is a
+   circle. Laid out as .rt does it: the icon (d) 4px from the top, then 2px apart the name's line (1.3) and the %'s
+   (1.1), each centred. */
 function ringNamesFit(L, cats, d, f, share) {
   const { u, slots } = L,
     n = cats.length,
@@ -74,7 +75,15 @@ function ringNamesFit(L, cats, d, f, share) {
     return { w, icon: rect(x, d, y - u / 2 + 4, d), lines };
   });
   const meet = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > -1 && Math.min(a.b, b.b) > Math.max(a.t, b.t),
-    clear = (a, b) => a.lines.every(l => !meet(l, b.icon) && b.lines.every(m => !meet(l, m)));
+    /* the icon's box, and within a pixel of the circle in it: the line's nearest point to its centre */
+    onIcon = (l, c) => {
+      const x = (c.l + c.r) / 2,
+        y = (c.t + c.b) / 2;
+      return (
+        meet(l, c) && Math.hypot(Math.max(l.l - x, 0, x - l.r), Math.max(l.t - y, 0, y - l.b)) < (c.r - c.l) / 2 + 1
+      );
+    },
+    clear = (a, b) => a.lines.every(l => !onIcon(l, b.icon) && b.lines.every(m => !meet(l, m)));
   return tiles.every((a, i) => {
     const b = tiles[(i + 1) % n];
     return a.w + 1 <= u * 0.92 && (n < 2 || (clear(a, b) && clear(b, a)));
@@ -105,10 +114,15 @@ function ringHTML(cats, o) {
       const v = home ? o.by[c.id] || 0 : 0;
       return v ? percent(Math.max(1, Math.round((v / o.spent) * 100))) : "";
     },
-    names = room >= dfit - 1 && ringNamesFit(L, cats, dfit, f, share),
+    dmin = Math.ceil(u * 0.42);
+  /* before the names are left out, the icons give up more room, a pixel at a time down to dmin, until every name and
+     % is clear of its neighbours: a % touching the next icon by a pixel hid every name (issue #85) */
+  let dn = room >= dfit - 1 ? dfit : 0;
+  while (dn && !ringNamesFit(L, cats, dn, f, share)) dn = dn > dmin ? dn - 1 : 0;
+  const names = dn > 0,
     /* no name: only the % on Home, which still has to fit, clear of the next icon on the diagonal too (a small
        ring on a phone held sideways): the name's line less a little */
-    d = names ? dfit : Math.round(Math.max(u * 0.42, Math.min(d0, room + (home ? 1 * f : f * rows))));
+    d = names ? dn : Math.round(Math.max(u * 0.42, Math.min(d0, room + (home ? 1 * f : f * rows))));
   const pos = cats.map((c, i) => {
     const s = L.slots[i];
     return {
