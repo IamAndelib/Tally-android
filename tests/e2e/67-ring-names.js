@@ -88,6 +88,18 @@ const SPREADS = (() => {
                   tb = t.getBoundingClientRect();
                 if (nm.scrollWidth > nm.clientWidth || b.left < tb.left - 0.5 || b.right > tb.right + 0.5)
                   out.push(tag + ": " + nm.textContent + " cut");
+                /* nothing drawn below the tile's edge, where the button cuts it off (button{overflow:hidden}): a name's
+                   glyphs, descenders too; a %'s line less its bottom fifth, which is empty (digits and % have no
+                   descenders) */
+                for (const e of [nm, t.querySelector(".cp")])
+                  if (e && e.textContent) {
+                    const room = e === nm ? 0.5 : 0.2 * parseFloat(getComputedStyle(e).fontSize),
+                      over = box(e).bottom - tb.bottom;
+                    if (over > room)
+                      out.push(
+                        tag + ": " + e.textContent + " cut off at the tile's bottom by " + over.toFixed(1) + "px"
+                      );
+                  }
                 for (const o of tiles)
                   if (o !== t)
                     for (const e of o.querySelectorAll(".ci, .cn, .cp"))
