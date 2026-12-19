@@ -435,6 +435,21 @@ const ok = (c, m) => {
       () => (loanOpen("C"), loanDrawEdit("cd"), padOn("ed-extra")),
     ],
     ["a borrow's Edit, its charges", () => (loanOpen("B"), loanDrawEdit("bd"))],
+    ["an asset bought and sold", () => (anAsset(), assetOpen("G"), $("#sheet .trades .tx.en").click())],
+    ["buying more, its charge card", () => (tradeSheet("G", true), $('#sheet [data-act="addon-add"]').click())],
+    [
+      "selling, its new price",
+      () => (tradeSheet("G", false), ($("#f-qty").value = "1"), ($("#f-amt").value = "12"), tradePreview()),
+    ],
+    [
+      "selling a part, the keypad on the rest",
+      () => (tradeSheet("H", false), (F.part = true), tradeSync(), padOn("f-rest")),
+    ],
+    ["editing a sale", () => openEntry("gs")],
+    ["an asset sold out", () => assetOpen("K")],
+    ["a new asset, paid from an account", () => (assetForm(), assetPaidPick("a"))],
+    ["Assets, the sold ones shown", () => ((V.screen = "assets"), (V.showSold = true), render())],
+    ["no asset again", () => ((V.showSold = false), noAsset())],
     ["paid more than owed", () => (loanOpen("L"), ($("#f-amt").value = "50"), payLoan())],
     [
       "History, a lend row with its chips",
@@ -488,6 +503,24 @@ const ok = (c, m) => {
      would close it */
   await sp.evaluate(() => {
     window.padOn = id => new Promise(r => setTimeout(() => (calcToggle(id, calcToggleBtn(id)), r()), 120));
+    /* something kept by quantity with a buy and a sale, something without, and one sold out */
+    window.anAsset = () => {
+      const x = { i: "diamond", c: "#c98500", currency: "USD", asOf: today() },
+        e = { type: "adjust", date: today(), side: true, note: "", account: "a", asset: "G", aname: "Gold", unit: "g" };
+      S.assets = [
+        { ...x, id: "G", name: "Gold", qty: 5, unit: "g", price: 10, value: 50 },
+        { ...x, id: "H", name: "Land", value: 900 },
+        { ...x, id: "K", name: "Old phone", value: 0, sold: true },
+      ];
+      S.txns.push(
+        { ...e, id: "gb", ts: 9001, amount: -60, worth: 60, qty: 6 },
+        { ...e, id: "gs", ts: 9002, amount: 11, worth: 10, qty: 1 }
+      );
+    };
+    window.noAsset = () => {
+      S.assets = [];
+      S.txns = S.txns.filter(t => !isTrade(t));
+    };
   });
   for (const [name, open] of views) {
     await sp.evaluate(() => (closePop(), closeSheet2(), closeSheet()));

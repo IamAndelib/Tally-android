@@ -2072,6 +2072,114 @@ function inspect() {
         fitFigures($("#sheet"));
       })
     );
+    /* buying and selling (trade.js): the forms with everything they can show, the asset's own list with a row open, one
+       sold out, and the question before one with entries is deleted; all taken out again after */
+    await page.evaluate(() => {
+      const e = { type: "adjust", date: today(), side: true, note: "", account: S.accounts[0].id };
+      S.txns.push(
+        {
+          ...e,
+          id: "tb",
+          ts: 5001,
+          amount: -1234567.89,
+          asset: "a2",
+          aname: "",
+          worth: 900,
+          feeId: "tbf",
+          memo: "Coin fair",
+        },
+        { ...e, id: "tbf", ts: 5002, type: "expense", amount: 1234.56, cat: "fees", side: undefined, feeOf: "tb" },
+        {
+          ...e,
+          id: "ts",
+          ts: 5003,
+          amount: 530,
+          asset: "a2",
+          aname: "",
+          worth: 5,
+          qty: 12345.67890123,
+          unit: "troy ounces",
+        }
+      );
+      Object.assign(
+        S.txns.find(t => t.id === "tb"),
+        { qty: 12345.67890123, unit: "troy ounces" }
+      );
+      S.assets.push({ ...S.assets[0], id: "a3", name: "Old phone", value: 0, sold: true });
+    });
+    const trade = (id, buy, then) => () =>
+      page.evaluate(
+        ([id, buy, then]) => {
+          tradeSheet(id, buy);
+          const put = (f, v) => $(f) && ($(f).value = groupDigits(v));
+          put("#f-qty", "2345.67890123");
+          put("#f-amt", "1234567.89");
+          if (then === "part") F.part = true;
+          if (then === "charge") {
+            addOnAdd($("#sheet"), "charge");
+            put("#f-charge", "1234.56");
+          }
+          if (then === "other")
+            F.account = (S.accounts.find(a => !a.archived && a.currency !== "USD") || S.accounts[0]).id;
+          tradeSync();
+          put("#f-rest", "1234567.89");
+          put("#f-adds", "1234567.89");
+          tradePreview();
+          fitFigures($("#sheet"));
+        },
+        [id, buy, then]
+      );
+    await shot("trade-buy-quantity", trade("a2", true, "charge"));
+    await shot("trade-sell-quantity", trade("a2", false));
+    await shot("trade-buy-other-currency", trade("a1", true, "other"));
+    await shot("trade-sell-part", trade("a1", false, "part"));
+    await shot(
+      "trade-edit",
+      ev(() => openEntry("tb"))
+    );
+    await shot(
+      "asset-sheet-trades",
+      ev(() => assetOpen("a2", "tb"))
+    );
+    await shot(
+      "asset-sheet-sold",
+      ev(() => assetOpen("a3"))
+    );
+    await shot(
+      "asset-delete-ask",
+      ev(() => {
+        assetOpen("a2");
+        deleteAsset();
+      })
+    );
+    await shot(
+      "asset-form-paid",
+      ev(() => {
+        assetForm();
+        $("#f-aname").value = "Laptop";
+        $("#f-aval").value = groupDigits("1234567.89");
+        assetPaidPick((S.accounts.find(a => !a.archived && a.currency !== "USD") || S.accounts[0]).id);
+      })
+    );
+    await shot(
+      "assets-sold",
+      ev(() => {
+        V.showSold = true;
+        V.screen = "assets";
+        render();
+      })
+    );
+    await shot(
+      "history-trades",
+      ev(() => openHistory())
+    );
+    await page.evaluate(() => {
+      V.showSold = false;
+      S.txns = S.txns.filter(t => !["tb", "tbf", "ts"].includes(t.id));
+      S.assets = S.assets.filter(x => x.id !== "a3");
+      V.screen = "assets";
+      render();
+    });
     await shot(
       "assets-all",
       ev(() => {

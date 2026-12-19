@@ -502,6 +502,80 @@ function sampleState(t) {
     "asset-sheet-quantity",
     ev(() => assetOpen("a2"))
   );
+  // buying and selling one (taken out again after)
+  await page.evaluate(() => {
+    const e = { type: "adjust", date: today(), side: true, note: "", account: "b", asset: "a2", aname: "Gold" };
+    S.txns.push(
+      { ...e, id: "tb", ts: 5001, amount: -1090, worth: 1090, qty: 10, unit: "g", feeId: "tbf", memo: "Coin fair" },
+      {
+        id: "tbf",
+        ts: 5002,
+        type: "expense",
+        date: today(),
+        amount: 65,
+        account: "b",
+        cat: "fees",
+        note: "",
+        feeOf: "tb",
+      },
+      { ...e, id: "ts", ts: 5003, amount: 530, worth: 545, qty: 5, unit: "g" },
+      { ...e, id: "tp", ts: 5004, amount: 300, worth: 400, part: true, asset: "a1", aname: "Laptop" }
+    );
+    S.assets.push({ ...S.assets[0], id: "a3", name: "Old phone", value: 0, sold: true });
+  });
+  const trade = (id, buy, then) =>
+    ev(
+      ([id, buy, then]) => {
+        tradeSheet(id, buy);
+        if ($("#f-qty")) $("#f-qty").value = "2";
+        $("#f-amt").value = "200";
+        if (then === "part") F.part = true;
+        if (then === "price") F.np = true;
+        tradeSync();
+      },
+      [id, buy, then]
+    );
+  await shot("trade-buy", trade("a2", true));
+  await shot("trade-sell", trade("a2", false, "price"));
+  await shot("trade-sell-whole", trade("a1", false));
+  await shot("trade-sell-part", trade("a1", false, "part"));
+  await shot(
+    "trade-edit",
+    ev(() => openEntry("tb"))
+  );
+  await shot(
+    "asset-sheet-trades",
+    ev(() => assetOpen("a2", "tb"))
+  );
+  await shot(
+    "asset-sheet-sold",
+    ev(() => assetOpen("a3"))
+  );
+  await shot(
+    "asset-delete",
+    ev(() => (assetOpen("a2"), deleteAsset()))
+  );
+  await shot(
+    "trade-delete",
+    ev(() => deleteAsk(["tb"], () => {}))
+  );
+  await shot(
+    "asset-paid",
+    ev(() => (assetForm(), ($("#f-aval").value = "900"), assetPaidPick("b")))
+  );
+  await shot(
+    "assets-sold",
+    ev(() => ((V.screen = "assets"), (V.showSold = true), render()))
+  );
+  await shot(
+    "history-trades",
+    ev(() => openHistory())
+  );
+  await page.evaluate(() => {
+    V.showSold = false;
+    S.txns = S.txns.filter(t => !["tb", "tbf", "ts", "tp"].includes(t.id));
+    S.assets = S.assets.filter(x => x.id !== "a3");
+  });
   // dialogs
   await shot(
     "perms",

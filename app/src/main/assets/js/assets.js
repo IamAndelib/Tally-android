@@ -73,6 +73,8 @@ function assetForm(id) {
   const keep = !!id && hidden("asset:" + id);
   F = { kind: "assetf", id, cur: x.currency, i: x.i || "", e: x.e || "", col: x.c || "#a646c9", keep };
   F.qty = !!x.qty;
+  F.sold = !!x.sold; // nothing left of it: only its name and emblem can be changed
+  F.paid = ""; // a new one: the account it was paid from ("" already mine)
   F.base = x.value;
   openSheet(
     T(id ? "asset.edit" : "asset.new"),
@@ -83,12 +85,15 @@ function assetForm(id) {
       esc(x.name) +
       '" maxlength="30" placeholder="' +
       TH("asset.example") +
-      '"></label><div id="as-body"></div><div class="gap"></div><div class="gap"></div>' +
+      '"></label><div id="as-body"></div>' +
+      (id ? "" : assetPaidHTML()) +
+      '<div class="gap"></div><div class="gap"></div>' +
       '<button class="btn" data-act="asset-save">' +
       TH(id ? "common.save" : "asset.add") +
       "</button>"
   );
   const pre = n => (keep || n == null ? "" : groupDigits(n));
+  if (F.sold) return;
   assetBody({
     worth: pre(x.value == null ? null : String(x.value)),
     qty: pre(x.qty ? numText(x.qty) : null),
@@ -183,8 +188,75 @@ function assetRead() {
   if (qty === x.qty && price === x.price) return out(price, x.value);
   return out(price, assetWorth(qty, price));
 }
+/* "Paid from", on a new asset once there is an account: Already mine, or the account the money leaves as a buy
+   (trade.js). One in another currency asks what was paid; then "+ Add a charge". */
+function assetPaidHTML() {
+  const list = activeAccounts();
+  if (!list.length) return "";
+  return (
+    '<div class="lbl">' +
+    TH("trade.paidFrom") +
+    "</div>" +
+    accChips("as-paid", "", null, list).replace(
+      '<div class="chips">',
+      '<div class="chips"><button class="chip" data-act="as-paid" data-v="" aria-pressed="true">' +
+        TH("trade.mine") +
+        "</button>"
+    ) +
+    '<div id="as-paidbox" hidden><div id="as-paidamt" hidden><div class="lbl" id="f-amt-l">' +
+    TH("trade.paid") +
+    "</div>" +
+    amtField("f-amt", "", "", { curId: "amt-cur", labelledBy: "f-amt-l" }) +
+    "</div>" +
+    addOnLine() +
+    addOnCard([{ kind: "charge" }], "") +
+    "</div>"
+  );
+}
+/* what the buy comes to with the form as it is: {a (its account), two (another currency), amt}; null when Already mine */
+function assetPaid() {
+  const a = F.paid && acc(F.paid);
+  if (!a) return null;
+  const two = a.currency !== F.cur,
+    r = assetRead(),
+    amt = two ? evalAmt($("#f-amt").value) : r.err ? null : r.value;
+  return { a, two, amt: keptAmt(amt, a.currency) };
+}
+function assetPaidPick(id) {
+  F.paid = id;
+  assetPaidSync();
+}
+/* the account's part of the form: shown once one is picked, with "Bank after this $3,153.21 · not spending" */
+function assetPaidSync() {
+  const box = $("#as-paidbox");
+  if (!box) return;
+  setPressed("as-paid", F.paid);
+  const p = assetPaid();
+  box.hidden = !p;
+  if (!p) return;
+  const { a, two, amt } = p,
+    fee = addOnKept(box, a.currency).charge || 0;
+  $("#as-paidamt").hidden = !two;
+  $("#amt-cur").textContent = a.currency;
+  addOnCur(box, a.currency);
+  addOnPreview(
+    box,
+    amt > 0
+      ? '<div class="preview">' +
+          (hidden()
+            ? ""
+            : TH("tx.accAfter", { account: { html: bdi(a.name) } }) +
+              " <b>" +
+              esc(money(rnd((balances()[a.id] || 0) - amt - fee), a.currency)) +
+              "</b> \u00b7 ") +
+          TH("trade.notSpending") +
+          "</div>"
+      : ""
+  );
+}
 /* the price's label with the unit as typed, its grey hint (the price an empty one is saved as) and what it all comes to */
 function assetPreview() {
+  if (F && F.kind === "assetf") assetPaidSync();
   if (!F || F.kind !== "assetf" || !F.qty) return;
   const v = assetTyped(),
     unit = unitText(v.unit),
@@ -266,12 +338,14 @@ function saveAsset() {
     snack(T("common.nameIt"));
     return;
   }
-  const r = assetRead();
+  const r = F.sold ? { value: 0 } : assetRead();
   if (r.err) {
     snack(T(r.err));
     return;
   }
-  const { i, e, col, cur, id } = F;
+  const { i, e, col, cur, id, sold } = F,
+    paid = assetPaid();
+  if (paid) return buyAsset(name, r, paid);
   closeSheet();
   /* "Gold added" for a new one, "Saved" for a change, with Undo: a new value typed over the old one can be taken back */
   withUndo(T(id ? "common.saved" : "asset.added", { name }), () => {
@@ -279,28 +353,85 @@ function saveAsset() {
     /* the day goes with the price (or the worth, without a quantity): a rename or more of the same leaves it */
     const asOf = !x || x.currency !== cur || (r.qty && x.qty ? r.price !== x.price : r.value !== x.value);
     if (!x) S.assets.push((x = { id: newId() }));
+    if (sold) return Object.assign(x, { name, i, e, c: col });
     showName("units", r.unit || "", x.unit);
     ["qty", "unit", "price"].forEach(k => k in r || delete x[k]);
     Object.assign(x, { name, i, e, c: col, currency: cur }, r, asOf ? { asOf: today() } : {});
   });
 }
-function deleteAsset() {
-  const id = F.id;
-  closeSheet();
-  withUndo(T("common.deleted"), () => {
-    S.assets = S.assets.filter(x => x.id !== id);
+/* a new asset (r: assetRead()'s figures) with the buy it came with: its worth is what the buy brought (paid:
+   assetPaid()); one change, one Undo */
+function buyAsset(name, r, paid) {
+  const { i, e, col, cur } = F,
+    { a, two, amt } = paid,
+    ao = addOnAmounts($("#as-paidbox"), a.currency);
+  if (!ao) return;
+  if (!(amt > 0)) {
+    snack(T(two || F.qty ? "common.enterAmount" : "asset.worthHint"));
+    return;
+  }
+  const id = newId(),
+    nid = newId(),
+    ts = Date.now(),
+    o = {
+      buy: true,
+      amt,
+      account: a.id,
+      qty: r.qty ?? null,
+      adds: r.qty ? null : r.value,
+      date: today(),
+      fee: ao.charge || 0,
+    },
+    mutate = () => {
+      const x = { id, name, i, e, c: col, currency: cur, ...r, value: 0, asOf: today() };
+      if (r.qty) x.qty = 0;
+      S.assets.push(x);
+      const done = tradeMutate(null, id, { ...o, start: true }, nid, ts)();
+      Object.assign(x, { value: r.value }); // to the last decimal, also where its price doesn't end (1000 ÷ 3)
+      return done;
+    };
+  if (!tryChange(mutate)) {
+    snack(T("asset.tooBig"));
+    return;
+  }
+  guardOverdraw(mutate, today(), () => {
+    closeSheet();
+    showName("units", r.unit || "", "");
+    withUndo(T("asset.added", { name }), mutate);
   });
+}
+/* at once, with Undo; one that was bought or sold asks first, as those entries (and the money they moved) stay */
+function deleteAsset() {
+  const id = F.id,
+    go = () => {
+      closeSheet();
+      withUndo(T("common.deleted"), () => {
+        S.assets = S.assets.filter(x => x.id !== id);
+      });
+    };
+  if (!tradesOf(id).length) return go();
+  choiceDialog(
+    T("account.deleteQ", { name: assetBy(id).name }),
+    T("trade.deleteAsset"),
+    [
+      { role: "out", label: T("common.cancel") },
+      { role: "destroy", label: T("common.delete"), run: go },
+    ],
+    { row: true }
+  );
 }
 
 /* ---- an asset's own sheet ---- */
-/* how much at what price, its worth, the day of the price, and the new price (or worth) today */
-function assetOpen(id) {
+/* how much at what price, its worth, the day of the price, Buy more and Sell (trade.js), the new price (or worth) today,
+   and what was bought and sold of it (open: the row opened there). Sold out: only Buy more and that record. */
+function assetOpen(id, open) {
   const x = S.assets.find(a => a.id === id);
   if (!x) return;
   const own = "asset:" + id, // its own sheet: its figures show (PEEK, core.js)
     cur = x.currency,
     now = x.qty ? pricePre(x.price, cur) : amtPre(x.value, cur);
-  F = { kind: "asset", id };
+  F = { kind: "asset", id, open: open && entry(open) ? open : "" };
+  const trade = (act, key) => '<button class="btn tonal" data-act="' + act + '">' + TH(key) + "</button>";
   openSheet(
     x.name,
     '<div class="hero">' +
@@ -308,25 +439,33 @@ function assetOpen(id) {
       '<div class="t">' +
       (x.qty ? figHTML(qtyFig(x) + " × " + priceFig(x.price, cur), own) : TH("asset.kind") + " · " + esc(cur)) +
       '</div><div class="v">' +
-      figHTML(money(x.value, cur), own) +
+      (x.sold ? TH("trade.soldOut") : figHTML(money(x.value, cur), own)) +
       "</div>" +
-      (x.asOf
+      (x.asOf && !x.sold
         ? '<div class="t">' + TH(x.qty ? "asset.priceFrom" : "asset.worthFrom", { day: monthDay(x.asOf) }) + "</div>"
         : "") +
-      '</div><div class="card"><h3>' +
-      TH(x.qty ? "asset.newPrice" : "asset.worthChanged") +
-      '</h3><p class="muted small" style="margin:0">' +
-      esc(assetAsk(x)) +
-      "</p>" +
-      amtField("f-actual", cur, "", {
-        label: assetAsk(x),
-        placeholder: hidden(own) ? "" : groupDigits(now),
-        fill: hidden(own) ? "" : now, // a swipe or an operator starts from it (hintFill)
-        dp: x.qty ? 8 : 3,
-      }) +
-      '<div class="gap"></div><button class="btn" data-act="asset-price">' +
-      TH(x.qty ? "asset.updatePrice" : "asset.updateWorth") +
-      '</button></div><div class="gap"></div><div class="row"><button class="btn text" data-act="asset-edit" data-v="' +
+      '</div><div class="row trbtns">' +
+      trade("trade-buy", "trade.buyMore") +
+      (x.sold ? "" : trade("trade-sell", "trade.sell")) +
+      "</div>" +
+      (x.sold
+        ? ""
+        : '<div class="card"><h3>' +
+          TH(x.qty ? "asset.newPrice" : "asset.worthChanged") +
+          '</h3><p class="muted small" style="margin:0">' +
+          esc(assetAsk(x)) +
+          "</p>" +
+          amtField("f-actual", cur, "", {
+            label: assetAsk(x),
+            placeholder: hidden(own) ? "" : groupDigits(now),
+            fill: hidden(own) ? "" : now, // a swipe or an operator starts from it (hintFill)
+            dp: x.qty ? 8 : 3,
+          }) +
+          '<div class="gap"></div><button class="btn" data-act="asset-price">' +
+          TH(x.qty ? "asset.updatePrice" : "asset.updateWorth") +
+          "</button></div>") +
+      tradeList(id, F.open) +
+      '<div class="gap"></div><div class="row"><button class="btn text" data-act="asset-edit" data-v="' +
       x.id +
       '">' +
       ic("edit") +

@@ -1,0 +1,757 @@
+// Buying and selling assets (#60, #72): an entry that moves money between an account and an asset. What it is stored as,
+// what it does to the asset when it is saved, edited or deleted, what an older version makes of it, and that it never
+// counts as spending or income.
+const { chromium, appUrl, launchOptions } = require("./harness");
+let fails = 0;
+const ok = (c, m) => {
+  console.log((c ? "PASS " : "FAIL ") + m);
+  if (!c) fails++;
+};
+const J = x => JSON.stringify(x);
+
+const GOLD = {
+    id: "g",
+    name: "Gold 22K",
+    i: "diamond",
+    e: "",
+    c: "#c98500",
+    currency: "USD",
+    value: 2180,
+    qty: 20,
+    unit: "g",
+    price: 109,
+    asOf: "2026-05-28",
+  },
+  LAPTOP = { id: "l", name: "Laptop", i: "laptop", e: "", c: "#2a78d6", currency: "USD", value: 900 },
+  /* a buy of 10 g and a sale of 5 g, as saved */
+  BUY = {
+    id: "b1",
+    ts: 1,
+    date: "2026-06-10",
+    type: "adjust",
+    amount: -1090,
+    account: "b",
+    note: "Bought 10 g of Gold 22K",
+    side: true,
+    asset: "g",
+    aname: "Gold 22K",
+    worth: 1090,
+    qty: 10,
+    unit: "g",
+  },
+  SALE = {
+    ...BUY,
+    id: "s1",
+    ts: 2,
+    date: "2026-06-11",
+    amount: 530,
+    note: "Sold 5 g of Gold 22K",
+    worth: 545,
+    qty: 5,
+  };
+
+(async () => {
+  const browser = await chromium.launch(launchOptions),
+    errors = [];
+  const open = async (o = {}) => {
+    const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, locale: "en-US", ...o }),
+      page = await ctx.newPage();
+    page.on("pageerror", e => errors.push(e.message));
+    await page.goto(appUrl);
+    return { ctx, page };
+  };
+  const seed = (page, o = {}) =>
+    page.evaluate(o => {
+      closeSheet();
+      closePop();
+      hideSnack();
+      const d = blank();
+      S = migrate({
+        ...d,
+        settings: { ...d.settings, cur: "USD", lastCheck: today(), backupAsk: today(), ...o.settings },
+        accounts: o.accounts || [
+          { id: "b", name: "Bank", type: "bank", currency: "USD", opening: 5000 },
+          { id: "c", name: "Cash", type: "cash", currency: "USD", opening: 232 },
+        ],
+        assets: o.assets || [],
+        txns: o.txns || [],
+      });
+      V.screen = "assets";
+      commit();
+    }, o);
+
+  // ---- 1. what is stored, and what comes back from a save or a backup
+  {
+    const { ctx, page } = await open();
+    const r = await page.evaluate(
+      ([g, b, s]) => {
+        const one = (t, assets = [g]) => {
+          const n = migrate({
+            ...blank(),
+            settings: { ...blank().settings, cur: "USD" },
+            accounts: [{ id: "b", name: "Bank", type: "bank", currency: "USD", opening: 5000 }],
+            assets,
+            txns: [].concat(t),
+          });
+          return n;
+        };
+        const fee = { id: "f1", ts: 3, date: b.date, type: "expense", amount: 65, account: "b", cat: "fees", note: "" },
+          sold = { ...g, qty: 0, value: 0, sold: true };
+        return {
+          same: [b, s].map(t => JSON.stringify(one(t).txns[0]) === JSON.stringify(one(one(t).txns[0]).txns[0])),
+          buy: one(b).txns[0],
+          memo: one({ ...b, memo: "From Sam" }).txns[0].memo,
+          fee: one([
+            { ...b, feeId: "f1" },
+            { ...fee, feeOf: "b1" },
+          ]).txns.map(t => [t.id, t.feeId, t.feeOf]),
+          two: one([b, { ...b, id: "b2", ts: 5 }]).txns.length,
+          gone: one(b, []).txns[0],
+          odd: [
+            one({ ...b, qty: "x" }).txns[0],
+            one({ ...b, qty: -3 }).txns[0],
+            one({ ...b, worth: "x" }).txns[0],
+            one({ ...b, amount: 0 }).txns[0],
+            one({ ...b, unit: 7, aname: {} }).txns[0],
+          ],
+          sold: one([], [sold]).assets[0],
+          soldPlain: one([], [{ id: "l", name: "Laptop", currency: "USD", value: 0, sold: true }]).assets[0],
+          soldOdd: [
+            one([], [{ ...sold, value: 5 }]).assets[0],
+            one([], [{ ...sold, sold: "yes" }]).assets[0],
+            one([], [{ ...sold, price: "x" }]).assets[0],
+          ],
+          v: blank().v,
+        };
+      },
+      [GOLD, BUY, SALE]
+    );
+    ok(r.v === 8, "the data format stays 8");
+    ok(J(r.same) === "[true,true]", "a buy and a sale read the same again");
+    ok(
+      r.buy.asset === "g" && r.buy.qty === 10 && r.buy.unit === "g" && r.buy.worth === 1090 && r.buy.side === true,
+      "every field is kept: " + J(r.buy)
+    );
+    ok(r.memo === "From Sam", "the person's own note is kept");
+    ok(
+      J(r.fee) ===
+        J([
+          ["b1", "f1", null],
+          ["f1", null, "b1"],
+        ]),
+      "with its charge: " + J(r.fee)
+    );
+    ok(r.two === 2, "two on one day stay two");
+    ok(r.gone.asset === "g" && r.gone.aname === "Gold 22K" && r.gone.amount === -1090, "kept when its asset is gone");
+    ok(
+      !("qty" in r.odd[0]) && !("qty" in r.odd[1]) && r.odd[2].worth === 0 && r.odd[4].unit === "7",
+      "odd figures are left out, the money stays: " + J(r.odd)
+    );
+    ok(r.odd.slice(0, 3).every(t => t.amount === -1090) && !r.odd[3].asset, "no money moved: a plain fix");
+    ok(
+      r.sold.sold === true && r.sold.qty === 0 && r.sold.unit === "g" && r.sold.price === 109 && r.sold.value === 0,
+      "sold out, its unit and price are remembered: " + J(r.sold)
+    );
+    ok(r.soldPlain.sold === true && !("qty" in r.soldPlain), "sold, without a quantity: " + J(r.soldPlain));
+    ok(
+      !("sold" in r.soldOdd[0]) && !("sold" in r.soldOdd[1]) && r.soldOdd[2].sold && !("qty" in r.soldOdd[2]),
+      "a worth wins over the mark: " + J(r.soldOdd)
+    );
+    await ctx.close();
+  }
+
+  // ---- 2. it moves the account's balance and nothing else; a charge is spending
+  {
+    const { ctx, page } = await open();
+    const fee = {
+      id: "f1",
+      ts: 3,
+      date: BUY.date,
+      type: "expense",
+      amount: 65,
+      account: "b",
+      cat: "fees",
+      note: "",
+      feeOf: "b1",
+    };
+    await seed(page, { assets: [GOLD], txns: [{ ...BUY, feeId: "f1" }, fee, SALE] });
+    const r = await page.evaluate(() => {
+      const list = S.txns;
+      return {
+        bal: balances(),
+        worth: netWorth(),
+        spend: list.filter(isSpend).map(t => [t.amount, spendCat(t)]),
+        got: list.filter(t => t.type === "income").length,
+        fix: fixFor({ type: "expense", date: "2026-06-01", amount: 5, account: "b", cat: "food" }),
+        title: list.filter(isTrade).map(tradeNote),
+      };
+    });
+    ok(J(r.bal) === J({ b: 4375, c: 232 }), "balances: " + J(r.bal));
+    ok(J(r.worth) === J({ USD: 4375 + 232 + 2180 }), "net worth: " + J(r.worth));
+    ok(J(r.spend) === J([[65, "_charges"]]) && !r.got, "only the charge is spending, in Charges: " + J(r.spend));
+    ok(r.fix === null, "an entry is never taken out of it");
+    ok(
+      J(r.title.map(x => x.replace(/\u00a0/g, " "))) === J(["Bought 10 g of Gold 22K", "Sold 5 g of Gold 22K"]),
+      "its words: " + J(r.title)
+    );
+    /* trying a change on copies leaves the assets alone, also when it throws them about */
+    const t = await page.evaluate(() => {
+      const was = JSON.stringify(S.assets),
+        out = [];
+      balancesAfter(() => deleteEntries(["b1"]));
+      out.push(JSON.stringify(S.assets) === was);
+      tryChange(() => (deleteEntries(["b1", "s1"]), false));
+      out.push(JSON.stringify(S.assets) === was && S.txns.length === 3);
+      return out;
+    });
+    ok(J(t) === "[true,true]", "a change tried on copies leaves the assets as they are");
+    await ctx.close();
+  }
+
+  // ---- 3. deleting it puts the asset back, and Undo brings both back
+  {
+    const { ctx, page } = await open();
+    const del = (ids, o) =>
+      seed(page, o).then(() =>
+        page.evaluate(ids => {
+          const was = JSON.stringify([S.assets, S.txns]);
+          withUndo("x", () => deleteEntries(ids));
+          const now = { assets: JSON.parse(JSON.stringify(S.assets)), bal: balances().b, n: S.txns.length };
+          $('#snack [data-act="undo"]').click();
+          return { ...now, undone: JSON.stringify([S.assets, S.txns]) === was };
+        }, ids)
+      );
+    const both = { assets: [GOLD], txns: [BUY, SALE] };
+    let r = await del(["b1"], both);
+    ok(r.assets[0].qty === 10 && r.assets[0].value === 1090 && r.bal === 5530 && r.undone, "a buy deleted: " + J(r));
+    r = await del(["s1"], both);
+    ok(r.assets[0].qty === 25 && r.assets[0].value === 2725 && r.bal === 3910 && r.undone, "a sale deleted: " + J(r));
+    const small = { ...GOLD, qty: 5, value: 545 };
+    for (const ids of [
+      ["b1", "s1"],
+      ["s1", "b1"],
+    ]) {
+      r = await del(ids, { assets: [small], txns: [BUY, SALE] });
+      ok(!r.assets.length && r.undone, "both deleted, nothing left and nothing recorded: the asset goes: " + J(r));
+    }
+    r = await del(["b1"], { assets: [small], txns: [BUY, SALE] });
+    ok(r.assets[0].sold && r.assets[0].qty === 0 && r.assets[0].value === 0, "never below nothing: " + J(r.assets));
+    const out = { ...GOLD, qty: 0, value: 0, sold: true };
+    r = await del(["s1"], { assets: [out], txns: [BUY, SALE] });
+    ok(
+      !("sold" in r.assets[0]) && r.assets[0].qty === 5 && r.assets[0].value === 545,
+      "a sale of the last of it: back"
+    );
+    /* without a quantity: its worth */
+    const lb = { ...BUY, id: "lb", asset: "l", aname: "Laptop", amount: -900, worth: 900, start: true };
+    delete lb.qty;
+    delete lb.unit;
+    r = await del(["lb"], { assets: [{ ...LAPTOP, value: 700 }], txns: [lb] });
+    ok(!r.assets.length && r.undone, "the buy it came with deleted: it goes, whatever it is worth now: " + J(r));
+    r = await del(["lb"], { assets: [{ ...LAPTOP, value: 1200 }], txns: [{ ...lb, start: false, worth: 300 }] });
+    ok(r.assets[0].value === 900, "more put into it, deleted: " + J(r.assets));
+    const ls = { ...lb, id: "ls", amount: 600, worth: 900 };
+    delete ls.start;
+    r = await del(["ls"], { assets: [{ ...LAPTOP, value: 0, sold: true }], txns: [ls] });
+    ok(r.assets[0].value === 900 && !("sold" in r.assets[0]), "a whole sale deleted: yours again: " + J(r.assets));
+    /* a quantity given later, or taken away */
+    r = await del(["x1"], { assets: [GOLD], txns: [{ ...lb, id: "x1", asset: "g", start: false, worth: 1090 }] });
+    ok(r.assets[0].qty === 10 && r.assets[0].value === 1090, "bought before it had a quantity: " + J(r.assets));
+    r = await del(["b1"], { assets: [{ ...LAPTOP, id: "g", value: 2180 }], txns: [BUY] });
+    ok(r.assets[0].value === 1090, "bought while it had a quantity: " + J(r.assets));
+    r = await del(["b1"], { assets: [], txns: [BUY] });
+    ok(!r.assets.length && r.bal === 5000, "its asset gone: only the money: " + J(r));
+    await ctx.close();
+  }
+
+  // ---- 4. accounts joined or deleted: the asset stays as it is
+  {
+    const { ctx, page } = await open();
+    await seed(page, { assets: [GOLD], txns: [BUY, SALE] });
+    let r = await page.evaluate(() => {
+      const all = () => {
+          const b = balances();
+          return Object.keys(b).reduce((a, k) => a + b[k], 0);
+        },
+        was = all();
+      moveAccount("b", "c");
+      return { same: all() === was, gold: S.assets[0].qty, on: S.txns.filter(isTrade).map(t => t.account) };
+    });
+    ok(r.same && r.gold === 20 && J(r.on) === '["c","c"]', "joined to another account: " + J(r));
+    for (const keep of [true, false]) {
+      await seed(page, { assets: [GOLD], txns: [BUY, SALE] });
+      r = await page.evaluate(k => (dropAccount("b", k), { gold: S.assets[0], n: S.txns.length }), keep);
+      ok(r.gold.qty === 20 && r.gold.value === 2180 && !r.n, "its account deleted, keep " + keep + ": " + J(r));
+    }
+    await ctx.close();
+  }
+
+  // ---- 5. the form, from the asset's own sheet
+  const text = (page, sel) =>
+      page.evaluate(
+        s => [...document.querySelectorAll(s)].map(e => e.textContent.replace(/[\u00a0\u2060]/g, " ")).join("|"),
+        sel
+      ),
+    tap = async (page, sel) => {
+      await page.click(sel);
+      await page.waitForTimeout(380);
+    },
+    act = (page, a, v) => tap(page, `#sheet [data-act="${a}"]` + (v ? `[data-v="${v}"]` : "")),
+    fill = async (page, o) => {
+      for (const id in o) await page.fill("#" + id, o[id]);
+    },
+    row = async (page, id) => {
+      await page.evaluate(() => (closeSheet(), hideSnack()));
+      await page.waitForTimeout(350);
+      await tap(page, `#app [data-act="asset-open"][data-v="${id}"]`);
+    },
+    state = page =>
+      page.evaluate(() => ({ assets: S.assets, txns: S.txns, bal: balances(), open: !!$("#sheet").innerHTML })),
+    preview = page => text(page, "#sheet .aoline, #sheet .aocard:not([hidden]) .aoprev"),
+    EUR = { id: "e", name: "Wise", type: "bank", currency: "EUR", opening: 1000 },
+    ACCS = [
+      { id: "b", name: "Bank", type: "bank", currency: "USD", opening: 5000 },
+      { id: "c", name: "Cash", type: "cash", currency: "USD", opening: 232 },
+    ];
+  {
+    const { ctx, page } = await open();
+    const seed1 = { assets: [GOLD, LAPTOP], settings: { lastAcc: "b" } };
+    await seed(page, seed1);
+    await row(page, "g");
+    ok(
+      (await text(page, '#sheet [data-act="trade-buy"], #sheet [data-act="trade-sell"]')) === "Buy more|Sell",
+      "two buttons on the asset's sheet"
+    );
+    ok(!(await page.$("#sheet .trades")), "no list before anything is bought or sold");
+
+    // sell some
+    await act(page, "trade-sell");
+    ok((await text(page, "#sheet h2, #sheet .sh-t")).includes("Sell Gold 22K"), "its name is in the title");
+    await fill(page, { "f-qty": "5", "f-amt": "530" });
+    ok(
+      (await preview(page)).includes("$106.00 for 1 g") && (await preview(page)).includes("15 g left"),
+      "the price you got and what is left: " + (await preview(page))
+    );
+    const sw = () =>
+      page.evaluate(() => {
+        const e = $('#sheet [data-act="trade-price"]');
+        return !e || e.offsetParent === null ? null : [e.getAttribute("aria-checked"), e.textContent];
+      });
+    ok(J(await sw()) === J(["false", "Use as the new price1 g stays at $109.00"]), "another price: " + J(await sw()));
+    await fill(page, { "f-amt": "545" });
+    ok((await sw()) === null, "the same price: no switch");
+    await fill(page, { "f-amt": "530" });
+    await act(page, "trade-save");
+    let s = await state(page),
+      g = s.assets[0],
+      t = s.txns[0];
+    ok(g.qty === 15 && g.price === 109 && g.value === 1635 && g.asOf === "2026-05-28", "sold 5 g: " + J(g));
+    ok(
+      s.bal.b === 5530 && t.amount === 530 && t.qty === 5 && t.unit === "g" && t.worth === 545 && t.asset === "g",
+      "the money arrived: " + J(t)
+    );
+    ok(t.note.replace(/\u00a0/g, " ") === "Sold 5 g of Gold 22K" && t.side === true, "in words for older versions");
+    ok((await text(page, "#snack")).startsWith("Sold 5 g of Gold 22K") && !s.open, "said, and the form closed");
+    await tap(page, '#snack [data-act="undo"]');
+    s = await state(page);
+    ok(s.assets[0].qty === 20 && !s.txns.length && s.bal.b === 5000, "Undo takes both back");
+
+    // the switch on
+    await row(page, "g");
+    await act(page, "trade-sell");
+    await fill(page, { "f-qty": "5", "f-amt": "530" });
+    await act(page, "trade-price");
+    ok(J(await sw()) === J(["true", "Use as the new price1 g becomes $106.00"]), "switched on: " + J(await sw()));
+    await act(page, "trade-save");
+    g = (await state(page)).assets[0];
+    ok(g.price === 106 && g.value === 1590 && g.asOf === "2026-06-17", "the new price, from today: " + J(g));
+
+    // more than there is, and nothing typed
+    await seed(page, seed1);
+    await row(page, "g");
+    await act(page, "trade-sell");
+    await act(page, "trade-save");
+    ok((await text(page, "#snack")).includes("Type how much"), "no quantity: " + (await text(page, "#snack")));
+    await fill(page, { "f-qty": "25", "f-amt": "2700" });
+    await act(page, "trade-save");
+    ok(
+      (await text(page, "#snack")).includes("You have 20 g") && !(await state(page)).txns.length,
+      "more than there is: " + (await text(page, "#snack"))
+    );
+    await fill(page, { "f-qty": "20", "f-amt": "" });
+    await act(page, "trade-save");
+    ok((await text(page, "#snack")).includes("Enter an amount"), "no amount: " + (await text(page, "#snack")));
+
+    // all of it
+    await fill(page, { "f-amt": "2100" });
+    ok(
+      (await preview(page)).includes("Gold 22K moves to Sold") && (await sw()) === null,
+      "all of it, so no new price to ask about: " + (await preview(page))
+    );
+    await act(page, "trade-save");
+    s = await state(page);
+    ok(s.assets[0].sold && s.assets[0].qty === 0 && s.assets[0].value === 0 && s.bal.b === 7100, "sold out");
+    ok(
+      (await text(page, '#app [data-act="asset-open"]')).startsWith("Laptop") &&
+        (await text(page, '#app [data-act="toggle-sold"]')) === "Show sold (1)",
+      "it leaves the list: " + (await text(page, '#app [data-act="toggle-sold"]'))
+    );
+    await tap(page, '#app [data-act="toggle-sold"]');
+    ok(
+      (await text(page, '#app [data-act="asset-open"]')).includes("Gold 22K") &&
+        (await text(page, '#app [data-act="toggle-sold"]')) === "Hide sold (1)",
+      "shown when asked"
+    );
+    await row(page, "g");
+    const hero = await text(page, "#sheet .hero");
+    ok(hero.includes("Sold") && !/\d/.test(hero), "its sheet says so: " + hero);
+    ok(
+      !(await page.$("#f-actual")) && !(await page.$('#sheet [data-act="trade-sell"]')),
+      "no price to update, nothing to sell"
+    );
+    await act(page, "trade-buy");
+    await fill(page, { "f-qty": "3", "f-amt": "327" });
+    await act(page, "trade-save");
+    g = (await state(page)).assets[0];
+    ok(g.qty === 3 && g.value === 327 && !("sold" in g) && g.price === 109, "bought again: " + J(g));
+    ok(!(await page.$('#app [data-act="toggle-sold"]')), "nothing is sold any more");
+
+    // a buy with a charge
+    await seed(page, seed1);
+    await row(page, "g");
+    await act(page, "trade-buy");
+    await fill(page, { "f-qty": "10", "f-amt": "1,090.00", "f-note": "From Sam" });
+    await act(page, "addon-add", "charge");
+    await fill(page, { "f-charge": "65" });
+    ok(
+      (await preview(page)).includes("$109.00 for 1 g") && (await preview(page)).includes("30 g after"),
+      "what you have after: " + (await preview(page))
+    );
+    await act(page, "trade-save");
+    s = await state(page);
+    const c = s.txns.find(x => x.type === "expense");
+    ok(
+      s.bal.b === 3845 && s.assets[0].qty === 30 && c && c.amount === 65 && c.feeOf === s.txns[0].id,
+      "the charge leaves too, as spending: " + J(s.bal)
+    );
+    ok(s.txns[0].memo === "From Sam" && s.txns[0].note.endsWith("· From Sam"), "the note: " + s.txns[0].note);
+
+    // not enough money: asked
+    await row(page, "g");
+    await act(page, "trade-buy");
+    await fill(page, { "f-qty": "10", "f-amt": "1090" });
+    await act(page, "trade-acc", "c");
+    await act(page, "trade-save");
+    ok((await page.$("#pop .dlg-t")) && (await state(page)).assets[0].qty === 30, "below zero: asked first");
+    await page.evaluate(() => closePop());
+
+    // without a quantity
+    await seed(page, seed1);
+    await row(page, "l");
+    await act(page, "trade-sell");
+    ok(!(await page.$("#f-qty")), "nothing asks for a quantity");
+    await fill(page, { "f-amt": "600" });
+    ok(
+      (await preview(page)).includes("Bank after this $5,600.00") &&
+        (await preview(page)).includes("Laptop moves to Sold"),
+      "all of it: " + (await preview(page))
+    );
+    await act(page, "trade-save");
+    s = await state(page);
+    ok(s.assets[1].sold && s.assets[1].value === 0 && s.txns[0].worth === 900 && s.bal.b === 5600, "the whole laptop");
+    await seed(page, seed1);
+    await row(page, "l");
+    await act(page, "trade-sell");
+    await fill(page, { "f-amt": "600" });
+    await act(page, "trade-part");
+    await act(page, "trade-save");
+    ok((await text(page, "#snack")).includes("what the rest is worth"), "a part: the rest is asked for");
+    await fill(page, { "f-rest": "400" });
+    await act(page, "trade-save");
+    s = await state(page);
+    ok(
+      s.assets[1].value === 400 && !s.assets[1].sold && s.txns[0].worth === 500 && s.txns[0].part === true,
+      "a part of it: " + J(s.assets[1])
+    );
+    ok((await text(page, "#snack")).startsWith("Sold part of Laptop"), "said: " + (await text(page, "#snack")));
+    await row(page, "l");
+    await act(page, "trade-buy");
+    await fill(page, { "f-amt": "100" });
+    await act(page, "trade-save");
+    s = await state(page);
+    ok(s.assets[1].value === 500 && s.assets[1].asOf === "2026-06-17", "more put into it: " + J(s.assets[1]));
+    await ctx.close();
+  }
+
+  // ---- 6. an account in another currency
+  {
+    const { ctx, page } = await open();
+    await seed(page, { assets: [GOLD, LAPTOP], accounts: [...ACCS, EUR] });
+    await row(page, "l");
+    await act(page, "trade-buy");
+    ok(!(await page.isVisible("#f-adds")), "one currency: one amount");
+    await act(page, "trade-acc", "e");
+    await fill(page, { "f-amt": "90" });
+    await act(page, "trade-save");
+    ok(!(await state(page)).txns.length, "what it adds in dollars is asked for: " + (await text(page, "#snack")));
+    await fill(page, { "f-adds": "100" });
+    await act(page, "trade-save");
+    let s = await state(page);
+    ok(s.assets[1].value === 1000 && s.bal.e === 910 && s.txns[0].worth === 100, "both amounts: " + J(s.txns[0]));
+    await row(page, "g");
+    await act(page, "trade-sell");
+    await act(page, "trade-acc", "e");
+    await fill(page, { "f-qty": "5", "f-amt": "400" });
+    ok(!(await page.isVisible('#sheet [data-act="trade-price"]')), "a price in euros is no new price in dollars");
+    await act(page, "trade-save");
+    s = await state(page);
+    ok(s.assets[0].qty === 15 && s.assets[0].price === 109 && s.bal.e === 1310, "sold for euros: " + J(s.assets[0]));
+    await ctx.close();
+  }
+
+  // ---- 7. its rows on the asset's sheet: opened in place, edited, deleted
+  {
+    const { ctx, page } = await open();
+    const all = { assets: [{ ...GOLD, qty: 25, value: 2725 }, LAPTOP], txns: [BUY, SALE] };
+    await seed(page, all);
+    await row(page, "g");
+    const rows = () => text(page, "#sheet .trades .tx .d");
+    ok((await rows()) === "Sold 5 g|Bought 10 g", "newest first: " + (await rows()));
+    await act(page, "lrow-open", "b1");
+    ok((await text(page, "#sheet .txo")).includes("Bank after this"), "opened in place: " + (await text(page, ".txo")));
+    await act(page, "tx-open", "b1");
+    ok(
+      (await page.inputValue("#f-qty")) === "10" && (await page.inputValue("#f-amt")) === "1,090.00",
+      "its form, filled in"
+    );
+    await fill(page, { "f-qty": "8", "f-amt": "872" });
+    await act(page, "trade-save");
+    let s = await state(page);
+    ok(
+      s.assets[0].qty === 23 && s.assets[0].value === 2507 && s.txns.length === 2 && s.txns[0].qty === 8,
+      "edited: the asset follows: " + J(s.assets[0])
+    );
+    ok(s.bal.b === 5000 - 872 + 530 && s.txns[0].note.startsWith("Bought 8"), "and the balance: " + J(s.bal));
+    ok((await rows()) === "Sold 5 g|Bought 8 g", "back on the asset's sheet: " + (await rows()));
+    await act(page, "lrow-open", "s1");
+    await act(page, "tx-del", "s1");
+    const q = await text(page, "#pop .dlg-x");
+    ok(q.includes("Deleting changes the account balance and what you have of Gold 22K."), "asked: " + q);
+    await tap(page, '#pop .cd-btns button:text-is("Delete")');
+    s = await state(page);
+    ok(s.assets[0].qty === 28 && (await rows()) === "Bought 8 g", "deleted: the sheet follows: " + (await rows()));
+    ok((await text(page, "#sheet .hero")).includes("28 g"), "its figures too: " + (await text(page, "#sheet .hero")));
+
+    // a sale of all of it, edited: what it took is there to sell
+    const sold = { ...GOLD, qty: 0, value: 0, sold: true };
+    await seed(page, { assets: [sold], txns: [BUY, { ...SALE, qty: 20, worth: 2180, amount: 2100 }] });
+    await page.evaluate(() => openEntry("s1"));
+    await page.waitForTimeout(350);
+    await fill(page, { "f-qty": "21" });
+    await act(page, "trade-save");
+    ok(
+      (await text(page, "#snack")).includes("You have 20 g"),
+      "no more than there was: " + (await text(page, "#snack"))
+    );
+    await fill(page, { "f-qty": "12" });
+    await act(page, "trade-save");
+    s = await state(page);
+    ok(s.assets[0].qty === 8 && !("sold" in s.assets[0]), "less of it: the rest is back: " + J(s.assets[0]));
+
+    // its asset gone: the money can still be put right
+    await seed(page, { txns: [BUY] });
+    await page.evaluate(() => openEntry("b1"));
+    await page.waitForTimeout(350);
+    await fill(page, { "f-amt": "1000" });
+    await act(page, "trade-save");
+    s = await state(page);
+    ok(s.bal.b === 4000 && s.txns[0].aname === "Gold 22K" && !s.assets.length, "its asset gone: " + J(s.txns[0]));
+
+    // deleting the asset asks, as its record stays
+    await seed(page, all);
+    await row(page, "g");
+    await act(page, "asset-del");
+    ok((await text(page, "#pop .dlg-x")).includes("stays in History"), "asked: " + (await text(page, "#pop .dlg-x")));
+    await tap(page, '#pop .cd-btns button:text-is("Delete")');
+    s = await state(page);
+    ok(s.assets.length === 1 && s.txns.length === 2 && s.bal.b === 4440, "only the asset goes: " + J(s.bal));
+    await row(page, "l");
+    await act(page, "asset-del");
+    ok(!(await state(page)).assets.length, "one with no record goes at once, as before");
+    await ctx.close();
+  }
+
+  // ---- 8. "Paid from" on a new asset
+  {
+    const { ctx, page } = await open();
+    await seed(page, { accounts: [...ACCS, EUR] });
+    await page.evaluate(() => assetForm());
+    await page.waitForTimeout(350);
+    ok(
+      (await text(page, '#sheet [data-act="as-paid"]')) === "Already mine|Bank|Cash|Wise" &&
+        (await text(page, '#sheet [data-act="as-paid"][aria-pressed="true"]')) === "Already mine",
+      "Already mine first: " + (await text(page, '#sheet [data-act="as-paid"]'))
+    );
+    await fill(page, { "f-aname": "Bike", "f-aval": "300" });
+    await act(page, "asset-save");
+    let s = await state(page);
+    ok(s.assets[0].value === 300 && !s.txns.length && s.bal.b === 5000, "already mine: no money moves");
+    await page.evaluate(() => assetForm());
+    await page.waitForTimeout(350);
+    await fill(page, { "f-aname": "Laptop", "f-aval": "900" });
+    await act(page, "as-paid", "b");
+    ok(
+      (await preview(page)).includes("Bank after this $4,100.00") && (await preview(page)).includes("not spending"),
+      "what is left there: " + (await preview(page))
+    );
+    await act(page, "addon-add", "charge");
+    await fill(page, { "f-charge": "20" });
+    await act(page, "asset-save");
+    s = await state(page);
+    let t = s.txns[0];
+    ok(
+      s.bal.b === 4080 && t.amount === -900 && t.start === true && t.worth === 900 && t.asset === s.assets[1].id,
+      "paid from Bank: " + J(t)
+    );
+    ok(s.txns.filter(x => x.type === "expense").length === 1, "its charge is spending");
+    await tap(page, '#snack [data-act="undo"]');
+    s = await state(page);
+    ok(s.assets.length === 1 && !s.txns.length && s.bal.b === 5000, "Undo takes it all back");
+    await page.evaluate(() => assetForm());
+    await page.waitForTimeout(350);
+    await fill(page, { "f-aname": "Silver" });
+    await act(page, "asset-qty");
+    await fill(page, { "f-aqty": "100", "f-aunit": "g", "f-aprice": "1" });
+    await act(page, "as-paid", "e");
+    await act(page, "asset-save");
+    ok(
+      (await state(page)).assets.length === 1,
+      "paid in euros: how much is asked for: " + (await text(page, "#snack"))
+    );
+    await fill(page, { "f-amt": "92" });
+    await act(page, "asset-save");
+    s = await state(page);
+    t = s.txns[0];
+    ok(
+      s.bal.e === 908 && t.amount === -92 && t.worth === 100 && t.qty === 100 && t.unit === "g",
+      "a quantity, paid in euros: " + J(t)
+    );
+    await page.evaluate(id => assetForm(id), s.assets[1].id);
+    ok(!(await page.$('#sheet [data-act="as-paid"]')), "Edit asset has no Paid from");
+    await ctx.close();
+  }
+
+  // ---- 9. in History: its row, Transfers, search, the CSV; hidden balances
+  {
+    const { ctx, page } = await open();
+    const fee = {
+      id: "f1",
+      ts: 3,
+      date: BUY.date,
+      type: "expense",
+      amount: 65,
+      account: "b",
+      cat: "fees",
+      note: "",
+      feeOf: "b1",
+    };
+    const lunch = {
+      id: "x1",
+      ts: 9,
+      date: "2026-06-11",
+      type: "expense",
+      amount: 12,
+      account: "b",
+      cat: "food",
+      note: "",
+    };
+    await seed(page, {
+      assets: [GOLD],
+      txns: [{ ...BUY, memo: "From Sam", feeId: "f1" }, fee, SALE, lunch],
+    });
+    await page.evaluate(() => openHistory());
+    await page.waitForTimeout(350);
+    let r = await text(page, "#app .tx.en");
+    ok(
+      r.includes("Sold 5 g of Gold 22K$530.00Gold 22K → Bank") &&
+        r.includes("Bought 10 g of Gold 22K$1,090.00+ $65.00 chargeBank → Gold 22K"),
+      "its rows: " + r
+    );
+    ok(
+      await page.evaluate(() => [...document.querySelectorAll("#app .tx.en .a.xfer")].length === 2),
+      "in a transfer's blue"
+    );
+    ok(!/530|1,090|1,620/.test(await text(page, "#app .hm, #app .hmon, #app .mh")), "not in the month's totals");
+    await page.evaluate(() => openHistory({ kind: "xfer" }));
+    r = await page.evaluate(() => [
+      histRows(histList()).map(t => t.id),
+      histLines(histList(), "xfer").map(l => [l.key, l.amount]),
+    ]);
+    ok(
+      J(r) ===
+        J([
+          ["s1", "b1"],
+          [
+            ["moved", 1620],
+            ["charges", 65],
+          ],
+        ]),
+      "among the transfers: " + J(r)
+    );
+    r = await page.evaluate(() => {
+      const find = q => S.txns.filter(t => !t.feeOf && srEntryHit(t, srTerms(q), false)).map(t => t.id);
+      return [find("gold"), find("sam"), find("1090"), find("bank gold"), find("10 g")];
+    });
+    ok(J(r.slice(0, 4)) === J([["b1", "s1"], ["b1"], ["b1"], ["b1", "s1"]]), "found by name, note and amount: " + J(r));
+    ok(
+      await page.evaluate(() => (filtersSheet(), hfsDraw(), HFD && (HFD.from = "b"), hfCount(HFD) >= 0)),
+      "the Filters sheet counts them"
+    );
+    const csv = await page.evaluate(() => {
+      let out = "";
+      const was = saveOut;
+      saveOut = (n, m, t) => (out = t);
+      exportCsv();
+      saveOut = was;
+      return out.replace(/\u00a0/g, " ").split("\n");
+    });
+    ok(
+      csv.some(l => /^2026-06-10,asset-buy,1090,USD,"Bank".*"Bought 10 g of Gold 22K · From Sam"/.test(l)) &&
+        csv.some(l => /^2026-06-11,asset-sale,530,USD,"Bank".*"Sold 5 g of Gold 22K"/.test(l)) &&
+        csv.some(l => /^2026-06-10,asset-fee,65,/.test(l)),
+      "the CSV: " + J(csv)
+    );
+    /* renamed: its rows follow; gone: they keep the name it had */
+    r = await page.evaluate(() => {
+      S.assets[0].name = "Ring";
+      const a = tradeNote(entry("b1"));
+      S.assets = [];
+      return [a, tradeNote(entry("b1"))].map(x => x.replace(/\u00a0/g, " "));
+    });
+    ok(J(r) === J(["Bought 10 g of Ring", "Bought 10 g of Gold 22K"]), "its name: " + J(r));
+
+    /* hidden balances: a form from History tells nothing of what is held */
+    await seed(page, { assets: [{ ...GOLD, qty: 25, value: 2725 }], txns: [BUY, SALE], settings: { hide: true } });
+    await page.evaluate(() => openEntry("s1"));
+    await page.waitForTimeout(350);
+    r = await text(page, "#sheet");
+    ok(!/\b(25|20|30) g|left/.test(r), "hidden: what is left stays hidden: " + r);
+    await fill(page, { "f-qty": "40" });
+    await act(page, "trade-save");
+    r = await text(page, "#snack");
+    ok(!/\d/.test(r) && r, "hidden: too much is said without the figure: " + r);
+    await page.evaluate(() => closeSheet());
+    await row(page, "g");
+    await act(page, "trade-sell");
+    await fill(page, { "f-qty": "5", "f-amt": "530" });
+    ok((await preview(page)).includes("20 g left"), "from its own sheet it shows: " + (await preview(page)));
+    await page.evaluate(() => hideAgain());
+    ok(!/\d+ g left/.test(await preview(page)), "until Tally is left: " + (await preview(page)));
+    ok((await page.inputValue("#f-qty")) === "5", "what was typed stays");
+    await ctx.close();
+  }
+
+  ok(!errors.length, "no page errors: " + J(errors));
+  await browser.close();
+  process.exitCode = fails ? 1 : 0;
+})();

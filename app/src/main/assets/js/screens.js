@@ -776,14 +776,16 @@ function assetsView() {
     dropBox("arch", T("assets.dropArchive"), icArchive()) +
     (arch.length && V.showArchived ? zoneList("arch", arch.map(a => accRow(a, b)).join("")) + dragTip() : "");
   const left = h; // two panes: net worth and accounts | what you're owed and other assets
+  const gone = S.assets.filter(x => x.sold).length, // sold out (trade.js): after the others, when asked for
+    own = S.assets.filter(x => !x.sold).concat(V.showSold ? S.assets.filter(x => x.sold) : []);
   h = loanSection("lend", T("assets.owedToYou"), T("assets.owedHint"), T("assets.lendBtn"));
   h +=
     '<div class="sec">' +
     TH("assets.other") +
     "</div>" +
     (S.assets.length
-      ? '<div class="list" data-src="assets">' +
-        S.assets
+      ? (own.length ? '<div class="list" data-src="assets">' : "") +
+        own
           .map(
             x =>
               '<button class="tx stk" data-act="asset-open" data-v="' +
@@ -797,11 +799,19 @@ function assetsView() {
               "</div>" +
               (x.qty ? '<div class="s" dir="auto">' + figHTML(qtyFig(x)) + "</div>" : "") +
               '</span><span class="a">' +
-              figHTML(money(x.value, x.currency)) +
+              (x.sold
+                ? '<small><span class="st">' + TH("trade.soldOut") + "</span></small>"
+                : figHTML(money(x.value, x.currency))) +
               "</span></button>"
           )
           .join("") +
-        "</div>" +
+        (own.length ? "</div>" : "") +
+        (gone
+          ? '<button class="btn text" data-act="toggle-sold">' +
+            icArchive() +
+            TH(V.showSold ? "assets.hideSold" : "assets.showSold", { count: gone }) +
+            "</button>"
+          : "") +
         addBtn("asset-edit", "", T("asset.add"))
       : starter(ASSET_EMB, T("assets.otherHint"), "asset-edit", "", T("asset.add")));
   return tabBar(T("nav.assets"), true) + panes(left, h);
@@ -916,6 +926,8 @@ const accTag = a => (a ? '<bdi><span class="adot"' + accVar(a) + "></span>" + hl
 function txTitle(t) {
   if (t.type === "transfer") return t.note ? hl(t.note) : esc(T("transfer.title"));
   if (isMoved(t)) return TH("tx.movedFrom", { name: { html: "<bdi>" + hl(t.movedFrom) + "</bdi>" } });
+  if (isTrade(t))
+    return TH(tradeKey(t), { qty: { html: bdi(qtyFig(t)) }, name: { html: "<bdi>" + hl(tradeName(t)) + "</bdi>" } });
   if (t.type === "adjust") return TH("fix.title");
   if (t.type === "loan") {
     const l = loan(t.loan),
@@ -941,17 +953,21 @@ function txTitle(t) {
    nothing is cut but a very long title (two lines, three in a tight list). A tight list (fitFigures) gives the title
    the whole width, the amount the line below it, then the second line; so does a row whose title the amount beside it
    would cut (.stacked, fitFigures). Summary's opened rows (smEntries) show the same title and account.
+   o.asset: a row of an asset's sheet (tradeList), "Sold 5 g", its day and account.
    o.loan: a row of the loan sheet (loanOpen), its title what it was (Lent, Paid back…), its second line its day and
    account; o.open the row opened there (loanRowToggle), never a selection. */
 function txLine(t, o = {}) {
   const a = acc(t.account),
     cur = a ? a.currency : S.settings.cur,
     f = addOnOf(t),
-    lr = !!o.loan,
+    ar = !!o.asset,
+    lr = !!o.loan || ar, // on a sheet of its own
     lk = t.type === "loan" && (loan(t.loan) || {}).kind === "lend";
-  const d = lr
-    ? TH("loan.row." + (t.principal ? (lk ? "lent" : "borrowed") : lk ? "gotBack" : "paidBack"))
-    : txTitle(t);
+  const d = ar
+    ? TH(tradeKey(t, true), { qty: qtyFig(t) })
+    : lr
+      ? TH("loan.row." + (t.principal ? (lk ? "lent" : "borrowed") : lk ? "gotBack" : "paidBack"))
+      : txTitle(t);
   let em,
     amt,
     cls = "",
@@ -970,6 +986,13 @@ function txLine(t, o = {}) {
     cls = "xfer";
     amt = figHTML(signed(t.came, cur)); // a whole balance, so it hides with them
     sub += " \u00b7 " + TH("tx.moved", { count: t.moved });
+  } else if (isTrade(t)) {
+    const what = "<bdi>" + hl(tradeName(t)) + "</bdi>",
+      ar1 = ' <span class="ar">\u2192</span> ';
+    em = assetBy(t.asset) || ASSET_EMB;
+    cls = "xfer";
+    amt = esc(money(Math.abs(t.amount), cur));
+    if (!ar) sub = t.amount < 0 ? sub + ar1 + what : what + ar1 + sub;
   } else if (t.type === "adjust") {
     em = { i: "balance", c: "#7a8190" };
     amt = esc(signed(t.amount, cur));
@@ -1009,6 +1032,7 @@ function txLine(t, o = {}) {
     const fm = money(f.amount, (acc(f.account) || a || {}).currency || cur);
     if (f.type === "income") small += line("tx.extraOn", fm, true);
     else if (t.type === "expense") small += line("tx.chargeIncl", fm);
+    else if (isTrade(t)) small += line("tx.chargeOn", fm);
     else if (t.type === "loan" && t.dir === "in")
       small += line("tx.chargeOff", fm); // a lending payment's older fee
     else small += line("tx.xchargeOn", fm);
@@ -1020,14 +1044,15 @@ function txLine(t, o = {}) {
     isOpen = lr ? o.open === t.id : !selMode && V.open === t.id;
   /* search mode: a loan's or balance fix's note is not on its row; when a word matched it, it is a third line */
   let noteLine = "";
-  if (HLW && !lr && t.note && !isMoved(t) && (t.type === "loan" || t.type === "adjust")) {
-    const n = hl(t.note);
+  const own = isTrade(t) ? t.memo : t.note; // the person's
+  if (HLW && !lr && own && !isMoved(t) && (t.type === "loan" || t.type === "adjust")) {
+    const n = hl(own);
     if (n.includes("<mark"))
       noteLine = '<span class="hnote">' + TH("search.noteLine", { note: { html: "<bdi>" + n + "</bdi>" } }) + "</span>";
   }
   const hw = HLW; // the opened part shows no marks
   HLW = null;
-  const opened = isOpen ? txOpenView(t, lr) : "";
+  const opened = isOpen ? txOpenView(t, lr && !ar) : "";
   HLW = hw;
   /* an archived entry that search lists (Settings → History): its second line starts with the archive box and the word
      "Archived", so it is said, not only seen (docs/specs/history-archive.md, C) */
@@ -1187,11 +1212,13 @@ function txOpenView(t, inLoan) {
   if (
     t.note &&
     !isMoved(t) &&
+    !isTrade(t) &&
     (t.type === "loan" || t.type === "adjust") &&
     !(autoNote(t.note) && (t.type === "adjust" || isAddOn(t))) && // Tally never wrote one on a loan's own entry
     !(inLoan && t.note === (loan(t.loan) || {}).note) // the loan's own note, which its sheet shows once, under the list
   )
     h += '<div class="onote" dir="auto">' + bdi(t.note) + "</div>";
+  if (isTrade(t) && t.memo) h += '<div class="onote" dir="auto">' + bdi(t.memo) + "</div>";
   if (t.type === "transfer") {
     const to = acc(t.to);
     h += row(f ? box(TH("tx.sent"), M(t.amount, cur)) + box(TH("tx.xcharge"), M(f.amount, fc)) : "");
@@ -1266,7 +1293,8 @@ function txOpenView(t, inLoan) {
         "</div>";
       h += boxes.length > 1 ? row(boxes.join("")) + row(bal(a, after.a)) : row(boxes.join("") + bal(a, after.a));
     }
-  } else if (t.type === "adjust") {
+  } else if (isTrade(t)) h += row((f ? box(TH("tx.charge"), M(f.amount, fc)) : "") + bal(a, after.a));
+  else if (t.type === "adjust") {
     h += fixReceiptHTML(fixReceipt(t), cur);
     /* the balance around the fix: not for a fix that moved nothing (the same figure twice), nor while hidden (dots) */
     const by = isMoved(t) ? t.came : t.amount;

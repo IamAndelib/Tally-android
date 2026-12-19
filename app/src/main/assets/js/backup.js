@@ -19,8 +19,10 @@ function exportCsv() {
       const h = entry(t.feeOf) || {};
       if (t.type === "income") return "loan-extra"; // a tip on top of a payback
       if (t.type === "loan") return "lend-fee"; // a lend's transfer charge
+      if (isTrade(h)) return "asset-fee";
       return h.type === "loan" ? "loan-fee" : h.type === "expense" ? "expense-fee" : "transfer-fee";
     }
+    if (isTrade(t)) return t.amount < 0 ? "asset-buy" : "asset-sale";
     return t.type === "loan" ? (loan(t.loan) && loan(t.loan).kind === "lend" ? "lend" : "loan") + "-" + t.dir : t.type;
   };
   const lines = [
@@ -62,7 +64,7 @@ function exportCsv() {
       [
         t.date,
         kind(t),
-        rnd(t.amount),
+        rnd(isTrade(t) ? Math.abs(t.amount) : t.amount),
         a ? a.currency : "",
         q(a ? a.name : ""),
         q(to ? to.name : ""),
@@ -72,7 +74,15 @@ function exportCsv() {
             ? catName(cat(t.cat))
             : ""
         ),
-        q(t.type === "adjust" ? noteShown(t, "fix.title") : t.feeOf ? noteShown(t, addOnWord(t)) : t.note),
+        q(
+          isTrade(t)
+            ? [tradeNote(t), t.memo].filter(Boolean).join(" \u00b7 ")
+            : t.type === "adjust"
+              ? noteShown(t, "fix.title")
+              : t.feeOf
+                ? noteShown(t, addOnWord(t))
+                : t.note
+        ),
         to ? to.currency : "",
         q(l ? l.person : ""),
         q(t.payee || ""),

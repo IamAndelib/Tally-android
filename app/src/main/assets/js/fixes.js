@@ -53,7 +53,7 @@ function fixFor(t, to, old) {
     was = old && t.date >= old.date && old.ids[to ? 1 : 0] && entry(old.ids[to ? 1 : 0]);
   if (was && was.type === "adjust" && was.account === id && was.date >= t.date && fits(was)) return was;
   const f = S.txns
-    .filter(x => x.type === "adjust" && !x.side && !isMoved(x) && x.account === id && x.date >= t.date)
+    .filter(x => x.type === "adjust" && !x.side && !isMoved(x) && !isTrade(x) && x.account === id && x.date >= t.date)
     .reduce((a, x) => (!a || byOldest(x, a) < 0 ? x : a), null);
   return fits(f) ? f : null;
 }
@@ -223,7 +223,7 @@ function fixFold(f, x, txns) {
 /* a fix that folds with the others of its account and day: one Tally saved, which has no note or one Tally wrote
    (autoNote). A one-sided "own transfer" row from version 1 keeps its note (the user's, or "Transfer (not tracked)"),
    so migrate() keeps it as its own row (state.js). */
-const fixFolds = t => t.type === "adjust" && (!t.note || autoNote(t.note));
+const fixFolds = t => t.type === "adjust" && !isTrade(t) && (!t.note || autoNote(t.note));
 /* migrate(): a notebook's fixes, one per account per day: the later ones that day fold into the first (its id and
    time stay). Returns the entries without them. */
 function fixFoldDays(txns) {

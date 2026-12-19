@@ -32,6 +32,7 @@ const V = {
   re: null,
   cur: null,
   showArchived: false, // Assets' archived accounts shown
+  showSold: false, // … and the assets sold out
   showArchCards: false, // Liabilities' archived cards shown
   sel: null,
   find: false, // search mode (search.js): History with a field in its top bar

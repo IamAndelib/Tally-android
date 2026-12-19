@@ -733,7 +733,7 @@ function loanRowToggle(row, id) {
   F.open = was || !t ? "" : id;
   if (!F.open) return;
   row.setAttribute("aria-expanded", "true");
-  row.insertAdjacentHTML("afterend", txOpenView(t, true));
+  row.insertAdjacentHTML("afterend", txOpenView(t, t.type === "loan")); // an asset's sheet: a buy or a sale
   const o = row.nextElementSibling;
   if (!o) return;
   fitFigures(o);
