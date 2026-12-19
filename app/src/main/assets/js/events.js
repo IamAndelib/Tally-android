@@ -171,8 +171,7 @@ document.addEventListener(
         restoreDay(v);
         break;
       case "bk-file": // under the days: any other file
-        closeSheet();
-        pickRestoreFile();
+        restoreOther();
         break;
       case "bk-auto":
         toggleAutoBackup();

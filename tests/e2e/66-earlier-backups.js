@@ -324,6 +324,36 @@ const J = x => JSON.stringify(x);
       what + ": the day is restored, and auto backup goes on in that folder"
     );
   }
+  /* "Pick another file" under those days: the file takes the backup's place, so auto backup goes on in that folder as it
+     does after a day; a picker closed, or a file that isn't a backup, leaves nothing behind for a later Restore */
+  const damaged = { main: '{"accounts":[{"id', days: [[3, 2]] },
+    isOn = () => page.evaluate(() => S.settings.backup.on),
+    other = async () => {
+      await seed(damaged);
+      await pick();
+      await press("Pick an earlier day");
+      await page.click('#sheet [data-act="bk-file"]');
+      await wait();
+    },
+    file = async () => {
+      await page.evaluate(() => window.tallyRestore(JSON.stringify({ ...S, txns: S.txns.slice(0, 1) }), null));
+      await wait();
+      await press("Restore");
+    };
+  await other();
+  await file();
+  ok((await n()) === 1 && (await isOn()), "another file instead of a day: restored, and auto backup goes on");
+  for (const [what, args] of [
+    ["the picker closed", [null, null]],
+    ["a file that isn't a backup", ["hello", null]],
+    ["a file that can't be read", [null, "cant_read"]],
+  ]) {
+    await other();
+    await page.evaluate(a => window.tallyRestore(a[0], a[1]), args);
+    await wait();
+    await file();
+    ok((await n()) === 1 && !(await isOn()), what + ", then a file from Settings: auto backup stays off");
+  }
   await seed({ main: '{"accounts":[{"id' });
   await pick();
   ok(!(await buttons()).includes("Pick an earlier day"), "damaged, no days: as before: " + J(await buttons()));
