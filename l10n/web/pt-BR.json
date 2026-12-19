@@ -183,6 +183,7 @@
     "keptPart": "Fiquei com uma parte",
     "rest": "O resto vale",
     "typeRest": "Digite quanto vale o resto",
+    "typePrice": "Digite o preço de 1",
     "each": "{{price}} por 1 {{unit}}",
     "each1": "{{price}} por 1",
     "left": "restam {{qty}}",
@@ -201,6 +202,8 @@
     "soldOut": "Vendido",
     "list": "Compras e vendas",
     "warnDelete": "Excluir altera o saldo da conta e o que você tem de {{name}}.",
+    "warnGone": "Excluir altera o saldo da conta e tira {{name}} dos seus bens.",
+    "warnMany": "Excluir altera os saldos das contas e o que você tem dos bens que comprou ou vendeu.",
     "deleteAsset": "O que você comprou e vendeu continua no Histórico, e os saldos não mudam."
   },
   "transfer": {

@@ -696,7 +696,9 @@ function closeSheet() {
     const b = BACKTO;
     BACKTO = null;
     setTimeout(() => {
-      if (!$("#sheet").innerHTML && V.screen === b.screen) b.open();
+      if ($("#sheet").innerHTML || V.screen !== b.screen) return;
+      b.open();
+      if (b.hide) hideAgain(); // Tally was left meanwhile: its own figures (PEEK) hide too
     }, 0);
   }
 }

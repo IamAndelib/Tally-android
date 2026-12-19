@@ -183,7 +183,10 @@ function assetRead() {
     price = v.price ? evalAmt(v.price, 8) : F.keep && x.qty && F.base === x.value ? x.price : null;
   if (v.price && price == null) return { err: "asset.notNumber" };
   /* no price: the worth it has, split up (the price cut at 8 decimals, the worth untouched) */
-  if (price == null) return out(keepDp((F.base || 0) / qty, 8), F.base || 0);
+  if (price == null) {
+    const each = keepDp((F.base || 0) / qty, 8);
+    return F.base && !each ? { err: "asset.tooBig" } : out(each, F.base || 0); // a worth that is no price: not kept as 0
+  }
   /* neither changed: the worth stays to the last decimal, also where its price doesn't end (1000 ÷ 3) */
   if (qty === x.qty && price === x.price) return out(price, x.value);
   return out(price, assetWorth(qty, price));
@@ -354,6 +357,13 @@ function saveAsset() {
     const asOf = !x || x.currency !== cur || (r.qty && x.qty ? r.price !== x.price : r.value !== x.value);
     if (!x) S.assets.push((x = { id: newId() }));
     if (sold) return Object.assign(x, { name, i, e, c: col });
+    /* another worth, quantity or unit than it had: the last word over what was bought and sold before (trade.js) */
+    const unit = (x.unit || "").toLowerCase();
+    if (
+      x.currency !== cur ||
+      (r.qty && x.qty ? r.qty !== x.qty || (unit && unit !== (r.unit || "").toLowerCase()) : r.value !== x.value)
+    )
+      handSet(x);
     showName("units", r.unit || "", x.unit);
     ["qty", "unit", "price"].forEach(k => k in r || delete x[k]);
     Object.assign(x, { name, i, e, c: col, currency: cur }, r, asOf ? { asOf: today() } : {});
@@ -367,7 +377,7 @@ function buyAsset(name, r, paid) {
     ao = addOnAmounts($("#as-paidbox"), a.currency);
   if (!ao) return;
   if (r.qty && !(r.price > 0)) {
-    snack(T("asset.newPriceHint1")); // without its price it would be worth nothing
+    snack(T("trade.typePrice")); // without its price it would be worth nothing
     return;
   }
   if (!(amt > 0)) {
@@ -501,6 +511,7 @@ function saveAssetPrice() {
   closeSheet();
   withUndo(T("common.saved"), () => {
     const y = S.assets.find(a => a.id === id);
+    if (!y.qty && y.value !== value) handSet(y);
     Object.assign(y, { value, asOf: today() }, y.qty ? { price: n } : {});
   });
 }

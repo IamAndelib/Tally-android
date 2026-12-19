@@ -14,6 +14,10 @@
  * One with nothing left is `sold`; `short` is how much more than it had was sold, after a buy was made smaller or
  * deleted: it shows as nothing, and an entry edited or deleted later counts from there (settle). Buying it again
  * starts from nothing.
+ *
+ * What the person types on the asset itself (its worth, its quantity, another unit) is the last word: the entries
+ * there are then `past` (handSet) and no longer move it. An entry that gave the asset its price keeps it (`setPrice`)
+ * and the price and day before (`wasPrice`, `wasDay`): it takes them back when it goes, unless the price changed since.
  */
 "use strict";
 
@@ -29,8 +33,8 @@ const TRADE_WORDS = ["trade.bought", "trade.boughtQty", "trade.sold", "trade.sol
 const tradeKey = (t, row) =>
   (row ? TRADE_ROWS : TRADE_WORDS)[(t.amount < 0 ? 0 : 2) + (t.qty ? 1 : t.part && t.amount > 0 ? 2 : 0)];
 const tradeNote = t => T(tradeKey(t), { qty: qtyFig(t), name: tradeName(t) });
-/* a saved entry's own fields (migrate(); t is what it read of it so far): str, num and sid are its readers */
-function tradeRead(t, t0, str, num, sid) {
+/* a saved entry's own fields (migrate(); t is what it read of it so far): the rest are its readers */
+function tradeRead(t, t0, str, num, sid, isDay) {
   const qty = typeof t0.qty === "number" && amtOk(t0.qty) != null ? keepDp(t0.qty, 8) : 0,
     unit = unitText(str(t0.unit)),
     memo = str(t0.memo);
@@ -38,6 +42,12 @@ function tradeRead(t, t0, str, num, sid) {
   if (qty > 0) Object.assign(t, { qty }, unit ? { unit } : {});
   if (memo.trim()) t.memo = memo;
   if (t0.part === true) t.part = true;
+  if (t0.past === true) t.past = true;
+  const price = n => (typeof n === "number" && amtOk(n) != null ? keepDp(n, 8) : null);
+  if (price(t0.setPrice) != null && price(t0.wasPrice) != null) {
+    Object.assign(t, { setPrice: price(t0.setPrice), wasPrice: price(t0.wasPrice) });
+    if (isDay(t0.wasDay)) t.wasDay = t0.wasDay;
+  }
   if (t0.start === true) t.start = true;
   if (t0.feeId) t.feeId = sid(t0.feeId);
 }
@@ -54,9 +64,23 @@ function assetSold(x, value) {
     ...(x.qty === 0 && price != null ? { qty: 0, ...(unit ? { unit } : {}), price } : {}),
   };
 }
+/* whether asset x still has the price entry t gave it */
+const priceLive = (x, t) => counted(x) && t.setPrice != null && x.price === t.setPrice && x.asOf === t.date;
+/* asset x is about to get a worth, a quantity or a unit the person typed: the entries there are no longer move it */
+function handSet(x) {
+  tradesOf(x.id).forEach(t => (t.past = true));
+  delete x.short;
+}
 /* Moves asset x as entry t does (dir 1) or back (dir −1), also below nothing: settle() after the last one. One that has a quantity now, for an entry written when it had none, moves by what that worth is at its price. */
 function tradeMove(x, t, dir) {
   const way = t.amount < 0 ? dir : -dir;
+  if (dir < 0 && priceLive(x, t)) {
+    x.price = t.wasPrice;
+    if (t.wasDay) x.asOf = t.wasDay;
+    else delete x.asOf;
+    x.value = rnd(x.qty * x.price);
+  }
+  if (t.past) return;
   if (x.short) {
     if (counted(x)) x.qty = -x.short;
     else x.value = -x.short;
@@ -80,17 +104,27 @@ function settle(x, was) {
 /* whether nothing is left of asset x */
 const usedUp = x => (counted(x) ? !(x.qty > 0) : !x.value);
 /* entries (all trades) are gone from the notebook: each asset goes back to what it was without them. One with nothing
-   left is sold out while other entries tell of it; with none, what brought it here never happened, so it goes, as does
-   one whose own first buy went (no quantity: what it is worth since is no part of that buy). */
+   left is sold out while other entries tell of it; with none, it goes if a buy brought it here (`start`), as that never
+   happened. */
 function tradesGone(list) {
   new Set(list.map(t => t.asset)).forEach(id => {
     const x = assetBy(id),
-      mine = list.filter(t => t.asset === id);
+      mine = list.filter(t => t.asset === id).sort((a, b) => b.ts - a.ts);
     if (!x) return;
     const was = x.value,
-      bought = mine.some(t => t.amount < 0) || !!x.short,
+      bought = mine.some(t => t.start) || !!x.short,
       left = S.txns.some(t => isTrade(t) && t.asset === id);
-    mine.forEach(t => tradeMove(x, t, -1));
+    mine.forEach(t => {
+      /* a later entry's "price before" was this one's: it is the one before that now */
+      const next = t.setPrice != null && tradesOf(id).find(o => o.wasPrice === t.setPrice && o.wasDay === t.date);
+      tradeMove(x, t, -1);
+      if (next) {
+        next.wasPrice = t.wasPrice;
+        if (t.wasDay) next.wasDay = t.wasDay;
+        else delete next.wasDay;
+      }
+    });
+    if (mine.every(t => t.past)) return; // only the price, if at all
     settle(x, was);
     if (!left) delete x.short;
     if (!left && bought && (usedUp(x) || (!counted(x) && mine.some(t => t.start))))
@@ -98,6 +132,18 @@ function tradesGone(list) {
     else if (left && usedUp(x)) x.sold = true;
     else delete x.sold;
   });
+}
+/* the question before entries are deleted, when some are trades that move an asset (deleteAsk); "" otherwise */
+function tradeWarn(ids) {
+  const list = ids.map(entry).filter(t => isTrade(t) && !t.past && assetBy(t.asset));
+  if (!list.length) return "";
+  if (ids.length > 1) return "trade.warnMany";
+  let gone = false;
+  tryChange(() => {
+    deleteEntries(ids);
+    gone = !assetBy(list[0].asset);
+  });
+  return gone ? "trade.warnGone" : "trade.warnDelete";
 }
 /* the entries of asset id, newest first */
 const tradesOf = id => S.txns.filter(t => isTrade(t) && t.asset === id).sort(byNewest);
@@ -107,7 +153,10 @@ const tradesOf = id => S.txns.filter(t => isTrade(t) && t.asset === id).sort(byN
    kept by quantity (an entry: when it has one), what was paid or got, the account, a charge, and what it comes to:
    the price of one, what is left. One without a quantity is sold whole unless "I kept part of it" is on. Between two
    currencies a buy of one without a quantity asks what it adds to the worth, and a price is no new price.
-   F: {id (the entry), asset, buy, account, qty (asks for one), part, np (use as the new price)} */
+   An edit shows the switch only for the entry that gave the asset its price, and what the rest is worth only for the
+   last sale of a part.
+   F: {id (the entry), asset, buy, account, qty (asks for one), part, rest (asks for it on an edit), np (use as the new
+   price)} */
 function tradeSheet(assetId, buy, entryId) {
   const t = entryId ? entry(entryId) : null,
     x = assetBy(t ? t.asset : assetId);
@@ -126,7 +175,8 @@ function tradeSheet(assetId, buy, entryId) {
     list = accChoices(t && t.account),
     from = [t && t.account, last && last.account, S.settings.lastAcc].find(id => list.some(a => a.id === id)),
     fee = addOnOf(t),
-    cur = (acc(t ? t.account : from || list[0].id) || {}).currency;
+    cur = (acc(t ? t.account : from || list[0].id) || {}).currency,
+    live = !!t && !!x && priceLive(x, t);
   F = {
     kind: "trade",
     id: entryId,
@@ -135,8 +185,10 @@ function tradeSheet(assetId, buy, entryId) {
     account: from || list[0].id,
     qty: t ? !!t.qty : counted(x),
     part: false,
-    np: false,
+    rest: !!t && !!t.part && !t.past && !!x && !counted(x) && !S.txns.some(o => o.asset === x.id && o.ts > t.ts),
+    np: live,
   };
+  if (tradeHid()) F.rest = false;
   const all = !buy && F.qty && x ? tradeHas() : null, // a sale's grey hint: all of it
     sw = (act, title, line) =>
       '<button type="button" class="fxo" role="switch" aria-checked="false" data-act="' +
@@ -169,11 +221,11 @@ function tradeSheet(assetId, buy, entryId) {
           }) +
           "</div>"
         : "") +
-      (!buy && !F.qty && !t
-        ? sw("trade-part", "trade.keptPart", "") +
+      (!buy && !F.qty && (!t || F.rest)
+        ? (t ? "" : sw("trade-part", "trade.keptPart", "")) +
           '<div id="rest-wrap" hidden>' +
           lbl("trade.rest", "f-rest") +
-          amtField("f-rest", x.currency, "", { labelledBy: "f-rest-l" }) +
+          amtField("f-rest", x.currency, t ? amtPre(x.value, x.currency) : "", { labelledBy: "f-rest-l" }) +
           "</div>"
         : "") +
       '<div class="lbl">' +
@@ -182,7 +234,7 @@ function tradeSheet(assetId, buy, entryId) {
       accChips("trade-acc", F.account, null, list) +
       addOnLine() +
       addOnCard([{ kind: "charge", open: !!fee, value: fee ? amtPre(fee.amount, cur) : "" }], cur) +
-      (F.qty && !t ? sw("trade-price", "trade.newPrice", '<span class="s" id="np-s"></span>') : "") +
+      (F.qty && (!t || live) ? sw("trade-price", "trade.newPrice", '<span class="s" id="np-s"></span>') : "") +
       '<div class="row notedate"><input id="f-note" placeholder="' +
       TH("entry.notePh") +
       '" maxlength="80" value="' +
@@ -204,11 +256,11 @@ function tradeSheet(assetId, buy, entryId) {
 /* whether the asset's own figures are hidden (its sheet's tap shows them, PEEK) */
 const tradeHid = () => hidden("asset:" + F.asset);
 /* how much of the asset there is to sell in the open form: what it has, and what the sale being edited took (that
-   much always, also when a buy before it is gone) */
+   much always, also when a buy before it is gone); null: as much as typed (one that no longer moves it) */
 function tradeHas() {
   const x = assetBy(F.asset),
     t = F.id && entry(F.id);
-  if (!x || !counted(x)) return null;
+  if (!x || !counted(x) || (t && t.past)) return null;
   const n = keepDp(x.qty + (t ? (t.amount < 0 ? -1 : 1) * (t.qty || 0) - (x.short || 0) : 0), 8);
   return t && t.amount > 0 ? Math.max(n, t.qty || 0) : n;
 }
@@ -225,20 +277,30 @@ function tradeSync() {
   /* an entry whose asset is gone keeps what it has */
   if (adds) adds.hidden = !x || !a || x.currency === a.currency;
   if (rest) {
-    rest.hidden = !F.part;
-    sc.querySelector('[data-act="trade-part"]').setAttribute("aria-checked", String(F.part));
+    rest.hidden = !F.part && !F.rest;
+    if (!F.id) sc.querySelector('[data-act="trade-part"]').setAttribute("aria-checked", String(F.part));
   }
   if (CALC && CALC.inp && !CALC.inp.offsetParent) calcClose(CALC.id, calcToggleBtn(CALC.id)); // its field went
   tradePreview();
 }
-/* Tally left the screen with balances hidden (hideAgain): the grey hint of all there is goes, and what is left */
+/* Tally left the screen with balances hidden (hideAgain): the grey hint of all there is goes, also once filled in, and
+   what is left and what the rest is worth */
 function tradeHide() {
   const q = /** @type {HTMLInputElement} */ ($("#f-qty"));
   if (q) {
+    if (!F.buy && !F.id && evalAmt(q.value, 8) === tradeHas()) q.value = "";
     q.placeholder = "0";
     delete q.dataset.fill;
   }
-  tradePreview();
+  F.rest = false;
+  tradeSync();
+}
+/* the price {price, asOf} the asset has without the entry in the open form; null when it isn't this form's to change */
+function tradeBase() {
+  const x = assetBy(F.asset),
+    t = F.id && entry(F.id);
+  if (!t) return x;
+  return x && priceLive(x, t) ? { price: t.wasPrice, asOf: t.wasDay } : null;
 }
 /* the price of one that the fields come to, when the asset is kept in the account's currency and it isn't its price
    already: what "Use as the new price" would set; null otherwise. Never for a day before its price's own, nor for the
@@ -246,15 +308,17 @@ function tradeHide() {
 function tradePrice(qty, amt) {
   const x = assetBy(F.asset),
     a = acc(F.account);
-  if (F.id || !x || !a || !counted(x) || x.currency !== a.currency || !(qty > 0) || !(amt > 0)) return null;
-  const hid = tradeHid();
-  if (!F.buy && !hid && qty >= x.qty) return null;
+  if (!x || !a || !counted(x) || x.currency !== a.currency || !(qty > 0) || !(amt > 0)) return null;
+  const hid = tradeHid(),
+    base = tradeBase(),
+    has = tradeHas();
+  if (!base || (!F.buy && !hid && has != null && qty >= has)) return null;
   const p = amtOk(keepDp(amt / qty, 8)),
     date = readVals().date;
   return p == null ||
     !(p > 0) ||
-    (x.asOf && date < x.asOf) ||
-    (!hid && priceFig(p, x.currency) === priceFig(x.price, x.currency))
+    (base.asOf && date < base.asOf) ||
+    (!hid && priceFig(p, x.currency) === priceFig(base.price, x.currency))
     ? null
     : p;
 }
@@ -277,7 +341,7 @@ function tradePreview() {
   if (F.qty) {
     if (qty > 0 && amt > 0 && amtOk(amt / qty) != null)
       out.push(TH(unit ? "trade.each" : "trade.each1", { price: shortPrice(amt / qty, cur), unit }));
-    if (qty > 0 && x && counted(x) && !tradeHid()) {
+    if (qty > 0 && x && counted(x) && !tradeHid() && tradeHas() != null) {
       const has = tradeHas(),
         n = keepDp(has + (F.buy ? qty : -qty), 8);
       if (!F.buy && n === 0) out.push(TH("trade.goes", { name: x.name }));
@@ -296,9 +360,10 @@ function tradePreview() {
   addOnPreview(sc, out.length ? '<div class="preview">' + out.join(" \u00b7 ") + "</div>" : "");
   const sw = /** @type {HTMLElement} */ (sc.querySelector('[data-act="trade-price"]'));
   if (!sw) return;
-  const p = tradePrice(qty, amt);
-  sw.hidden = p == null || !x.price; // one without a price takes it at once
-  if (p == null) F.np = false; // another price later: asked again
+  const p = tradePrice(qty, amt),
+    base = tradeBase();
+  sw.hidden = p == null || !base.price; // one without a price takes it at once
+  if (p == null && !t) F.np = false; // another price later: asked again
   sw.setAttribute("aria-checked", String(F.np));
   if (!sw.hidden)
     $("#np-s").innerHTML =
@@ -306,12 +371,13 @@ function tradePreview() {
         ? ""
         : TH("trade." + (F.np ? "becomes" : "stays") + (unit ? "" : "1"), {
             unit,
-            price: b(priceFig(F.np ? p : x.price, x.currency)),
+            price: b(priceFig(F.np ? p : base.price, x.currency)),
           });
 }
-/* a price worked out from an amount and a quantity, to look at: the currency's own decimals, or enough to tell a small
-   one ($0.00001234) */
-const shortPrice = (n, cur) => (n >= 1 ? money(n, cur) : priceFig(+n.toPrecision(4), cur));
+/* a price worked out from an amount and a quantity, to look at: the currency's own decimals where they say it well,
+   else enough to tell it ($0.00001234, ¥1.5) */
+const shortPrice = (n, cur) =>
+  Math.abs(shown(n, cur) - n) <= n * 0.005 ? money(n, cur) : priceFig(+n.toPrecision(4), cur);
 function saveTrade() {
   const x = assetBy(F.asset),
     a = acc(F.account),
@@ -337,9 +403,9 @@ function saveTrade() {
   if (!(shown(amt, a.currency) > 0)) return no("common.enterAmount");
   const two = !!x && x.currency !== a.currency,
     adds = F.buy && !F.qty && two ? num("#f-adds") : null,
-    rest = F.part ? num("#f-rest") : null;
+    rest = F.part || F.rest ? num("#f-rest") : null;
   if (F.buy && !F.qty && two && !(adds > 0)) return no("trade.typeAdds");
-  if (F.part && !(rest >= 0 && rest != null)) return no("trade.typeRest");
+  if ((F.part || F.rest) && !(rest >= 0 && rest != null)) return no("trade.typeRest");
   const ao = addOnAmounts($("#sheet"), a.currency);
   if (!ao) return;
   if (!v.date) return no("common.pickDate");
@@ -355,7 +421,7 @@ function saveTrade() {
       date: v.date,
       memo: (v.note || "").trim(),
       fee: ao.charge || 0,
-      price: p != null && (F.np || !x.price) ? p : null,
+      price: p != null && (F.np || !tradeBase().price) ? p : null,
     },
     mutate = tradeMutate(id, F.asset, o, nid, Date.now());
   if (!tryChange(mutate)) return no("asset.tooBig");
@@ -368,13 +434,15 @@ function saveTrade() {
 }
 /* A buy's or sale's change: entry id edited (the asset first goes back to what it was without it) or a new one (nid,
    ts), then the asset moved by it, its new price when asked for, and the charge. o: {buy, amt, account, qty, adds (the
-   worth a buy without a quantity adds), rest (what is kept of one sold in part is worth), date, memo, fee, price}.
+   worth a buy without a quantity adds), rest (what is kept of one sold in part is worth), date, memo, fee, price (the
+   asset's new one)}.
    False when a figure gets past what Tally keeps. */
 const tradeMutate = (id, assetId, o, nid, ts) => () => {
   const x = assetBy(assetId),
     old = id ? { ...entry(id) } : null,
     t = id ? entry(id) : { id: nid, ts, type: "adjust", side: true, asset: assetId },
     was = x ? x.value : 0;
+  if (x && (!old || priceLive(x, old))) ["setPrice", "wasPrice", "wasDay"].forEach(k => delete t[k]);
   if (x && !old) delete x.short;
   if (x && old) tradeMove(x, old, -1);
   if (!id) S.txns.push(t);
@@ -382,19 +450,23 @@ const tradeMutate = (id, assetId, o, nid, ts) => () => {
   if (o.start) t.start = true;
   if (o.memo) t.memo = o.memo;
   else delete t.memo;
-  if (x && o.price != null) Object.assign(x, { price: o.price, asOf: o.date });
+  if (x && o.price != null) {
+    Object.assign(t, { setPrice: o.price, wasPrice: x.price }, x.asOf ? { wasDay: x.asOf } : {});
+    Object.assign(x, { price: o.price, asOf: o.date, value: rnd(x.qty * o.price) });
+  }
   if (o.qty != null) {
     t.qty = o.qty;
     if (x && !old && x.unit) t.unit = x.unit;
     /* an entry from before its asset lost its quantity (or its asset): its worth follows how much it was */
-    t.worth = rnd(x && counted(x) ? o.qty * x.price : (old.worth * o.qty) / old.qty);
+    t.worth = rnd(x && counted(x) && !t.past ? o.qty * x.price : (old.worth * o.qty) / old.qty);
   } else if (o.buy) {
     if (o.adds != null) t.worth = o.adds;
-  } else if (!old) {
+  } else if (!old || o.rest != null) {
     t.worth = rnd(x.value - (o.rest || 0));
     if (o.rest) t.part = true;
+    else delete t.part;
   }
-  if (x) {
+  if (x && !t.past) {
     tradeMove(x, t, 1);
     settle(x, was); // more was sold since than an edited buy leaves
     if (amtOk(x.value) == null || (counted(x) && amtOk(x.qty) == null)) return false;
@@ -418,6 +490,17 @@ function tradeList(id, open) {
         list.map(t => txLine(t, { asset: true, open })).join("") +
         "</div>"
     : "";
+}
+/* a form opened from the asset's own sheet goes back there (BACKTO), where it was scrolled to */
+function assetBack(id, row) {
+  const peek = PEEK,
+    top = ($("#sheet .p") || {}).scrollTop;
+  return { screen: V.screen, open: () => assetAgain(id, peek, top, row) };
+}
+function tradeFrom(buy) {
+  const { id } = F;
+  BACKTO = assetBack(id, "");
+  tradeSheet(id, buy);
 }
 /* the asset's sheet again after a change made on it, where it was scrolled to; its figures as they were (peek). Gone
    with its last entry: nothing. */

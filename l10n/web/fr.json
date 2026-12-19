@@ -183,6 +183,7 @@
     "keptPart": "J’en ai gardé une partie",
     "rest": "Le reste vaut",
     "typeRest": "Saisissez ce que vaut le reste",
+    "typePrice": "Saisissez le prix de 1",
     "each": "{{price}} pour 1 {{unit}}",
     "each1": "{{price}} pour 1",
     "left": "reste {{qty}}",
@@ -201,6 +202,8 @@
     "soldOut": "Vendu",
     "list": "Achats et ventes",
     "warnDelete": "La suppression modifie le solde du compte et ce que vous avez de {{name}}.",
+    "warnGone": "La suppression modifie le solde du compte et retire {{name}} de vos biens.",
+    "warnMany": "La suppression modifie les soldes des comptes et ce que vous avez des biens achetés ou vendus.",
     "deleteAsset": "Vos achats et ventes restent dans l’historique, et les soldes ne changent pas."
   },
   "transfer": {

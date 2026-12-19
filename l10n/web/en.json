@@ -176,6 +176,7 @@
     "keptPart": "I kept part of it",
     "rest": "The rest is worth",
     "typeRest": "Type what the rest is worth",
+    "typePrice": "Type the price of 1",
     "each": "{{price}} for 1 {{unit}}",
     "each1": "{{price}} for 1",
     "left": "{{qty}} left",
@@ -194,6 +195,8 @@
     "soldOut": "Sold",
     "list": "Bought and sold",
     "warnDelete": "Deleting changes the account balance and what you have of {{name}}.",
+    "warnGone": "Deleting changes the account balance and removes {{name}} from your assets.",
+    "warnMany": "Deleting changes the account balances and what you have of the assets you bought or sold.",
     "deleteAsset": "What you bought and sold stays in History, and the balances stay as they are."
   },
   "transfer": {

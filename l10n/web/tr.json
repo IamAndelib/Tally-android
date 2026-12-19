@@ -176,6 +176,7 @@
     "keptPart": "Bir kısmı bende kaldı",
     "rest": "Kalanın değeri",
     "typeRest": "Kalanın değerini yaz",
+    "typePrice": "1 tanesinin fiyatını yaz",
     "each": "1 {{unit}} için {{price}}",
     "each1": "1 tanesi {{price}}",
     "left": "{{qty}} kalır",
@@ -194,6 +195,8 @@
     "soldOut": "Satıldı",
     "list": "Alış ve satışlar",
     "warnDelete": "Silmek hesap bakiyesini ve sende ne kadar olduğunu değiştirir: {{name}}.",
+    "warnGone": "Silmek hesap bakiyesini değiştirir ve bunu varlıklarından kaldırır: {{name}}.",
+    "warnMany": "Silmek hesap bakiyelerini ve alıp sattığın varlıklardan sende ne kadar olduğunu değiştirir.",
     "deleteAsset": "Alış ve satışların Geçmiş’te kalır, bakiyeler değişmez."
   },
   "transfer": {

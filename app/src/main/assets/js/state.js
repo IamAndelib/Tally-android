@@ -313,7 +313,7 @@ function migrate(o) {
         if (t0.feeId) t.feeId = sid(t0.feeId);
         fixLinkRead(t, t0);
       } else if (t0.type === "adjust" && t0.asset && t.amount) {
-        tradeRead(t, t0, str, num, sid); // an asset bought or sold (trade.js)
+        tradeRead(t, t0, str, num, sid, isDay); // an asset bought or sold (trade.js)
       } else if (t0.type === "adjust") {
         if (t0.side === true) t.side = true; // the other side of a transfer with a deleted account (dropAccount)
         /* the record of a move (moveAccount): only at 0, with the old account's name, what came and how many entries */

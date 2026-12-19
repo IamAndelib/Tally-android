@@ -153,10 +153,10 @@ document.addEventListener(
         assetPaidPick(v);
         break;
       case "trade-buy":
-        tradeSheet(F.id, true);
+        tradeFrom(true);
         break;
       case "trade-sell":
-        tradeSheet(F.id, false);
+        tradeFrom(false);
         break;
       case "trade-acc":
         F.account = v;
@@ -1151,6 +1151,7 @@ addEventListener("resize", () => {
    saved is lost: a question is asked again by doing it again). With Hide balances off nothing is hidden: nothing
    changes (a sheet left open to check the bank app keeps what is typed). */
 function hideAgain() {
+  if (BACKTO) BACKTO.hide = true; // the sheet this one goes back to comes back hidden (closeSheet)
   if (!S.settings.hide) {
     SHOW_HIDDEN = false;
     PEEK = "";

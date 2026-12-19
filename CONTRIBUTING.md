@@ -158,7 +158,9 @@ the Android shell (`SavedCopy.java`); start-up loads whichever copy is newer (se
   person's note) and `start` (the buy a new asset came with). It counts as a transfer does, never as spending or income;
   its charge is an add-on like any other. An older Tally shows a balance fix with the same balance and `note`, which says
   in words what it was. `side: true` keeps it out of the fixes entries are taken from. Saving one moves the asset
-  (`tradeMove()`); editing or deleting it moves the asset back first.
+  (`tradeMove()`); editing or deleting it moves the asset back first. One that gave the asset its price ("Use as the new
+  price") has `setPrice`, and `wasPrice` and `wasDay` to go back to. One from before a worth, quantity or unit the person
+  typed on the asset is `past: true` (`handSet()`): it no longer moves the asset.
 - CSV (`exportCsv()` in `js/backup.js`): one line per entry in the same columns. A transfer's charge is
   `transfer-fee`, a loan payment's `loan-fee`, a purchase's `expense-fee`, a lend's transfer charge `lend-fee`, a
   tip `loan-extra`, an asset's `asset-buy`, `asset-sale` and `asset-fee`; an amount on top gets its own line after its draw: `lend-extra`, `borrow-fee`.

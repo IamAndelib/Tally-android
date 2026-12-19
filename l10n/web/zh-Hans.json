@@ -169,6 +169,7 @@
     "keptPart": "我留下了一部分",
     "rest": "剩余部分价值",
     "typeRest": "请输入剩余部分的价值",
+    "typePrice": "请输入单价",
     "each": "1 {{unit}} {{price}}",
     "each1": "每个 {{price}}",
     "left": "剩余 {{qty}}",
@@ -187,6 +188,8 @@
     "soldOut": "已卖出",
     "list": "买入和卖出",
     "warnDelete": "删除会改变账户余额和你拥有的{{name}}。",
+    "warnGone": "删除会改变账户余额，并从你的资产中移除{{name}}。",
+    "warnMany": "删除会改变相关账户的余额，以及你买入或卖出的资产的数量。",
     "deleteAsset": "买入和卖出的记录会保留在历史中，余额不变。"
   },
   "transfer": {

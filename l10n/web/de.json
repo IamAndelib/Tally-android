@@ -176,6 +176,7 @@
     "keptPart": "Einen Teil behalte ich",
     "rest": "Der Rest ist wert",
     "typeRest": "Gib ein, was der Rest wert ist",
+    "typePrice": "Gib den Preis für 1 ein",
     "each": "{{price}} für 1 {{unit}}",
     "each1": "{{price}} für 1",
     "left": "{{qty}} übrig",
@@ -194,6 +195,8 @@
     "soldOut": "Verkauft",
     "list": "Gekauft und verkauft",
     "warnDelete": "Löschen ändert den Kontostand und wie viel du von {{name}} hast.",
+    "warnGone": "Löschen ändert den Kontostand und entfernt {{name}} aus deinen Sachwerten.",
+    "warnMany": "Löschen ändert die Kontostände und wie viel du von den gekauften oder verkauften Sachwerten hast.",
     "deleteAsset": "Was du gekauft und verkauft hast, bleibt im Verlauf, und die Kontostände bleiben, wie sie sind."
   },
   "transfer": {

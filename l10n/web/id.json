@@ -169,6 +169,7 @@
     "keptPart": "Sebagian saya simpan",
     "rest": "Nilai sisanya",
     "typeRest": "Ketik nilai sisanya",
+    "typePrice": "Ketik harga 1",
     "each": "{{price}} per 1 {{unit}}",
     "each1": "{{price}} per 1",
     "left": "sisa {{qty}}",
@@ -187,6 +188,8 @@
     "soldOut": "Terjual",
     "list": "Pembelian dan penjualan",
     "warnDelete": "Menghapus akan mengubah saldo akun dan jumlah {{name}} yang kamu punya.",
+    "warnGone": "Menghapus akan mengubah saldo akun dan menghilangkan {{name}} dari asetmu.",
+    "warnMany": "Menghapus akan mengubah saldo akun terkait dan jumlah aset yang kamu beli atau jual.",
     "deleteAsset": "Pembelian dan penjualannya tetap ada di Riwayat, dan saldo tidak berubah."
   },
   "transfer": {

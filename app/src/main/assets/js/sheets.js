@@ -507,9 +507,9 @@ function openEntry(id) {
     list = $("#sheet #ent-list"),
     sm = !list && $("#sheet #sm") && smKeep(),
     to = (list || sm) && rowsAround([id]);
-  const own = F && F.kind === "asset" ? { id: F.id, peek: PEEK } : null; // an asset's own sheet (its rows)
+  const own = F && F.kind === "asset"; // an asset's own sheet (its rows)
   BACKTO = own
-    ? { screen: V.screen, open: () => assetAgain(own.id, own.peek, scroll, id) }
+    ? assetBack(F.id, id)
     : sm
       ? {
           screen: V.screen,
@@ -1924,7 +1924,8 @@ function deleteAsk(ids, go, o = {}) {
   }
   const lend = t && t.type === "loan" && (loan(t.loan) || {}).kind === "lend",
     warn =
-      count > 1
+      tradeWarn(ids) ||
+      (count > 1
         ? "entries.warnMany"
         : lend
           ? "entries.warnLend"
@@ -1932,9 +1933,7 @@ function deleteAsk(ids, go, o = {}) {
             ? "entries.warnBorrow"
             : t && t.type === "transfer"
               ? "entries.warnTransfer"
-              : t && isTrade(t) && assetBy(t.asset)
-                ? "trade.warnDelete"
-                : "entries.warnOne";
+              : "entries.warnOne");
   /* a balance fix's linked entries stay, without their links (deleteEntries) */
   const stays =
       ["entries.warnOne", "entries.warnTransfer", "entries.warnMany"].includes(warn) &&
