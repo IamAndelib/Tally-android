@@ -96,7 +96,8 @@ tools/gen_i18n.py         regenerates js/i18n/ from l10n/web/
 | `js/ring.js` | the category ring and donut on Home (and its Settings preview) |
 | `js/loans.js` | loans and lendings |
 | `js/sheets.js` | entry, transfer, balance-fix, account and category forms, the entries sheet, the charge and extra card, name suggestions |
-| `js/assets.js` | other assets: the form, an asset's sheet (Update price / Update worth), a quantity × price (`qtyFig()`, `priceFig()`, `assetWorth()`) |
+| `js/assets.js` | other assets: the form, an asset's sheet (Update price / Update worth), a quantity × price (`qtyFig()`, `priceFig()`, `assetWorth()`), "Paid from" on a new one |
+| `js/trade.js` | buying and selling an asset: the entry it leaves, what it does to the asset (`tradeMove()`, `settle()`, `tradesGone()`), its form and its rows on the asset's sheet |
 | `js/summary.js` | the spending summary |
 | `js/screens.js` | `render()`; the Home, Assets, Liabilities and Settings screens; the rows they share (`txLine`, `txOpenView`, `dayList`, `dayGroups`); the fitting helpers (`fitFigures`, `fitWrapped`) |
 | `js/history.js` | History: its filters and kinds, the screen (period chip, Filters, months in chunks), the Filters sheet, the Archived screen, selection, and the pinned headings (Settings' too) |
@@ -151,14 +152,24 @@ the Android shell (`SavedCopy.java`); start-up loads whichever copy is newer (se
   (with its transfer charge and `onTop`), how payments are shared out, `topPaid` (the part of a payment that covered an
   amount on top), what a write-off lets go, and, in `loanParts()`, which parts count as income or spending and on
   which day.
+- **Buying or selling an asset** (`js/trade.js`, `isTrade()`) is a balance fix on the account (`adjust`, below 0 for a
+  buy) that also has `asset` (its id), `aname` (its name then), `worth` (what it moved the asset's worth by, in the
+  asset's currency) and, where they apply, `qty`, `unit`, `part` (a sale of part of one without a quantity), `memo` (the
+  person's note) and `start` (the buy a new asset came with). It counts as a transfer does, never as spending or income;
+  its charge is an add-on like any other. An older Tally shows a balance fix with the same balance and `note`, which says
+  in words what it was. `side: true` keeps it out of the fixes entries are taken from. Saving one moves the asset
+  (`tradeMove()`); editing or deleting it moves the asset back first.
 - CSV (`exportCsv()` in `js/backup.js`): one line per entry in the same columns. A transfer's charge is
   `transfer-fee`, a loan payment's `loan-fee`, a purchase's `expense-fee`, a lend's transfer charge `lend-fee`, a
-  tip `loan-extra`; an amount on top gets its own line after its draw: `lend-extra`, `borrow-fee`.
+  tip `loan-extra`, an asset's `asset-buy`, `asset-sale` and `asset-fee`; an amount on top gets its own line after its draw: `lend-extra`, `borrow-fee`.
 - An **asset** (`assets`) is `{id, name, currency, value, e, i, c}`, with `asOf` (the day its price, or its worth, was
   last typed). One kept by quantity also has `qty` and `price` (both to 8 decimals, where amounts keep 3) and, when
   filled, `unit` (up to 12 characters). `value` stays the whole worth, always stored, so an older Tally shows the same
   net worth (it drops the quantity when it saves). `migrate()` keeps a quantity only when quantity × price gives
   `value` (`assetQty()`), so a figure changed by hand or by an older version is never multiplied into another.
+  One sold out has `sold: true` and a `value` of 0 (its `qty` 0, its unit and price kept for buying it again); `short` on
+  it is how much more than it had was sold, once a buy was made smaller or deleted, so that undoing the rest by hand
+  still comes out right.
   `settings.hiddenUnits` lists the units removed from the suggestions.
 - Balances are never stored either: `balances()` adds every entry to each account's opening balance.
 - A built-in category keeps its English default `name` until the user renames it; `catName()` shows such a name in

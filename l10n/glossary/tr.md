@@ -34,6 +34,7 @@ the suffix instead (*{{account}} hesabından*, *{{cur}} hesabı*, *{{date}} tari
 | written off / forgiven | vazgeçildi (*Kalanından vazgeç*) / affedildi (*Affedildi say*) |
 | cleared | kapandı (*borç kapandı*, *alacak kapandı*) |
 | asset | varlık |
+| buy more / sell / sold | daha al / sat / satıldı |
 | liabilities | borçlar |
 | net worth | net varlık |
 | category | kategori |

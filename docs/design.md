@@ -257,7 +257,8 @@ links that would need the internet.
   step, where Cancel and Android's Back both close the whole dialog. Deleting an entry or an account does not: Delete
   and Archive act at once and the snackbar's Undo is the way back.
 - **A row of a thing you keep opens its panel, not its form:** what it is worth on top, the one everyday action under it
-  (an account's Fix balance, an asset's Update price), and Edit and Delete last. The day a figure is from stands beside
+  (an account's Fix balance; an asset's Buy more and Sell, then Update price), what happened to it (an asset's "Bought
+  and sold", its rows opening in place as History's do), and Edit and Delete last. The day a figure is from stands beside
   it ("Price from Jun 1"), so an old one is never taken for today's.
 - **A long list of answers is a sheet, not more buttons:** "Pick an earlier day" opens the days Tally kept, newest first;
   a day tapped asks its own question over the list, and Cancel goes back to it.

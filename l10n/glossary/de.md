@@ -31,6 +31,7 @@ written with a space before it (“Wird gesichert …”).
 | written off / forgiven | abgeschrieben / erlassen |
 | cleared | beglichen |
 | asset | Sachwert (the tab: Vermögen) |
+| buy more / sell / sold | nachkaufen / verkaufen / verkauft |
 | liabilities | Schulden |
 | net worth | Nettovermögen |
 | category | Kategorie |

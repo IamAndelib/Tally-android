@@ -11,6 +11,9 @@
  * entries out of. The amount is below 0 for a buy, above 0 for a sale, never 0.
  *
  * The asset keeps its present state; saving an entry moves it, and editing or deleting the entry moves it back first.
+ * One with nothing left is `sold`; `short` is how much more than it had was sold, after a buy was made smaller or
+ * deleted: it shows as nothing, and an entry edited or deleted later counts from there (settle). Buying it again
+ * starts from nothing.
  */
 "use strict";
 
@@ -44,17 +47,35 @@ function assetSold(x, value) {
   if (x.sold !== true || value) return {};
   const price = typeof x.price === "number" && amtOk(x.price) != null ? keepDp(x.price, 8) : null,
     unit = typeof x.unit === "string" ? unitText(x.unit) : "";
-  return { sold: true, ...(x.qty === 0 && price != null ? { qty: 0, ...(unit ? { unit } : {}), price } : {}) };
+  const short = typeof x.short === "number" && amtOk(x.short) > 0 ? { short: keepDp(x.short, 8) } : {};
+  return {
+    sold: true,
+    ...short,
+    ...(x.qty === 0 && price != null ? { qty: 0, ...(unit ? { unit } : {}), price } : {}),
+  };
 }
-/* Moves asset x as entry t does (dir 1) or back (dir −1); below nothing for a moment is fine (tradesGone, an edit). One
-   that has a quantity now, for an entry written when it had none, moves by what that worth is at its price. */
+/* Moves asset x as entry t does (dir 1) or back (dir −1), also below nothing: settle() after the last one. One that has a quantity now, for an entry written when it had none, moves by what that worth is at its price. */
 function tradeMove(x, t, dir) {
   const way = t.amount < 0 ? dir : -dir;
+  if (x.short) {
+    if (counted(x)) x.qty = -x.short;
+    else x.value = -x.short;
+    delete x.short;
+  }
   if (counted(x)) {
     const q = t.qty || (x.price > 0 ? t.worth / x.price : 0);
     x.qty = keepDp(x.qty + way * q, 8);
     x.value = rnd(x.qty * x.price);
   } else x.value = rnd(x.value + way * t.worth);
+}
+/* asset x moved below nothing, when it was worth `was`: nothing, and `short` by that much. One without a quantity that
+   had a worth below 0 (a debt kept as an asset) is no such case. */
+function settle(x, was) {
+  const n = counted(x) ? x.qty : x.value;
+  if (!(n < 0) || (!counted(x) && was < 0)) return;
+  x.short = -n;
+  x.value = 0;
+  if (counted(x)) x.qty = 0;
 }
 /* whether nothing is left of asset x */
 const usedUp = x => (counted(x) ? !(x.qty > 0) : !x.value);
@@ -66,12 +87,12 @@ function tradesGone(list) {
     const x = assetBy(id),
       mine = list.filter(t => t.asset === id);
     if (!x) return;
-    const was = x.value;
+    const was = x.value,
+      bought = mine.some(t => t.amount < 0) || !!x.short,
+      left = S.txns.some(t => isTrade(t) && t.asset === id);
     mine.forEach(t => tradeMove(x, t, -1));
-    if (counted(x) ? x.qty < 0 : was >= 0 && x.value < 0) x.value = 0;
-    if (counted(x) && !(x.qty > 0)) x.qty = x.value = 0;
-    const left = S.txns.some(t => isTrade(t) && t.asset === id),
-      bought = mine.some(t => t.amount < 0);
+    settle(x, was);
+    if (!left) delete x.short;
     if (!left && bought && (usedUp(x) || (!counted(x) && mine.some(t => t.start))))
       S.assets = S.assets.filter(a => a !== x);
     else if (left && usedUp(x)) x.sold = true;
@@ -182,11 +203,14 @@ function tradeSheet(assetId, buy, entryId) {
 }
 /* whether the asset's own figures are hidden (its sheet's tap shows them, PEEK) */
 const tradeHid = () => hidden("asset:" + F.asset);
-/* how much of the asset there is to sell in the open form: what it has, and what the sale being edited took */
+/* how much of the asset there is to sell in the open form: what it has, and what the sale being edited took (that
+   much always, also when a buy before it is gone) */
 function tradeHas() {
   const x = assetBy(F.asset),
     t = F.id && entry(F.id);
-  return x && counted(x) ? keepDp(x.qty + (t ? (t.amount < 0 ? -1 : 1) * (t.qty || 0) : 0), 8) : null;
+  if (!x || !counted(x)) return null;
+  const n = keepDp(x.qty + (t ? (t.amount < 0 ? -1 : 1) * (t.qty || 0) - (x.short || 0) : 0), 8);
+  return t && t.amount > 0 ? Math.max(n, t.qty || 0) : n;
 }
 /* the account picked: the currency before the amounts, the second amount between two currencies, what it comes to */
 function tradeSync() {
@@ -218,15 +242,19 @@ function tradeHide() {
 }
 /* the price of one that the fields come to, when the asset is kept in the account's currency and it isn't its price
    already: what "Use as the new price" would set; null otherwise. Never for a day before its price's own, nor for the
-   last of it. */
+   last of it; while its figures are hidden neither what there is nor its price decides, as that would tell them. */
 function tradePrice(qty, amt) {
   const x = assetBy(F.asset),
     a = acc(F.account);
   if (F.id || !x || !a || !counted(x) || x.currency !== a.currency || !(qty > 0) || !(amt > 0)) return null;
-  if (!F.buy && qty >= x.qty) return null;
+  const hid = tradeHid();
+  if (!F.buy && !hid && qty >= x.qty) return null;
   const p = amtOk(keepDp(amt / qty, 8)),
     date = readVals().date;
-  return p == null || !(p > 0) || (x.asOf && date < x.asOf) || priceFig(p, x.currency) === priceFig(x.price, x.currency)
+  return p == null ||
+    !(p > 0) ||
+    (x.asOf && date < x.asOf) ||
+    (!hid && priceFig(p, x.currency) === priceFig(x.price, x.currency))
     ? null
     : p;
 }
@@ -311,7 +339,7 @@ function saveTrade() {
     adds = F.buy && !F.qty && two ? num("#f-adds") : null,
     rest = F.part ? num("#f-rest") : null;
   if (F.buy && !F.qty && two && !(adds > 0)) return no("trade.typeAdds");
-  if (F.part && rest == null) return no("trade.typeRest");
+  if (F.part && !(rest >= 0 && rest != null)) return no("trade.typeRest");
   const ao = addOnAmounts($("#sheet"), a.currency);
   if (!ao) return;
   if (!v.date) return no("common.pickDate");
@@ -345,7 +373,9 @@ function saveTrade() {
 const tradeMutate = (id, assetId, o, nid, ts) => () => {
   const x = assetBy(assetId),
     old = id ? { ...entry(id) } : null,
-    t = id ? entry(id) : { id: nid, ts, type: "adjust", side: true, asset: assetId };
+    t = id ? entry(id) : { id: nid, ts, type: "adjust", side: true, asset: assetId },
+    was = x ? x.value : 0;
+  if (x && !old) delete x.short;
   if (x && old) tradeMove(x, old, -1);
   if (!id) S.txns.push(t);
   Object.assign(t, { date: o.date, amount: o.buy ? -o.amt : o.amt, account: o.account, aname: x ? x.name : t.aname });
@@ -366,7 +396,7 @@ const tradeMutate = (id, assetId, o, nid, ts) => () => {
   }
   if (x) {
     tradeMove(x, t, 1);
-    if (counted(x) && !(x.qty > 0)) x.qty = x.value = 0; // more was sold since than an edited buy leaves
+    settle(x, was); // more was sold since than an edited buy leaves
     if (amtOk(x.value) == null || (counted(x) && amtOk(x.qty) == null)) return false;
     /* a worth typed or added to is that day's, unless a later one is known */
     if (!counted(x) && (!x.asOf || o.date >= x.asOf) && (o.buy || o.rest)) x.asOf = o.date;

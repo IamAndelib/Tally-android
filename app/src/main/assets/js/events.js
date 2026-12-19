@@ -788,7 +788,8 @@ document.addEventListener(
        search keeps listing it, now unmarked */
       case "unarchive": {
         const to = rowsAround([v]),
-          l = F && loanSheetOn(F.id) && F.id; // in the loan sheet: it stays, drawn again
+          l = F && loanSheetOn(F.id) && F.id, // in the loan sheet: it stays, drawn again
+          x = F && F.kind === "asset" && $("#sheet .trades") && { id: F.id, peek: PEEK }; // … or an asset's
         withUndo(
           T("archive.back"),
           () => {
@@ -799,6 +800,7 @@ document.addEventListener(
           l ? loanBack(l) : undefined
         );
         if (l) loanRedraw();
+        else if (x) assetAgain(x.id, x.peek, $("#sheet .p").scrollTop, v);
         else landFocus(to);
         break;
       }

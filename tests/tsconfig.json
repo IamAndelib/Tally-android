@@ -36,6 +36,7 @@
     "../app/src/main/assets/js/loans.js",
     "../app/src/main/assets/js/sheets.js",
     "../app/src/main/assets/js/assets.js",
+    "../app/src/main/assets/js/trade.js",
     "../app/src/main/assets/js/summary.js",
     "../app/src/main/assets/js/screens.js",
     "../app/src/main/assets/js/history.js",

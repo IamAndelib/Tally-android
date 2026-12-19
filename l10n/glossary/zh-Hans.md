@@ -34,6 +34,7 @@ The vocabulary follows common Chinese bookkeeping apps: 支出 / 收入 / 转账
 | written off / forgiven | 坏账（记为坏账） / 已免还（标记为免还） | |
 | cleared | 已结清 | 已还清 for one paid-off draw |
 | asset | 资产 | |
+| buy more / sell / sold | 再买入 / 卖出 / 已卖出 | |
 | liabilities | 负债 | |
 | net worth | 净资产 | |
 | category | 分类 | |

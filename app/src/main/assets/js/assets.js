@@ -292,7 +292,7 @@ function assetQtyToggle() {
 }
 /* Tally left the screen with balances hidden (hideAgain): every figure still as saved leaves the fields, shown or not */
 function assetHide() {
-  const v = assetTyped(),
+  const v = F.sold ? {} : assetTyped(),
     x = assetKept(),
     gone = (k, n, saved) => {
       if (!v[k] || n == null || !saved.includes(n)) return;
@@ -300,7 +300,7 @@ function assetHide() {
       v[k] = "";
       F.keep = true;
     };
-  if (!x.id) return;
+  if (!x.id || F.sold) return; // a sold one's form has no figures
   gone("worth", evalAmt(v.worth), [x.value, F.base]);
   gone("qty", evalAmt(v.qty, 8), [x.qty]);
   gone("price", evalAmt(v.price, 8), [x.price]);
@@ -366,6 +366,10 @@ function buyAsset(name, r, paid) {
     { a, two, amt } = paid,
     ao = addOnAmounts($("#as-paidbox"), a.currency);
   if (!ao) return;
+  if (r.qty && !(r.price > 0)) {
+    snack(T("asset.newPriceHint1")); // without its price it would be worth nothing
+    return;
+  }
   if (!(amt > 0)) {
     snack(T(two || F.qty ? "common.enterAmount" : "asset.worthHint"));
     return;

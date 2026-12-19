@@ -30,6 +30,7 @@ Sentences stay short and plain; formal or accounting words (*liabilitas*, *dihap
 | written off / forgiven | diikhlaskan / dibebaskan | |
 | cleared | lunas | |
 | asset | aset | |
+| buy more / sell / sold | beli lagi / jual / terjual | |
 | liabilities | utang (tab) | section inside it: *Pinjaman* (loans), *Kartu kredit* |
 | net worth | kekayaan bersih | |
 | category | kategori | |

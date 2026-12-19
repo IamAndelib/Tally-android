@@ -679,7 +679,7 @@ function netWorth() {
   const b = balances();
   return perCur(add => {
     activeAccounts().forEach(a => add(a.currency, b[a.id]));
-    S.assets.forEach(x => add(x.currency, x.value));
+    S.assets.forEach(x => x.sold || add(x.currency, x.value));
     S.loans.forEach(l => {
       const i = loanInfo(l);
       if (i.open) add(i.cur, l.kind === "lend" ? i.left : -i.left);

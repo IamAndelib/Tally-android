@@ -50,6 +50,7 @@ Never edit `app/src/main/assets/js/i18n/*.js`: `tools/gen_i18n.py` makes them fr
 | cleared | fully paid back |
 | asset | something you own that isn't an account (gold, a laptop) |
 | quantity / price of 1 | how much of an asset there is (20 g of gold, 0.025 BTC), in a unit the person types, and what one unit is worth; the worth is one times the other |
+| buy more / sell / sold | money moved between an account and an asset, for all of it or a part; never spending or income. "Sold" is also where an asset with nothing left is kept |
 | liabilities | what you owe: loans and credit cards |
 | net worth | what you have and are owed, minus what you owe |
 | category | what spending was for (Groceries, Rent, …) |

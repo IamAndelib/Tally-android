@@ -751,6 +751,150 @@ const GOLD = {
     await ctx.close();
   }
 
+  // ---- 10. a buy made smaller, or deleted, after more than that was sold: what was sold too much is remembered
+  {
+    const { ctx, page } = await open();
+    const four = { ...GOLD, qty: 4, value: 436 },
+      sold6 = { ...SALE, qty: 6, worth: 654 };
+    /* each step: an entry edited ([id, its quantity]), deleted ("-id"), or the asset read again ("load") */
+    const steps = (assets, txns, list) =>
+      seed(page, { assets, txns }).then(() =>
+        page.evaluate(list => {
+          const out = [];
+          list.forEach(s => {
+            if (s === "load") S = migrate(JSON.parse(JSON.stringify(S)));
+            else if (typeof s === "string") withUndo("x", () => deleteEntries([s.slice(1)]));
+            else {
+              tradeSheet(null, false, s[0]);
+              if ($("#f-qty")) $("#f-qty").value = s[1];
+              else $("#f-amt").value = s[1];
+              saveTrade();
+            }
+            const x = S.assets[0];
+            out.push(x ? (x.qty ?? "") + "/" + x.value + (x.sold ? " sold" : "") : "gone");
+          });
+          return out;
+        }, list)
+      );
+    let r = await steps([four], [BUY, sold6], [["b1", "4"], "load", ["b1", "10"]]);
+    ok(J(r) === J(["0/0 sold", "0/0 sold", "4/436"]), "a buy made smaller than what was sold, and back: " + J(r));
+    r = await steps([four], [BUY, sold6], [["b1", "4"], "-s1"]);
+    ok(J(r) === J(["0/0 sold", "4/436"]), "… or the sale deleted: what the buy brought: " + J(r));
+    r = await steps([four], [BUY, sold6], ["-b1", "load", "-s1"]);
+    ok(J(r) === J(["0/0 sold", "0/0 sold", "gone"]), "both deleted one by one: nothing is made up: " + J(r));
+    r = await steps([four], [BUY, sold6], ["-b1", ["s1", "6"], "-s1"]);
+    ok(J(r) === J(["0/0 sold", "0/0 sold", "gone"]), "a sale with nothing behind it can still be edited: " + J(r));
+    const plain = { ...LAPTOP, value: 400 },
+      pb = { ...BUY, id: "pb", asset: "l", amount: -1000, worth: 1000 },
+      ps = { ...SALE, id: "ps", asset: "l", amount: 700, worth: 600, part: true };
+    [pb, ps].forEach(t => (delete t.qty, delete t.unit));
+    r = await steps(
+      [plain],
+      [pb, ps],
+      [
+        ["pb", "500"],
+        ["pb", "1000"],
+      ]
+    );
+    ok(J(r) === J(["/0 sold", "/400"]), "without a quantity too: never below nothing, and back: " + J(r));
+    r = await steps([{ ...LAPTOP, value: -5000 }], [{ ...pb, worth: 100, amount: -100 }], [["pb", "50"]]);
+    ok(J(r) === J(["/-5050"]), "one kept with a negative worth stays so: " + J(r));
+    /* buying it again starts from the nothing it shows */
+    r = await steps([four], [BUY, sold6], [["b1", "4"]]);
+    r = await page.evaluate(() => {
+      tradeSheet("g", true);
+      $("#f-qty").value = "3";
+      $("#f-amt").value = "327";
+      saveTrade();
+      return S.assets[0];
+    });
+    ok(r.qty === 3 && !r.sold && !("short" in r), "bought again: " + J(r));
+
+    /* "I kept part of it": the rest is never below nothing */
+    await seed(page, { assets: [LAPTOP] });
+    r = await page.evaluate(() => {
+      tradeSheet("l", false);
+      F.part = true;
+      tradeSync();
+      $("#f-amt").value = "100";
+      $("#f-rest").value = "0−100";
+      saveTrade();
+      return [S.assets[0].value, S.txns.length, $("#snack").textContent];
+    });
+    ok(r[0] === LAPTOP.value && !r[1] && /rest/.test(r[2]), "a rest below nothing is refused: " + J(r));
+
+    /* a new one by quantity and without a price can't be paid for: it would be worth nothing */
+    await seed(page, {
+      accounts: [
+        { id: "b", name: "Bank", type: "bank", currency: "USD", opening: 5000 },
+        { id: "w", name: "Wise", type: "bank", currency: "EUR", opening: 900 },
+      ],
+    });
+    for (const a of ["b", "w"]) {
+      r = await page.evaluate(a => {
+        closeSheet();
+        hideSnack();
+        assetForm();
+        $("#f-aname").value = "Gold";
+        assetQtyToggle();
+        $("#f-aqty").value = "1";
+        assetPaidPick(a);
+        if (a === "w") $("#f-amt").value = "850";
+        saveAsset();
+        return [S.assets.length, S.txns.length, $("#snack").textContent];
+      }, a);
+      ok(J(r) === J([0, 0, "What 1 is worth now"]), "no price, paid from " + a + ": asked for: " + J(r));
+    }
+
+    /* a sold one's currency no longer has a line in the net worth */
+    const eur = { ...LAPTOP, currency: "EUR", value: 0, sold: true };
+    await seed(page, { assets: [eur] });
+    r = await page.evaluate(() => netWorth());
+    ok(J(r) === J({ USD: 5232 }), "a sold one adds no empty line: " + J(r));
+
+    /* Tally left while a sold one's form is open and balances are hidden */
+    await seed(page, { assets: [eur], settings: { hide: true } });
+    r = await page.evaluate(() => {
+      assetForm("l");
+      $("#f-aname").value = "Old laptop";
+      hideAgain();
+      const form = [!$("#f-aval"), $("#f-aname").value];
+      saveAsset();
+      return [...form, S.assets[0]];
+    });
+    ok(r[0] && r[1] === "Old laptop" && r[2].name === "Old laptop" && r[2].sold, "its form stays as it was: " + J(r));
+
+    /* hidden: the new price's switch comes whatever was typed, so it tells nothing of what there is or its price */
+    await seed(page, { assets: [GOLD], settings: { hide: true } });
+    r = await page.evaluate(() => {
+      tradeSheet("g", false);
+      return [
+        ["5", "545"],
+        ["5", "530"],
+        ["20", "2100"],
+        ["30", "3000"],
+      ].map(([q, a]) => {
+        $("#f-qty").value = q;
+        $("#f-amt").value = a;
+        tradePreview();
+        return $('#sheet [data-act="trade-price"]').hidden;
+      });
+    });
+    ok(J(r) === "[false,false,false,false]", "hidden: the switch gives nothing away: " + J(r));
+
+    /* an archived one taken back from the asset's own sheet: the sheet is drawn again */
+    await seed(page, { assets: [GOLD], txns: [{ ...BUY, archived: true }, SALE] });
+    await page.evaluate(() => assetOpen("g", "b1"));
+    await act(page, "unarchive");
+    r = await page.evaluate(() => [
+      !!$("#sheet .trades"),
+      !$('#sheet [data-act="unarchive"]'),
+      !!S.txns.find(t => t.id === "b1").archived,
+    ]);
+    ok(J(r) === "[true,true,false]", "unarchived there: " + J(r));
+    await ctx.close();
+  }
+
   ok(!errors.length, "no page errors: " + J(errors));
   await browser.close();
   process.exitCode = fails ? 1 : 0;
