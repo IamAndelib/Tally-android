@@ -15,7 +15,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Tapping an asset opens its own panel: its worth, since when that is, and one field to put today's price (or worth) in.
 - Auto backup keeps a file for each of the last seven days it backed up, beside "Tally backup.json", and Restore offers
   them with "Pick an earlier day". When the main file is damaged or gone, the days come up by themselves.
-- Tally speaks Greek, thanks to OuiDelaportas.
+- Tally speaks Greek, thanks to [OuiDelaportas](https://github.com/OuiDelaportas).
 
 ### Fixed
 
