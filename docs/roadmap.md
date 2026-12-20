@@ -72,6 +72,9 @@ people ask for once they use it, and small additions that fit it.
      closed for days (it knows two today, and "+1 day" moves them all);
    - an opened entry gets **Copy**, its amount, category, payee and date as text to paste in a chat or a note (#82), and
      **Duplicate**, the same entry again for today.
+   - **Off the ring** (a user's request): a category can leave Home's ring and still be picked in the entry form, for
+     rarer spending that deserves its own name. Today a hidden category takes no new entries. It also makes room on a
+     ring that holds at most 24. Mocks first: a third choice beside Hide, or Hide keeping the category in the form.
 3. **1.6.0 · Plan: what's coming** (#26, #44, #56, #57, #63, #64, #68) · minor: a new tab, data v9, a new habit · spec §4.1–4.7, §5.2, §12
    - First, under the hood:
      - the file splits (`rows.js`, `addons.js`, `settings.js`), the near-copies merged, shared test scaffolding in
@@ -133,6 +136,10 @@ people ask for once they use it, and small additions that fit it.
    - Liabilities and Plan rows, and a reminder 2 days before the due day.
    - **Instalments:** full spending today, the whole price off the limit, one part per bill.
    - "Move to the bill due …".
+   - **Paid in full every month** (a user's request): for someone who keeps only their cards in Tally, not the bank
+     account that pays them, the card goes back to zero on its due day. A question for the maintainer before the demo,
+     since Tally never writes money by itself (spec §2): a filled-in payment to tick off on Plan, or something more
+     automatic. Today a balance fix each month does it by hand.
 9. **1.8.x · Cards, polished** · patches: fixes, and what card users ask for.
 10. **1.9.0 · Privacy and backups** (#42) · minor: a new backup format · docs/specs/42-protected-backups.md
     - Password-protected backups.
