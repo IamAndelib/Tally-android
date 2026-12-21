@@ -32,6 +32,16 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
 | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4-summary.png" width="230" alt="Spending summary"><br>**Spending summary**: by day, week, month or year, per category | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5-assets.png" width="230" alt="Assets"><br>**Assets**: net worth per currency, and money owed to you | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6-loan.png" width="230" alt="A loan"><br>**Loans**: what's left, due dates and payments |
 | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7-home-dark.png" width="230" alt="Home in the dark theme"><br>**Dark theme**: and your wallpaper's colours on Android 12+ | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8-income-dark.png" width="230" alt="Received"><br>**Received**: with who it came from |  |
 
+## Get Tally
+
+Tally is a pocket notebook for your money: an offline expense notebook for Android, with one tap per expense.
+
+1. Install Tally from [F-Droid](https://f-droid.org/packages/app.tally.expenses), or get the APK from the [latest GitHub release](https://github.com/IamAndelib/Tally-android/releases/latest). Tally needs Android 7.0 or newer.
+2. Open Tally and add the places your money lives, with the balance each one holds today.
+3. Tap a category, type the amount, and save.
+
+See [Install](#install) below for more ways to install and how to check the APK.
+
 ## Features
 
 **Everyday**
