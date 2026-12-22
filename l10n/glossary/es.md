@@ -31,6 +31,7 @@ locale, so texts only say “el {{date}}” and never assume a format.
 | written off / forgiven | dado por perdido / perdonada | “perdonada” agrees with “deuda” |
 | cleared | saldado; status tag “Todo pagado” | |
 | asset | bien (tab: Activos) | “Otros bienes” for things that aren't accounts |
+| buy more / sell / sold | comprar más / vender / vendido | |
 | liabilities | pasivos | tab name; the total line says “Debes” |
 | net worth | patrimonio | |
 | category | categoría | |

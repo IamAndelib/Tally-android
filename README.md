@@ -62,8 +62,8 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
   payment or a lend (owed back on a lend), interest as an extra on a lend, charges on a borrow, a tip on a payback,
   "paid more than owed" (Tally asks: a charge or an extra, or a new loan or lending the other way), write-off /
   forgive, and reopen. What is owed includes them.
-- **Assets and Liabilities** tabs with net worth per currency, other assets (a laptop, or 5 g of gold × today's price),
-  cleared loans and archived accounts. Hold and drag a row to reorder its list (Home's balance chips too), or onto another section to
+- **Assets and Liabilities** tabs with net worth per currency, other assets (a laptop, or 5 g of gold × today's price)
+  that you buy and sell from any account without it counting as spending, cleared loans and archived accounts. Hold and drag a row to reorder its list (Home's balance chips too), or onto another section to
   archive it, mark it cleared or reopen it.
 
 **Looking back**

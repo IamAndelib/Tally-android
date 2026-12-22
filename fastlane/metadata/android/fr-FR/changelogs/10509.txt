@@ -1,0 +1,4 @@
+- Achetez plus d’un bien, ou vendez-en une partie ou la totalité. L’argent va vers un compte ou en vient, et ne compte jamais comme dépense ni comme revenu.
+- Un nouveau bien peut être payé depuis un compte.
+- Chaque bien liste vos achats et ventes ; les biens vendus passent derrière « Afficher les vendus ».
+- Choisir un autre fichier parmi les jours de sauvegarde précédents ne coupe plus la sauvegarde auto.

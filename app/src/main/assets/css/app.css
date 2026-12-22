@@ -1648,6 +1648,27 @@ input {
 .aoprev:empty {
   display: none;
 }
+/* an asset bought or sold (trade.js): what it comes to in a box of its own, or plain inside the charge's card; whose
+   entry is being edited; its form's switches */
+.aoline .preview {
+  margin: 0 -2px;
+}
+.aoprev .preview {
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+.trwhat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 8px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.trbtns {
+  margin-bottom: 12px;
+}
 .aoadds {
   display: flex;
   flex-wrap: wrap;

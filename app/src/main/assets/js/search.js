@@ -224,9 +224,11 @@ function hl(raw) {
   });
   return h + esc(s.slice(last));
 }
-/* what an entry can be found by: its payee, note, category, accounts and the loan's person */
+/* what an entry can be found by: its payee, note, category, accounts, the loan's person and the asset bought or sold */
 function srTexts(t) {
-  const out = [t.payee, t.note, (acc(t.account) || {}).name, t.to && (acc(t.to) || {}).name];
+  const trade = isTrade(t),
+    out = [t.payee, trade ? t.memo : t.note, (acc(t.account) || {}).name, t.to && (acc(t.to) || {}).name];
+  if (trade) out.push(tradeName(t), tradeNote(t));
   if (t.cat) out.push(catName(cat(t.cat)));
   if (t.type === "loan" && loan(t.loan)) out.push(loanWho(loan(t.loan)));
   return out.filter(Boolean);
@@ -281,9 +283,9 @@ function srRowFigs(t) {
 }
 function srFigs(t) {
   if (isMoved(t)) return srRowFigs(t);
-  if (t.type === "adjust") return [Math.abs(t.amount), Math.abs(fixFirst(t))];
+  if (t.type === "adjust" && !isTrade(t)) return [Math.abs(t.amount), Math.abs(fixFirst(t))];
   const a = addOnOf(t),
-    out = srRowFigs(t).concat(t.amount);
+    out = srRowFigs(t).concat(Math.abs(t.amount));
   if (a) out.push(a.amount);
   if (t.type === "loan" && t.principal && t.onTop) out.push(t.onTop);
   const top = t.type === "loan" && !t.principal ? topPaidOf(t.id) : 0;

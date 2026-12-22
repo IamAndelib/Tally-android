@@ -19,8 +19,10 @@ function exportCsv() {
       const h = entry(t.feeOf) || {};
       if (t.type === "income") return "loan-extra"; // a tip on top of a payback
       if (t.type === "loan") return "lend-fee"; // a lend's transfer charge
+      if (isTrade(h)) return "asset-fee";
       return h.type === "loan" ? "loan-fee" : h.type === "expense" ? "expense-fee" : "transfer-fee";
     }
+    if (isTrade(t)) return t.amount < 0 ? "asset-buy" : "asset-sale";
     return t.type === "loan" ? (loan(t.loan) && loan(t.loan).kind === "lend" ? "lend" : "loan") + "-" + t.dir : t.type;
   };
   const lines = [
@@ -62,7 +64,7 @@ function exportCsv() {
       [
         t.date,
         kind(t),
-        rnd(t.amount),
+        rnd(isTrade(t) ? Math.abs(t.amount) : t.amount),
         a ? a.currency : "",
         q(a ? a.name : ""),
         q(to ? to.name : ""),
@@ -72,7 +74,15 @@ function exportCsv() {
             ? catName(cat(t.cat))
             : ""
         ),
-        q(t.type === "adjust" ? noteShown(t, "fix.title") : t.feeOf ? noteShown(t, addOnWord(t)) : t.note),
+        q(
+          isTrade(t)
+            ? [tradeNote(t), t.memo].filter(Boolean).join(" \u00b7 ")
+            : t.type === "adjust"
+              ? noteShown(t, "fix.title")
+              : t.feeOf
+                ? noteShown(t, addOnWord(t))
+                : t.note
+        ),
         to ? to.currency : "",
         q(l ? l.person : ""),
         q(t.payee || ""),
@@ -167,8 +177,9 @@ function restoreBody(plan, when) {
 }
 /* A backup's text (a chosen file, or the auto backup): checked, then one confirmation, then it replaces everything.
    auto: {when, days} for the auto backup file, whose dialog also offers "Pick another file" and, when there are any, its
-   earlier days; {day, after} for one of those (after: what follows its restore). False when the text isn't a backup that can be read. */
-function restoreText(t, auto) {
+   earlier days; {day} for one of those. after: what follows the restore (a folder just picked: auto backup goes on in it).
+   False when the text isn't a backup that can be read. */
+function restoreText(t, auto, after) {
   const plan = restorePlan(t);
   if (plan.err) {
     snack(T(plan.err));
@@ -184,7 +195,7 @@ function restoreText(t, auto) {
       label: T("restore.ok"),
       run: () => {
         closeSheet(); // the list of days
-        plan.run(auto && auto.after);
+        plan.run(after);
       },
     },
     no = { role: "out", label: T("common.cancel") },
@@ -197,7 +208,7 @@ function restoreText(t, auto) {
       : [
           yes,
           ...(days.length ? [{ role: "alt", label: T("restore.earlier"), run: () => daysSheet(days) }] : []),
-          { role: "alt", label: T("restore.other"), run: pickRestoreFile },
+          { role: "alt", label: T("restore.other"), run: () => pickRestoreFile() },
           no,
         ],
     { row }
@@ -211,7 +222,7 @@ const earlierDays = r =>
   (Array.isArray(r.days) ? r.days : []).filter(
     d => /^\d{4}-\d{2}-\d{2}$/.test(d) && !(typeof r.text === "string" && r.when && d === iso(new Date(r.when)))
   );
-/* after: what follows a day's restore (a folder just picked: auto backup goes on in it) */
+/* after: what follows a restore from here, a day's or another file's (restoreText) */
 function daysSheet(days, after) {
   F = { kind: "days", after };
   openSheet(
@@ -238,9 +249,15 @@ function daysSheet(days, after) {
 function restoreDay(day) {
   const after = F && F.kind === "days" ? F.after : undefined;
   readBackupDay(day, r => {
-    if (typeof r.text === "string") restoreText(r.text, { day, after });
+    if (typeof r.text === "string") restoreText(r.text, { day }, after);
     else snack(nativeErr(r.error));
   });
+}
+/* "Pick another file" under the days: what would follow a day's restore follows that file's */
+function restoreOther() {
+  const after = F && F.kind === "days" ? F.after : undefined;
+  closeSheet();
+  pickRestoreFile(after);
 }
 /* the file input (a browser without the Android shell): Settings → Restore from backup */
 function restoreFile(input) {
@@ -267,15 +284,20 @@ function restoreStart() {
     else pickRestoreFile();
   });
 }
-function pickRestoreFile() {
+/* after: what follows that file's restore (restoreText), kept until the picker answers: each pick has its own */
+let PICK_AFTER = /** @type {any} */ (null);
+function pickRestoreFile(after) {
+  PICK_AFTER = after || null;
   try {
     Android.pickRestoreFile();
   } catch (e) {}
 }
 /* window.tallyRestore: the picked file's text, or why it couldn't be read; both null = cancelled */
 function onRestorePicked(text, err) {
+  const after = PICK_AFTER;
+  PICK_AFTER = null;
   if (err) snack(nativeErr(err));
-  else if (text != null) restoreText(text);
+  else if (text != null) restoreText(text, undefined, after);
 }
 /* whether a backup of this notebook exists: the daily auto backup has written its file, or a backup was saved here */
 function hasBackup() {

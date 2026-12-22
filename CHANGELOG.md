@@ -5,6 +5,22 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.9] — 2026-12-22
+
+### Added
+
+- Buy more of an asset, or sell it, from its own panel: the money moves between it and any account, and never counts as
+  spending or income. A charge paid with it does. Between two currencies both amounts are asked for.
+- An asset's panel lists what you bought and sold of it. Each is in History too, among the transfers, found by the
+  asset's name, and can be edited, deleted and undone; the asset follows.
+- "Use as the new price" takes the price you bought or sold at for the rest, when it differs. It is off at first.
+- A new asset can be "Paid from" an account.
+- An asset with nothing left moves out of the list; "Show sold" brings it up, to look back or to buy it again.
+
+### Fixed
+
+- Picking another file from the list of earlier backup days no longer turns auto backup off.
+
 ## [1.5.8] — 2026-12-18
 
 ### Added

@@ -32,6 +32,7 @@ quotes are « … » with no-break spaces inside, and a no-break space (U+00A0) 
 | written off / forgiven | abandonné / dette effacée |
 | cleared | soldé |
 | asset | bien (the tab: Avoirs) |
+| buy more / sell / sold | acheter plus / vendre / vendu |
 | liabilities | Dettes |
 | net worth | patrimoine net |
 | category | catégorie |

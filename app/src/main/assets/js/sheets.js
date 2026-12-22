@@ -223,6 +223,10 @@ function txSheet(id, type, catId, draft) {
     return;
   }
   if (t && isMoved(t)) return; // a move's record has nothing to edit
+  if (t && isTrade(t)) {
+    tradeSheet(null, false, id);
+    return;
+  }
   if (t && t.type === "adjust") {
     adjSheet(id);
     return;
@@ -503,27 +507,30 @@ function openEntry(id) {
     list = $("#sheet #ent-list"),
     sm = !list && $("#sheet #sm") && smKeep(),
     to = (list || sm) && rowsAround([id]);
-  BACKTO = sm
-    ? {
-        screen: V.screen,
-        open: () => {
-          smBack(sm);
-          landFocus(to);
-        },
-      }
-    : list
+  const own = F && F.kind === "asset"; // an asset's own sheet (its rows)
+  BACKTO = own
+    ? assetBack(F.id, id)
+    : sm
       ? {
           screen: V.screen,
           open: () => {
-            entriesSheet([a && a.v, id], was);
-            const p = $("#sheet .p");
-            if (!p) return;
-            p.scrollTop = scroll;
-            if (a) toAnchor(a, p, p); // the row it was opened from, where it was
+            smBack(sm);
             landFocus(to);
           },
         }
-      : null;
+      : list
+        ? {
+            screen: V.screen,
+            open: () => {
+              entriesSheet([a && a.v, id], was);
+              const p = $("#sheet .p");
+              if (!p) return;
+              p.scrollTop = scroll;
+              if (a) toAnchor(a, p, p); // the row it was opened from, where it was
+              landFocus(to);
+            },
+          }
+        : null;
   txSheet(id);
 }
 function pickCat(id) {
@@ -743,6 +750,8 @@ function formPreview() {
   else if (F && F.kind === "loan") loanPreviews();
   else if (F && F.kind === "loanf") loanFormPreview();
   else if (F && F.kind === "tx") txPreview();
+  else if (F && F.kind === "trade") tradePreview();
+  else if (F && F.kind === "assetf") assetPaidSync();
 }
 /* the From and To a new transfer starts from: the last saved transfer's (as Spending and Received start from the account
    they last used), each while it is open (not archived, not deleted); else the first open account and the next one */
@@ -1915,7 +1924,8 @@ function deleteAsk(ids, go, o = {}) {
   }
   const lend = t && t.type === "loan" && (loan(t.loan) || {}).kind === "lend",
     warn =
-      count > 1
+      tradeWarn(ids) ||
+      (count > 1
         ? "entries.warnMany"
         : lend
           ? "entries.warnLend"
@@ -1923,7 +1933,7 @@ function deleteAsk(ids, go, o = {}) {
             ? "entries.warnBorrow"
             : t && t.type === "transfer"
               ? "entries.warnTransfer"
-              : "entries.warnOne";
+              : "entries.warnOne");
   /* a balance fix's linked entries stay, without their links (deleteEntries) */
   const stays =
       ["entries.warnOne", "entries.warnTransfer", "entries.warnMany"].includes(warn) &&
@@ -1935,7 +1945,7 @@ function deleteAsk(ids, go, o = {}) {
     arch = o.archive !== false;
   choiceDialog(
     count === 1 ? T("entries.delThis") : T("entries.delTitle", { count }),
-    T(t && isMoved(t) ? "tx.movedDel" : stays ? "fix.deleteStays" : warn) +
+    T(t && isMoved(t) ? "tx.movedDel" : stays ? "fix.deleteStays" : warn, { name: t ? tradeName(t) : "" }) +
       (linked ? " " + T("fix.deleteLinked", { count: linked }) : ""),
     [
       { role: "destroy", label: T("common.delete"), run: () => go(false) },
@@ -1957,6 +1967,8 @@ function rowDelete(id) {
      back itself (withUndo). The screen's list (History, the Archived screen, Home's pane) is drawn again by the change
      itself (render) */
   const sm = !!$("#sheet #sm"),
+    own = F && F.kind === "asset" && $("#sheet .trades") ? { id: F.id, peek: PEEK } : null, // an asset's own sheet
+    top = own ? $("#sheet .p").scrollTop : 0,
     p = $("#sheet #ent-list") && $("#sheet .p"),
     scroll = p ? p.scrollTop : 0,
     a = p && rowAnchor(p, p),
@@ -1965,9 +1977,16 @@ function rowDelete(id) {
     /* where the row sat in the sheet's panel, else in the window (the page scrolls): after the delete, the row that
        follows takes that spot, and after its Undo the row itself (a scroll offset alone doesn't hold in a list drawn
        anew, deep in a year; nor does render()'s rowAnchor, when the row in view is the one deleted) */
-    own = (p || $("#app")).querySelector('.tx.en[data-v="' + CSS.escape(id) + '"]'),
-    at = own ? own.getBoundingClientRect().top - (p ? p.getBoundingClientRect().top : 0) : null,
+    el = (p || $("#app")).querySelector('.tx.en[data-v="' + CSS.escape(id) + '"]'),
+    at = el ? el.getBoundingClientRect().top - (p ? p.getBoundingClientRect().top : 0) : null,
     redraw = (undone, listed, row) => {
+      if (own) {
+        if (undone && (V.screen !== screen || $("#sheet").innerHTML)) return;
+        if (!assetBy(own.id))
+          closeSheet(); // it went with its only buy
+        else assetAgain(own.id, own.peek, top, undone ? id : "");
+        return;
+      }
       if (sm) {
         if (!undone) smRender();
         return;

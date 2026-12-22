@@ -35,6 +35,7 @@ Tally обращается к пользователю на «вы», со ст�
 | written off / forgiven | списан / прощён |
 | cleared | погашен |
 | asset | актив |
+| buy more / sell / sold | докупить / продать / продано |
 | liabilities | долги (вкладка) |
 | net worth | капитал |
 | category | категория |

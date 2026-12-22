@@ -1,0 +1,4 @@
+- Bir varlıktan daha al ya da bir kısmını veya tamamını sat. Para bir hesaba gider ya da bir hesaptan gelir; asla harcama veya gelir sayılmaz.
+- Yeni bir varlık bir hesaptan ödenebilir.
+- Her varlık alış ve satışlarını gösterir; satılanlar “Satılanları göster”in arkasına geçer.
+- Önceki yedek günlerinden başka bir dosya seçmek artık otomatik yedeği kapatmıyor.

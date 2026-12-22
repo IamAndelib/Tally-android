@@ -1,0 +1,4 @@
+- Kaufe von einem Sachwert nach oder verkaufe ihn ganz oder teilweise. Das Geld geht auf ein Konto oder kommt von einem und zählt nie als Ausgabe oder Einnahme.
+- Ein neuer Sachwert kann von einem Konto bezahlt werden.
+- Ein Sachwert zeigt, was du gekauft und verkauft hast; verkaufte stehen hinter „Verkaufte zeigen“.
+- Eine andere Datei aus den früheren Backup-Tagen zu wählen, schaltet das Auto-Backup nicht mehr aus.

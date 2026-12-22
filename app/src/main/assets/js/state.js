@@ -312,6 +312,8 @@ function migrate(o) {
         if (t0.toAmount !== "" && okNum(t0.toAmount)) t.toAmount = +t0.toAmount;
         if (t0.feeId) t.feeId = sid(t0.feeId);
         fixLinkRead(t, t0);
+      } else if (t0.type === "adjust" && t0.asset && t.amount) {
+        tradeRead(t, t0, str, num, sid, isDay); // an asset bought or sold (trade.js)
       } else if (t0.type === "adjust") {
         if (t0.side === true) t.side = true; // the other side of a transfer with a deleted account (dropAccount)
         /* the record of a move (moveAccount): only at 0, with the old account's name, what came and how many entries */
@@ -445,6 +447,7 @@ function migrate(o) {
       value: num(x.value),
       currency: curOf(x.currency),
       ...assetQty(x, num(x.value)),
+      ...assetSold(x, num(x.value)),
       ...(isDay(x.asOf) && day(x.asOf) === x.asOf ? { asOf: x.asOf } : {}), // a day that never was is no day
     }));
   uniq(s.assets);
@@ -621,11 +624,12 @@ function spendCat(t) {
   return h && h.type === "expense" && h.feeId === t.id ? h.cat : CHARGES;
 }
 /* Whether entry a may be entry h's add-on (docs/specs/charges.md, "Allowed links"): an expense charge on a transfer, a
-   loan payment (a lending payment's only as the paid fee an older version recorded) or an expense; an income tip on a
-   lending's payment; a loan entry, a lend's transfer charge, on a draw of the same lending (lend(id): whether loan id
+   loan payment (a lending payment's only as the paid fee an older version recorded), an expense or an asset bought or
+   sold; an income tip on a lending's payment; a loan entry, a lend's transfer charge, on a draw of the same lending (lend(id): whether loan id
    is a lending). Whether either is itself an add-on is for the caller to check. */
 function addOnFits(a, h, lend) {
-  if (a.type === "expense") return h.type === "transfer" || h.type === "expense" || (h.type === "loan" && !h.principal);
+  if (a.type === "expense")
+    return h.type === "transfer" || h.type === "expense" || (h.type === "loan" && !h.principal) || isTrade(h);
   if (a.type === "income") return h.type === "loan" && !h.principal && h.dir === "in";
   return (
     a.type === "loan" &&
@@ -641,13 +645,17 @@ function addOnFits(a, h, lend) {
 /* whether entry t is another entry's add-on (a charge, a tip, a lend's transfer charge) */
 const isAddOn = t => !!t && !!t.feeOf && !!entry(t.feeOf);
 /* the word (its key) for add-on t where its note is none of the user's (noteShown: History's title, the CSV's note): a
-   transfer's "Transfer charge", a loan payment's "Payment charge", a purchase's "Charge", a lend's transfer charge, a
+   transfer's "Transfer charge", a loan payment's "Payment charge", a purchase's or an asset's "Charge", a lend's transfer charge, a
    tip's "Extra" */
 const addOnWord = t => {
   const h = entry(t.feeOf) || {};
   if (t.type === "income") return "csv.extraNote";
   if (t.type === "loan") return "csv.xchargeNote";
-  return h.type === "loan" ? "loan.feeNote" : h.type === "expense" ? "csv.chargeNote" : "transfer.feeNote";
+  return h.type === "loan"
+    ? "loan.feeNote"
+    : h.type === "expense" || isTrade(h)
+      ? "csv.chargeNote"
+      : "transfer.feeNote";
 };
 /* entry t's linked add-on, or null */
 const addOnOf = t => {
@@ -937,32 +945,32 @@ const saveChecked = (mutate, date, msg, fx) =>
     closeSheet();
     withUndo(msg, mutate, fx);
   });
-/* whether change() would go through (it returns false when it can't): tried on copies of the entries and loans, as
-   guardOverdraw() tries one, so nothing is changed */
+/* whether change() would go through (it returns false when it can't): tried on copies of the entries, loans and assets,
+   as guardOverdraw() tries one, so nothing is changed */
 function tryChange(change) {
-  const txs = S.txns,
-    L = S.loans;
-  S.txns = txs.map(t => ({ ...t }));
-  S.loans = L.map(l => ({ ...l }));
+  const { txns, loans, assets } = S;
+  S.txns = txns.map(t => ({ ...t }));
+  S.loans = loans.map(l => ({ ...l }));
+  S.assets = assets.map(x => ({ ...x }));
   try {
     return change() !== false;
   } finally {
-    S.txns = txs;
-    S.loans = L;
+    Object.assign(S, { txns, loans, assets });
   }
 }
 /* every account's balance as it would be after a change, tried on copies so the real data is never touched */
 function balancesAfter(change) {
-  const { txns, loans, accounts } = S;
-  /* entries, loans and accounts are flat objects: copying each is a deep copy, ~10x quicker than a JSON round trip */
+  const { txns, loans, accounts, assets } = S;
+  /* entries, loans, accounts and assets are flat objects: copying each is a deep copy, ~10x quicker than a JSON round trip */
   S.txns = txns.map(t => ({ ...t }));
   S.loans = loans.map(l => ({ ...l }));
   S.accounts = accounts.map(a => ({ ...a }));
+  S.assets = assets.map(x => ({ ...x }));
   try {
     change();
     return balances();
   } finally {
-    Object.assign(S, { txns, loans, accounts });
+    Object.assign(S, { txns, loans, accounts, assets });
   }
 }
 /* Money sources (not credit cards) shouldn't go below zero. Try the change on a copy first; if it would take an account
@@ -1019,6 +1027,7 @@ function deleteEntries(ids) {
   /* a balance fix gets back what a deleted entry took out of it; entries of a deleted fix lose their links */
   out.forEach(fixGiveBack);
   fixUnlinkGone();
+  tradesGone(out.filter(isTrade)); // and an asset what a deleted buy or sale did to it
   hit.forEach(lid => {
     if (!gone.has(lid)) relinkLoan(lid);
   });
@@ -1092,7 +1101,7 @@ const isMoved = t => t.type === "adjust" && !!t.movedFrom;
 /* Deletes account id with its entries (never one that holds a loan: accLoans). keep: the other accounts' balances stay
    as they are, so the other side of each transfer stays as a balance fix, "To Old wallet (deleted)" (its note keeps it
    out of that day's real fix: fixFolds; side: true, out of the fixes an entry could be part of: fixFor); otherwise the
-   transfers go as if they had never happened. */
+   transfers go as if they had never happened. An asset bought or sold from it stays as it is: it is still owned. */
 function dropAccount(id, keep) {
   const { name } = acc(id);
   if (keep)
@@ -1116,6 +1125,7 @@ function dropAccount(id, keep) {
         delete t.to;
         delete t.toAmount;
       });
+  S.txns.filter(t => isTrade(t) && t.account === id).forEach(t => delete t.asset); // so deleting them leaves it alone
   deleteEntries(S.txns.filter(t => t.account === id || t.to === id).map(t => t.id));
   S.loans.filter(l => l.account === id).forEach(l => relinkLoan(l.id)); // one filed here with no entry on it
   S.accounts = S.accounts.filter(a => a.id !== id);

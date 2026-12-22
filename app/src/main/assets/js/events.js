@@ -149,6 +149,35 @@ document.addEventListener(
           }
         });
         break;
+      case "as-paid":
+        assetPaidPick(v);
+        break;
+      case "trade-buy":
+        tradeFrom(true);
+        break;
+      case "trade-sell":
+        tradeFrom(false);
+        break;
+      case "trade-acc":
+        F.account = v;
+        tradeSync();
+        break;
+      case "trade-part":
+        F.part = !F.part;
+        tradeSync();
+        if (F.part) $("#f-rest").focus();
+        break;
+      case "trade-price":
+        F.np = !F.np;
+        tradePreview();
+        break;
+      case "trade-save":
+        saveTrade();
+        break;
+      case "toggle-sold":
+        V.showSold = !V.showSold;
+        render();
+        break;
       case "asset-save":
         saveAsset();
         break;
@@ -171,8 +200,7 @@ document.addEventListener(
         restoreDay(v);
         break;
       case "bk-file": // under the days: any other file
-        closeSheet();
-        pickRestoreFile();
+        restoreOther();
         break;
       case "bk-auto":
         toggleAutoBackup();
@@ -760,7 +788,8 @@ document.addEventListener(
        search keeps listing it, now unmarked */
       case "unarchive": {
         const to = rowsAround([v]),
-          l = F && loanSheetOn(F.id) && F.id; // in the loan sheet: it stays, drawn again
+          l = F && loanSheetOn(F.id) && F.id, // in the loan sheet: it stays, drawn again
+          x = F && F.kind === "asset" && $("#sheet .trades") && { id: F.id, peek: PEEK }; // … or an asset's
         withUndo(
           T("archive.back"),
           () => {
@@ -771,6 +800,7 @@ document.addEventListener(
           l ? loanBack(l) : undefined
         );
         if (l) loanRedraw();
+        else if (x) assetAgain(x.id, x.peek, $("#sheet .p").scrollTop, v);
         else landFocus(to);
         break;
       }
@@ -932,6 +962,8 @@ document.addEventListener(
     else if (F && F.kind === "loan" && ["f-amt", "f-charge", "f-extra", "ed-amt", "ed-charge", "ed-extra"].includes(id))
       loanPreviews();
     else if (F && F.kind === "adj" && id === "f-amt") adjPreview();
+    else if (F && F.kind === "trade") tradePreview();
+    else if (F && F.kind === "assetf" && ["f-aval", "f-amt", "f-charge"].includes(id)) assetPaidSync();
     else if (id === "f-actual") fixPreview();
     else if (["f-aqty", "f-aunit", "f-aprice"].includes(id)) {
       if (id === "f-aunit") unitSuggest(ev.target.value);
@@ -1013,6 +1045,7 @@ document.addEventListener(
         loan: "loan-pay",
         assetf: "asset-save",
         asset: "asset-price",
+        trade: "trade-save",
       };
       const act = two || F.solo ? (F.kind === "loan" ? "loandraw-save" : "") : map[F.kind],
         b = act && $((two ? "#sheet2" : "#sheet") + ' [data-act="' + act + '"]');
@@ -1118,6 +1151,7 @@ addEventListener("resize", () => {
    saved is lost: a question is asked again by doing it again). With Hide balances off nothing is hidden: nothing
    changes (a sheet left open to check the bank app keeps what is typed). */
 function hideAgain() {
+  if (BACKTO) BACKTO.hide = true; // the sheet this one goes back to comes back hidden (closeSheet)
   if (!S.settings.hide) {
     SHOW_HIDDEN = false;
     PEEK = "";
@@ -1146,7 +1180,8 @@ function hideAgain() {
       el.placeholder = HIDE_DOTS;
       F.keep = true;
     }
-  } else if (F.kind === "tx" || F.kind === "tr") fixOptSync();
+  } else if (F.kind === "trade") tradeHide();
+  else if (F.kind === "tx" || F.kind === "tr") fixOptSync();
   else formPreview();
 }
 document.addEventListener("visibilitychange", () => {

@@ -33,6 +33,7 @@ The same text is shown in Portugal, so slang that only works in Brazil is avoide
 | written off / forgiven | dado como perdido / perdoada |
 | cleared | quitado, tudo pago |
 | asset | bem (tab: Ativos; “Outros bens”) |
+| buy more / sell / sold | comprar mais / vender / vendido |
 | liabilities | Passivos |
 | net worth | patrimônio líquido |
 | category | categoria |

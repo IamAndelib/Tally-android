@@ -35,6 +35,7 @@ The user's own names are never inflected. A word before them takes the case inst
 | cleared | εξοφλήθηκε, εξοφλημένο |
 | asset | περιουσιακό στοιχείο |
 | quantity / unit / price of 1 | ποσότητα / μονάδα / τιμή για 1 |
+| buy more / sell / sold | αγορά κι άλλου / πώληση / πουλήθηκε |
 | Assets / Liabilities (the tabs) | Περιουσία / Οφειλές |
 | net worth | καθαρή περιουσία |
 | category | κατηγορία |
@@ -46,7 +47,7 @@ The user's own names are never inflected. A word before them takes the case inst
 
 ## For reviewers
 
-- **Texts added after the contribution**: everything under `asset.*` about quantities and prices, `restore.earlier`,
+- **Texts added after the contribution**: everything under `trade.*`, `asset.*` about quantities and prices, `restore.earlier`,
   `restore.days*`, `restore.dayQ`, and deleting or moving an account (`account.delete*`, `account.move*`,
   `account.keep*`, `tx.moved*`).
 - **Changed from the contribution**: *Καλό απόγευμα* for the afternoon and *Καλησπέρα* for the evening; “below zero”
