@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.9] — 2026-12-22
+
 ### Added
 
 - Buy more of an asset, or sell it, from its own panel: the money moves between it and any account, and never counts as

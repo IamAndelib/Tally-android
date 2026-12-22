@@ -1,0 +1,4 @@
+- Compre mais de um bem, ou venda parte dele ou tudo. O dinheiro vai para uma conta ou sai dela, e nunca conta como gasto ou receita.
+- Um bem novo pode ser pago com uma conta.
+- Cada bem lista suas compras e vendas; os vendidos ficam em “Mostrar vendidos”.
+- Escolher outro arquivo entre os dias anteriores de backup não desliga mais o backup automático.

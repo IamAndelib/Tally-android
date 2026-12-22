@@ -1,0 +1,4 @@
+- Buy more of an asset, or sell some or all of it. The money moves to or from an account and never counts as spending or income.
+- A new asset can be paid from an account.
+- An asset’s panel lists what you bought and sold; sold assets move behind “Show sold”.
+- Picking another file from the earlier backup days no longer turns auto backup off.

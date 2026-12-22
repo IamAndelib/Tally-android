@@ -1,0 +1,4 @@
+- Beli lagi sebuah aset, atau jual sebagian atau seluruhnya. Uangnya masuk ke atau keluar dari sebuah akun dan tidak pernah dihitung sebagai pengeluaran atau pemasukan.
+- Aset baru bisa dibayar dari sebuah akun.
+- Setiap aset menampilkan pembelian dan penjualannya; aset yang terjual pindah ke “Tampilkan yang terjual”.
+- Memilih file lain dari hari-hari cadangan sebelumnya tidak lagi mematikan cadangan otomatis.

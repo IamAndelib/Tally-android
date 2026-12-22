@@ -1,0 +1,4 @@
+- Compra más de un bien, o véndelo en parte o entero. El dinero va a una cuenta o sale de ella, y nunca cuenta como gasto ni ingreso.
+- Un bien nuevo puede pagarse desde una cuenta.
+- Cada bien muestra lo que compraste y vendiste; los vendidos pasan a «Mostrar vendidos».
+- Elegir otro archivo de los días anteriores de copia ya no apaga la copia automática.
