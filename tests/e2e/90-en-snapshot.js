@@ -504,12 +504,14 @@ function sampleState(t) {
   );
   // buying and selling one (taken out again after)
   await page.evaluate(() => {
-    const e = { type: "adjust", date: today(), side: true, note: "", account: "b", asset: "a2", aname: "Gold" };
+    /* times of day in the phone's own zone, so the snapshot reads the same in every time zone */
+    const e = { type: "adjust", date: today(), side: true, note: "", account: "b", asset: "a2", aname: "Gold" },
+      at = Date.parse(today() + "T10:00:00");
     S.txns.push(
-      { ...e, id: "tb", ts: 5001, amount: -1090, worth: 1090, qty: 10, unit: "g", feeId: "tbf", memo: "Coin fair" },
+      { ...e, id: "tb", ts: at + 1, amount: -1090, worth: 1090, qty: 10, unit: "g", feeId: "tbf", memo: "Coin fair" },
       {
         id: "tbf",
-        ts: 5002,
+        ts: at + 2,
         type: "expense",
         date: today(),
         amount: 65,
@@ -518,8 +520,8 @@ function sampleState(t) {
         note: "",
         feeOf: "tb",
       },
-      { ...e, id: "ts", ts: 5003, amount: 530, worth: 545, qty: 5, unit: "g" },
-      { ...e, id: "tp", ts: 5004, amount: 300, worth: 400, part: true, asset: "a1", aname: "Laptop" }
+      { ...e, id: "ts", ts: at + 3, amount: 530, worth: 545, qty: 5, unit: "g" },
+      { ...e, id: "tp", ts: at + 4, amount: 300, worth: 400, part: true, asset: "a1", aname: "Laptop" }
     );
     S.assets.push({ ...S.assets[0], id: "a3", name: "Old phone", value: 0, sold: true });
   });
