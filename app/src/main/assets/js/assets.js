@@ -236,10 +236,11 @@ function assetPaidSync() {
   setPressed("as-paid", F.paid);
   const p = assetPaid();
   box.hidden = !p;
+  if (p) $("#as-paidamt").hidden = !p.two;
+  calcGone();
   if (!p) return;
-  const { a, two, amt } = p,
+  const { a, amt } = p,
     fee = addOnKept(box, a.currency).charge || 0;
-  $("#as-paidamt").hidden = !two;
   $("#amt-cur").textContent = a.currency;
   addOnCur(box, a.currency);
   addOnPreview(
@@ -303,7 +304,8 @@ function assetHide() {
       v[k] = "";
       F.keep = true;
     };
-  if (!x.id || F.sold) return; // a sold one's form has no figures
+  if (!x.id) return assetPaidSync(); // a new one: only the account's balance after it ("Bank after this …")
+  if (F.sold) return; // a sold one's form has no figures
   gone("worth", evalAmt(v.worth), [x.value, F.base]);
   gone("qty", evalAmt(v.qty, 8), [x.qty]);
   gone("price", evalAmt(v.price, 8), [x.price]);
@@ -382,6 +384,10 @@ function buyAsset(name, r, paid) {
   }
   if (!(amt > 0)) {
     snack(T(two || F.qty ? "common.enterAmount" : "asset.worthHint"));
+    return;
+  }
+  if (two && !r.qty && !(r.value > 0)) {
+    snack(T("asset.worthHint")); // paid in another currency: what it is worth isn't what was paid
     return;
   }
   const id = newId(),

@@ -1112,6 +1112,112 @@ const GOLD = {
     await ctx.close();
   }
 
+  // ---- 13. the release review's cases
+  {
+    const { ctx, page } = await open();
+    /* a new asset paid from an account, sold out, bought again; its first buy and the sale deleted, then the last buy:
+       sold out, with its quantity, unit and price kept, also after a reload */
+    await seed(page);
+    let r = await page.evaluate(() => {
+      const st = () => {
+        const x = S.assets[0];
+        return x ? [x.qty, x.value, x.unit, x.price, !!x.sold] : "gone";
+      };
+      assetForm();
+      $("#f-aname").value = "Gold";
+      assetQtyToggle();
+      $("#f-aqty").value = "10";
+      $("#f-aunit").value = "g";
+      $("#f-aprice").value = "100";
+      assetPaidPick("b");
+      saveAsset();
+      const id = S.assets[0].id,
+        trade = (buy, q, a) => {
+          closeSheet();
+          tradeSheet(id, buy);
+          $("#f-qty").value = q;
+          $("#f-amt").value = a;
+          tradeSync();
+          saveTrade();
+        };
+      trade(false, "10", "1000");
+      trade(true, "5", "500");
+      const ids = S.txns.sort((a, b) => a.ts - b.ts).map(t => t.id),
+        out = [];
+      ids.forEach(i => (withUndo("x", () => deleteEntries([i])), out.push(st())));
+      S = migrate(JSON.parse(JSON.stringify(S)));
+      out.push(st());
+      return out;
+    });
+    ok(
+      J(r.slice(-2)) ===
+        J([
+          [0, 0, "g", 100, true],
+          [0, 0, "g", 100, true],
+        ]),
+      "every entry of one bought new deleted, its first buy before the rest: sold out, as it was: " + J(r)
+    );
+
+    /* a new asset without a quantity, paid in another currency: what it is worth is asked for */
+    await seed(page, {
+      accounts: [
+        { id: "b", name: "Bank", type: "bank", currency: "USD", opening: 5000 },
+        { id: "w", name: "Wise", type: "bank", currency: "EUR", opening: 900 },
+      ],
+    });
+    r = await page.evaluate(() => {
+      assetForm();
+      $("#f-aname").value = "Laptop";
+      assetPaidPick("w");
+      $("#f-amt").value = "500";
+      saveAsset();
+      return [S.assets.length, S.txns.length, $("#snack").textContent];
+    });
+    ok(J(r) === J([0, 0, "What it is worth now"]), "paid in euros, its worth left empty: asked for: " + J(r));
+
+    /* balances hidden, shown with the eye, a new asset paid from Bank: once Tally is left, "Bank after this" goes */
+    await seed(page, { settings: { hide: true } });
+    r = await page.evaluate(() => {
+      SHOW_HIDDEN = true;
+      assetForm();
+      $("#f-aname").value = "Laptop";
+      assetPaidPick("b");
+      $("#f-aval").value = "100";
+      assetPaidSync();
+      const before = $("#as-paidbox .preview").textContent;
+      hideAgain();
+      return [before, $("#as-paidbox .preview").textContent, $("#f-aval").value];
+    });
+    ok(
+      /4,900/.test(r[0]) && !/\d/.test(r[1]) && /not spending/.test(r[1]) && r[2] === "100",
+      "Tally left: the account's balance after it goes, what was typed stays: " + J(r)
+    );
+
+    /* the calculator open on "You paid", then "Already mine": it closes with its field, and Back closes the form */
+    await seed(page, {
+      accounts: [
+        { id: "b", name: "Bank", type: "bank", currency: "USD", opening: 5000 },
+        { id: "w", name: "Wise", type: "bank", currency: "EUR", opening: 900 },
+      ],
+    });
+    r = await page.evaluate(() => {
+      assetForm();
+      $("#f-aname").value = "Laptop";
+      assetPaidPick("w");
+      calcOpen("f-amt", calcToggleBtn("f-amt"));
+      const was = !!CALC;
+      assetPaidPick("");
+      const now = [was, !!CALC, document.body.classList.contains("calcopen")];
+      goBack();
+      return [...now, !!$("#sheet").innerHTML];
+    });
+    ok(
+      J(r) === J([true, false, false, false]),
+      "its field hidden: the calculator closes, one Back closes the form: " + J(r)
+    );
+    await ctx.close();
+  }
+
   ok(!errors.length, "no page errors: " + J(errors));
   await browser.close();
   process.exitCode = fails ? 1 : 0;

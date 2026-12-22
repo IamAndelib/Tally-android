@@ -129,7 +129,8 @@ function tradesGone(list) {
     if (!left) delete x.short;
     if (!left && bought && (usedUp(x) || (!counted(x) && mine.some(t => t.start))))
       S.assets = S.assets.filter(a => a !== x);
-    else if (left && usedUp(x)) x.sold = true;
+    else if (usedUp(x) && (left || counted(x)))
+      x.sold = true; // (with none left: its first buy was deleted before)
     else delete x.sold;
   });
 }

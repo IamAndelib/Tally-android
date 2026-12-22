@@ -310,6 +310,14 @@ function calcKeepFieldVisible(inp, panel) {
     by = low <= high ? (low > 0 ? low : high < 0 ? high : 0) : Math.min(low, rowTop);
   if (by) scroller.scrollTop += by;
 }
+/* the open calculator's field was hidden: it closes, its sum worked out. Once: closing it sends its field an input
+   event, which may bring the caller back here. */
+function calcGone() {
+  const c = CALC;
+  if (!c || !c.inp || c.inp.offsetParent || c.going) return;
+  c.going = true;
+  calcClose(c.id, calcToggleBtn(c.id));
+}
 function calcClose(id, btn) {
   stopRepeat();
   const inp = $("#" + id);
