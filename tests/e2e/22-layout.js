@@ -1375,6 +1375,63 @@ function inspect() {
       "transfer",
       ev(() => trSheet())
     );
+    /* an entry changed to another kind: the menu under its form's title, then each form it can become */
+    const asKind = to => async () =>
+      page.evaluate(to => {
+        const t = S.txns.find(t => kindOf(t) === "out" && !t.feeId && !t.archived);
+        txSheet(t.id);
+        if (!to) return kindMenu($('#sheet [data-act="kind"]'));
+        F.kd = { payee: "Maria Fernandez de la Cruz" };
+        pickKind(to);
+      }, to);
+    await shot("kind-menu", asKind(""));
+    await shot("kind-received", asKind("in"));
+    await shot("kind-transfer", asKind("tr"));
+    await shot("kind-lent", asKind("lent"));
+    await shot(
+      "kind-paid",
+      ev(() => {
+        S.loans.push({
+          id: "Lk",
+          ts: 1,
+          kind: "borrow",
+          person: "Maria Fernandez de la Cruz",
+          account: "b",
+          date: "2026-01-01",
+        });
+        S.txns.push({
+          id: "tk",
+          ts: 1,
+          date: "2026-01-01",
+          type: "loan",
+          amount: 1234.5,
+          account: "b",
+          loan: "Lk",
+          dir: "in",
+          principal: true,
+        });
+        txSheet(S.txns.find(t => kindOf(t) === "out" && !t.feeId && t.account === "b" && !t.archived).id);
+        pickKind("paid");
+        payPick("Lk");
+      })
+    );
+    await page.evaluate(() => {
+      S.loans = S.loans.filter(l => l.id !== "Lk");
+      S.txns = S.txns.filter(t => t.id !== "tk");
+    });
+    /* an account in the wrong currency: the question, on its form */
+    await shot(
+      "currency-question",
+      ev(() => {
+        accForm("c");
+        relabelAsk(
+          "c",
+          "EUR",
+          () => relabel("c", "EUR"),
+          () => {}
+        );
+      })
+    );
     /* between two currencies: what arrived is an amount field of its own (its code, its calculator), a charge open */
     await shot("transfer-currencies", async () => {
       const bad = await page.evaluate(() => {

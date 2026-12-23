@@ -388,7 +388,7 @@ function hfSideChip(side) {
 }
 function hfBody() {
   const d = HFD,
-    kindOf = k => ({ ...d, kind: k, cat: "", who: "", from: "", to: "" });
+    asKind = k => ({ ...d, kind: k, cat: "", who: "", from: "", to: "" });
   let h = '<div class="sec">' + TH("common.account") + '</div><div class="hfrow">';
   h += hfChip("hfs-acc", "", !d.acc, hfName(T("history.all")));
   histAccs().forEach(a => {
@@ -409,11 +409,11 @@ function hfBody() {
   h += hfChip("hfs-kind", "", !d.kind, hfName(T("history.all")));
   HIST_KINDS.forEach(([k]) => {
     if (!S.txns.some(t => histKind(t) === k)) return; // never had one
-    h += hfChip("hfs-kind", k, d.kind === k, hfName(T("history.kind." + k)), hfCount(kindOf(k)));
+    h += hfChip("hfs-kind", k, d.kind === k, hfName(T("history.kind." + k)), hfCount(asKind(k)));
   });
   HIST_MORE.forEach(([k, has]) => {
     if (!S.txns.some(t => has(t, histBlank(), ""))) return;
-    h += hfChip("hfs-kind", k, d.kind === k, hfName(T("history.kind." + k)), hfCount(kindOf(k)));
+    h += hfChip("hfs-kind", k, d.kind === k, hfName(T("history.kind." + k)), hfCount(asKind(k)));
   });
   h += "</div>";
   if (d.kind === "out" || d.kind === "in") {

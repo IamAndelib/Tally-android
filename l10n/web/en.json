@@ -1084,6 +1084,18 @@
     "stayTransfer": "The transfer stays as it is",
     "oneCur": "Pick one currency"
   },
+  "kind": {
+    "button": "Kind: {{kind}}, change",
+    "menu": "Kind of entry",
+    "owesNoMore": "{{who}} no longer owes you {{amount}}",
+    "oweNoMore": "You no longer owe {{who}} {{amount}}",
+    "chargeStays": "The {{amount}} charge stays",
+    "extraStays": "The {{amount}} extra stays",
+    "extraFirst": "Take off the extra first",
+    "chargesFirst": "Take off the charges first",
+    "whoPaid": "Who did you pay back?",
+    "whoGot": "Who paid you back?"
+  },
   "archive": {
     "title": "Archived",
     "open": "Archived entries",

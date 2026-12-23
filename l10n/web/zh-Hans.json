@@ -1044,6 +1044,18 @@
     "stayTransfer": "这笔转账保持不变",
     "oneCur": "请只选一种货币"
   },
+  "kind": {
+    "button": "类型：{{kind}}，更改",
+    "menu": "记录类型",
+    "owesNoMore": "{{who}}不再欠你{{amount}}",
+    "oweNoMore": "你不再欠{{who}}{{amount}}",
+    "chargeStays": "{{amount}}费用保留",
+    "extraStays": "{{amount}}额外款保留",
+    "extraFirst": "请先移除额外款",
+    "chargesFirst": "请先移除费用",
+    "whoPaid": "你还给了谁？",
+    "whoGot": "谁还了你？"
+  },
   "archive": {
     "title": "已归档",
     "open": "已归档的记录",

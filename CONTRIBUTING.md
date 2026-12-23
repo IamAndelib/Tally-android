@@ -98,6 +98,7 @@ tools/gen_i18n.py         regenerates js/i18n/ from l10n/web/
 | `js/loans.js` | loans and lendings |
 | `js/sheets.js` | entry, transfer, balance-fix, account and category forms, the entries sheet, the charge and extra card, name suggestions |
 | `js/change.js` | an entry already written, used again or put right: its details copied as text (`entryText()`), the same entry again for today (`dupEntry()`), several at once to one category or account (`changeMany()`), one person written two ways joined (`joinPeople()`), an account in the wrong currency put right (`relabel()`) |
+| `js/kind.js` | an entry written as the wrong kind: the button in its form's title, the form of the kind picked with what was typed (`kindForm()`), what it says the change does (`kindHint()`) and the change (`toKind()`) |
 | `js/assets.js` | other assets: the form, an asset's sheet (Update price / Update worth), a quantity × price (`qtyFig()`, `priceFig()`, `assetWorth()`), "Paid from" on a new one |
 | `js/trade.js` | buying and selling an asset: the entry it leaves, what it does to the asset (`tradeMove()`, `settle()`, `tradesGone()`), its form and its rows on the asset's sheet |
 | `js/summary.js` | the spending summary |

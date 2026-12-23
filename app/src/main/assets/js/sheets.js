@@ -221,7 +221,8 @@ function txSheet(id, type, catId, draft) {
     snack(T("entry.gone"));
     return;
   }
-  if (t && t.type === "transfer") {
+  const as = (draft && draft.as) || ""; // the kind it is being changed to (kind.js)
+  if (t && t.type === "transfer" && !as) {
     trSheet(id);
     return;
   }
@@ -235,7 +236,7 @@ function txSheet(id, type, catId, draft) {
     return;
   }
   /* a loan's entry: its own form (a lend's transfer charge: its draw's), over History */
-  if (t && t.type === "loan") {
+  if (t && t.type === "loan" && !as) {
     loanDrawEdit(isAddOn(t) ? t.feeOf : id);
     return;
   }
@@ -244,7 +245,7 @@ function txSheet(id, type, catId, draft) {
     txSheet(t.feeOf);
     return;
   }
-  type = t ? t.type : type;
+  type = t && !as ? t.type : type;
   const inc = type === "income";
   const last = inc ? S.settings.lastAccIn : S.settings.lastAcc;
   const def = acc(last) && !acc(last).archived ? last : (activeAccounts()[0] || {}).id;
@@ -252,6 +253,8 @@ function txSheet(id, type, catId, draft) {
   F = {
     kind: "tx",
     id,
+    as,
+    kd: d && d.kd,
     type,
     /* a new entry, spent or received, starts with its categories to pick from; a draft's category may have been
        deleted meanwhile */
@@ -325,14 +328,14 @@ function txSheet(id, type, catId, draft) {
     }) +
     "</div></div>" +
     FIXOPT_BOX;
-  h +=
-    '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="tx-save">' +
-    ic("check") +
-    TH(id ? "common.saveChanges" : "common.save") +
-    "</button>";
-  if (id)
-    h += '<div class="gap"></div><button class="btn danger" data-act="tx-del">' + TH("common.delete") + "</button>";
+  h += id
+    ? editFoot("tx-save", as ? "kind-del" : "tx-del", id)
+    : '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="tx-save">' +
+      ic("check") +
+      TH("common.save") +
+      "</button>";
   openSheet(T(id ? (inc ? "entry.editIn" : "entry.editOut") : inc ? "entry.newIn" : "entry.newOut"), h);
+  kindTitle("#sheet");
   if (d) $("#f-amt").value = d.amt; // as it was shown (grouped the phone's way, or a sum like 12+3)
   txPreview();
   if (!id && F.cat) focusAmt();
@@ -341,6 +344,7 @@ function txSheet(id, type, catId, draft) {
    charge ৳150.00"; none until the amount and the charge are figures a save keeps (keptAmt()) */
 function txPreview() {
   fixOptSync();
+  kindHint();
   const sc = $("#sheet .p");
   if (!sc || !F || F.kind !== "tx" || F.type === "income") return;
   const a = acc(F.account),
@@ -477,6 +481,8 @@ function txDraft() {
     sc = $("#sheet .p");
   return {
     id: F.id,
+    as: F.as,
+    kd: F.kd,
     type: F.type,
     cat: F.cat,
     page: F.page,
@@ -770,6 +776,7 @@ function formPreview() {
   else if (F && F.kind === "loan") loanPreviews();
   else if (F && F.kind === "loanf") loanFormPreview();
   else if (F && F.kind === "tx") txPreview();
+  else if (F && F.kind === "payf") payPreview();
   else if (F && F.kind === "trade") tradePreview();
   else if (F && F.kind === "assetf") assetPaidSync();
   else if (F && F.kind === "adj") adjPreview();
@@ -802,7 +809,7 @@ function trSheet(id, draft) {
   const start = t || d ? null : trStart();
   const f = d ? d.from : t ? t.account : start.from;
   const to = d ? d.to : t ? t.to : start.to;
-  F = { kind: "tr", id, from: f, to, two: d ? d.two : "" };
+  F = { kind: "tr", id, from: f, to, two: d ? d.two : "", as: d && d.as, kd: d && d.kd, arrived: !!(d && d.arrived) };
   if (d && d.fixOpt) F.fixOpt = d.fixOpt;
   const list = accChoices(f, to);
   let h =
@@ -856,18 +863,18 @@ function trSheet(id, draft) {
     }) +
     "</div></div>" +
     FIXOPT_BOX;
-  h +=
-    '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="tr-save">' +
-    ic("check") +
-    TH(id ? "common.saveChanges" : "transfer.ok") +
-    "</button>";
-  if (id)
-    h += '<div class="gap"></div><button class="btn danger" data-act="tr-del">' + TH("common.delete") + "</button>";
+  h += id
+    ? editFoot("tr-save", F.as ? "kind-del" : "tr-del", id)
+    : '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="tr-save">' +
+      ic("check") +
+      TH("transfer.ok") +
+      "</button>";
   openSheet(T(id ? "transfer.edit" : "transfer.title"), h);
   if (d) {
     $("#f-amt").value = d.amt; // as they were shown (grouped the phone's way, or a sum like 12+3)
-    $("#f-toamt").value = d.toAmt;
+    $("#f-toamt").value = d.toAmt || "";
   }
+  kindTitle("#sheet");
   trSync();
   if (!id && !d) focusAmt();
 }
@@ -879,6 +886,9 @@ function trQuickAdd(side) {
     dt = $("#f-date"),
     dr = {
       id: F.id,
+      as: F.as,
+      kd: F.kd,
+      arrived: F.arrived,
       from: F.from,
       to: F.to,
       two: F.two,
@@ -923,6 +933,10 @@ function trSync() {
   const fa = acc(F.from),
     ta = acc(F.to),
     diff = trTwo();
+  if (diff && F.arrived) {
+    F.arrived = false; // money received, now from an account in another currency: what was sent is another amount
+    $("#f-amt").value = "";
+  }
   setPressed("tr-from", F.from);
   $("#sheet")
     .querySelectorAll('[data-act="tr-to"]')
@@ -943,6 +957,7 @@ function trSync() {
    ("+ ?" until it is typed, between two currencies); empty until the amount is a number */
 function trPreview() {
   fixOptSync();
+  kindHint();
   const sc = $("#sheet"),
     fa = acc(F.from),
     ta = acc(F.to),
@@ -1848,6 +1863,7 @@ const txMutate = (id, t, fee, nid, ts) =>
   id
     ? () => {
         const old = entry(id);
+        if (old.type !== t.type) return toKind(id, t.type === "income" ? "in" : "out", { ...t, charge: fee });
         fixGiveBack(old);
         Object.assign(old, t);
         if (!t.payee) delete old.payee; // cleared
@@ -1921,6 +1937,7 @@ function saveTr() {
    then its transfer charge fee: from From, on its day, just after it; none when 0 (false when it is refused) */
 const trMutate = (id, x, fee, nid, ts) => () => {
   let t = id ? entry(id) : null;
+  if (t && t.type !== "transfer") return toKind(id, "tr", { ...x, charge: fee });
   if (t) fixGiveBack(t);
   else {
     t = { id: nid, ts };

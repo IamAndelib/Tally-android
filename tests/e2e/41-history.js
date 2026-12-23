@@ -1265,7 +1265,7 @@ const ok = (c, m) => {
     );
     await page.click('#app .txo [data-act="tx-open"]');
     const lt = await page.evaluate(() => ($("#sheet .p h2") || {}).textContent || "");
-    ok(lt === "Edit entry", "Edit on a loan payment opens that entry's own form: " + lt);
+    ok(lt === "Edit", "Edit on a loan payment opens that entry's own form: " + lt);
     await page.evaluate(() => goBack());
 
     /* Edit opens the entry form; Delete removes the entry (and its fee) */

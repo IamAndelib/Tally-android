@@ -1084,6 +1084,18 @@
     "stayTransfer": "Transfer olduğu gibi kalır",
     "oneCur": "Tek para birimi seç"
   },
+  "kind": {
+    "button": "Tür: {{kind}}, değiştir",
+    "menu": "Kayıt türü",
+    "owesNoMore": "{{who}} artık sana {{amount}} borçlu değil",
+    "oweNoMore": "{{who}}: artık {{amount}} borcun yok",
+    "chargeStays": "{{amount}} masraf kalır",
+    "extraStays": "{{amount}} ekstra kalır",
+    "extraFirst": "Önce ekstrayı kaldır",
+    "chargesFirst": "Önce masrafları kaldır",
+    "whoPaid": "Kime geri ödedin?",
+    "whoGot": "Sana kim geri ödedi?"
+  },
   "archive": {
     "title": "Arşiv",
     "open": "Arşivdeki kayıtlar",

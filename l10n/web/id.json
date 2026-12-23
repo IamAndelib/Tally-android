@@ -1044,6 +1044,18 @@
     "stayTransfer": "Transfer tetap seperti semula",
     "oneCur": "Pilih satu mata uang saja"
   },
+  "kind": {
+    "button": "Jenis: {{kind}}, ganti",
+    "menu": "Jenis transaksi",
+    "owesNoMore": "{{who}} tidak lagi berutang {{amount}} padamu",
+    "oweNoMore": "Kamu tidak lagi berutang {{amount}} pada {{who}}",
+    "chargeStays": "Biaya {{amount}} tetap ada",
+    "extraStays": "Tambahan {{amount}} tetap ada",
+    "extraFirst": "Hapus dulu tambahannya",
+    "chargesFirst": "Hapus dulu biayanya",
+    "whoPaid": "Kamu membayar kembali ke siapa?",
+    "whoGot": "Siapa yang membayar kembali?"
+  },
   "archive": {
     "title": "Arsip",
     "open": "Transaksi yang diarsipkan",

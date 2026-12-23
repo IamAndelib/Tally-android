@@ -1084,6 +1084,18 @@
     "stayTransfer": "Die Umbuchung bleibt, wie sie ist",
     "oneCur": "Wähle nur eine Währung"
   },
+  "kind": {
+    "button": "Art: {{kind}}, ändern",
+    "menu": "Art des Eintrags",
+    "owesNoMore": "{{who}} schuldet dir {{amount}} nicht mehr",
+    "oweNoMore": "Du schuldest {{who}} {{amount}} nicht mehr",
+    "chargeStays": "Die Gebühr von {{amount}} bleibt",
+    "extraStays": "Das Extra von {{amount}} bleibt",
+    "extraFirst": "Entferne zuerst das Extra",
+    "chargesFirst": "Entferne zuerst die Gebühren",
+    "whoPaid": "Wem hast du zurückgezahlt?",
+    "whoGot": "Wer hat dir zurückgezahlt?"
+  },
   "archive": {
     "title": "Archiviert",
     "open": "Archivierte Einträge",

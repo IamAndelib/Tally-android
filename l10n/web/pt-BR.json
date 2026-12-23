@@ -1124,6 +1124,18 @@
     "stayTransfer": "A transferência fica como está",
     "oneCur": "Escolha só uma moeda"
   },
+  "kind": {
+    "button": "Tipo: {{kind}}, mudar",
+    "menu": "Tipo de lançamento",
+    "owesNoMore": "{{who}} não deve mais {{amount}} a você",
+    "oweNoMore": "Você não deve mais {{amount}} a {{who}}",
+    "chargeStays": "A taxa de {{amount}} fica",
+    "extraStays": "O extra de {{amount}} fica",
+    "extraFirst": "Remova primeiro o extra",
+    "chargesFirst": "Remova primeiro as taxas",
+    "whoPaid": "Quem você pagou de volta?",
+    "whoGot": "Quem pagou você de volta?"
+  },
   "archive": {
     "title": "Arquivados",
     "open": "Lançamentos arquivados",

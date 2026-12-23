@@ -387,6 +387,7 @@ function mergeHint() {
 function loanFormPreview() {
   const sc = $("#sheet .p");
   if (!sc || !F || F.kind !== "loanf") return;
+  kindHint();
   const a = acc(F.account);
   mergeHint();
   addOnCur(sc, a ? a.currency : "");
@@ -420,7 +421,7 @@ function loanForm(kind, draft) {
     last = S.settings.lastAcc,
     def = d.account || (acc(last) && !acc(last).archived ? last : activeAccounts()[0].id),
     added = (k, v) => ({ kind: k, open: v != null, value: v == null ? "" : amtCanon(v) });
-  F = { kind: "loanf", lk: kind, account: def, merge: null };
+  F = { kind: "loanf", lk: kind, account: def, merge: null, id: d.id, as: d.as, kd: d.kd };
   let h =
     '<label class="field" style="margin-top:0"><span>' +
     TH(lend ? "loan.lentTo" : "loan.borrowedFrom") +
@@ -431,7 +432,11 @@ function loanForm(kind, draft) {
   h += amtField("f-amt", acc(def).currency, "", { curId: "amt-cur" });
   h += '<p class="hint" id="f-mergehint" hidden></p>';
   const dueLbl = T("tx.due");
-  h += '<div class="lbl">' + TH("common.account") + "</div>" + accChips("f-acc", F.account);
+  h +=
+    '<div class="lbl">' +
+    TH("common.account") +
+    "</div>" +
+    accChips("f-acc", F.account, null, accChoices(d.id && F.account));
   /* the preview under the account chips, then Lend's "+ Transfer charge" and "+ Add an extra" (one card of two rows
      when both) or Borrow's "+ Add charges" (docs/specs/charges.md, "The buttons") */
   h +=
@@ -449,7 +454,7 @@ function loanForm(kind, draft) {
     '<div class="field"><span>' +
     esc(dueLbl) +
     "</span>" +
-    dateField("f-due", "", { min: "today", opt: true, none: T("loan.pickDay"), label: dueLbl }) +
+    dateField("f-due", d.due || "", { min: "today", opt: true, none: T("loan.pickDay"), label: dueLbl }) +
     "</div></div>";
   h +=
     '<label class="field"><input id="f-note" placeholder="' +
@@ -457,12 +462,14 @@ function loanForm(kind, draft) {
     '" aria-label="' +
     TH("common.note") +
     '" maxlength="80"></label>';
-  h +=
-    '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="loan-save">' +
-    ic("check") +
-    TH(lend ? "loan.saveLend" : "loan.saveBorrow") +
-    "</button>";
-  openSheet(T(lend ? "loan.newLend" : "loan.newBorrow"), h);
+  h += d.id
+    ? editFoot("loan-save", "kind-del", d.id) // an entry of another kind (kind.js)
+    : '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="loan-save">' +
+      ic("check") +
+      TH(lend ? "loan.saveLend" : "loan.saveBorrow") +
+      "</button>";
+  openSheet(T(d.id ? "loan.editEntry" : lend ? "loan.newLend" : "loan.newBorrow"), h);
+  if (d.id) kindTitle("#sheet");
   if (draft) {
     $("#f-person").value = d.person;
     $("#f-amt").value = d.amt;
@@ -855,16 +862,9 @@ function loanDrawEdit(txnId) {
       "</div>";
   /* the form's buttons and cards, open for the add-ons it has (docs/specs/charges.md, "The loan sheet") */
   h += addOnLine() + loanAddOnCard(l, t, i.cur, "ed");
-  h +=
-    '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="loandraw-save">' +
-    ic("check") +
-    TH("common.saveChanges") +
-    '</button><div class="gap"></div><button class="btn danger" data-act="loanpay-del" data-v="' +
-    esc(txnId) +
-    '">' +
-    TH("common.delete") +
-    "</button>";
+  h += editFoot("loandraw-save", "loanpay-del", txnId);
   (over ? openSheet2 : openSheet)(T("loan.editEntry"), h);
+  kindTitle(F.edLayer);
   loanPreviews();
 }
 function saveLoanDraw() {
@@ -1006,6 +1006,13 @@ function saveLoan() {
   if (F.merge) {
     const ml = loan(F.merge);
     if (ml && ml.kind === F.lk && loanInfo(ml).open && loanInfo(ml).cur === acct.currency) merge = ml;
+  }
+  if (F.id) {
+    saveKind({ amount: amt, account, date, note, person, loan: merge && merge.id, due, charge: x, top }, () => {
+      showName("people", person);
+      if (due) askNotify();
+    });
+    return;
   }
   const pid = newId(),
     ts = Date.now(),

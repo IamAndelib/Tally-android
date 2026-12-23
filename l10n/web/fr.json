@@ -1124,6 +1124,18 @@
     "stayTransfer": "Le virement reste tel quel",
     "oneCur": "Choisissez une seule devise"
   },
+  "kind": {
+    "button": "Type : {{kind}}, modifier",
+    "menu": "Type d’opération",
+    "owesNoMore": "{{who}} ne vous doit plus {{amount}}",
+    "oweNoMore": "Vous ne devez plus {{amount}} à {{who}}",
+    "chargeStays": "Les frais de {{amount}} restent",
+    "extraStays": "Le supplément de {{amount}} reste",
+    "extraFirst": "Retirez d’abord le supplément",
+    "chargesFirst": "Retirez d’abord les frais",
+    "whoPaid": "Qui avez-vous remboursé ?",
+    "whoGot": "Qui vous a remboursé ?"
+  },
   "archive": {
     "title": "Archivées",
     "open": "Opérations archivées",

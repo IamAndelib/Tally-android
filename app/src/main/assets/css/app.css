@@ -1726,12 +1726,14 @@ input {
    each row a small label over a medium figure (the currency code before it) with its calculator and ✕ at the end and a
    thin line under it, then the preview */
 .aoline,
+.kindhint,
 .aoprev {
   font-size: 0.85rem;
   color: var(--on-surface-variant);
   line-height: 1.45;
 }
 .aoline b,
+.kindhint b,
 .aoprev b {
   color: var(--on-surface);
   font-weight: 700;
@@ -1739,6 +1741,9 @@ input {
 }
 .aoline {
   padding: 10px 2px 2px;
+}
+.kindhint {
+  padding: 12px 2px 0;
 }
 .aoprev {
   padding: 10px 16px 4px;
@@ -2717,6 +2722,57 @@ mark.hl {
 .sheet .h .more-edit.on {
   background: var(--primary-container);
   color: var(--on-primary-container);
+}
+/* what the entry is, in its form's title: 36 high, 48 to tap */
+.kindh {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+.sheet .kindh h2 {
+  min-width: min-content;
+  overflow-wrap: normal;
+}
+.kindb {
+  max-width: 100%;
+  min-height: 48px;
+}
+.kindb span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 4px 8px 4px 14px;
+  border-radius: 18px;
+  background: var(--surface-high);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: start;
+}
+.kindb .ic {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+/* an edit form's foot: Delete and Save changes on one line, one above the other where a word doesn't fit */
+.efoot {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  gap: 10px;
+  margin-top: 20px;
+}
+.efoot .btn {
+  flex: 1 1 0;
+  width: auto;
+  min-width: min-content;
+  padding-inline: 16px;
+}
+.efoot .btn:last-child {
+  flex-grow: 2;
 }
 /* the loan sheet's title (loanTitle): the person's name centred, as wide on the left as ✕ on the right, a pencil
    beside it; the whole is the button that renames them, then the field it is edited in */
@@ -4717,6 +4773,23 @@ body.land .hmon .hcol {
   flex: none;
   width: 20px;
   height: 20px;
+}
+/* the kinds an entry can become: an icon each, the chosen one tinted and ticked */
+.kmenu {
+  padding: 6px;
+  border-radius: 20px;
+}
+.kmenu .hmi {
+  gap: 12px;
+  border-radius: 14px;
+  padding: 0 14px;
+}
+.kmenu .hmi .ic {
+  width: 24px;
+  height: 24px;
+}
+.kmenu .hmi[aria-pressed="true"] {
+  font-weight: 600;
 }
 .hmi[aria-pressed="true"] {
   background: var(--secondary-container);

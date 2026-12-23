@@ -89,6 +89,18 @@ document.addEventListener(
       case "loan-new":
         loanForm(v);
         break;
+      case "kind":
+        kindMenu(el);
+        break;
+      case "kind-pick":
+        pickKind(v);
+        break;
+      case "pay-loan":
+        payPick(v);
+        break;
+      case "pay-save":
+        savePay();
+        break;
       case "loan-save":
         saveLoan();
         break;
@@ -475,7 +487,8 @@ document.addEventListener(
         saveTx();
         break;
       case "tx-del":
-      case "tr-del": {
+      case "tr-del":
+      case "kind-del": {
         if (el.closest(".txo")) {
           rowDelete(v);
           break;
@@ -1043,7 +1056,8 @@ document.addEventListener(
       formPreview(); // the hint and the preview, which names the person
       personSuggest(ev.target.value);
     } else if (id === "f-payee" && F && F.kind === "tx") payeeSuggest(ev.target.value);
-    else if (F && F.kind === "loanf" && ["f-amt", "f-charge", "f-extra"].includes(id)) formPreview();
+    else if (F && (F.kind === "loanf" || F.kind === "payf") && ["f-amt", "f-charge", "f-extra"].includes(id))
+      formPreview();
   }
 );
 document.addEventListener(
@@ -1109,6 +1123,7 @@ document.addEventListener(
         accf: "acc-save",
         catf: "cat-save",
         loanf: "loan-save",
+        payf: "pay-save",
         loan: "loan-pay",
         assetf: "asset-save",
         asset: "asset-price",
