@@ -91,16 +91,24 @@ const J = x => JSON.stringify(x);
         copyEntry(id);
         return COPIED[0];
       }, id);
+    // days before (or after) today, as English writes them
+    const day = n =>
+      new Date(new Date().setHours(12, 0, 0, 0) + n * 864e5).toLocaleDateString("en-US", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
     const want = {
-      s: "Amount: −$12.50\nCategory: Eating out\nPaid to: Corner Café\nDate: Sun, Jun 14, 2026\nNote: Lunch with Ana",
-      p: "Amount: −$121.50 · incl. $3.50 charge\nCategory: Shopping\nDate: Sun, Jun 14, 2026",
-      i: "Amount: +$2,750.00\nCategory: Income\nReceived from: Northwind\nDate: Sat, Jun 13, 2026",
-      t: "Transfer\nAmount: $100.00 → €92.00 · + $2.00 transfer charge\nFrom: Bank\nTo: Euro\nDate: Fri, Jun 12, 2026",
-      d1: "Lent to Sam\nAmount: −$50.00 · + $5.00 extra\nDate: Mon, Jun 8, 2026\nDue: Fri, Jun 26, 2026",
-      p1: "Sam paid back\nAmount: +$20.00\nDate: Mon, Jun 15, 2026",
-      d2: "Borrowed from Maya\nAmount: +$80.00\nDate: Mon, Jun 8, 2026",
-      fx: "Balance fix\nAmount: −$24.00\nDate: Tue, Jun 16, 2026",
-      tr: "Bought Gold\nAmount: −$40.00\nDate: Thu, Jun 11, 2026",
+      s: "Amount: −$12.50\nCategory: Eating out\nPaid to: Corner Café\nDate: " + day(-3) + "\nNote: Lunch with Ana",
+      p: "Amount: −$121.50 · incl. $3.50 charge\nCategory: Shopping\nDate: " + day(-3),
+      i: "Amount: +$2,750.00\nCategory: Income\nReceived from: Northwind\nDate: " + day(-4),
+      t: "Transfer\nAmount: $100.00 → €92.00 · + $2.00 transfer charge\nFrom: Bank\nTo: Euro\nDate: " + day(-5),
+      d1: "Lent to Sam\nAmount: −$50.00 · + $5.00 extra\nDate: " + day(-9) + "\nDue: " + day(9),
+      p1: "Sam paid back\nAmount: +$20.00\nDate: " + day(-2),
+      d2: "Borrowed from Maya\nAmount: +$80.00\nDate: " + day(-9),
+      fx: "Balance fix\nAmount: −$24.00\nDate: " + day(-1),
+      tr: "Bought Gold\nAmount: −$40.00\nDate: " + day(-6),
     };
     for (const id in want) {
       const got = await text(id);
