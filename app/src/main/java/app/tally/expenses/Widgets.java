@@ -9,7 +9,9 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.util.Base64;
@@ -37,7 +39,7 @@ import java.util.Set;
 final class Widgets {
     /** The data (as sent), and what was chosen on each widget: its account's id, and "ring:id" → "in" or "out". */
     private static final String PREFS = "tally_widget", CHOICE = "tally_widget_choice", RING = "ring:";
-    static final Class<?>[] ALL = { TallyWidget.class, QuickAddWidget.class, PlusWidget.class };
+    static final Class<?>[] ALL = { TallyWidget.class, QuickAddWidget.class, RingWidget.class, AccountsWidget.class, PlusWidget.class };
 
     private Widgets() { }
 
@@ -209,6 +211,30 @@ final class Widgets {
             made.put(key, b);
             return b;
         }
+
+        /** A month's ring, or null for one without anything in it; see-through between and inside, so it fits light and dark. */
+        Bitmap ring(String side, double[] shares, int[] colors) {
+            String key = "ring:" + side;
+            if (made.containsKey(key)) return made.get(key);
+            float[][] arcs = Ring.arcs(shares);
+            Bitmap b = null;
+            if (arcs.length > 0) {
+                int px = Math.min(600, Math.round(220 * ctx.getResources().getDisplayMetrics().density));
+                b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
+                Canvas g = new Canvas(b);
+                Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(px * Ring.THICK);
+                float in = px * Ring.THICK / 2 + 1;
+                RectF box = new RectF(in, in, px - in, px - in);
+                for (int i = 0; i < arcs.length; i++) {
+                    p.setColor(colors[i]);
+                    g.drawArc(box, arcs[i][0] - 90, arcs[i][1], false, p);
+                }
+            }
+            made.put(key, b);
+            return b;
+        }
     }
 
     // ---- text
@@ -253,6 +279,13 @@ final class Widgets {
     /** The list to pick a balance widget's account from. */
     static PendingIntent pick(Context ctx, int id) {
         return activity(ctx, WidgetPickActivity.class, "pick:" + id, new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id));
+    }
+
+    /** The ring's switch, without opening Tally. */
+    static PendingIntent side(Context ctx, Class<?> to, int id, String side) {
+        Intent i = new Intent(ctx, to).setAction(RingWidget.A_SIDE).setData(Uri.fromParts("tally-widget", "side:" + id + ":" + side, null))
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id).putExtra("side", side);
+        return PendingIntent.getBroadcast(ctx, 43, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     // ---- drawing them again

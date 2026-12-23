@@ -1,0 +1,174 @@
+package app.tally.expenses;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.appwidget.AppWidgetManager;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+
+import java.text.SimpleDateFormat;
+import java.util.Arrays;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+/** The month's ring: spent or received, small or with the switch and the biggest parts. */
+@RunWith(RobolectricTestRunner.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // text measured as a phone does (from Android 8 on; before, a stand-in)
+public class RingWidgetTest {
+    private Context ctx;
+    private final String month = new SimpleDateFormat("LLLL", Locale.US).format(new Date());
+
+    @Before
+    public void setUp() {
+        ctx = RuntimeEnvironment.getApplication();
+        keep(ReminderReceiver.today().substring(0, 7));
+    }
+
+    @After
+    public void clear() {
+        for (String p : new String[] { "tally_widget", "tally_widget_choice" })
+            ctx.getSharedPreferences(p, Context.MODE_PRIVATE).edit().clear().commit();
+    }
+
+    private static String part(String name, double share, String fig) {
+        return "{\"name\":\"" + name + "\",\"c\":\"#15a06f\",\"share\":" + share + ",\"fig\":\"" + fig + "\"}";
+    }
+
+    private void keep(String m) {
+        Widgets.save(ctx, "{\"date\":\"" + m + "-01\",\"v\":2,\"accs\":[],\"cats\":[],\"out\":{\"m\":\"" + m
+                + "\",\"sum\":\"$1,609\",\"zero\":\"$0.00\",\"parts\":[" + part("Rent", 0.5, "$700") + "," + part("Groceries", 0.2, "$229") + ","
+                + part("More", 0.15, "$225") + "," + part("Shopping", 0.1, "$118") + "," + part("Bills", 0.05, "$94") + "]},\"in\":{\"m\":\"" + m
+                + "\",\"sum\":\"+$2,750\",\"zero\":\"$0.00\",\"parts\":[" + part("Income", 1, "$2,750") + "]}}");
+    }
+
+    private Shown shown(int id, float w, float h) {
+        return new Shown(new RingWidget().at(ctx, id, w, h, new Widgets.Pics(ctx)), w, h);
+    }
+
+    @Test
+    public void theSmallOneIsTheRingItsSumAndTheMonth() {
+        Shown s = shown(5, 176, 188);
+        assertEquals(Arrays.asList("$1,609", month), s.texts());
+        assertNull(s.at(R.id.w_side_in));
+    }
+
+    @Test
+    public void theLargeOneHasTheSwitchAndTheBiggestFour() {
+        List<String> t = shown(5, 364, 188).texts();
+        assertEquals(Arrays.asList("$1,609", month, "−", "Spent", "+", "Received", "Rent", "$700", "Groceries", "$229", "More", "$225", "Shopping", "$118"), t);
+    }
+
+    @Test
+    public void theSwitchIsKeptForEachWidget() {
+        int id = shadowOf(AppWidgetManager.getInstance(ctx)).createWidget(RingWidget.class, R.layout.widget_open);
+        Intent tap = Shown.tap(shown(id, 364, 188).at(R.id.w_side_in));
+        assertTrue(tap.getComponent().getClassName().endsWith(".RingWidget")); // Tally doesn't open
+        new RingWidget().onReceive(ctx, tap);
+        assertEquals(Arrays.asList("+$2,750", month), shown(id, 176, 188).texts()); // the small size shows what was picked
+        assertTrue(shown(id, 364, 188).texts().contains("Income"));
+        assertEquals("$1,609", shown(id + 1, 176, 188).texts().get(0));
+        new RingWidget().onReceive(ctx, Shown.tap(shown(id, 364, 188).at(R.id.w_side_out)));
+        assertEquals("$1,609", shown(id, 176, 188).texts().get(0));
+    }
+
+    @Test
+    public void theRestOpensTheSummaryOrHomeOnReceived() {
+        for (float[] z : new float[][] { { 176, 188 }, { 364, 188 } }) {
+            Widgets.side(ctx, 5, "out");
+            assertEquals("sum:out", Shown.tap(shown(5, z[0], z[1]).root).getStringExtra("open"));
+            Widgets.side(ctx, 5, "in");
+            assertEquals("sum:in", Shown.tap(shown(5, z[0], z[1]).root).getStringExtra("open"));
+        }
+    }
+
+    @Test
+    public void aPastMonthIsEmptyInTheNewOne() {
+        keep("2020-01");
+        Shown s = shown(5, 364, 188);
+        assertEquals(Arrays.asList("$0.00", month, "−", "Spent", "+", "Received"), s.texts());
+        assertFalse(((ImageView) s.at(R.id.w_ring)).getDrawable() instanceof BitmapDrawable);
+    }
+
+    @Test
+    public void whatIsReadOut() {
+        assertEquals("Spent, " + month + ": $1,609. Rent $700, Groceries $229, More $225", shown(5, 176, 188).root.getContentDescription().toString());
+        Shown s = shown(5, 364, 188);
+        assertEquals("Spent, selected", s.at(R.id.w_side_out).getContentDescription().toString());
+        assertEquals("Received", s.at(R.id.w_side_in).getContentDescription().toString());
+        keep("2020-01");
+        assertEquals("Spent, " + month + ": $0.00", shown(5, 176, 188).root.getContentDescription().toString());
+    }
+
+    @Test
+    public void theSwitchIsBigEnoughToTap() {
+        for (float w : new float[] { 250, 300, 364 }) {
+            Shown s = shown(5, w, 188);
+            for (int id : new int[] { R.id.w_side_out, R.id.w_side_in })
+                assertTrue(w + ": " + s.wide(s.at(id)) + "x" + s.high(s.at(id)), s.wide(s.at(id)) >= 47.5 && s.high(s.at(id)) >= 47.5);
+        }
+    }
+
+    @Test
+    @Config(sdk = 35)
+    public void theSumFitsInsideTheRing() {
+        for (float[] z : new float[][] { { 176, 188 }, { 364, 188 }, { 110, 110 }, { 250, 110 }, { 364, 300 } }) {
+            Shown s = shown(5, z[0], z[1]);
+            TextView v = (TextView) s.at(R.id.w_sum_out);
+            assertTrue(WidgetsTest.whole(v) && WidgetsTest.whole((TextView) s.at(R.id.w_month)));
+            float hole = Math.min(s.wide(s.at(R.id.w_ring)), s.high(s.at(R.id.w_ring))) * (1 - 2 * Ring.THICK);
+            assertTrue(z[0] + "x" + z[1] + ": " + s.wide(v) + " in " + hole, s.wide(v) < hole * 0.95f);
+        }
+    }
+
+    @Test
+    public void beforeTheFirstOpenAfterTheUpdate() {
+        Widgets.save(ctx, "{\"date\":\"2026-06-17\",\"balance\":\"$1.00\",\"spent\":\"$0.00\",\"zero\":\"$0.00\"}");
+        assertEquals(Arrays.asList("Open Tally"), shown(5, 176, 188).texts());
+    }
+
+    private int bitmap() {
+        Drawable d = ((ImageView) shown(5, 176, 188).at(R.id.w_ring)).getDrawable();
+        Bitmap b = ((BitmapDrawable) d).getBitmap();
+        assertEquals(b.getWidth(), b.getHeight());
+        return b.getByteCount();
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h533dp-hdpi")
+    public void theRingFitsASmallScreensLimit() {
+        assertTrue("" + bitmap(), bitmap() < 6 * 480 * 800 / 2);
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxxhdpi")
+    public void theRingFitsASharpScreensLimit() {
+        assertTrue("" + bitmap(), bitmap() <= 600 * 600 * 4);
+    }
+
+    @Test
+    public void everySizeOfAnUpdateSharesOneRing() {
+        Widgets.Pics pics = new Widgets.Pics(ctx);
+        assertNotNull(pics.ring("out", new double[] { 1 }, new int[] { 0xff15a06f }));
+        assertTrue(pics.ring("out", null, null) == pics.ring("out", null, null));
+    }
+}

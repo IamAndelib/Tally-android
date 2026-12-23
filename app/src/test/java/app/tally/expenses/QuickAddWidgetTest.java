@@ -20,6 +20,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.GraphicsMode;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -27,6 +28,7 @@ import java.util.List;
 
 /** The widget of categories, the + widget, and the three buttons it opens. */
 @RunWith(RobolectricTestRunner.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // text measured as a phone does (from Android 8 on; before, a stand-in)
 public class QuickAddWidgetTest {
     private Context ctx;
     private static final String[] NAMES = { "Groceries", "Eating out", "Transport", "Shopping", "Bills", "Fun", "Health", "Family", "Rent", "Gifts", "Pets", "Travel" };

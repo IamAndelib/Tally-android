@@ -120,12 +120,13 @@ final class WidgetFit {
         float ring;
     }
 
-    static final int RING_PAD = 11, PARTS = 4;
+    /** Above and under the ring; the edges and the room between it and what is beside it. */
+    static final int RING_PAD = 11, RING_EDGES = 46, PARTS = 4;
 
     static Rings ring(float w, float h, float partSize, int parts) {
         Rings f = new Rings();
         f.large = w >= WIDE && h >= 110;
-        f.ring = Math.max(40, f.large ? Math.min(h - 2 * RING_PAD, w * 0.45f) : Math.min(w, h) - 2 * RING_PAD);
+        f.ring = Math.max(40, f.large ? Math.min(h - 2 * RING_PAD, Math.min(w * 0.45f, w - RING_EDGES - 2 * TAP - 2)) : Math.min(w, h) - 2 * RING_PAD);
         if (f.large) f.parts = Math.max(0, Math.min(Math.min(PARTS, parts), (int) ((h - TAP - RING_PAD) / partRow(partSize))));
         return f;
     }

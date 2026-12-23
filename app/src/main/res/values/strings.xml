@@ -4,6 +4,10 @@
     <string name="w_desc">Today’s balance and spending, with a quick +</string>
     <string name="wq_name">Tally · Quick add</string>
     <string name="wq_desc">Your first categories, one tap to add</string>
+    <string name="wr_label">Tally · This month</string>
+    <string name="wr_desc">What you spent or received this month, as a ring</string>
+    <string name="wa_label">Tally · Accounts</string>
+    <string name="wa_desc">Your accounts and their balances</string>
     <string name="wp_label">Tally · +</string>
     <string name="wp_desc">Add what you spent, received or moved</string>
     <string name="w_label">Tally · Today</string>
@@ -13,6 +17,10 @@
     <string name="w_add">Quick add</string>
     <!-- a category's button on the quick add widget, read out: %1$s is its name -->
     <string name="w_add_to">Add %1$s</string>
+    <!-- the ring's switch; %1$s: the picked one of the two, read out -->
+    <string name="w_side_out">Spent</string>
+    <string name="w_side_in">Received</string>
+    <string name="w_selected">%1$s, selected</string>
     <!-- the list to pick a balance widget's account from: its title, and what TalkBack adds to the name that opens it -->
     <string name="w_show">Show</string>
     <string name="w_pick">choose what to show</string>

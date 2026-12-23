@@ -86,6 +86,28 @@
                 android:resource="@xml/quick_widget_info" />
         </receiver>
         <receiver
+            android:name=".RingWidget"
+            android:exported="false"
+            android:label="@string/wr_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/ring_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".AccountsWidget"
+            android:exported="false"
+            android:label="@string/wa_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/accounts_widget_info" />
+        </receiver>
+        <receiver
             android:name=".PlusWidget"
             android:exported="false"
             android:label="@string/wp_label">

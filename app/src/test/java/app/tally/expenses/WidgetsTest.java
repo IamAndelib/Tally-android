@@ -14,7 +14,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.util.Base64;
+import android.graphics.Rect;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 
 import org.junit.After;
 import org.junit.Before;
@@ -22,6 +25,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowAlarmManager;
 
 import java.io.ByteArrayOutputStream;
@@ -29,6 +34,7 @@ import java.util.List;
 
 /** What the widgets share (the kept data, choices, pictures, midnight), and the balance widget. */
 @RunWith(RobolectricTestRunner.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // text measured as a phone does (from Android 8 on; before, a stand-in)
 public class WidgetsTest {
     private Context ctx;
 
@@ -168,6 +174,44 @@ public class WidgetsTest {
             Shown s = shown(7, z[0], z[1]);
             View n = s.at(R.id.w_name), arrow = s.at(R.id.w_down);
             assertTrue(arrow.getWidth() > 0 && arrow.getRight() <= n.getWidth());
+        }
+    }
+
+    /** Whether a text is whole where it stands. */
+    static boolean whole(TextView v) {
+        return v.getPaint().measureText(v.getText().toString()) <= v.getWidth() - v.getPaddingLeft() - v.getPaddingRight() + 1
+                && v.getLayout().getEllipsisCount(0) == 0;
+    }
+
+    @Test
+    public void figuresAreNeverCut() {
+        keep(data(ReminderReceiver.today(), acc("b", "Bank", "−Rp\u00a01.234.567.890,00", "Rp\u00a01.234.567,00")));
+        Widgets.choose(ctx, 7, "b");
+        for (float w = 110; w <= 400; w += 10)
+            for (float h : new float[] { 56, 92, 140, 196 }) {
+                Shown s = shown(7, w, h);
+                assertTrue(w + "x" + h, whole((TextView) s.at(R.id.w_balance)));
+                if (s.at(R.id.w_spent) != null) assertTrue("spent " + w + "x" + h, whole((TextView) s.at(R.id.w_spent)));
+            }
+    }
+
+    @Test
+    @Config(sdk = 35, fontScale = 2f)
+    public void inVeryLargeTextNothingIsCut() {
+        keep(data(ReminderReceiver.today(), BANK));
+        Widgets.choose(ctx, 7, "b");
+        for (float[] z : new float[][] { { 364, 92 }, { 364, 70 }, { 300, 110 }, { 176, 196 }, { 150, 150 }, { 130, 80 } }) {
+            Shown s = shown(7, z[0], z[1]);
+            assertEquals("Bank", s.texts().get(0));
+            int bottom = 0;
+            for (int id : new int[] { R.id.w_title, R.id.w_balance, R.id.w_spent }) {
+                TextView v = (TextView) s.at(id);
+                if (v == null) continue;
+                Rect r = new Rect(0, 0, v.getWidth(), v.getHeight());
+                ((ViewGroup) s.root).offsetDescendantRectToMyCoords(v, r);
+                assertTrue(z[0] + "x" + z[1] + " " + v.getText() + " " + r + " after " + bottom, r.top >= bottom - 2 && r.bottom <= s.root.getHeight() + 2 && r.height() > 10);
+                bottom = r.bottom;
+            }
         }
     }
 
