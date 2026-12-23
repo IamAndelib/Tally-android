@@ -108,7 +108,7 @@ function dupEntry(id) {
   if (!t || !canDup(t)) return;
   const f = addOnOf(t),
     cur = x => (acc(x) || {}).currency,
-    account = dupAcc(t.account),
+    account = dupAcc(t.account, t.to),
     fig = (n, was, now) => (n != null && was === now ? groupDigits(amtPre(n, now)) : ""),
     own = n => fig(n, cur(t.account), cur(account)),
     c = plainCat(t),
@@ -128,7 +128,12 @@ function dupEntry(id) {
       trSheet(null, { ...d, two: id, from: account, to, toAmt: fig(t.toAmount, cur(t.to), cur(to)) });
     } else if (t.type === "loan") {
       const l = loan(t.loan);
-      loanForm(l.kind, { ...d, person: l.person || "", merge: l.id, top: t.onTop ? own(t.onTop) : undefined });
+      loanForm(l.kind, {
+        ...d,
+        person: l.person || "",
+        merge: l.id,
+        top: t.onTop ? own(t.onTop) || undefined : undefined,
+      });
     } else txSheet(null, t.type, null, { ...d, cat: c && !c.hidden ? c.id : null });
   });
   setTimeout(() => {
@@ -354,7 +359,8 @@ function joinPlan(id, name) {
 /* the name as it is written already, when another person has it and joining would do more than rename this loan; "" else */
 function joinName(l, name) {
   const key = nameKey(name),
-    other = key !== nameKey(l.person) && S.loans.find(x => nameKey(x.person) === key);
+    old = nameKey(l.person), // none: loans without a name may be anyone's, so naming one is only about that one
+    other = !!old && key !== old && S.loans.find(x => nameKey(x.person) === key);
   if (!other) return "";
   const p = joinPlan(l.id, name);
   return p.into.length || p.all.length > 1 ? other.person : "";
@@ -396,8 +402,9 @@ function joinSays(id, name) {
       const l = loan(k.id),
         i = loanInfo(l),
         now = count([k.id]);
-      owed.push({ kind: l.kind, left: i.left, cur: i.cur });
-      if (now.days !== before[n].days) parts.push({ kind: l.kind, cur: i.cur, was: before[n].sum, now: now.sum });
+      owed.push({ id: k.id, kind: l.kind, left: i.left, cur: i.cur });
+      if (now.days !== before[n].days)
+        parts.push({ id: k.id, kind: l.kind, cur: i.cur, was: before[n].sum, now: now.sum });
     });
   });
   LPC = null;
@@ -406,10 +413,10 @@ function joinSays(id, name) {
 function joinAsk(id, name) {
   const old = loan(id).person,
     { owed, parts } = joinSays(id, name),
-    fig = (n, cur) => hideFig(money(n, cur), "loan:" + id),
+    fig = (n, p) => hideFig(money(n, p.cur), "loan:" + p.id), // each its own loan's: hidden but for the one that is open
     lines = [
       ...owed.map(o =>
-        T(o.kind === "lend" ? "loan.join.lend" : "loan.join.borrow", { who: name, amount: fig(o.left, o.cur) })
+        T(o.kind === "lend" ? "loan.join.lend" : "loan.join.borrow", { who: name, amount: fig(o.left, o) })
       ),
       ...(owed.length ? [] : [T("loan.join.names", { from: old, to: name })]),
       ...parts.map(p => {
@@ -417,8 +424,8 @@ function joinAsk(id, name) {
         return p.was === p.now
           ? T(lend ? "loan.join.extrasDays" : "loan.join.chargesDays")
           : T(lend ? "loan.join.extras" : "loan.join.charges", {
-              before: money(p.was, p.cur),
-              after: money(p.now, p.cur),
+              before: fig(p.was, p),
+              after: fig(p.now, p),
             });
       }),
     ];
@@ -474,7 +481,7 @@ function relabelSays(id, cur) {
     cents = S.txns.some(
       t =>
         (t.account === id && shown(t.amount, cur) !== t.amount) ||
-        (t.to === id && t.toAmount != null && shown(t.toAmount, cur) !== t.toAmount)
+        (t.to === id && [t.toAmount != null ? t.toAmount : t.amount].some(n => shown(n, cur) !== n))
     );
   let gone = [];
   tryChange(() => {

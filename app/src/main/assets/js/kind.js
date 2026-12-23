@@ -5,16 +5,16 @@
  */
 "use strict";
 
-/* The kinds: icon, name, whether its form can hold a charge that is paid with it, and, for a loan's entries, the loan's
+/* The kinds: icon, name, whether its form can hold a charge that is paid with it, whether money comes in (into), and, for a loan's entries, the loan's
    own kind and what the entry stores (dir; draw: the money lent or borrowed, else a payment) */
 const KINDS = {
   out: { i: "shopping_bag", t: "entry.newOut", charge: true },
-  in: { i: "payments", t: "entry.newIn" },
+  in: { i: "payments", t: "entry.newIn", into: true },
   tr: { i: "swap_horiz", t: "transfer.title", charge: true },
   lent: { i: "volunteer_activism", t: "loan.row.lent", charge: true, loan: "lend", dir: "out", draw: true },
-  borrowed: { i: "handshake", t: "loan.row.borrowed", loan: "borrow", dir: "in", draw: true },
+  borrowed: { i: "handshake", t: "loan.row.borrowed", loan: "borrow", dir: "in", draw: true, into: true },
   paid: { i: "handshake", t: "loan.row.paidBack", charge: true, loan: "borrow", dir: "out" },
-  got: { i: "volunteer_activism", t: "loan.row.gotBack", loan: "lend", dir: "in" },
+  got: { i: "volunteer_activism", t: "loan.row.gotBack", loan: "lend", dir: "in", into: true },
 };
 /* what entry t is, or "" for one that stays as it is: a balance fix, an asset's, an add-on, a charge on its own */
 function kindOf(t) {
@@ -44,7 +44,7 @@ function kindsFor(id, account) {
   if (k === "out") return [k, "in", ...tr, "lent", ...pay("paid", "borrow")];
   if (k === "in") return [k, "out", ...tr, "borrowed", ...pay("got", "lend")];
   if (k === "tr") return [k, "out", "in"];
-  if (k === "paid" || k === "got") return [k, "out", "in"];
+  if (k === "paid" || k === "got") return loan(t.loan).status === "writeoff" ? [k] : [k, "out", "in"];
   if (!k) return [];
   const i = loanInfo(loan(t.loan));
   if (!i.open || i.draws.length > 1 || i.pays.length) return [k];
@@ -53,6 +53,7 @@ function kindsFor(id, account) {
 /* the entry the open form edits, and the kind it is a form for */
 const kindId = () => (F.kind === "loan" ? F.editTxn : F.id);
 const kindNow = () => F.as || kindOf(entry(kindId()));
+/* the account (a transfer's From) the open form has */
 const kindAcc = () => (F.kind === "tr" ? F.from : F.kind === "loan" ? F.editAcc : F.account);
 
 /* the title of a form that edits an entry: "Edit" and its kind, the button that changes it; as it was when there is
@@ -120,8 +121,10 @@ function kindMenu(btn) {
 }
 
 /* Everything typed so far, over all the kinds the form has been (F.kd): amount, account, day, note, who, charge, a
-   category for each kind, a transfer's two sides, a loan's due day. A transfer and a payment have no field for who, so
-   the name stands in their note (both), and comes out of it again when nobody touched it. */
+   category for each kind, a transfer's two sides, a loan's due day. Account and amount are kept as the last form they
+   were typed or picked in had them (src), so a form only passed through, whose account Tally filled in, moves nothing.
+   A transfer and a payment have no field for who, so the name stands in their note (both), and comes out of it again
+   when nobody touched it. */
 function kindTyped() {
   if (CALC) calcClose(CALC.id, calcToggleBtn(CALC.id)); // its sum
   const now = kindNow(),
@@ -132,10 +135,13 @@ function kindTyped() {
     ao = addOnTexts(root),
     k = { ...F.kd, cat: { ...(F.kd || {}).cat } },
     note = val("note");
-  k.amt = val("amt");
-  k.account = kindAcc();
+  const at = kindPlace();
+  if (JSON.stringify(at) !== F.place) {
+    k.src = { kind: now, ...at };
+    if (now === "tr") k.tr = at;
+  }
   k.date = el("date").dataset.v;
-  if (k.both != null && note === k.both && F.as) k.both = null;
+  if (k.both != null && note === k.both) k.both = null;
   else {
     k.note = note;
     if (k.both != null) k.payee = ""; // changed there: the name is in it, or was taken out
@@ -146,13 +152,18 @@ function kindTyped() {
   if (now === "out" || now === "in") {
     k.cat[now] = F.cat;
     k.payee = val("payee");
-  } else if (now === "tr") k.tr = { from: F.from, to: F.to, amt: k.amt, toAmt: trTwo() ? val("toamt") : "" };
-  else if (KINDS[now].draw) {
+  } else if (KINDS[now].draw) {
     k.payee = two ? loan(F.id).person || "" : val("person");
     k.due = (el("due") || { dataset: {} }).dataset.v || "";
     k.top = now === "lent" ? ao.extra : ao.charges;
   } else if (two) k.payee = loan(F.id).person || "";
   return k;
+}
+/* where the money is in the open form: its account, or a transfer's two, and the amount (what arrived too) */
+function kindPlace() {
+  const val = s => ($(s) || {}).value || "";
+  if (F.kind === "tr") return { from: F.from, to: F.to, amt: val("#f-amt"), toAmt: trTwo() ? val("#f-toamt") : "" };
+  return { from: kindAcc(), amt: val(F.kind === "loan" ? F.edLayer + " #ed-amt" : "#f-amt") };
 }
 /* a kind picked in the menu: its form, in place of the one that was open */
 function pickKind(to) {
@@ -168,12 +179,12 @@ function pickKind(to) {
   delete k.top;
   closePop();
   sheetSwap = true; // the second tap of a double tap must not land on the new form
-  const from = now,
-    draw = () => {
-      kindForm(id, to, k, from);
-      const b = $('#sheet [data-act="kind"]');
-      if (b) b.focus({ preventScroll: true });
-    };
+  const draw = () => {
+    kindForm(id, to, k);
+    F.place = JSON.stringify(kindPlace());
+    const b = $('#sheet [data-act="kind"]');
+    if (b) b.focus({ preventScroll: true });
+  };
   if (F.kind === "loan" && F.edLayer === "#sheet2") {
     openOver(id, () => {
       closeSheet2();
@@ -185,14 +196,21 @@ function pickKind(to) {
   draw();
   BACKTO = back; // closed or saved, it still goes back to where the entry was opened
 }
-/* entry id's form as kind `to`, filled in with k (kindTyped()); from: the kind it was a form for */
-function kindForm(id, to, k, from) {
+/* entry id's form as kind `to`, filled in with k (kindTyped()) */
+function kindForm(id, to, k) {
   const as = to === kindOf(entry(id)) ? "" : to,
-    d = { id, as, kd: k, account: k.account, amt: k.amt, note: k.note, date: k.date, now: false };
-  if (from === "tr" && k.tr.to && to === "in") {
-    d.account = k.tr.to; // money received is what arrived
-    if (k.tr.toAmt) d.amt = k.tr.toAmt;
-  }
+    src = k.src,
+    came = src.to && KINDS[to].into, // from a transfer, money received is what arrived in To
+    d = {
+      id,
+      as,
+      kd: k,
+      account: came ? src.to : src.from,
+      amt: (came && src.toAmt) || src.amt,
+      note: k.note,
+      date: k.date,
+      now: false,
+    };
   if (to === "out" || to === "in")
     return txSheet(id, to === "in" ? "income" : "expense", null, {
       ...d,
@@ -202,7 +220,7 @@ function kindForm(id, to, k, from) {
       charge: to === "out" ? k.charge : undefined,
     });
   if ((KINDS[to].loan && !as) || KINDS[to].draw) {
-    if (!as) return kindBack(id, k);
+    if (!as) return kindBack(id, k, d);
     return loanForm(KINDS[to].loan, {
       ...d,
       person: k.payee || "",
@@ -215,35 +233,36 @@ function kindForm(id, to, k, from) {
   if (to !== "tr") return payForm({ ...d, charge: to === "paid" ? k.charge : undefined });
   /* a transfer: the account it was on is From, or To for money received; the other side as it was before, else the only
      other account, else left to pick */
-  const other = activeAccounts().filter(a => a.id !== k.account),
+  if (src.kind === "tr") return trSheet(id, { ...d, from: src.from, to: src.to, toAmt: src.toAmt, charge: k.charge });
+  const other = activeAccounts().filter(a => a.id !== d.account),
     was = k.tr || {},
-    side = x => (x && x !== k.account ? x : other.length === 1 ? other[0].id : "");
-  if (from !== "in")
-    return trSheet(id, { ...d, from: k.account, to: side(was.to), toAmt: was.toAmt || "", charge: k.charge });
+    side = x => (x && x !== d.account ? x : other.length === 1 ? other[0].id : "");
+  if (!KINDS[src.kind].into)
+    return trSheet(id, { ...d, from: d.account, to: side(was.to), toAmt: was.toAmt || "", charge: k.charge });
   const two = !!was.toAmt && side(was.from) === was.from;
   trSheet(id, {
     ...d,
     from: side(was.from),
-    to: k.account,
-    amt: two ? was.amt : k.amt,
-    toAmt: k.amt,
+    to: d.account,
+    amt: two ? was.amt : d.amt,
+    toAmt: d.amt,
     arrived: !two, // what was typed is what arrived: between two currencies, what was sent has to be asked
     charge: k.charge,
   });
 }
 /* back to a loan entry's own form, with what was typed meanwhile */
-function kindBack(id, k) {
+function kindBack(id, k, d) {
   loanDrawEdit(id);
   F.kd = k;
   const root = $(F.edLayer + " .p"),
     set = (x, v) => (root.querySelector("#ed-" + x).value = v);
-  set("amt", k.amt);
+  set("amt", d.amt);
   set("note", k.note);
   setDateField(root.querySelector("#ed-date"), k.date);
   if (root.querySelector("#ed-due")) setDateField(root.querySelector("#ed-due"), k.due || "");
-  if (root.querySelector('[data-act="ed-acc"][data-v="' + CSS.escape(k.account) + '"]')) {
-    F.editAcc = k.account;
-    setPressed("ed-acc", k.account, F.edLayer);
+  if (root.querySelector('[data-act="ed-acc"][data-v="' + CSS.escape(d.account) + '"]')) {
+    F.editAcc = d.account;
+    setPressed("ed-acc", d.account, F.edLayer);
   }
   const kind = addOnRow(root, "xcharge") ? "xcharge" : "charge";
   if (addOnRow(root, kind)) {
@@ -341,7 +360,7 @@ function savePay() {
     amt = evalAmt(v.amount);
   if (!l) return snack(T(lend ? "kind.whoGot" : "kind.whoPaid"));
   const i = loanInfo(l);
-  if (!(shown(amt, i.cur) > 0)) return snack(T("common.enterAmount"));
+  if (!(shown(amt, i.cur) > 0) && !asStored(amt)) return snack(T("common.enterAmount"));
   if (!a) return snack(T("common.pickAccount"));
   if (!v.date) return snack(T("common.pickDate"));
   if (i.draws.length && v.date < i.draws[0].date)
@@ -405,7 +424,15 @@ function kindHint() {
   if (K.loan && t.fromFix && own && now) {
     const amt = keptAmt(evalAmt($("#f-amt").value), now.currency),
       ao = addOnKept($("#sheet .p"), now.currency),
-      v = { amount: amt, account: now.id, date: t.date, note: "", loan: F.loan || F.merge, charge: ao.xcharge || 0 },
+      v = {
+        amount: amt,
+        account: now.id,
+        date: t.date,
+        note: "",
+        loan: F.loan || F.merge,
+        extra: ao.extra || 0,
+        charge: ao.xcharge || 0,
+      },
       after = balancesAfter(() => (F.kind === "payf" && !F.loan ? fixGiveBack(entry(F.id)) : toKind(F.id, F.as, v)));
     LOANIX = LPC = RBC = null; // worked out on copies
     out.push(TH("fix.ended", { account: own.name, amount: b(hideFig(money(after[own.id], own.currency))) }));
@@ -427,7 +454,8 @@ function saveKind(v, done) {
     lid = newId(),
     mutate = () => toKind(id, kind, { ...v, lid });
   if (!tryChange(mutate)) {
-    snack(T(v.extra || (kind === "lent" && v.top) ? "extra.notNumber" : "charge.notNumber")); // never without its add-on
+    const extra = v.extra || (kind === "lent" && v.top);
+    snack(T(extra && amtOk(extra) == null ? "extra.notNumber" : "charge.notNumber")); // never without its add-on
     return;
   }
   guardOverdraw(mutate, v.date, () => {
@@ -455,15 +483,17 @@ function toKind(id, to, v) {
     K = KINDS[to];
   if (!was || was === to) return false;
   const old = KINDS[was].draw ? loan(t.loan) : null,
-    a = addOnOf(t);
+    a = addOnOf(t),
+    word = a && T(addOnWord(a)); // what it is called once it stands alone
   fixGiveBack(t);
   if (a) {
     if (a.type === "income") {
       delete a.feeOf;
       delete t.feeId;
-      if (!a.note) a.note = T("csv.extraNote");
+      if (!a.note) a.note = word;
     } else {
       ["loan", "dir", "principal"].forEach(x => delete a[x]); // a lend's transfer charge was part of what was lent
+      if (!K.charge && !a.note) a.note = word;
       Object.assign(a, { type: "expense", cat: "fees" });
       if (!K.charge) freeCharge(t);
     }
@@ -495,9 +525,10 @@ function toKind(id, to, v) {
   }
   LOANIX = LPC = RBC = null; // the entry changed in place: which loan has it is looked up again
   if (K.draw) relinkLoan(t.loan);
-  return (
+  const ok =
     (!K.charge || setAddOn(t, "charge", v.charge || 0)) &&
     (!K.draw || setAddOn(t, "top", v.top || 0)) &&
-    (to !== "got" || setAddOn(t, "extra", v.extra || 0))
-  );
+    (to !== "got" || setAddOn(t, "extra", v.extra || 0));
+  LOANIX = LPC = RBC = null; // a charge that was there may have become part of what was lent
+  return ok;
 }

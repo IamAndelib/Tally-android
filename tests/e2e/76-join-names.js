@@ -366,6 +366,43 @@ const base = {
   r = await wide();
   ok(!r.length && (await asked()).t, "and the question " + J(r));
 
+  // two loans without a name may be two people: a name given to one is only that one's
+  await load(
+    [L("l1", "lend", "", {}), L("l2", "lend", "", {}), L("l3", "lend", "Sam", {})],
+    [
+      lent("d1", 1, "2026-06-01", 50, "l1"),
+      lent("d2", 2, "2026-06-01", 70, "l2"),
+      lent("d3", 3, "2026-06-01", 10, "l3"),
+    ]
+  );
+  ok((await page.evaluate(() => joinName(loan("l1"), "Sam"))) === "", "no question for a loan that had no name");
+  // balances hidden: the open loan's figure shows, another list's doesn't
+  await load(
+    [
+      L("l1", "lend", "Samuel", {}),
+      L("l2", "lend", "Sam", {}),
+      L("b1", "borrow", "Samuel", {}),
+      L("b2", "borrow", "Sam", {}),
+    ],
+    [
+      lent("d1", 1, "2026-06-01", 50, "l1"),
+      lent("d2", 2, "2026-06-01", 70, "l2"),
+      { ...lent("d3", 3, "2026-06-01", 31, "b1"), dir: "in" },
+      { ...lent("d4", 4, "2026-06-01", 11, "b2"), dir: "in" },
+    ]
+  );
+  const hid = await page.evaluate(() => {
+    S.settings.hide = true;
+    loanOpen("l1");
+    joinAsk("l1", "Sam");
+    const t = $("#pop").innerText;
+    closePop();
+    closeSheet();
+    S.settings.hide = false;
+    return t;
+  });
+  ok(/120/.test(hid) && !/42/.test(hid), "balances hidden: only the open loan's own figure: " + J(hid));
+
   ok(!errors.length, "no page errors " + J(errors));
   await browser.close();
   process.exitCode = fails ? 1 : process.exitCode;

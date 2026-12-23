@@ -714,8 +714,10 @@ function addOnAmounts(sc, cur) {
 const keptAmt = (n, cur) => (n != null && shown(n, cur) > 0 ? n : 0);
 /* the amount of the entry being edited, untouched: kept as it is, also when its currency shows it as 0 (an account's
    currency was put right); the same for its add-on */
-const asStored = n => n > 0 && !!F && !!F.id && n === (entry(F.id) || {}).amount;
-const keptAdd = (n, cur) => (n > 0 && F && F.id && n === (addOnOf(entry(F.id)) || {}).amount ? n : keptAmt(n, cur));
+const formEntry = () => (F && entry(F.kind === "loan" ? F.editTxn : F.id)) || {};
+const asStored = n => n > 0 && [formEntry().amount, formEntry().toAmount].includes(n);
+const keptAdd = (n, cur) =>
+  n > 0 && [(addOnOf(formEntry()) || {}).amount, formEntry().onTop].includes(n) ? n : keptAmt(n, cur);
 /* what each open row of the card in sc adds to its form's preview, {xcharge: 10}: what saving it keeps
    (addOnAmounts()), 0 for a row that is empty, not yet a number, below 0 or shown as 0 in cur */
 const addOnKept = (sc, cur) =>
@@ -1895,7 +1897,7 @@ function saveTr() {
   let got = null;
   if (diff) {
     got = evalAmt(v.toAmount);
-    if (!(shown(got, ta.currency) > 0)) {
+    if (!(shown(got, ta.currency) > 0) && !asStored(got)) {
       snack(T("transfer.enterArrived", { cur: ta.currency }));
       return;
     }

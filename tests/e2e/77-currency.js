@@ -233,6 +233,92 @@ const base = {
   r = await page.evaluate(() => [JSON.stringify(sort(S.assets)), figs() === bal]);
   ok(r[0] === ring && r[1], "an asset bought from it keeps its currency and worth");
 
+  /* bought in dollars for an asset kept in euros: two amounts, still two once both are euros */
+  const bought = (asset, t) =>
+    load({
+      loans: [],
+      assets: [asset],
+      txns: [x("b1", 6, "adjust", -108, "c", { asset: "a", side: true, aname: "Ring", ...t })],
+    });
+  const noteOnly = async () => {
+    await change("c", "EUR");
+    await yes();
+    const a = await page.evaluate(() => JSON.stringify(sort(S.assets)));
+    await page.evaluate(() => txSheet("b1"));
+    await page.fill("#f-note", "gift");
+    await tap('#sheet [data-act="trade-save"]');
+    return page.evaluate(
+      a => [JSON.stringify(sort(S.assets)) === a, entry("b1").worth, entry("b1").memo, figs() === bal],
+      a
+    );
+  };
+  await bought(
+    { id: "a", name: "Ring", type: "gold", currency: "EUR", value: 100, asOf: "2026-06-06" },
+    { worth: 100 }
+  );
+  r = await noteOnly();
+  ok(J(r) === J([true, 100, "gift", true]), "a note on what was bought leaves its worth alone: " + J(r));
+  await bought(
+    {
+      id: "a",
+      name: "Ring",
+      type: "gold",
+      currency: "USD",
+      qty: 2,
+      unit: "g",
+      price: 54,
+      value: 108,
+      asOf: "2026-06-06",
+    },
+    { worth: 108, qty: 2, unit: "g", setPrice: 54, wasPrice: 40, wasDay: "2026-06-01" }
+  );
+  r = await noteOnly();
+  ok(J(r) === J([true, 108, "gift", true]), "and the price it set: " + J(r));
+
+  // ---- a loan's small amounts, and a transfer's, in yen
+  await load({
+    txns: [
+      x("d", 2, "loan", 40, "c", { loan: "l", dir: "out", principal: true, feeId: "df", onTop: 0.3 }),
+      x("df", 2, "loan", 0.4, "c", { loan: "l", dir: "out", principal: true, feeOf: "d" }),
+      x("p", 6, "loan", 0.2, "c", { loan: "l", dir: "in", feeId: "pf" }),
+      x("pf", 6, "income", 0.4, "c", { cat: "otherin", feeOf: "p" }),
+      x("t", 7, "transfer", 0.4, "b", { to: "c" }),
+    ],
+  });
+  await change("c", "JPY");
+  await yes();
+  await page.evaluate(() => (window.was2 = JSON.stringify(sort(S.txns.map(t => ({ ...t, note: "" }))))));
+  for (const [id, field, act] of [
+    ["d", "#ed-note", "loandraw-save"],
+    ["p", "#ed-note", "loandraw-save"],
+    ["t", "#f-note", "tr-save"],
+  ]) {
+    await page.evaluate(id => txSheet(id), id);
+    await page.fill(field, "n");
+    await tap('#sheet [data-act="' + act + '"]');
+    r = await page.evaluate(
+      id => [entry(id).note, JSON.stringify(sort(S.txns.map(t => ({ ...t, note: "" })))) === was2, figs() === bal],
+      id
+    );
+    ok(J(r) === J(["n", true, true]), id + ": a note saved keeps amounts too small for yen: " + J(r));
+    await page.evaluate(() => closeSheet());
+  }
+  await load({ loans: [], txns: [x("o", 7, "expense", 0.4, "c", { cat: "food" })] });
+  await change("c", "JPY");
+  await yes();
+  await page.evaluate(() => txSheet("o"));
+  await tap('#sheet [data-act="kind"]');
+  await tap('#pop [data-act="kind-pick"][data-v="lent"]');
+  await page.fill("#f-person", "Lou");
+  await tap('#sheet [data-act="loan-save"]');
+  r = await page.evaluate(() => [entry("o").type, entry("o").amount]);
+  ok(J(r) === J(["loan", 0.4]), "an amount too small for yen can still become another kind: " + J(r));
+  await page.evaluate(() => closeSheet());
+  await load({ loans: [], txns: [x("t", 7, "transfer", 12.5, "b", { to: "c" })] });
+  await change("c", "JPY");
+  r = await asked();
+  ok(r.s.includes("cents stay saved"), "cents that came by transfer count too: " + r.s);
+
   // ---- trying a change never touches the account
   await load();
   r = await page.evaluate(() => {

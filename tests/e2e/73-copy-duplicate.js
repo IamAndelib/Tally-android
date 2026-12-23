@@ -338,6 +338,37 @@ const J = x => JSON.stringify(x);
       await ctx.close();
     }
 
+  // From is archived and To is the account used last: From is another one, never To itself
+  const { ctx: ctx3, page: page3 } = await open();
+  const sides = await page3.evaluate(() => {
+    closeSheet();
+    const A = (id, archived) => ({
+      id,
+      name: id,
+      type: "bank",
+      currency: "USD",
+      opening: 100,
+      ...(archived ? { archived } : {}),
+    });
+    S = migrate({
+      ...JSON.parse(JSON.stringify(S)),
+      accounts: [A("x", true), A("y"), A("z")],
+      loans: [],
+      txns: [{ id: "q", ts: 1, date: "2026-06-01", type: "transfer", amount: 5, account: "x", to: "y", note: "" }],
+    });
+    S.settings.lastAcc = "y";
+    commit();
+    dupEntry("q");
+    const r = [F.from, F.to];
+    closeSheet();
+    return r;
+  });
+  await ctx3.close();
+  ok(
+    JSON.stringify(sides) === '["z","y"]',
+    "a copy of a transfer never goes to its own account: " + JSON.stringify(sides)
+  );
+
   ok(!errors.length, "no page errors " + J(errors));
   await browser.close();
   process.exitCode = fails ? 1 : process.exitCode;

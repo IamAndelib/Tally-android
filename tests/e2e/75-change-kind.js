@@ -239,6 +239,7 @@ const base = {
           l,
           left: l && loanInfo(l).left,
           loans: S.loans.length,
+          freed: (S.txns.find(t => t.cat === FREE_CHARGE) || {}).note,
           n: S.txns.length,
         };
       },
@@ -258,6 +259,10 @@ const base = {
   ok(
     g.gin.n === 18 && !g.gin.t.feeId && g.gin.t.payee === "Sam",
     "a purchase's charge stays as a charge of its own once it is money received"
+  );
+  ok(
+    g.gin.freed === "Charge" && g.dain.freed === "Transfer charge",
+    "named for what it was: " + J([g.gin.freed, g.dain.freed])
   );
   ok(
     g.gtr.a.cat === "fees" && g.gtr.a.amount === 1.5 && g.gtr.t.note === "Tickets · Sam" && !("cat" in g.gtr.t),
@@ -325,6 +330,54 @@ const base = {
   await save();
   ok(await same(), "a transfer between two currencies there and back: as it was");
 
+  // ---- several kinds and back: each side of the money stays where it was
+  const two = { accounts: base.accounts.slice(0, 2), txns: base.txns.filter(t => t.account !== "e" && t.to !== "e") };
+  for (const [id, via, o] of [
+    ["g", ["tr", "in", "out"], two], // To fills itself in: that is no account the person picked
+    ["t", ["in", "out", "tr"], {}],
+    ["t", ["out", "in", "tr"], {}],
+    ["te", ["in", "out", "tr"], {}],
+    ["te", ["out", "in", "out", "tr"], {}],
+    ["i", ["tr", "out", "in"], two],
+    ["ps", ["out", "in", "got"], {}],
+  ]) {
+    await load(o);
+    await open(id);
+    for (const k of via) await pick(k);
+    await save();
+    ok(
+      (await same()) && (await page.evaluate(() => !$("#sheet").innerHTML)),
+      id + " through " + via.join(", ") + ", saved: as it was " + J(await page.evaluate(() => moved()))
+    );
+  }
+  await load();
+  await open("t");
+  await pick("in");
+  await page.fill("#f-amt", "55");
+  await pick("tr");
+  r = await page.evaluate(() => [F.from, F.to, $("#f-amt").value]);
+  ok(J(r) === J(["b", "c", "55"]), "an amount changed on the way goes along, the two sides stay: " + J(r));
+  await page.evaluate(() => closeSheet());
+
+  await load();
+  await open("t");
+  await pick("out");
+  await page.evaluate(() => ($("#f-payee").value = "Bob"));
+  await page.fill("#f-note", "coffee");
+  for (const k of ["tr", "out"]) await pick(k);
+  r = await page.evaluate(() => [$("#f-payee").value, $("#f-note").value]);
+  ok(J(r) === J(["Bob", "coffee"]), "a payee typed on the way comes back out of the note: " + J(r));
+  await page.evaluate(() => closeSheet());
+
+  // ---- a lending's figures count its transfer charge at once
+  await load();
+  await open("g");
+  await pick("lent");
+  await page.fill("#f-person", "Lou");
+  await save();
+  r = await page.evaluate(() => [loanInfo(loan(entry("g").loan)).left, loanEntries(entry("g").loan).length]);
+  ok(J(r) === "[47.5,2]", "a new lending has its charge right after Save: " + J(r));
+
   // ---- there, saved, and back, saved: the same balances
   await load();
   await open("g");
@@ -354,6 +407,52 @@ const base = {
   await save();
   r = await page.evaluate(() => [moved(), entry("fx").amount, "was" in entry("fx")]);
   ok(J(r) === J([{ b: -10 }, -30, false]), "and the fix gets it back: " + J(r));
+  await load({
+    txns: base.txns.map(t =>
+      t.id === "k"
+        ? { ...t, type: "income", cat: "income", amount: 10 }
+        : t.id === "fx"
+          ? { ...t, amount: 20, was: 30 }
+          : t
+    ),
+  });
+  await page.evaluate(() => {
+    S.loans.push({
+      id: "lq",
+      ts: 1,
+      kind: "lend",
+      person: "Lou",
+      account: "b",
+      date: "2026-06-01",
+      note: "",
+      status: "open",
+    });
+    S.txns.push({
+      id: "dq",
+      ts: 1,
+      date: "2026-06-01",
+      type: "loan",
+      amount: 90,
+      account: "b",
+      note: "",
+      loan: "lq",
+      dir: "out",
+      principal: true,
+    });
+    commit();
+  });
+  await open("k");
+  await pick("got");
+  await pay("lq")();
+  await tap('#sheet .aoadds [data-v="extra"]');
+  await page.fill("#f-extra", "5");
+  r = [await hint()];
+  await save();
+  r.push(await snack());
+  ok(
+    /^Out of the fix · Bank is now \$[\d,.]+$/.test(r[0].split(" · ").slice(-2).join(" · ")) && r[1].startsWith(r[0]),
+    "the balance said counts the extra: " + J(r)
+  );
   await load({ txns: base.txns.map(t => (t.id === "g" || t.id === "gf" ? { ...t, archived: true } : t)) });
   await open("g");
   await pick("lent");
@@ -392,6 +491,19 @@ const base = {
   await pick("tr");
   await save();
   ok((await snack()) === "Pick both accounts" && (await same()), "a transfer asks where to");
+  await page.evaluate(() => closeSheet());
+
+  await load();
+  await open("ps");
+  await pick("in");
+  await page.evaluate(() => setDateField($("#f-date"), "2026-06-01"));
+  await pick("got");
+  await save();
+  ok(/^Rafi: a payment on .* before the first entry$/.test(await snack()), "nor back to a payment: " + (await snack()));
+  await page.evaluate(() => closeSheet());
+  await load({ loans: base.loans.map(l => (l.id === "ls" ? { ...l, status: "writeoff" } : l)) });
+  await open("ps");
+  ok(await page.evaluate(() => !$('#sheet [data-act="kind"]')), "a payment on a loan written off stays one");
   await page.evaluate(() => closeSheet());
 
   // ---- two accounts: To is the other one; joining a tab that is open

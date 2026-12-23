@@ -874,7 +874,7 @@ function saveLoanDraw() {
   const i = loanInfo(l),
     lend = l.kind === "lend";
   const amt = evalAmt(($("#ed-amt") || {}).value);
-  if (!(shown(amt, i.cur) > 0)) {
+  if (!(shown(amt, i.cur) > 0) && !asStored(amt)) {
     snack(T("common.enterAmount"));
     return;
   }
@@ -904,6 +904,10 @@ function saveLoanDraw() {
     t0 = entry(txnId);
   if (!t0) return;
   /* no payment before the first draw */
+  if (!t0.principal && date2 !== t0.date && i.draws.length && date2 < i.draws[0].date) {
+    snack(T("loan.blockOrder", { who: loanWho(l), date: dayLabel(date2) }));
+    return;
+  }
   const firstPay = i.pays.map(t => t.date).sort()[0];
   if (t0.principal && firstPay && firstPay < i.draws.map(t => (t.id === txnId ? date2 : t.date)).sort()[0]) {
     snack(T("loan.payBefore", { date: dayLabel(firstPay) }));
@@ -977,7 +981,7 @@ function saveLoan() {
     snack(T(lend ? "loan.whoLend" : "loan.whoBorrow"));
     return;
   }
-  if (!(shown(amt, (acc(F.account) || {}).currency) > 0)) {
+  if (!(shown(amt, (acc(F.account) || {}).currency) > 0) && !asStored(amt)) {
     snack(T("common.enterAmount"));
     return;
   }
