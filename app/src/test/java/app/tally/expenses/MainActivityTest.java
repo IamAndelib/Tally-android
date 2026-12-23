@@ -8,6 +8,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.os.Bundle;
 
+import org.junit.After;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -71,20 +72,25 @@ public class MainActivityTest {
         assertEquals(0, copy(null));
     }
 
-    private MainActivity activity;
+    private ActivityController<MainActivity> open;
+
+    @After
+    public void close() {
+        if (open != null) open.destroy(); // one Tally at a time: the next test opens its own
+    }
 
     private int copy(String text) throws Exception {
-        activity = Robolectric.buildActivity(MainActivity.class).create().get();
+        open = Robolectric.buildActivity(MainActivity.class).create();
         Class<?> c = Class.forName(MainActivity.class.getName() + "$Bridge");
         Constructor<?> make = c.getDeclaredConstructor(MainActivity.class);
         make.setAccessible(true);
         Method m = c.getMethod("copyText", String.class);
         m.setAccessible(true);
-        return (int) m.invoke(make.newInstance(activity), text);
+        return (int) m.invoke(make.newInstance(open.get()), text);
     }
 
     private String clipped() {
-        ClipboardManager c = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+        ClipboardManager c = (ClipboardManager) open.get().getSystemService(Context.CLIPBOARD_SERVICE);
         return c.getPrimaryClip().getItemAt(0).getText().toString();
     }
 }

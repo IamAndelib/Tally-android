@@ -1,0 +1,5 @@
+- Un movimiento puede cambiar de tipo: tócalo en el título del formulario.
+- Varios movimientos a la vez: una categoría o cuenta para todos.
+- Une a una persona escrita de dos formas y corrige la moneda de una cuenta.
+- Copia un movimiento como texto o duplícalo para hoy.
+- Los recordatorios nombran cada importe que vence.

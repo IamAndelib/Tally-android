@@ -5,6 +5,29 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.11]
+
+### Added
+
+- An entry can become another kind: tap its kind in the title of its form. Spending, money received, a transfer, lent,
+  borrowed, paid back and got back, with what you typed kept and the change said before you save.
+- Several entries at once: select them in History (or in a search) and pick one category or one account for all.
+- One person written two ways can be joined: rename one to the other's name, and their lists become one.
+- An account made in the wrong currency can be put right in its form. Every figure stays; only the currency changes.
+- An opened entry has Copy, its details as text for a chat or a note, and Duplicate, the same entry again for today
+  (#82).
+
+### Changed
+
+- A loan reminder names every amount that is due, also after Tally stayed closed for days, each with its day. "+1 day"
+  and "+1 week" move the ones it shows.
+- Delete and Save changes sit side by side in an entry's form.
+
+### Fixed
+
+- Selecting entries inside a search shows what can be done with them; before, nothing could be deleted or archived there.
+- A note changed on an entry with a very small charge no longer drops a charge its currency shows as 0.
+
 ## [1.5.10] — 2026-12-26
 
 ### Added
