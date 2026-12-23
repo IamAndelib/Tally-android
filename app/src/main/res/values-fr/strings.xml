@@ -93,4 +93,12 @@
     <string name="lock_prompt">Déverrouiller Tally</string>
     <string name="lock_prompt_change">Confirmez que c’est vous</string>
     <string name="lock_prompt_how">Empreinte, visage ou verrouillage de l’écran</string>
+    <string name="p_groceries">Courses</string>
+    <string name="p_food">Restaurants</string>
+    <string name="p_transport">Transports</string>
+    <string name="p_housing">Loyer</string>
+    <string name="p_bills">Factures</string>
+    <string name="p_bank">Banque</string>
+    <string name="p_cash">Espèces</string>
+    <string name="p_savings">Épargne</string>
 </resources>

@@ -93,4 +93,12 @@
     <string name="lock_prompt">Buka kunci Tally</string>
     <string name="lock_prompt_change">Pastikan ini kamu</string>
     <string name="lock_prompt_how">Sidik jari, wajah, atau kunci layar</string>
+    <string name="p_groceries">Dapur</string>
+    <string name="p_food">Jajan</string>
+    <string name="p_transport">Transportasi</string>
+    <string name="p_housing">Sewa</string>
+    <string name="p_bills">Tagihan</string>
+    <string name="p_bank">Bank</string>
+    <string name="p_cash">Tunai</string>
+    <string name="p_savings">Tabungan</string>
 </resources>

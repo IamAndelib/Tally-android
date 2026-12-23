@@ -93,5 +93,13 @@
     <string name="lock_prompt">Ξεκλειδώστε το Tally</string>
     <string name="lock_prompt_change">Επιβεβαιώστε ότι είστε εσείς</string>
     <string name="lock_prompt_how">Δακτυλικό αποτύπωμα, πρόσωπο ή κλείδωμα οθόνης</string>
+    <string name="p_groceries">Ψώνια</string>
+    <string name="p_food">Φαγητό έξω</string>
+    <string name="p_transport">Μετακινήσεις</string>
+    <string name="p_housing">Ενοίκιο</string>
+    <string name="p_bills">Λογαριασμοί</string>
+    <string name="p_bank">Τράπεζα</string>
+    <string name="p_cash">Μετρητά</string>
+    <string name="p_savings">Αποταμιεύσεις</string>
 </resources>
 

@@ -77,6 +77,7 @@ public class TallyWidget extends SizedWidget {
         v.setTextViewText(R.id.w_spent, spent);
         float ss = f.size(sp, T_SPENT);
         size(v, R.id.w_spent_label, ss);
+        v.setInt(R.id.w_spent_label, "setMaxLines", f.wrap ? 2 : 1);
         size(v, R.id.w_spent, WidgetFit.line(ss, Widgets.width(spent, ss, true), f.tall && w > 0 ? room - PLUS : room));
 
         v.setViewVisibility(R.id.w_add, f.add ? View.VISIBLE : View.GONE);

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- how the widget looks, in the list of widgets before Android 12: bars for the words -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="84dp"
+    android:viewportWidth="320"
+    android:viewportHeight="84">
+    <path
+        android:fillColor="@color/w_bg"
+        android:pathData="M24,0h272a24,24 0,0 1,24 24v36a24,24 0,0 1,-24 24h-272a24,24 0,0 1,-24 -24v-36a24,24 0,0 1,24 -24z" />
+    <path
+        android:fillColor="@color/w_line"
+        android:pathData="M24,16h40a4,4 0,0 1,4 4v0a4,4 0,0 1,-4 4h-40a4,4 0,0 1,-4 -4v-0a4,4 0,0 1,4 -4z" />
+    <path
+        android:fillColor="@color/w_on"
+        android:pathData="M28,33h104a8,8 0,0 1,8 8v0a8,8 0,0 1,-8 8h-104a8,8 0,0 1,-8 -8v-0a8,8 0,0 1,8 -8z" />
+    <path
+        android:fillColor="@color/w_spent"
+        android:pathData="M24,60h76a4,4 0,0 1,4 4v0a4,4 0,0 1,-4 4h-76a4,4 0,0 1,-4 -4v-0a4,4 0,0 1,4 -4z" />
+    <path
+        android:fillColor="@color/w_btn_bg"
+        android:pathData="M252,42a26,26 0,1 1,52 0a26,26 0,1 1,-52 0z" />
+    <path
+        android:fillColor="@color/w_btn_fg"
+        android:pathData="M286.2,43.2h-7v7h-2.4v-7h-7v-2.4h7v-7h2.4v7h7z" />
+</vector>

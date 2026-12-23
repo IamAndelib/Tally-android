@@ -93,4 +93,12 @@
     <string name="lock_prompt">Desbloquear Tally</string>
     <string name="lock_prompt_change">Confirma que eres tú</string>
     <string name="lock_prompt_how">Huella, cara o tu bloqueo de pantalla</string>
+    <string name="p_groceries">Súper</string>
+    <string name="p_food">Comer fuera</string>
+    <string name="p_transport">Transporte</string>
+    <string name="p_housing">Vivienda</string>
+    <string name="p_bills">Facturas</string>
+    <string name="p_bank">Banco</string>
+    <string name="p_cash">Efectivo</string>
+    <string name="p_savings">Ahorros</string>
 </resources>

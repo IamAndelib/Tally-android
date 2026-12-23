@@ -92,7 +92,13 @@ let WIDGET_ICONS = null; // the keys the shell has
 const WIDGET_ICON_PX = 144;
 function widgetIcon(o) {
   const c = o.c || "#7a8190",
-    glyph = ICONS[o.i] ? o.i : "e" + [...(o.e || "•")].slice(0, 8).map(x => x.codePointAt(0).toString(16)).join("-"),
+    glyph = ICONS[o.i]
+      ? o.i
+      : "e" +
+        [...(o.e || "•")]
+          .slice(0, 8)
+          .map(x => x.codePointAt(0).toString(16))
+          .join("-"),
     key = (glyph + "-" + c.slice(1)).toLowerCase();
   if (!(window.Android && Android.setWidgetIcon)) return key;
   if (!WIDGET_ICONS) {

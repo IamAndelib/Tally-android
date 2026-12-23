@@ -256,6 +256,17 @@ public class WidgetsTest {
             }
     }
 
+    @Test
+    @Config(sdk = 35, qualifiers = "de")
+    public void aLongLabelTakesASecondLineWhereThereIsRoom() {
+        keep(data(ReminderReceiver.today(), BANK));
+        TextView v = (TextView) shown(7, 176, 188).at(R.id.w_spent_label);
+        assertEquals("Heute ausgegeben", v.getText().toString());
+        assertEquals(2, v.getLineCount());
+        assertEquals(0, v.getLayout().getEllipsisCount(1));
+        assertEquals(1, ((TextView) shown(7, 176, 140).at(R.id.w_spent_label)).getLineCount());
+    }
+
     // ---- the choices
 
     @Test

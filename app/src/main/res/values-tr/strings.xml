@@ -93,4 +93,12 @@
     <string name="lock_prompt">Tally’nin kilidini aç</string>
     <string name="lock_prompt_change">Sen olduğunu doğrula</string>
     <string name="lock_prompt_how">Parmak izi, yüz veya ekran kilidi</string>
+    <string name="p_groceries">Market</string>
+    <string name="p_food">Yeme-içme</string>
+    <string name="p_transport">Ulaşım</string>
+    <string name="p_housing">Kira</string>
+    <string name="p_bills">Faturalar</string>
+    <string name="p_bank">Banka</string>
+    <string name="p_cash">Nakit</string>
+    <string name="p_savings">Birikim</string>
 </resources>

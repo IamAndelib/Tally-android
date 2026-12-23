@@ -141,6 +141,13 @@ public class RingWidgetTest {
     }
 
     @Test
+    @Config(sdk = 35, qualifiers = "de")
+    public void theSwitchSaysItsWordsInLongLanguagesToo() {
+        Shown s = shown(5, 364, 188);
+        for (int id : new int[] { R.id.w_side_out_word, R.id.w_side_in_word }) assertTrue(WidgetsTest.whole((TextView) s.at(id)));
+    }
+
+    @Test
     public void beforeTheFirstOpenAfterTheUpdate() {
         Widgets.save(ctx, "{\"date\":\"2026-06-17\",\"balance\":\"$1.00\",\"spent\":\"$0.00\",\"zero\":\"$0.00\"}");
         assertEquals(Arrays.asList("Open Tally"), shown(5, 176, 188).texts());

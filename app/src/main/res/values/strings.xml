@@ -99,4 +99,13 @@
     <string name="lock_prompt">Unlock Tally</string>
     <string name="lock_prompt_change">Confirm it’s you</string>
     <string name="lock_prompt_how">Fingerprint, face or your screen lock</string>
+    <!-- samples in the list of widgets -->
+    <string name="p_groceries">Groceries</string>
+    <string name="p_food">Eating out</string>
+    <string name="p_transport">Transport</string>
+    <string name="p_housing">Rent</string>
+    <string name="p_bills">Bills</string>
+    <string name="p_bank">Bank</string>
+    <string name="p_cash">Cash</string>
+    <string name="p_savings">Savings</string>
 </resources>

@@ -93,4 +93,12 @@
     <string name="lock_prompt">Tally entsperren</string>
     <string name="lock_prompt_change">Bestätige, dass du es bist</string>
     <string name="lock_prompt_how">Fingerabdruck, Gesicht oder Displaysperre</string>
+    <string name="p_groceries">Lebensmittel</string>
+    <string name="p_food">Essen gehen</string>
+    <string name="p_transport">Verkehr</string>
+    <string name="p_housing">Miete</string>
+    <string name="p_bills">Rechnungen</string>
+    <string name="p_bank">Bank</string>
+    <string name="p_cash">Bargeld</string>
+    <string name="p_savings">Sparkonto</string>
 </resources>

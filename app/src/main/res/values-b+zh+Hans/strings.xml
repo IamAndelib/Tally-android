@@ -93,4 +93,12 @@
     <string name="lock_prompt">解锁 Tally</string>
     <string name="lock_prompt_change">确认是你本人</string>
     <string name="lock_prompt_how">指纹、面容或屏幕锁定</string>
+    <string name="p_groceries">买菜</string>
+    <string name="p_food">餐饮</string>
+    <string name="p_transport">交通</string>
+    <string name="p_housing">房租</string>
+    <string name="p_bills">缴费</string>
+    <string name="p_bank">银行卡</string>
+    <string name="p_cash">现金</string>
+    <string name="p_savings">储蓄</string>
 </resources>

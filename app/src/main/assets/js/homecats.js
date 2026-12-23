@@ -32,6 +32,7 @@ function keepTiles(kind, ids) {
 }
 /* what was spent, or received, in Home's period (or p, one like it) in one currency: by part (a category, or CHARGES or EXTRAS), and in all,
    by the counting rule */
+/** @param {{period: string, anchor: string, rs?: any, re?: any}} [p] */
 function periodSums(kind, cur, p = V) {
   const [s, e] = range(p),
     by = {};

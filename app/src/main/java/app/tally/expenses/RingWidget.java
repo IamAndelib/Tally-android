@@ -25,6 +25,8 @@ import java.util.Locale;
 public class RingWidget extends SizedWidget {
     static final String A_SIDE = "app.tally.expenses.WIDGET_SIDE";
     private static final float T_SUM = 18, T_MONTH = 12, T_SIDE = 12, T_PART = 13.5f;
+    /** The switch's half: its edges, and the sign with the space after it. */
+    private static final int HALF_PAD = 10, SIGN = 12;
     private static final String OUT = "out", IN = "in";
 
     @Override
@@ -92,12 +94,12 @@ public class RingWidget extends SizedWidget {
         v.setOnClickPendingIntent(R.id.w_root, Widgets.open(ctx, in ? "sum:in" : "sum:out"));
         if (!f.large) return v;
 
-        /* the two words fit their halves, or the − and + alone say it */
-        float half = (w - f.ring - WidgetFit.RING_EDGES) / 2 - 24, t = Widgets.dp(ctx, T_SIDE), need = Math.max(Widgets.width(out, t, true), Widgets.width(got, t, true));
-        float ts = Math.max(WidgetFit.MIN * T_SIDE, WidgetFit.line(t, need, half));
-        boolean words = need * ts / t <= half;
-        half(ctx, v, id, OUT, !in, out, words, ts, R.id.w_side_out, R.id.w_side_out_sign, R.id.w_side_out_word);
-        half(ctx, v, id, IN, in, got, words, ts, R.id.w_side_in, R.id.w_side_in_sign, R.id.w_side_in_word);
+        /* sign and word, the word alone, or the sign alone: the most that fits its half */
+        float half = (w - f.ring - WidgetFit.RING_EDGES) / 2, t = Widgets.dp(ctx, T_SIDE), need = Math.max(Widgets.width(out, t, true), Widgets.width(got, t, true));
+        boolean words = need * WidgetFit.MIN * T_SIDE / t <= half - HALF_PAD, signs = !words || need * WidgetFit.MIN * T_SIDE / t <= half - HALF_PAD - SIGN;
+        float ts = Math.max(WidgetFit.MIN * T_SIDE, WidgetFit.line(t, need, half - HALF_PAD - (signs ? SIGN : 0)));
+        half(ctx, v, id, OUT, !in, out, words, signs, ts, R.id.w_side_out, R.id.w_side_out_sign, R.id.w_side_out_word);
+        half(ctx, v, id, IN, in, got, words, signs, ts, R.id.w_side_in, R.id.w_side_in_sign, R.id.w_side_in_word);
 
         v.removeAllViews(R.id.w_parts);
         for (int i = 0; i < f.parts; i++) {
@@ -112,11 +114,12 @@ public class RingWidget extends SizedWidget {
         return v;
     }
 
-    private static void half(Context ctx, RemoteViews v, int id, String side, boolean on, String word, boolean words, float size, int box, int sign, int text) {
+    private static void half(Context ctx, RemoteViews v, int id, String side, boolean on, String word, boolean words, boolean signs, float size, int box, int sign, int text) {
         SpannableString s = new SpannableString(word);
         if (on) s.setSpan(new StyleSpan(Typeface.BOLD), 0, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         v.setTextViewText(text, s);
         v.setViewVisibility(text, words ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(sign, signs ? View.VISIBLE : View.GONE);
         size(v, sign, words ? size : size * 1.3f);
         size(v, text, size);
         v.setInt(box, "setBackgroundResource", on ? R.drawable.widget_side_on : 0);

@@ -29,6 +29,8 @@ final class WidgetFit {
         /** Two cells high: emblem and name, balance, spending over each other. Else one row. */
         boolean tall;
         boolean name = true, spent = true, add = true;
+        /** Room for "Spent today" on a second line of its own. */
+        boolean wrap;
         float scale = 1;
 
         /** A line's size: its phone size scaled, never under 85% of the normal one. */
@@ -58,7 +60,10 @@ final class WidgetFit {
             if (top + LINE * balance + foot > room) {
                 f.spent = false;
                 room -= TAP;
-            } else return f;
+            } else {
+                f.wrap = top + LINE * balance + Math.max(TAP, 3 * LINE * spent) <= room;
+                return f;
+            }
             f.scale = Math.min(1, room / (top + LINE * balance));
             return f;
         }

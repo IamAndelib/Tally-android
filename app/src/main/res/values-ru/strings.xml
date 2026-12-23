@@ -93,4 +93,12 @@
     <string name="lock_prompt">Разблокировать Tally</string>
     <string name="lock_prompt_change">Подтвердите, что это вы</string>
     <string name="lock_prompt_how">Отпечаток, лицо или блокировка экрана</string>
+    <string name="p_groceries">Продукты</string>
+    <string name="p_food">Кафе</string>
+    <string name="p_transport">Транспорт</string>
+    <string name="p_housing">Жильё</string>
+    <string name="p_bills">Платежи</string>
+    <string name="p_bank">Банк</string>
+    <string name="p_cash">Наличные</string>
+    <string name="p_savings">Сбережения</string>
 </resources>

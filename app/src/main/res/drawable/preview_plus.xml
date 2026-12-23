@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- how the widget looks, in the list of widgets before Android 12: bars for the words -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="84dp"
+    android:height="84dp"
+    android:viewportWidth="84"
+    android:viewportHeight="84">
+    <path
+        android:fillColor="@color/w_bg"
+        android:pathData="M24,0h36a24,24 0,0 1,24 24v36a24,24 0,0 1,-24 24h-36a24,24 0,0 1,-24 -24v-36a24,24 0,0 1,24 -24z" />
+    <path
+        android:fillColor="@color/w_btn_bg"
+        android:pathData="M16,42a26,26 0,1 1,52 0a26,26 0,1 1,-52 0z" />
+    <path
+        android:fillColor="@color/w_btn_fg"
+        android:pathData="M50.2,43.2h-7v7h-2.4v-7h-7v-2.4h7v-7h2.4v7h7z" />
+</vector>
