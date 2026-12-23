@@ -12,4 +12,8 @@
     <color name="w_spent">#BA1A1A</color>
     <color name="w_got">#146C2E</color>
     <color name="w_xfer">#1565C0</color>
+    <!-- the three quick add buttons, as in Tally -->
+    <color name="qa_out">#FFDAD6</color>
+    <color name="qa_tr">#DBE8FB</color>
+    <color name="qa_in">#C9EFD0</color>
 </resources>

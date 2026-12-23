@@ -37,7 +37,7 @@ import java.util.Set;
 final class Widgets {
     /** The data (as sent), and what was chosen on each widget: its account's id, and "ring:id" → "in" or "out". */
     private static final String PREFS = "tally_widget", CHOICE = "tally_widget_choice", RING = "ring:";
-    static final Class<?>[] ALL = { TallyWidget.class };
+    static final Class<?>[] ALL = { TallyWidget.class, QuickAddWidget.class, PlusWidget.class };
 
     private Widgets() { }
 

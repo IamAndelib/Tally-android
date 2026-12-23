@@ -2,11 +2,17 @@
     <string name="app_name" translatable="false">Tally</string>
     <string name="w_name">Tally · Today</string>
     <string name="w_desc">Today’s balance and spending, with a quick +</string>
+    <string name="wq_name">Tally · Quick add</string>
+    <string name="wq_desc">Your first categories, one tap to add</string>
+    <string name="wp_label">Tally · +</string>
+    <string name="wp_desc">Add what you spent, received or moved</string>
     <string name="w_label">Tally · Today</string>
     <string name="w_total">Total</string>
     <string name="w_spent">Spent today</string>
     <string name="w_open">Open Tally</string>
     <string name="w_add">Quick add</string>
+    <!-- a category's button on the quick add widget, read out: %1$s is its name -->
+    <string name="w_add_to">Add %1$s</string>
     <!-- the list to pick a balance widget's account from: its title, and what TalkBack adds to the name that opens it -->
     <string name="w_show">Show</string>
     <string name="w_pick">choose what to show</string>

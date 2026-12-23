@@ -9,4 +9,7 @@
     <color name="w_spent">#FFB4AB</color>
     <color name="w_got">#88D990</color>
     <color name="w_xfer">#9ECAFF</color>
+    <color name="qa_out">#4F2B2D</color>
+    <color name="qa_tr">#22364F</color>
+    <color name="qa_in">#22402C</color>
 </resources>
