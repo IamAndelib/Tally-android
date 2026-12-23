@@ -2812,7 +2812,7 @@ mark.hl {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: 12px 8px;
   margin-bottom: 12px;
 }
 .joinrow .lbl {
@@ -2820,8 +2820,18 @@ mark.hl {
   margin: 0;
   text-align: center;
 }
+/* drawn low, touched at the full 48px */
 .joinrow .chip {
+  position: relative;
+  overflow: visible;
+  min-height: 36px;
   max-width: 100%;
+  padding-inline: 14px;
+}
+.joinrow .chip::after {
+  content: "";
+  position: absolute;
+  inset: -7px 0;
 }
 .lname-in {
   text-align: center;
