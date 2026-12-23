@@ -28,13 +28,13 @@ const CATS = [
 /* rarer ones a new notebook starts with under More (blank()), off Home. A list of their own: an older notebook never gets
    them (migrate() gives back only CATS), and a deleted one stays deleted */
 const RARE_CATS = [
-  { id: "travel", name: "Travel", e: "✈️", c: "#0a91b8", i: "flight", kind: "out" },
-  { id: "carrepair", name: "Car repair", e: "🔧", c: "#b0671f", i: "car_repair", kind: "out" },
-  { id: "vet", name: "Vet", e: "🐾", c: "#a646c9", i: "pets", kind: "out" },
-  { id: "insurance", name: "Insurance", e: "🛡️", c: "#4b5fd6", i: "shield", kind: "out" },
+  { id: "travel", name: "Travel", e: "✈️", c: "#00897b", i: "flight", kind: "out" },
+  { id: "carrepair", name: "Car repair", e: "🔧", c: "#a1887f", i: "car_repair", kind: "out" },
+  { id: "vet", name: "Vet", e: "🐾", c: "#689f38", i: "pets", kind: "out" },
+  { id: "insurance", name: "Insurance", e: "🛡️", c: "#0288d1", i: "shield", kind: "out" },
   { id: "taxes", name: "Taxes", e: "🏛️", c: "#7c9a0d", i: "account_balance", kind: "out" },
-  { id: "haircut", name: "Haircut", e: "💇", c: "#e0578c", i: "content_cut", kind: "out" },
-  { id: "furniture", name: "Furniture", e: "🪑", c: "#c98500", i: "chair", kind: "out" },
+  { id: "haircut", name: "Haircut", e: "💇", c: "#c2185b", i: "content_cut", kind: "out" },
+  { id: "furniture", name: "Furniture", e: "🪑", c: "#6a3fb5", i: "chair", kind: "out" },
   { id: "charity", name: "Charity", e: "🤝", c: "#e0504f", i: "volunteer_activism", kind: "out" },
   { id: "freelance", name: "Freelance", e: "💻", c: "#2a78d6", i: "laptop_windows", kind: "in" },
   { id: "interest", name: "Interest", e: "🏦", c: "#c98500", i: "savings", kind: "in" },

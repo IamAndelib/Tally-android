@@ -314,6 +314,16 @@ const J = x => JSON.stringify(x);
     const { ctx, page } = await open();
     const same = await page.evaluate(() => [CHARGES_C].concat(CATS.map(c => c.c)).filter(c => c === MORE_C));
     ok(!same.length, "More's colour is no built-in category's and not the charges' " + J(same));
+    /* the palette has six colours the everyday spending ones leave free: only two of the eight rarer ones share */
+    const shared = await page.evaluate(() => {
+      const d = blank().cats,
+        of = kind => d.filter(c => c.kind === kind).map(c => c.c);
+      return ["out", "in"].map(k => of(k).length - new Set(of(k)).size);
+    });
+    ok(
+      J(shared) === "[2,0]",
+      "a new notebook's categories: two spending ones share a colour, no income ones " + J(shared)
+    );
     await ctx.close();
     const fs = require("fs"),
       dir = require("path").join(__dirname, "../../l10n/web");
