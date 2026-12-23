@@ -26,9 +26,9 @@ History for any day, date range, month, year or all time, with each account's ba
 account, kind, category or person, and archive entries you'd rather not see. Tap the donut for your spending by day,
 week, month or year.
 
-REMINDERS AND A WIDGET
-An evening nudge if you haven't written anything today, loan due-date reminders, and a home-screen widget with today's
-balance, today's spending and a quick add.
+REMINDERS AND WIDGETS
+An evening nudge if you haven't written anything today, loan due-date reminders, and home-screen widgets: the balance of one
+account or all, quick add by category, this month as a ring, and your accounts.
 
 YOUR DATA STAYS YOURS
 No account, no ads, no tracking, no internet needed. Everything is stored on your phone. Back up to a file whenever

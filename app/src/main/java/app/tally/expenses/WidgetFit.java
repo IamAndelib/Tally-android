@@ -130,6 +130,7 @@ final class WidgetFit {
 
     static Rings ring(float w, float h, float partSize, int parts) {
         Rings f = new Rings();
+        if (w <= 0 || h <= 0) w = h = 110; // not said: the smallest it can be (res/xml)
         f.large = w >= WIDE && h >= 110;
         f.ring = Math.max(40, f.large ? Math.min(h - 2 * RING_PAD, Math.min(w * 0.45f, w - RING_EDGES - 2 * TAP - 2)) : Math.min(w, h) - 2 * RING_PAD);
         if (f.large) f.parts = Math.max(0, Math.min(Math.min(PARTS, parts), (int) ((h - TAP - RING_PAD) / partRow(partSize))));

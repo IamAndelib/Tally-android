@@ -10,11 +10,12 @@
    account in Home's order; cats, the first spending categories on Home; out and in, this month's two rings. */
 const WIDGET_CATS = 12, // as many as the widest quick add widget holds
   WIDGET_PARTS = 25;
+/* the currency of the total, and of the rings */
+const widgetCur = () => (currencies().includes(S.settings.cur) ? S.settings.cur : currencies()[0] || S.settings.cur);
 function widgetData() {
   const act = homeAccounts(),
-    cs = currencies(),
     t = today(),
-    cur = cs.includes(S.settings.cur) ? S.settings.cur : cs[0] || S.settings.cur,
+    cur = widgetCur(),
     hide = privateOut(),
     /* what a screen reader says for the dots */
     said = hide ? { said: T("privacy.hiddenLabel") } : {},
@@ -142,10 +143,14 @@ function widgetIconPng(o, c) {
 let lastWidget = "";
 function syncWidget() {
   if (!(window.Android && Android.setWidget)) return;
-  const j = JSON.stringify(widgetData());
+  const d = widgetData(),
+    j = JSON.stringify(d);
   if (j === lastWidget) return;
   lastWidget = j;
   try {
     Android.setWidget(j);
+    /* it has dropped the pictures this data doesn't name: one that comes back (Undo) is sent again */
+    const named = new Set([...d.accs, ...d.cats].map(x => x.icon));
+    if (WIDGET_ICONS) WIDGET_ICONS.forEach(k => named.has(k) || WIDGET_ICONS.delete(k));
   } catch (e) {}
 }

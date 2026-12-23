@@ -31,6 +31,11 @@ public class TallyWidget extends SizedWidget {
     }
 
     @Override
+    public void onRestored(Context ctx, int[] from, int[] to) {
+        Widgets.moveAccounts(ctx, from, to);
+    }
+
+    @Override
     RemoteViews at(Context ctx, int id, float w, float h, Widgets.Pics pics) {
         JSONObject d = Widgets.data(ctx);
         if (!d.has("balance")) return openTally(ctx);

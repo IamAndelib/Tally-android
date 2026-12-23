@@ -124,19 +124,29 @@ final class Widgets {
         e.apply();
     }
 
-    /** A home screen restored on a new phone gives its widgets new numbers, which can be another's old one. */
-    static void move(Context ctx, int[] from, int[] to) {
+    static void moveAccounts(Context ctx, int[] from, int[] to) {
+        move(ctx, "", from, to);
+    }
+
+    static void moveSides(Context ctx, int[] from, int[] to) {
+        move(ctx, RING, from, to);
+    }
+
+    /**
+     * A home screen restored on a new phone gives its widgets new numbers, which can be another's old one. Each kind of
+     * widget is told on its own, so it moves its own choices only.
+     */
+    private static void move(Context ctx, String kind, int[] from, int[] to) {
         int n = Math.min(from.length, to.length);
-        String[] acc = new String[n], ring = new String[n];
-        for (int i = 0; i < n; i++) {
-            acc[i] = chosen(ctx, from[i]);
-            ring[i] = choices(ctx).getString(RING + from[i], null);
-        }
+        String[] was = new String[n];
         SharedPreferences.Editor e = choices(ctx).edit();
-        for (int id : from) e.remove(String.valueOf(id)).remove(RING + id);
+        for (int i = 0; i < n; i++) {
+            was[i] = choices(ctx).getString(kind + from[i], null);
+            e.remove(kind + from[i]);
+        }
         e.apply();
         e = choices(ctx).edit();
-        for (int i = 0; i < n; i++) e.putString(String.valueOf(to[i]), acc[i]).putString(RING + to[i], ring[i]);
+        for (int i = 0; i < n; i++) e.putString(kind + to[i], was[i]);
         e.apply();
     }
 
@@ -206,6 +216,9 @@ final class Widgets {
             if (made.containsKey(key)) return made.get(key);
             File f = iconFile(ctx, key);
             Bitmap b = f == null || !f.exists() ? null : BitmapFactory.decodeFile(f.getPath());
+            /* no more points than this screen shows: twelve full ones are over a small screen's limit */
+            int px = Math.round(WidgetFit.CIRCLE * ctx.getResources().getDisplayMetrics().density);
+            if (b != null && b.getWidth() > px) b = Bitmap.createScaledBitmap(b, px, px, true);
             /* drawn WidgetFit.CIRCLE dp large at most, whatever the screen's density (centerInside never enlarges) */
             if (b != null) b.setDensity(Math.round(b.getWidth() * 160f / WidgetFit.CIRCLE));
             made.put(key, b);

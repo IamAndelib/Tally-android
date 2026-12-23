@@ -28,8 +28,8 @@ Cari di dalamnya, filter berdasarkan akun, jenis, kategori, atau orang, dan arsi
 lihat lagi. Ketuk donatnya untuk melihat pengeluaranmu per hari, minggu, bulan, atau tahun.
 
 PENGINGAT DAN WIDGET
-Pengingat malam kalau kamu belum mencatat apa pun hari ini, pengingat jatuh tempo utang, dan widget layar utama
-dengan saldo hari ini, pengeluaran hari ini, dan tombol tambah cepat.
+Pengingat malam kalau kamu belum mencatat apa pun hari ini, pengingat jatuh tempo utang, dan widget layar utama:
+saldo satu akun atau semuanya, tambah cepat per kategori, bulan ini dalam cincin, dan akunmu.
 
 DATAMU TETAP MILIKMU
 Tanpa perlu daftar, tanpa iklan, tanpa pelacakan, tanpa internet. Semuanya tersimpan di ponselmu. Cadangkan ke file kapan

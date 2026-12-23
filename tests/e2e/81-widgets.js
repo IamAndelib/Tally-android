@@ -19,9 +19,14 @@ const J = x => JSON.stringify(x);
       window.__w = [];
       window.__i = [];
       window.__have = [];
+      window.__kept = [];
       window.Android = {
         setWidget(j) {
           window.__w.push(j);
+          /* the shell drops the pictures the data no longer names */
+          const d = JSON.parse(j),
+            named = new Set([...(d.accs || []), ...(d.cats || [])].map(x => x.icon));
+          window.__kept = window.__kept.filter(k => named.has(k));
         },
         setReminders() {},
         takeActions() {
@@ -41,6 +46,7 @@ const J = x => JSON.stringify(x);
           setWidgetIcon(key, png) {
             /* sent before the data that names it */
             window.__i.push({ key, png, before: window.__w.length });
+            window.__kept.push(key);
           },
         });
       if (shell === "locked")
@@ -317,7 +323,7 @@ const J = x => JSON.stringify(x);
   // ---- 5. the pictures
   {
     const { ctx, page } = await open();
-    const r = await page.evaluate(async () => {
+    let r = await page.evaluate(async () => {
       seed();
       const o = {},
         o1 = w(),
@@ -374,6 +380,19 @@ const J = x => JSON.stringify(x);
       J(r.edge.slice(0, 3)) === J([224, 80, 79]) && r.glyph > 1 && r.pig > 2,
       "the colour, and the symbol or emoji on it " + J([r.edge, r.glyph, r.pig])
     );
+    r = await page.evaluate(() => {
+      seed();
+      const lack = () => w().accs.filter(a => !window.__kept.includes(a.icon)).length,
+        at = [lack()];
+      acc("c").archived = true;
+      commit();
+      at.push(lack());
+      delete acc("c").archived;
+      commit();
+      at.push(lack());
+      return at;
+    });
+    ok(J(r) === "[0,0,0]", "archived and back: its picture is sent again " + J(r));
     await ctx.close();
     /* the shell already has some: only the others are sent */
     const two = await open();
@@ -468,6 +487,12 @@ const J = x => JSON.stringify(x);
     ok(/4,947\.50/.test(r.text), "with Hide balances on, the account tapped shows its figure, as in Tally");
     r = await page.evaluate(() => [PEEK, !!closeSheet(), PEEK]);
     ok(r[0] === "acc:b" && r[2] === "", "and hides it again with its sheet");
+    /* dollars only on an archived account that spent this month: Tally's own view would open on them */
+    r = await at(
+      "sum:out",
+      'S.txns=[{id:"q",ts:1,date:today(),type:"expense",cat:"food",amount:5,account:"b",note:""}];acc("b").archived=true;acc("c").archived=true;commit()'
+    );
+    ok(r.sm[1] === "EUR", "the ring opens the currency it shows " + J(r.sm));
     r = await at("add:out:food", "S.accounts=[];S.txns=[];commit()");
     ok(r.sheet && /account/i.test(r.title || r.text), "no account yet: New account first " + J(r.title));
     r = await at("sum:out", "S.accounts=[];S.txns=[];commit()");

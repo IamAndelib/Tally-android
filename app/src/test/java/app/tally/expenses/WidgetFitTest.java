@@ -157,6 +157,7 @@ public class WidgetFitTest {
         assertFalse(WidgetFit.ring(176, 188, 13.5f, 9).large);
         assertFalse(WidgetFit.ring(364, 80, 13.5f, 9).large); // no room for a switch one can tap
         assertFalse(WidgetFit.ring(0, 0, 13.5f, 9).large);
+        assertEquals(88, WidgetFit.ring(0, 0, 13.5f, 9).ring, 0.1); // a size not said: the smallest it can have
     }
 
     // ---- accounts

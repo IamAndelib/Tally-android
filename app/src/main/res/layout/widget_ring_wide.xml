@@ -93,7 +93,7 @@
                     android:text="−"
                     android:importantForAccessibility="no"
                     android:maxLines="1"
-                    android:textColor="@color/w_spent"
+                    android:textColor="@color/w_spent_low"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -124,7 +124,7 @@
                     android:text="+"
                     android:importantForAccessibility="no"
                     android:maxLines="1"
-                    android:textColor="@color/w_got"
+                    android:textColor="@color/w_got_low"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 

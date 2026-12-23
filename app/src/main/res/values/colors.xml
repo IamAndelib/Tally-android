@@ -11,6 +11,9 @@
     <color name="w_btn_fg">#00105C</color>
     <color name="w_spent">#BA1A1A</color>
     <color name="w_got">#146C2E</color>
+    <!-- the − and + of the ring's switch, on its darker track (WCAG AA there) -->
+    <color name="w_spent_low">#A00F14</color>
+    <color name="w_got_low">#0F5A25</color>
     <color name="w_xfer">#1565C0</color>
     <!-- the three quick add buttons, as in Tally -->
     <color name="qa_out">#FFDAD6</color>

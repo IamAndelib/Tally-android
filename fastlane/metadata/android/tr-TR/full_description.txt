@@ -26,9 +26,9 @@ Herhangi bir gün, tarih aralığı, ay, yıl ya da tüm zamanlar için geçmiş
 hesaba, türe, kategoriye ya da kişiye göre filtrele ve görmek istemediğin kayıtları arşivle. Harcamalarını güne,
 haftaya, aya ya da yıla göre görmek için halkaya dokun.
 
-HATIRLATMALAR VE WIDGET
-Bugün hiçbir şey yazmadıysan bir akşam hatırlatması, borç vadesi hatırlatmaları ve bugünün bakiyesini, bugünün
-harcamasını ve hızlı ekleme düğmesini gösteren bir ana ekran widget’ı.
+HATIRLATMALAR VE WIDGET’LAR
+Bugün hiçbir şey yazmadıysan bir akşam hatırlatması, borç vadesi hatırlatmaları ve ana ekran widget’ları:
+bir hesabın veya hepsinin bakiyesi, kategoriyle hızlı ekleme, halka olarak bu ay ve hesapların.
 
 VERİLERİN SENDE KALIR
 Hesap açmak yok, reklam yok, takip yok, internet gerekmez. Her şey telefonunda saklanır. İstediğin zaman bir dosyaya

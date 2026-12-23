@@ -6,6 +6,7 @@ import android.content.Context;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.ArrayMap;
+import android.util.Log;
 import android.util.SizeF;
 import android.util.TypedValue;
 import android.widget.RemoteViews;
@@ -18,7 +19,13 @@ abstract class SizedWidget extends AppWidgetProvider {
     abstract RemoteViews at(Context ctx, int id, float w, float h, Widgets.Pics pics);
 
     final void draw(Context ctx, AppWidgetManager m, int[] ids) {
-        for (int id : ids) m.updateAppWidget(id, build(ctx, m, id));
+        for (int id : ids) {
+            try {
+                m.updateAppWidget(id, build(ctx, m, id));
+            } catch (IllegalArgumentException e) {
+                Log.w("Tally", "widget not drawn", e); // refused by Android (too large for it): the others still are
+            }
+        }
     }
 
     /**
@@ -81,10 +88,5 @@ abstract class SizedWidget extends AppWidgetProvider {
     @Override
     public void onDisabled(Context ctx) {
         Widgets.midnight(ctx);
-    }
-
-    @Override
-    public void onRestored(Context ctx, int[] from, int[] to) {
-        Widgets.move(ctx, from, to);
     }
 }

@@ -284,13 +284,33 @@ public class WidgetsTest {
     public void aRestoredHomeScreenMovesTheChoices() {
         Widgets.choose(ctx, 1, "b");
         Widgets.choose(ctx, 2, "c");
-        Widgets.side(ctx, 2, "in");
         new TallyWidget().onRestored(ctx, new int[] { 1, 2, 3 }, new int[] { 2, 3, 1 }); // old and new numbers overlap
         assertEquals("b", Widgets.chosen(ctx, 2));
         assertEquals("c", Widgets.chosen(ctx, 3));
         assertNull(Widgets.chosen(ctx, 1));
-        assertEquals("in", Widgets.side(ctx, 3));
-        assertEquals("out", Widgets.side(ctx, 2));
+    }
+
+    @Test
+    public void aRestoredKindLeavesTheOthersChoices() {
+        for (boolean ringFirst : new boolean[] { false, true }) {
+            Widgets.forget(ctx, new int[] { 5, 9, 12 });
+            Widgets.choose(ctx, 5, "b");
+            Widgets.side(ctx, 9, "in");
+            /* each kind is told on its own: the balance's new number is the ring's old one */
+            if (ringFirst) new RingWidget().onRestored(ctx, new int[] { 9 }, new int[] { 12 });
+            new TallyWidget().onRestored(ctx, new int[] { 5 }, new int[] { 9 });
+            if (!ringFirst) new RingWidget().onRestored(ctx, new int[] { 9 }, new int[] { 12 });
+            assertEquals("b", Widgets.chosen(ctx, 9));
+            assertEquals("in", Widgets.side(ctx, 12));
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w240dp-h320dp-mdpi")
+    public void allIconsFitTheSmallestScreensLimit() {
+        Widgets.saveIcon(ctx, "b-2a78d6", png());
+        assertTrue(new Widgets.Pics(ctx).icon("b-2a78d6").getByteCount() * 12 + 600 * 600 < 6 * 240 * 320 + 600 * 600);
+        assertEquals(54, new Widgets.Pics(ctx).icon("b-2a78d6").getWidth());
     }
 
     // ---- the pictures

@@ -49,6 +49,11 @@ public class RingWidget extends SizedWidget {
     }
 
     @Override
+    public void onRestored(Context ctx, int[] from, int[] to) {
+        Widgets.moveSides(ctx, from, to);
+    }
+
+    @Override
     RemoteViews at(Context ctx, int id, float w, float h, Widgets.Pics pics) {
         JSONObject d = Widgets.data(ctx);
         String side = Widgets.side(ctx, id);

@@ -17,7 +17,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - A widget's + opens Tally's own three buttons: −, transfer and +.
-- Widgets are up to date right after the phone restarts, and start the new month on time while Tally is closed.
+- Widgets are up to date right after the phone restarts, and begin the new day and month while Tally is closed.
 
 ## [1.5.11] — 2026-12-26
 
