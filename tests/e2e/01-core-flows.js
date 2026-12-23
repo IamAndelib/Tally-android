@@ -399,14 +399,26 @@ const ok = (c, m) => {
     S.cats = S.cats.filter(c => c.home !== false);
     commit();
   });
-  const homePos = await page.evaluate(() =>
-    [...document.querySelectorAll("#ring .cat")].map(b => [b.dataset.v, b.style.left, b.style.top])
-  );
+  /* the same categories in the same directions from the middle; the size may differ (Home's is smaller on a short phone) */
+  const around = sel =>
+    page.evaluate(sel => {
+      const mid = e => [e.offsetLeft + e.offsetWidth / 2, e.offsetTop + e.offsetHeight / 2],
+        all = [...document.querySelectorAll(sel)],
+        c = mid(all[0].closest(".ring").querySelector(".dwrap"));
+      return all.map(b => {
+        const [x, y] = mid(b);
+        return [b.dataset.v, Math.atan2(y - c[1], x - c[0])];
+      });
+    }, sel);
+  const homePos = await around("#ring .cat");
   await act("go", "settings");
-  const setPos = await page.evaluate(() =>
-    [...document.querySelectorAll(".ring.edit .tile")].map(b => [b.dataset.v, b.style.left, b.style.top])
+  const setPos = await around(".ring.edit .tile");
+  ok(
+    homePos.length > 10 &&
+      homePos.length === setPos.length &&
+      homePos.every(([id, a], i) => id === setPos[i][0] && Math.abs(Math.sin((a - setPos[i][1]) / 2)) < 0.03),
+    "settings preview matches home positions"
   );
-  ok(JSON.stringify(homePos) === JSON.stringify(setPos), "settings preview matches home positions");
   const orderBefore = (await state()).cats.filter(c => c.kind === "out" && !c.hidden).map(c => c.id);
   // the ring sits below Theme / Feel / currency / reminders: bring it mid-screen, away from the drag's edge scrolling
   await page.evaluate(() => document.querySelector(".ring.edit").scrollIntoView({ block: "center" }));

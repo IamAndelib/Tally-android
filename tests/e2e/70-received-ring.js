@@ -281,17 +281,19 @@ const J = x => JSON.stringify(x);
   await ctx.close();
 
   // ---- the switch doesn't push − and + off a short phone's screen, and the names still show
-  for (const [width, height, seen] of [
+  for (const [width, height, seen, two] of [
     [360, 680, 30],
     [360, 700, 50],
     [360, 760, 84],
     [393, 760, 78],
     [412, 780, 78],
+    [400, 800, 80, true], // totals in two currencies
+    [412, 840, 84, true],
   ]) {
     const { ctx, page } = await open({ viewport: { width, height } });
-    const r = await page.evaluate(() => {
+    const r = await page.evaluate(two => {
       seed({ plain: true });
-      S.accounts = S.accounts.filter(a => a.id === "b"); // one currency: the usual one-line total
+      if (!two) S.accounts = S.accounts.filter(a => a.id === "b"); // one currency: the usual one-line total
       commit();
       const m = $('#app [data-act="add-out"]').getBoundingClientRect(),
         low = Math.max(
@@ -302,7 +304,7 @@ const J = x => JSON.stringify(x);
         names: document.querySelectorAll("#ring .cn").length,
         clear: low <= $(".ringsw button").getBoundingClientRect().top + 4,
       };
-    });
+    }, two);
     ok(r.seen >= seen && r.names > 10 && r.clear, width + "×" + height + ": − in view, every name there " + J(r));
     await ctx.close();
   }

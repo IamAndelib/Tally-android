@@ -168,7 +168,7 @@ function drawScreen() {
   /* a short upright phone: the ring gives up a little (and css/app.css the gaps around it), so the switch under it
      doesn't push − and + off the screen */
   const high = Math.max(innerHeight, ((screen && screen.availHeight) || 0) - 80), // not the keyboard's shorter window
-    short = !twoPane() && innerWidth < RAIL_AT && high < 800;
+    short = !twoPane() && innerWidth < RAIL_AT && high < 850;
   document.body.classList.toggle("short", short);
   if (short && V.screen === "home") RINGW = app.clientWidth - 40;
   if (V.screen === "history") {
