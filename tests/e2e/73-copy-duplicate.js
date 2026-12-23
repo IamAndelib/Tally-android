@@ -319,14 +319,16 @@ const J = x => JSON.stringify(x);
   }
 
   // ---- 5. the buttons in every language: no word cut, in one row or two by two
-  for (const [width, scale] of [
-    [360, 1],
-    [360, 1.3],
-    [320, 1.3],
+  for (const [width, scale, spacing] of [
+    [360, 1, ""],
+    [360, 1.3, ""],
+    [320, 1.3, ""],
+    [320, 1.3, "0.12em"], // a phone's own font (Greek, Chinese) can be wider than this computer's
   ])
     for (const uiLang of ["en", "de", "el", "es", "fr", "id", "pt-BR", "ru", "tr", "zh-Hans"]) {
       const { ctx, page } = await open({ viewport: { width, height: 780 }, uiLang });
       await page.evaluate(s => (document.documentElement.style.fontSize = 16 * s + "px"), scale);
+      if (spacing) await page.addStyleTag({ content: "#app .txo .acts .btn { letter-spacing: " + spacing + " }" });
       await row(page, "s");
       await page.waitForTimeout(60);
       const r = await page.evaluate(() => {
@@ -342,7 +344,7 @@ const J = x => JSON.stringify(x);
           wide: document.documentElement.scrollWidth - innerWidth,
         };
       });
-      ok(r.n === 4 && r.rows <= 2 && !r.cut.length && r.wide <= 0, [uiLang, width, scale, J(r)].join(" "));
+      ok(r.n === 4 && r.rows <= 2 && !r.cut.length && r.wide <= 0, [uiLang, width, scale, spacing, J(r)].join(" "));
       await ctx.close();
     }
 

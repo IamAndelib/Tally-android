@@ -2439,6 +2439,10 @@ mark.hl {
   grid-auto-flow: row;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+.txo .acts.two .btn {
+  overflow-wrap: anywhere; /* a word wider than half the row (a phone's own font) wraps, never cut */
+  text-align: center;
+}
 .txo .acts.two .btn:last-child:nth-child(odd) {
   grid-column: 1 / -1;
 }
