@@ -108,7 +108,7 @@ public class WidgetsTest {
         Widgets.choose(ctx, 7, "b");
         assertEquals(list("Bank", "$4,178.20", "Spent today", "$30.00"), shown(7, 364, 92).texts());
         assertEquals(list("Bank", "$4,178.20", "Spent today", "$30.00"), shown(7, 176, 196).texts());
-        assertEquals(list("Bank", "$4,178.20"), shown(7, 170, 92).texts());
+        assertEquals(list("Bank", "$4,178.20"), shown(7, 180, 60).texts());
         assertEquals("Total", shown(8, 364, 92).texts().get(0)); // the choice is this widget's own
         Widgets.choose(ctx, 7, null);
         assertEquals("Total", shown(7, 364, 92).texts().get(0));
@@ -144,15 +144,14 @@ public class WidgetsTest {
     @Test
     public void eachPartOpensItsOwnThing() {
         keep(data(ReminderReceiver.today(), BANK));
-        for (float[] z : new float[][] { { 364, 92 }, { 176, 196 }, { 170, 92 } })
+        for (float[] z : new float[][] { { 364, 92 }, { 176, 196 }, { 180, 92 } })
             for (int id : new int[] { 7, 8 }) {
                 Shown s = shown(id, z[0], z[1]);
                 Intent pick = Shown.tap(s.at(R.id.w_name));
                 assertTrue(pick.getComponent().getClassName().endsWith(".WidgetPickActivity"));
                 assertEquals(id, pick.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0));
                 assertTrue(Shown.tap(s.at(R.id.w_balance)).getComponent().getClassName().endsWith(".OpenActivity"));
-                if (z[0] != 170) assertTrue(Shown.tap(s.at(R.id.w_add)).getComponent().getClassName().endsWith(".QuickAddActivity"));
-                else assertNull(s.at(R.id.w_add));
+                assertTrue(Shown.tap(s.at(R.id.w_add)).getComponent().getClassName().endsWith(".QuickAddActivity"));
                 assertTrue(s.at(R.id.w_name).getContentDescription().toString().startsWith("Total, "));
             }
     }
@@ -170,7 +169,7 @@ public class WidgetsTest {
     public void aLongNameEndsInDotsAndTheArrowStays() {
         keep(data(ReminderReceiver.today(), acc("b", "The household’s everyday spending account", "$4,178.20", "$0.00")));
         Widgets.choose(ctx, 7, "b");
-        for (float[] z : new float[][] { { 364, 92 }, { 176, 196 }, { 130, 92 } }) {
+        for (float[] z : new float[][] { { 364, 92 }, { 176, 196 }, { 130, 140 }, { 180, 92 } }) {
             Shown s = shown(7, z[0], z[1]);
             View n = s.at(R.id.w_name), arrow = s.at(R.id.w_down);
             assertTrue(arrow.getWidth() > 0 && arrow.getRight() <= n.getWidth());
@@ -189,6 +188,7 @@ public class WidgetsTest {
         Widgets.choose(ctx, 7, "b");
         for (float w = 110; w <= 400; w += 10)
             for (float h : new float[] { 56, 92, 140, 196 }) {
+                if (w < 180 && h < 130) continue; // the + alone
                 Shown s = shown(7, w, h);
                 assertTrue(w + "x" + h, whole((TextView) s.at(R.id.w_balance)));
                 if (s.at(R.id.w_spent) != null) assertTrue("spent " + w + "x" + h, whole((TextView) s.at(R.id.w_spent)));
@@ -200,7 +200,7 @@ public class WidgetsTest {
     public void inVeryLargeTextNothingIsCut() {
         keep(data(ReminderReceiver.today(), BANK));
         Widgets.choose(ctx, 7, "b");
-        for (float[] z : new float[][] { { 364, 92 }, { 364, 70 }, { 300, 110 }, { 176, 196 }, { 150, 150 }, { 130, 80 } }) {
+        for (float[] z : new float[][] { { 364, 92 }, { 364, 70 }, { 300, 110 }, { 176, 196 }, { 150, 150 }, { 130, 140 }, { 180, 80 } }) {
             Shown s = shown(7, z[0], z[1]);
             assertEquals("Bank", s.texts().get(0));
             int bottom = 0;
@@ -227,9 +227,10 @@ public class WidgetsTest {
     public void theTextsStandInTheMiddleWithALineLeftOut() {
         keep(data(ReminderReceiver.today(), BANK));
         Widgets.choose(ctx, 7, "b");
-        middle(176, 92, 92, R.id.w_title, R.id.w_balance);
-        middle(176, 70, 92, R.id.w_title, R.id.w_balance); // Android shows the nearest smaller size it was sent
+        middle(180, 60, 60, R.id.w_title, R.id.w_balance);
+        middle(180, 60, 92, R.id.w_title, R.id.w_balance); // Android shows the nearest smaller size it was sent
         middle(364, 92, 110, R.id.w_title, R.id.w_spent);
+        middle(364, 109, 104, R.id.w_title, R.id.w_spent); // Android 15's home screen says 109 and gives 104
         Widgets.choose(ctx, 7, "");
         middle(364, 48, 56, R.id.w_balance, R.id.w_spent);
     }
@@ -244,7 +245,7 @@ public class WidgetsTest {
     public void theArrowStandsBesideTheNameAndItsTapIsWide() {
         keep(data(ReminderReceiver.today(), BANK, acc("c", "The household’s everyday spending account", "$1.00", "$0.00")));
         for (String who : new String[] { "", "b", "c" })
-            for (float w : new float[] { 176, 364 }) {
+            for (float w : new float[] { 180, 364 }) {
                 Widgets.choose(ctx, 7, who);
                 Shown s = shown(7, w, 92);
                 TextView n = (TextView) s.at(R.id.w_title);
@@ -264,7 +265,7 @@ public class WidgetsTest {
         assertEquals("Heute ausgegeben", v.getText().toString());
         assertEquals(2, v.getLineCount());
         assertEquals(0, v.getLayout().getEllipsisCount(1));
-        assertEquals(1, ((TextView) shown(7, 176, 140).at(R.id.w_spent_label)).getLineCount());
+        assertEquals(1, ((TextView) shown(7, 176, 144).at(R.id.w_spent_label)).getLineCount());
     }
 
     /** Whether a line is whole in its height too, with everything around it (the letters' own height; its spare room may go). */
@@ -283,8 +284,8 @@ public class WidgetsTest {
     private void balanceIsWholeAtEveryHeight() {
         keep(data(ReminderReceiver.today(), BANK));
         Widgets.choose(ctx, 7, "b");
-        for (float w : new float[] { 150, 176, 300 })
-            for (float h = 56; h <= 220; h += 6) {
+        for (float w : new float[] { 150, 176, 180, 300 })
+            for (float h = w < 180 ? 130 : 56; h <= 220; h += 6) { // lower and narrower it is the + alone
                 Shown s = shown(7, w, h);
                 TextView v = (TextView) s.at(R.id.w_balance);
                 assertTrue(w + "x" + h + ": " + v.getTextSize() + ", " + v.getHeight() + " high in " + ((View) v.getParent()).getHeight() + ", wide " + v.getPaint().measureText(v.getText().toString()) + " in " + v.getWidth(), high(s, v) && whole(v));
@@ -301,6 +302,53 @@ public class WidgetsTest {
     @Config(sdk = 35, fontScale = 2f)
     public void theBalanceIsWholeAtEveryHeightInVeryLargeText() {
         balanceIsWholeAtEveryHeight();
+    }
+
+    /** The texts shown that are cut in their height. */
+    static String cut(Shown s, View v) {
+        if (v.getVisibility() != View.VISIBLE) return "";
+        if (v instanceof TextView) return ((TextView) v).length() == 0 || high(s, (TextView) v) ? "" : s.root.getWidth() + "x" + s.root.getHeight() + " " + ((TextView) v).getText() + "; ";
+        StringBuilder out = new StringBuilder();
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) out.append(cut(s, ((ViewGroup) v).getChildAt(i)));
+        return out.toString();
+    }
+
+    /** Every text shown is whole, also where the home screen gives less height than it says (Android 15's: 5 dp less). */
+    private void nothingIsCutInLessHeight() {
+        keep(data(ReminderReceiver.today(), BANK));
+        StringBuilder cut = new StringBuilder();
+        for (String who : new String[] { "", "b" })
+            for (float w : new float[] { 176, 180, 266, 364 })
+                for (float h = w < 179 ? 136 : 62; h <= 220; h += 3) {
+                    Widgets.choose(ctx, 7, who);
+                    Shown s = new Shown(new TallyWidget().at(ctx, 7, w, h, new Widgets.Pics(ctx)), w, h - 5);
+                    cut.append(cut(s, s.root));
+                }
+        assertEquals("", cut.toString());
+    }
+
+    @Test
+    @Config(sdk = 35)
+    public void nothingIsCutWhereTheHomeScreenSaysTooMuch() {
+        nothingIsCutInLessHeight();
+    }
+
+    @Test
+    @Config(sdk = 35, fontScale = 1.3f)
+    public void nothingIsCutWhereTheHomeScreenSaysTooMuchInLargeText() {
+        nothingIsCutInLessHeight();
+    }
+
+    @Test
+    @Config(sdk = 35, fontScale = 1.5f)
+    public void nothingIsCutWhereTheHomeScreenSaysTooMuchInLargerText() {
+        nothingIsCutInLessHeight();
+    }
+
+    @Test
+    @Config(sdk = 35, fontScale = 2f)
+    public void nothingIsCutWhereTheHomeScreenSaysTooMuchInVeryLargeText() {
+        nothingIsCutInLessHeight();
     }
 
     // ---- the choices
@@ -360,17 +408,33 @@ public class WidgetsTest {
     }
 
     @Test
-    public void oneCellIsThePlusAndWiderIsTheBalance() {
+    public void aRowIsThePlusUntilTheBalanceFitsBesideIt() {
         keep(data("2026-06-17", BANK, CASH));
         for (TallyWidget kind : new TallyWidget[] { new TallyWidget(), new PlusWidget() }) {
-            for (float[] z : new float[][] { { 57, 44 }, { 57, 57 }, { 78, 92 }, { 102, 118 }, { 78, 196 } }) assertTrue(z[0] + "x" + z[1], plus(of(kind, 5, z[0], z[1])));
-            for (float[] z : new float[][] { { 110, 60 }, { 176, 92 }, { 364, 92 }, { 176, 196 } }) {
+            for (float[] z : new float[][] { { 57, 44 }, { 57, 57 }, { 78, 92 }, { 102, 118 }, { 78, 196 }, { 110, 60 }, { 130, 92 }, { 176, 92 } }) assertTrue(z[0] + "x" + z[1], plus(of(kind, 5, z[0], z[1])));
+            for (float[] z : new float[][] { { 180, 92 }, { 270, 92 }, { 364, 92 }, { 130, 170 }, { 176, 196 } }) {
                 Shown s = of(kind, 5, z[0], z[1]);
                 assertEquals(z[0] + "x" + z[1], new Shown(new TallyWidget().at(ctx, 6, z[0], z[1], new Widgets.Pics(ctx)), z[0], z[1]).texts(), s.texts());
                 assertTrue(s.at(R.id.w_balance) != null);
+                assertEquals(View.VISIBLE, s.at(R.id.w_add).getVisibility()); // never a balance without it
             }
-            assertEquals(View.VISIBLE, of(kind, 5, 364, 92).at(R.id.w_add).getVisibility());
         }
+    }
+
+    @Test
+    public void noSizeShowsTheBalanceWithoutThePlus() {
+        keep(data("2026-06-17", BANK, CASH));
+        int id = placed(TallyWidget.class);
+        android.os.Bundle o = new android.os.Bundle();
+        o.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 150); // two high upright, and lower on a foldable's other screen
+        o.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 140);
+        AppWidgetManager.getInstance(ctx).updateAppWidgetOptions(id, o);
+        for (int one : new int[] { id, 6 })
+            for (float w = 40; w <= 400; w += 10)
+                for (float h = 40; h <= 220; h += 10) {
+                    Shown s = of(new TallyWidget(), one, w, h);
+                    assertTrue(w + "x" + h, plus(s) || s.at(R.id.w_balance) != null && s.at(R.id.w_add) != null);
+                }
     }
 
     @Test
@@ -383,7 +447,7 @@ public class WidgetsTest {
     }
 
     @Test
-    public void oneCellStaysThePlusWithTheScreenOnItsSide() {
+    public void itStaysWhatItIsWithTheScreenOnItsSide() {
         keep(data("2026-06-17", BANK, CASH));
         android.os.Bundle o = new android.os.Bundle();
         o.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 78);
@@ -392,7 +456,28 @@ public class WidgetsTest {
             int id = placed(kind.getClass());
             AppWidgetManager.getInstance(ctx).updateAppWidgetOptions(id, o);
             assertTrue(plus(of(kind, id, 142, 56)));
+            o.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 176);
+            o.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 290);
+            o.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 92);
+            AppWidgetManager.getInstance(ctx).updateAppWidgetOptions(id, o);
+            assertTrue(plus(of(kind, id, 290, 56)));
+            o.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 196); // two high: the balance either way
+            AppWidgetManager.getInstance(ctx).updateAppWidgetOptions(id, o);
+            assertTrue(of(kind, id, 176, 196).at(R.id.w_balance) != null);
+            assertTrue(of(kind, id, 290, 88).at(R.id.w_balance) != null);
+            o.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 78);
         }
+    }
+
+    @Test
+    public void aHeightNotSaidIsTheOneDrawn() {
+        keep(data("2026-06-17", BANK, CASH));
+        int id = placed(TallyWidget.class);
+        android.os.Bundle o = new android.os.Bundle();
+        o.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 140);
+        AppWidgetManager.getInstance(ctx).updateAppWidgetOptions(id, o);
+        assertTrue(of(new TallyWidget(), id, 140, 190).at(R.id.w_balance) != null);
+        assertTrue(plus(of(new TallyWidget(), id, 140, 90)));
     }
 
     @Test

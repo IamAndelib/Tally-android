@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- the balance widget in one row: the name (its tap opens the list to pick from, and reaches up to the edge), the balance,
-     today's spending -->
+     today's spending. The name and w_under share the spare height, so the lines stand in the middle whatever it really is
+     (home screens give less than they say) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/w_root"
     android:layout_width="match_parent"
@@ -12,7 +13,6 @@
     android:paddingEnd="12dp">
 
     <LinearLayout
-        android:id="@+id/w_body"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"
@@ -23,6 +23,7 @@
             android:id="@+id/w_name"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:gravity="bottom"
             android:orientation="horizontal">
 
@@ -86,6 +87,12 @@
                 android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/w_under"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1" />
     </LinearLayout>
 
     <FrameLayout

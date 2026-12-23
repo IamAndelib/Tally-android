@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.os.Bundle;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -11,7 +12,7 @@ import org.json.JSONObject;
 
 /**
  * The balance widget: one picked account's balance or the total, what was spent today and a + that opens
- * {@link QuickAddActivity}. The name opens the list to pick from, the rest opens Tally. One cell wide it is the + alone;
+ * {@link QuickAddActivity}. The name opens the list to pick from, the rest opens Tally. Too small for both it is the + alone;
  * {@link PlusWidget} is the same widget, starting there. Never rename or move this class:
  * Android would take the widgets people have placed off their home screens.
  */
@@ -42,11 +43,16 @@ public class TallyWidget extends SizedWidget {
         return false;
     }
 
-    /** With the screen on its side one cell is wider: its upright width, the smaller one, decides, so it stays what it is. */
-    private boolean oneCell(Context ctx, int id, float w) {
-        int up = AppWidgetManager.getInstance(ctx).getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
-        if (up <= 0 && w <= 0) return startsAsPlus();
-        return WidgetFit.oneCell(up > 0 ? up : w, ctx.getResources().getConfiguration().smallestScreenWidthDp);
+    /**
+     * With the screen on its side a widget is wider and lower: its upright size decides, so it stays what it is. Only a
+     * size with no room for both (a foldable's other screen) is the + even so: the balance never stands without it.
+     */
+    private boolean plusAlone(Context ctx, int id, float w, float h) {
+        Bundle o = AppWidgetManager.getInstance(ctx).getAppWidgetOptions(id);
+        int upW = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH), upH = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
+        if (upW <= 0 && w <= 0) return startsAsPlus();
+        int screen = ctx.getResources().getConfiguration().smallestScreenWidthDp;
+        return upW > 0 && WidgetFit.plusAlone(upW, upH > 0 ? upH : h, screen) || w > 0 && WidgetFit.plusAlone(w, h, screen);
     }
 
     /** It needs nothing of the notebook. */
@@ -59,7 +65,7 @@ public class TallyWidget extends SizedWidget {
 
     @Override
     RemoteViews at(Context ctx, int id, float w, float h, Widgets.Pics pics) {
-        if (oneCell(ctx, id, w)) return plus(ctx);
+        if (plusAlone(ctx, id, w, h)) return plus(ctx);
         JSONObject d = Widgets.data(ctx);
         if (!d.has("balance")) return openTally(ctx);
         JSONObject acc = Widgets.account(ctx, d, id);
@@ -71,7 +77,7 @@ public class TallyWidget extends SizedWidget {
         WidgetFit.Balance f = WidgetFit.balance(w, h, title, bal, sp, acc != null);
         RemoteViews v = new RemoteViews(ctx.getPackageName(), f.tall ? R.layout.widget_tally_tall : R.layout.widget_tally);
 
-        float room = w <= 0 ? 0 : w - EDGES - (f.add && !f.tall ? PLUS : 0), size = Math.min(f.most, f.size(bal, T_BALANCE));
+        float room = w <= 0 ? 0 : w - EDGES - (f.tall ? 0 : PLUS), size = Math.min(f.most, f.size(bal, T_BALANCE));
         v.setTextViewText(R.id.w_balance, figure);
         v.setContentDescription(R.id.w_balance, Widgets.said(acc != null ? acc : d));
         size(v, R.id.w_balance, WidgetFit.line(size, Widgets.width(figure, size, true), room));
@@ -86,12 +92,9 @@ public class TallyWidget extends SizedWidget {
             float px = ctx.getResources().getDisplayMetrics().density, ts = f.size(title, T_TITLE);
             /* the arrow beside a short name too, the rest of the tap's width after it */
             float after = Math.max(0, NAME - Widgets.width(name, ts, false) - (ready ? ARROW : 0));
-            /* the name's tap reaches up to the edge; as much is held free under the lines, so they stand in the middle, in
-               a widget higher than this size too */
-            float lines = f.size(bal, T_BALANCE) + (f.name ? ts : 0) + (f.spent ? f.size(sp, T_SPENT) : 0);
-            int free = f.name ? Math.round(Math.max(0, (h - WidgetFit.LINE * lines) / 2) * px) : 0;
-            v.setViewPadding(R.id.w_name, 0, free, Math.round(after * px), 0);
-            v.setViewPadding(R.id.w_body, 0, 0, 0, free);
+            v.setViewPadding(R.id.w_name, 0, 0, Math.round(after * px), 0);
+            /* the name's tap reaches up to the edge; as much is held free under the lines */
+            v.setViewVisibility(R.id.w_under, f.name ? View.VISIBLE : View.GONE);
         }
         if (f.tall) {
             Bitmap icon = acc == null ? null : pics.icon(acc.optString("icon"));
@@ -111,7 +114,6 @@ public class TallyWidget extends SizedWidget {
         v.setInt(R.id.w_spent_label, "setMaxLines", f.wrap ? 2 : 1);
         size(v, R.id.w_spent, WidgetFit.line(ss, Widgets.width(spent, ss, true), f.tall && w > 0 ? room - PLUS : room));
 
-        v.setViewVisibility(R.id.w_add, f.add ? View.VISIBLE : View.GONE);
         v.setContentDescription(R.id.w_add, ctx.getString(R.string.w_add));
         v.setOnClickPendingIntent(R.id.w_add, Widgets.add(ctx));
         v.setOnClickPendingIntent(R.id.w_root, Widgets.open(ctx, null));

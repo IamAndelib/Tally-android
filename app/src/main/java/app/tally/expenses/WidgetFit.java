@@ -26,9 +26,9 @@ final class WidgetFit {
     /** Two cells side by side are never narrower on a phone; one cell of a large tablet (from 720 dp) can be wider. */
     private static final int TWO_CELLS = 110, TWO_CELLS_TABLET = 150;
 
-    /** One cell wide: no room for a figure, the balance widget is its + alone. */
-    static boolean oneCell(float w, int smallestScreen) {
-        return w < (smallestScreen >= 720 ? TWO_CELLS_TABLET : TWO_CELLS);
+    /** The balance widget is its + alone: one cell wide, or a row too short for the balance beside the +. */
+    static boolean plusAlone(float w, float h, int smallestScreen) {
+        return w < (smallestScreen >= 720 ? TWO_CELLS_TABLET : TWO_CELLS) || w < ADD_FROM && h < TALL_FROM;
     }
 
     // ---- the balance widget
@@ -36,7 +36,7 @@ final class WidgetFit {
     static final class Balance {
         /** Two cells high: emblem and name, balance, spending over each other. Else one row. */
         boolean tall;
-        boolean name = true, spent = true, add = true;
+        boolean name = true, spent = true;
         /** Room for "Spent today" on a second line of its own. */
         boolean wrap;
         float scale = 1;
@@ -49,9 +49,14 @@ final class WidgetFit {
         }
     }
 
-    /** Below this the row has neither + nor "Spent today" (two cells wide); a placed widget could never be narrower before 1.5.12. */
-    private static final int ADD_FROM = 180;
-    private static final int TALL_FROM = 130, ROW_PAD = 8, TALL_PAD = 26, EMBLEM = 34;
+    /**
+     * Below this a row has no room for the balance beside the +; before 1.5.12 no widget could be made narrower than 180
+     * dp, which a phone may round down to 179.
+     */
+    private static final int ADD_FROM = 179;
+    /** The edges, and in both 6 dp to spare: home screens give a little less height than they say (Android 15's: 5). */
+    private static final int ROW_PAD = 8, TALL_PAD = 32;
+    private static final int TALL_FROM = 130, EMBLEM = 34;
 
     /**
      * @param name   the three lines' sizes: name, balance, "Spent today"
@@ -78,14 +83,13 @@ final class WidgetFit {
             f.scale = Math.min(1, room / (top + LINE * balance));
             return f;
         }
-        f.add = f.spent = w >= ADD_FROM;
         room = h - ROW_PAD;
-        float all = LINE * (name + balance + (f.spent ? spent : 0));
+        float all = LINE * (name + balance + spent);
         if (room < MIN * all) {
             if (!picked) {
                 f.name = false;
                 all -= LINE * name;
-            } else if (f.spent) {
+            } else {
                 f.spent = false;
                 all -= LINE * spent;
             }

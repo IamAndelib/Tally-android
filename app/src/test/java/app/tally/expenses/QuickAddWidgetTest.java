@@ -178,4 +178,17 @@ public class QuickAddWidgetTest {
         cats(12);
         assertTrue(WidgetsTest.whole((TextView) shown(176, 210).text("Groceries")));
     }
+
+    @Test
+    @Config(sdk = 35)
+    public void nothingIsCutWhereTheHomeScreenSaysTooMuch() {
+        cats(12);
+        StringBuilder cut = new StringBuilder();
+        for (float w : new float[] { 130, 176, 266, 364 })
+            for (float h = 62; h <= 300; h += 3) {
+                Shown s = new Shown(new QuickAddWidget().at(ctx, 5, w, h, new Widgets.Pics(ctx)), w, h - 5);
+                cut.append(WidgetsTest.cut(s, s.root));
+            }
+        assertEquals("", cut.toString());
+    }
 }

@@ -177,4 +177,5 @@ core, P2 minor, P3 cosmetic).
 - 2026-12-24 · P2 · The balance widget's account is picked by tapping its name, over a setup screen when it is placed · maintainer, from the mock-ups; it can be changed later without placing the widget again
 - 2026-12-24 · P2 · Hidden balances cover the widgets' balances only: the ring, "Spent today" and names stay, as before · one rule for every widget (`privateOut()`)
 - 2026-12-24 · P2 · The balance widget and the + are one widget that starts at two sizes: resizing one gives the other · maintainer, after trying them on a phone
+- 2026-12-24 · P2 · The balance never stands without its +: a row too short for both (under 180 dp) is the + alone, two cells by two show both · maintainer, after trying a two-cell balance; no widget placed before 1.5.12 can be that small
 - 2026-12-24 · P3 · In the ring's switch the − and + give way before the words Spent and Received, and the words only where neither fits · the words say more; German at a normal size has room for one

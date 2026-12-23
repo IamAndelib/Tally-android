@@ -150,4 +150,17 @@ public class AccountsWidgetTest {
         accounts(0);
         assertEquals(Arrays.asList("Open Tally"), shown(364, 188).texts());
     }
+
+    @Test
+    @Config(sdk = 35)
+    public void nothingIsCutWhereTheHomeScreenSaysTooMuch() {
+        accounts(5);
+        StringBuilder cut = new StringBuilder();
+        for (float w : new float[] { 130, 176, 266, 364 })
+            for (float h = 116; h <= 300; h += 3) {
+                Shown s = new Shown(new AccountsWidget().at(ctx, 5, w, h, new Widgets.Pics(ctx)), w, h - 5);
+                cut.append(WidgetsTest.cut(s, s.root));
+            }
+        assertEquals("", cut.toString());
+    }
 }

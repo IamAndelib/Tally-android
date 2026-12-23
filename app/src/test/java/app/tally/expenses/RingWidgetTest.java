@@ -214,4 +214,16 @@ public class RingWidgetTest {
         assertNotNull(pics.ring("out", new double[] { 1 }, new int[] { 0xff15a06f }));
         assertTrue(pics.ring("out", null, null) == pics.ring("out", null, null));
     }
+
+    @Test
+    @Config(sdk = 35)
+    public void nothingIsCutWhereTheHomeScreenSaysTooMuch() {
+        StringBuilder cut = new StringBuilder();
+        for (float w : new float[] { 130, 176, 266, 364 })
+            for (float h = 116; h <= 300; h += 3) {
+                Shown s = new Shown(new RingWidget().at(ctx, 5, w, h, new Widgets.Pics(ctx)), w, h - 5);
+                cut.append(WidgetsTest.cut(s, s.root));
+            }
+        assertEquals("", cut.toString());
+    }
 }

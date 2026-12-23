@@ -12,8 +12,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Four new home-screen widgets: quick add, with your first Home categories, each opening the form with that one picked;
   this month as a ring, spent or received, with the biggest parts; your accounts with their balances; and a small +.
 - The balance widget can show one account instead of the total: tap its name to choose, for each widget on its own (#72).
-- The balance widget has a taller size, two cells high, with the account's emblem. Made one cell wide it becomes the
-  small +, and the + made wider becomes the balance.
+- The balance widget has a taller size, two cells high, with the account's emblem. Made too small
+  for both it becomes the small +, and the + made wider becomes the balance.
 
 ### Changed
 

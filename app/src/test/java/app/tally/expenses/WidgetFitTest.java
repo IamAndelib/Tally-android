@@ -19,7 +19,7 @@ public class WidgetFitTest {
     public void aUsualOneRowWidgetShowsAllThreeLines() {
         WidgetFit.Balance f = bal(364, 92, 1, true);
         assertFalse(f.tall);
-        assertTrue(f.name && f.spent && f.add);
+        assertTrue(f.name && f.spent);
         assertEquals(1, f.scale, 0);
     }
 
@@ -65,18 +65,21 @@ public class WidgetFitTest {
     }
 
     @Test
-    public void twoCellsWideHasNoPlus() {
-        WidgetFit.Balance f = bal(170, 92, 1, true);
-        assertFalse(f.add);
-        assertTrue(f.name);
-        assertFalse(f.spent); // no room beside a figure that must stay whole
-        assertTrue(bal(180, 92, 1, true).add); // the smallest a placed one could be before: its + stays
+    public void aRowTooShortForBothIsThePlusAlone() {
+        assertTrue(WidgetFit.plusAlone(170, 92, 400));
+        assertFalse(WidgetFit.plusAlone(180, 92, 400)); // the smallest a placed one could be before: it stays the balance
+        assertFalse(WidgetFit.plusAlone(179, 92, 400)); // … also where it lost a little to whole pixels, or to a whole dp
+        assertFalse(WidgetFit.plusAlone(130, 140, 400)); // two high it has both
+        assertTrue(WidgetFit.plusAlone(100, 196, 400)); // one cell wide
+        assertTrue(WidgetFit.plusAlone(140, 196, 800)); // … on a large tablet
+        WidgetFit.Balance f = bal(180, 92, 1, true);
+        assertTrue(f.name && f.spent);
     }
 
     @Test
     public void twoByTwoIsTheTallOne() {
         WidgetFit.Balance f = bal(176, 196, 1, true);
-        assertTrue(f.tall && f.name && f.spent && f.add);
+        assertTrue(f.tall && f.name && f.spent);
         assertFalse(bal(364, 196, 1, true).tall); // wide: one row, as it was
         assertFalse(bal(176, 110, 1, true).tall); // too low for its three parts
         f = bal(176, 180, 2, true); // a very large text size
@@ -87,7 +90,7 @@ public class WidgetFitTest {
     @Test
     public void unknownSizeIsAsLaidOut() {
         WidgetFit.Balance f = bal(0, 0, 1, false);
-        assertTrue(f.name && f.spent && f.add);
+        assertTrue(f.name && f.spent);
         assertEquals(1, f.scale, 0);
     }
 
