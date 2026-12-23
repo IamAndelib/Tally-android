@@ -302,6 +302,150 @@ const J = x => JSON.stringify(x);
     ok(r.length > 0, "a day stored while the phone's clock was wrong doesn't silence the backup hint for years");
   });
 
+  /* the forms and sheets that change what is already written, with Hide balances on: after leaving Tally and coming
+     back, no figure of an account or a loan is left in sight */
+  await part("hidden changes", async page => {
+    const r = await page.evaluate(() => {
+      const out = {},
+        look = (name, open, figs) => {
+          fill({
+            settings: { hide: true },
+            loans: [
+              { id: "l", kind: "lend", person: "Sam", account: "b", date: ago(9), note: "", status: "open" },
+              { id: "m", kind: "borrow", person: "Maya", account: "b", date: ago(8), note: "", status: "open" },
+            ],
+            txns: [
+              ["d", 9, "loan", 57, "b", { loan: "l", dir: "out", principal: true }],
+              ["d2", 8, "loan", 163, "b", { loan: "m", dir: "in", principal: true }],
+              ["e", 1, "expense", 20, "c", { cat: "food" }],
+            ],
+          });
+          SHOW_HIDDEN = true;
+          render();
+          open();
+          const before = $("#sheet").textContent;
+          hideAgain();
+          const after = $("#sheet").textContent;
+          out[name] = [figs.every(x => before.includes(x)), figs.filter(x => after.includes(x))];
+        };
+      look("account", () => (manyAccSheet(["e"]), manyAcc("b")), ["880", "5,106"]);
+      look("spending from a loan", () => (loanOpen("l"), loanDrawEdit("d"), pickKind("out")), ["owes you $57.00"]);
+      look("paid back", () => (txSheet("e"), pickKind("paid"), payPick("m")), ["163.00", "143.00"]);
+      out.picked = $('#sheet [data-act="pay-loan"][aria-pressed="true"]') !== null;
+      return out;
+    });
+    for (const k of ["account", "spending from a loan", "paid back"])
+      ok(r[k][0] && !r[k][1].length, "left and back, hidden again: " + k + ": " + J(r[k]));
+    ok(r.picked, "… the person picked stays picked");
+  });
+
+  await part("the loan's note", async page => {
+    const r = await page.evaluate(() =>
+      [
+        ["lunch", "lunch", "rent"],
+        ["lunch", "lunch", ""],
+        ["other", "lunch", "rent"],
+      ].map(([ln, tn, to]) => {
+        fill({
+          loans: [{ id: "l", kind: "lend", person: "Sam", account: "b", date: ago(9), note: ln, status: "open" }],
+          txns: [["d", 9, "loan", 50, "b", { loan: "l", dir: "out", principal: true, note: tn }]],
+        });
+        toKind("d", "borrowed", { amount: 50, account: "b", date: ago(9), note: to, person: "Sam" });
+        LOANIX = null;
+        return [S.loans[0].kind, entry("d").note, S.loans[0].note];
+      })
+    );
+    ok(
+      J(r) ===
+        J([
+          ["borrow", "rent", "rent"],
+          ["borrow", "", ""],
+          ["borrow", "rent", "other"],
+        ]),
+      "Lent made Borrowed: the note its loan shares with it changes with it: " + J(r)
+    );
+  });
+
+  await part("small sale", async page => {
+    const r = await page.evaluate(() => {
+      fill({
+        assets: [{ id: "x", name: "Pens", i: "edit", e: "", c: "#123456", currency: "USD", value: 9 }],
+        txns: [
+          ["s", 2, "adjust", 0.4, "b", { side: true, asset: "x", aname: "Pens", worth: 1 }],
+          ["p", 3, "adjust", -0.4, "b", { side: true, asset: "x", aname: "Pens", worth: 1 }],
+        ],
+      });
+      relabel("b", "JPY");
+      commit();
+      return ["s", "p"].map(id => {
+        tradeSheet(null, false, id);
+        $("#f-note").value = "changed";
+        saveTrade();
+        const o = [entry(id).note, entry(id).amount, $("#snack").textContent];
+        closeSheet();
+        return o;
+      });
+    });
+    ok(
+      r.every(x => x[0].endsWith("changed")) && r[0][1] === 0.4 && r[1][1] === -0.4,
+      "a buy or sale smaller than the account's smallest coin can still be edited: " + J(r)
+    );
+  });
+
+  await part("an extra left alone", async page => {
+    const r = await page.evaluate(() => {
+      fill({
+        loans: [{ id: "l", kind: "lend", person: "Sam", account: "b", date: ago(9), note: "", status: "open" }],
+        txns: [
+          ["d", 9, "loan", 50, "b", { loan: "l", dir: "out", principal: true }],
+          ["p", 2, "loan", 20, "b", { loan: "l", dir: "in", feeId: "x" }],
+          ["x", 2, "income", 3, "b", { feeOf: "p", cat: "otherin" }],
+        ],
+      });
+      S.cats = S.cats.filter(c => c.id !== "otherin");
+      toKind("p", "in", { amount: 20, account: "b", date: ago(2), note: "", cat: "income" });
+      const c = S.cats.find(c => c.id === entry("x").cat);
+      return [entry("x").cat, c && c.kind];
+    });
+    ok(r[1] === "in", "an extra that starts to stand alone has a category that exists: " + J(r));
+  });
+
+  await part("other separators", async page => {
+    const de = await browser.newContext({ locale: "de-DE", viewport: { width: 393, height: 852 } }),
+      p = await de.newPage();
+    await p.goto(appUrl);
+    const r = await p.evaluate(() => {
+      const d = blank(),
+        t = (id, type, o) => ({ id, ts: 1, date: today(), type, amount: 1234.5, account: "b", note: "", ...o });
+      S = migrate({
+        ...d,
+        settings: { ...d.settings, cur: "EUR", lastCheck: today(), backupAsk: today() },
+        accounts: [
+          { id: "b", name: "B", type: "bank", currency: "EUR", opening: 90000 },
+          { id: "u", name: "U", type: "bank", currency: "USD", opening: 0 },
+        ],
+        txns: [t("e", "expense", { cat: "food" }), t("t", "transfer", { to: "u", toAmount: 2345.6 })],
+      });
+      commit();
+      return ["e", "t"].map(id => {
+        dupEntry(id);
+        const o = [$("#f-amt").value, evalAmt($("#f-amt").value)],
+          got = [...document.querySelectorAll("#sheet input")].map(i => evalAmt(i.value)).includes(2345.6);
+        closeSheet();
+        return [...o, got];
+      });
+    });
+    ok(
+      J(r) ===
+        J([
+          ["1.234,50", 1234.5, false],
+          ["1.234,50", 1234.5, true],
+        ]),
+      "Duplicate with a comma for decimals: " + J(r)
+    );
+    await de.close();
+  });
+
   ok(!errors.length, "no page errors " + errors.join(" | "));
   await browser.close();
   process.exit(fails ? 1 : 0);

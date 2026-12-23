@@ -715,7 +715,7 @@ const keptAmt = (n, cur) => (n != null && shown(n, cur) > 0 ? n : 0);
 /* the amount of the entry being edited, untouched: kept as it is, also when its currency shows it as 0 (an account's
    currency was put right); the same for its add-on */
 const formEntry = () => (F && entry(F.kind === "loan" ? F.editTxn : F.id)) || {};
-const asStored = n => n > 0 && [formEntry().amount, formEntry().toAmount].includes(n);
+const asStored = n => n > 0 && [formEntry().amount, formEntry().toAmount].some(x => Math.abs(x) === n);
 const keptAdd = (n, cur) =>
   n > 0 && [(addOnOf(formEntry()) || {}).amount, formEntry().onTop].includes(n) ? n : keptAmt(n, cur);
 /* what each open row of the card in sc adds to its form's preview, {xcharge: 10}: what saving it keeps

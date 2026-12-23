@@ -120,7 +120,16 @@ const base = {
   let r = await page.evaluate(() => ({
     lbl: txt("#sheet .joinrow .lbl")[0],
     names: txt("#sheet .joinrow .chip"),
-    h: Math.min(...[...document.querySelectorAll("#sheet .joinrow .chip")].map(b => b.offsetHeight)),
+    /* drawn lower than what can be tapped: how far up and down a tap still lands on it */
+    h: Math.min(
+      ...[...document.querySelectorAll("#sheet .joinrow .chip")].map(b => {
+        const q = b.getBoundingClientRect(),
+          on = y => document.elementFromPoint(q.x + q.width / 2, y) === b;
+        let n = 0;
+        for (let y = q.top - 20; y < q.bottom + 20; y++) if (on(y)) n++;
+        return n;
+      })
+    ),
     focus: document.activeElement.id,
   }));
   ok(

@@ -292,7 +292,7 @@ function payForm(d) {
             '<button class="chip" data-act="pay-loan" data-v="' +
             esc(l.id) +
             '" aria-pressed="false"><span class="chn">' +
-            esc(loanWho(l) + " \u00b7 " + hideFig(money(loanInfo(l).left, cur), "loan:" + l.id)) +
+            esc(payName(l)) +
             "</span></button>"
         )
         .join("") +
@@ -324,6 +324,12 @@ function payForm(d) {
   $("#f-amt").value = d.amt;
   payPreview();
 }
+/* "Maya · $150.00"; hidden again on leaving Tally (hideAgain) */
+const payName = l => loanWho(l) + " \u00b7 " + hideFig(money(loanInfo(l).left, loanInfo(l).cur), "loan:" + l.id);
+const payNames = () =>
+  document.querySelectorAll('#sheet [data-act="pay-loan"]').forEach(b => {
+    b.querySelector(".chn").textContent = payName(loan(/** @type {HTMLElement} */ (b).dataset.v));
+  });
 function payPick(id) {
   F.loan = id;
   setPressed("pay-loan", id);
@@ -484,13 +490,16 @@ function toKind(id, to, v) {
   if (!was || was === to) return false;
   const old = KINDS[was].draw ? loan(t.loan) : null,
     a = addOnOf(t),
-    word = a && T(addOnWord(a)); // what it is called once it stands alone
+    word = a && T(addOnWord(a)), // what it is called once it stands alone
+    noted = !!old && (old.note || "") === (t.note || ""); // the loan has the note of its first entry (saveLoan)
   fixGiveBack(t);
   if (a) {
     if (a.type === "income") {
       delete a.feeOf;
       delete t.feeId;
       if (!a.note) a.note = word;
+      if (!S.cats.some(c => c.id === a.cat))
+        a.cat = to === "in" ? v.cat : (homeCats("in")[0] || S.cats.find(c => c.kind === "in") || a.cat).id;
     } else {
       ["loan", "dir", "principal"].forEach(x => delete a[x]); // a lend's transfer charge was part of what was lent
       if (!K.charge && !a.note) a.note = word;
@@ -509,6 +518,7 @@ function toKind(id, to, v) {
       S.loans.push(l);
     }
     if (!join) Object.assign(l, { kind: K.loan, person: v.person });
+    if (l === old && noted) l.note = v.note;
     if (old && old !== l) S.loans = S.loans.filter(x => x !== old);
     Object.assign(t, { type: "loan", dir: K.dir, loan: l.id });
     if (K.draw) t.principal = true;

@@ -1263,8 +1263,11 @@ function hideAgain() {
       F.keep = true;
     }
   } else if (F.kind === "trade") tradeHide();
-  else if (F.kind === "tx" || F.kind === "tr") fixOptSync();
-  else formPreview();
+  else if (F.kind === "many" && $("#many-sum")) manyAcc(F.account);
+  else {
+    if (F.kind === "payf") payNames();
+    formPreview(); // a spending's or transfer's: its fix option and what the change of kind says, too
+  }
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {

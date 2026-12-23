@@ -413,7 +413,7 @@ function saveTrade() {
   if (has != null && qty > has)
     return tradeHid() ? no("trade.tooMuch") : no("trade.haveOnly", { qty: qtyFig({ ...x, qty: has }) || "0" });
   if (!a) return no("common.pickAccount");
-  if (!(shown(amt, a.currency) > 0)) return no("common.enterAmount");
+  if (!(shown(amt, a.currency) > 0) && !asStored(amt)) return no("common.enterAmount");
   const two = tradeTwo(),
     adds = F.buy && !F.qty && two ? num("#f-adds") : null,
     rest = F.part || F.rest ? num("#f-rest") : null;
