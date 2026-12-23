@@ -735,6 +735,7 @@
     "outCats": "Catégories de dépenses",
     "outCatsHint": "Touchez pour modifier, maintenez pour déplacer",
     "addOutCat": "Ajouter une catégorie de dépenses",
+    "addInCat": "Ajouter une catégorie de rentrées",
     "inCats": "Catégories de rentrées",
     "data": "Vos données",
     "dataAuto": "Tout reste sur ce téléphone, avec une copie quotidienne dans votre dossier de sauvegarde",
@@ -747,8 +748,10 @@
     "by": "Par {{name}}",
     "source": "Code source sur GitHub",
     "language": "Langue",
-    "chooseHome": "Choisir pour l’accueil",
-    "moreCats": "Plus · dans le formulaire, pas sur l’accueil"
+    "forHome": "Pour l’accueil",
+    "addNew": "Ajouter",
+    "moreRing": "Touchez « Plus » sur l’anneau pour choisir ou modifier d’autres catégories",
+    "moreAbove": "Touchez « Plus » ci-dessus pour choisir ou modifier d’autres catégories"
   },
   "privacy": {
     "title": "Confidentialité",
@@ -814,6 +817,7 @@
     "moved_other": "{{name}} supprimée · {{count}} opérations déplacées",
     "addedMore": "Catégorie ajoutée sous Plus : {{name}}",
     "showHome": "Afficher sur l’accueil",
+    "showHomeOff": "Désactivé : elle va dans Plus",
     "homeMax_one": "L’accueil affiche jusqu’à {{count}} catégorie",
     "homeMax_many": "L’accueil affiche jusqu’à {{count}} de catégories",
     "homeMax_other": "L’accueil affiche jusqu’à {{count}} catégories"

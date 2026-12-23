@@ -99,10 +99,11 @@ links that would need the internet.
   850 px high its room comes from the gaps and a slightly smaller ring (`.short`), never from − and +.
 - **More on the ring:** Home holds up to 24 categories of each kind; the rest share one stone-grey tile and slice, "More",
   which opens the entry form with them on show, each one's share right after its name. Which are on Home is picked in
-  Settings (Choose for Home), in a category's own form, and in a new notebook's first two steps; a tick is never the
+  Settings (For Home), in a new category's form (not an old one's), and in a new notebook's first two steps; a tick is never the
   only sign of it. More is always a circle of Settings' ring, held and moved like the others; a tap on it opens **Inside
   More**: ticked ones are under More, grey ones show nowhere (that is how a category is hidden and brought back), and
-  Home's sit below in their own part, in colour, where a tick moves one under More.
+  Home's sit below in their own part, in colour, where a tick moves one under More. Its pencil turns the sheet to
+  "Tap to edit, hold to move", as Settings' ring; Settings itself only says to tap More.
 - **A line on the ring** never runs under the donut or crosses another: to a slice on the far side it follows the edge.
 - **Charges on Home:** when the period has charges that are not part of a purchase, the ring gets one grey slice and a
   corner label (a grey dot, "Charges", its amount); the label moves above the ring when a tile would touch it.

@@ -701,6 +701,7 @@
     "outCats": "Kategori pengeluaran",
     "outCatsHint": "Ketuk untuk mengubah, tahan untuk memindahkan",
     "addOutCat": "Tambah kategori pengeluaran",
+    "addInCat": "Tambah kategori pemasukan",
     "inCats": "Kategori pemasukan",
     "data": "Datamu",
     "dataAuto": "Semuanya tetap di ponsel ini, dengan salinan harian di folder cadanganmu",
@@ -713,8 +714,10 @@
     "by": "Oleh {{name}}",
     "source": "Kode sumber di GitHub",
     "language": "Bahasa",
-    "chooseHome": "Pilih untuk Beranda",
-    "moreCats": "Lagi · di formulir, tidak di Beranda"
+    "forHome": "Untuk Beranda",
+    "addNew": "Tambah",
+    "moreRing": "Ketuk “Lagi” di donat untuk memilih atau mengubah kategori lain",
+    "moreAbove": "Ketuk “Lagi” di atas untuk memilih atau mengubah kategori lain"
   },
   "privacy": {
     "title": "Privasi",
@@ -768,6 +771,7 @@
     "moved_other": "{{name}} dihapus · {{count}} transaksi dipindahkan",
     "addedMore": "{{name}} ditambahkan di Lagi",
     "showHome": "Tampilkan di Beranda",
+    "showHomeOff": "Mati: masuk ke Lagi",
     "homeMax_other": "Beranda memuat maksimal {{count}} kategori"
   },
   "summary": {

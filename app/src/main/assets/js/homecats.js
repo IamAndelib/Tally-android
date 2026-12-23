@@ -119,7 +119,7 @@ function catPageBack() {
   return true;
 }
 /* Which categories of one kind are on Home: all of them as a grid, Home's ticked; nothing changes before Done. o.on: the
-   ticks so far, when Add (a new category) comes back to it. Settings' Choose for Home; o.step (1 or 2): the first use's,
+   ticks so far, when Add (a new category) comes back to it. Settings' For Home; o.step (1 or 2): the first use's,
    with a ring that shows Home as ticked. */
 const pickTile = (act, c, on) =>
   '<button class="cat" data-act="' +
@@ -226,26 +226,68 @@ function rareFor(kind) {
 }
 /* Inside More, Settings' tap on the More tile: ticked ones are under More; the rest of the first part, grey, show nowhere
    (hidden, or a rarer one never taken); Home's are in a part of their own, where a tick moves one under More. Nothing
-   changes before Done. o.on: the ticks so far, when Add comes back to it. */
+   changes before Done. Its pencil (o.edit) shows the notebook's own ones off Home to edit, move or delete instead, saved
+   at once as in Settings' ring. o.on: the ticks so far, when Add, a category's form or the pencil comes back to it. */
 function moreSheet(kind, o = {}) {
-  F = { kind: "moref", ck: kind, on: new Set(o.on || moreCats(kind).map(c => c.id)) };
   const home = homeCats(kind),
-    tiles = l => l.map(c => pickTile("more-pick", c, F.on.has(c.id))).join("");
+    own = S.cats.filter(c => c.kind === kind && !home.includes(c)),
+    edit = !!o.edit && own.length > 0;
+  F = { kind: "moref", ck: kind, on: new Set(o.on || moreCats(kind).map(c => c.id)), edit };
+  const tiles = l => l.map(c => pickTile("more-pick", c, F.on.has(c.id))).join(""),
+    hint = t => '<p class="hint" style="margin:0 0 8px">' + t + "</p>";
   openSheet(
     T("inMore.title"),
-    '<p class="hint" style="margin:0 0 8px">' +
-      TH("inMore.hint") +
-      '</p><div class="catgrid pickgrid">' +
-      tiles(S.cats.filter(c => c.kind === kind && !home.includes(c)).concat(rareFor(kind))) +
-      addTile("home-new", kind) +
-      '</div><p class="hint" id="im-home" style="margin:18px 0 8px">' +
-      TH("inMore.onHome") +
-      '</p><div class="catgrid pickgrid inuse" role="group" aria-labelledby="im-home">' +
-      tiles(home) +
-      "</div>" +
-      pickFoot
+    edit
+      ? hint(TH("settings.outCatsHint")) + catGrid(kind, own, addTile("home-new", kind))
+      : hint(TH("inMore.hint")) +
+          '<div class="catgrid pickgrid">' +
+          tiles(own.concat(rareFor(kind))) +
+          addTile("home-new", kind) +
+          '</div><p class="hint" id="im-home" style="margin:18px 0 8px">' +
+          TH("inMore.onHome") +
+          '</p><div class="catgrid pickgrid inuse" role="group" aria-labelledby="im-home">' +
+          tiles(home) +
+          "</div>" +
+          pickFoot
   );
-  moreSync();
+  if (own.length)
+    $("#sheet .h h2").insertAdjacentHTML(
+      "afterend",
+      '<button class="icon more-edit' +
+        (edit ? " on" : "") +
+        '" data-act="more-edit" aria-label="' +
+        TH(edit ? "common.done" : "common.edit") +
+        '">' +
+        ic(edit ? "check" : "edit") +
+        "</button>"
+    );
+  if (!edit) moreSync();
+}
+/* the pencil: editing, or back to the ticks as they were */
+function moreEdit(edit) {
+  moreSheet(F.ck, { on: F.on, edit });
+  landFocus(['[data-act="more-edit"]']);
+}
+/* Android's Back while editing: the ticks, before a second Back closes the sheet */
+function moreEditBack() {
+  if (!F || F.kind !== "moref" || !F.edit) return false;
+  moreEdit(false);
+  return true;
+}
+/* one's form from there; saved, deleted or closed, back to it with the ticks as they were */
+function moreEditCat(id) {
+  const { ck, on } = F,
+    back = BACKTO;
+  BACKTO = {
+    screen: V.screen,
+    open: () => {
+      if (!S.cats.some(c => c.id === id)) on.delete(id);
+      moreSheet(ck, { on, edit: true });
+      BACKTO = back;
+    },
+  };
+  sheetSwap = true;
+  catForm(id);
 }
 const moreSync = () =>
   ($('#sheet [data-act="home-done"]').innerHTML = ic("check") + TH("inMore.done", { count: F.on.size }));
@@ -285,7 +327,7 @@ function setMore(kind, ids) {
 /* Add from either chooser: the new category's form, then back with the ticks as they were and the new one ticked, on
    Home where there is room (as txQuickAdd does for the entry form) */
 function homeNew() {
-  const { ck, on, step } = F,
+  const { ck, on, step, edit } = F,
     more = F.kind === "moref",
     back = BACKTO;
   let done = false;
@@ -294,7 +336,7 @@ function homeNew() {
     done = true;
     sheetSwap = true;
     if (id && (more || on.size < HOME_MAX)) on.add(id);
-    if (more) moreSheet(ck, { on });
+    if (more) moreSheet(ck, { on, edit });
     else homeSheet(ck, { on, step });
     BACKTO = back;
   };

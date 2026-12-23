@@ -328,8 +328,13 @@ function dragMove(x, y) {
      and section heading: the room scroll-padding-top keeps, histPinSet), so a ring hidden under it scrolls too */
   const rb = L.ring && L.ring.getBoundingClientRect(),
     pinned = parseFloat(document.documentElement.style.scrollPaddingTop) || 0,
-    low = innerHeight - (document.body.classList.contains("hasnav") ? 150 : 70);
-  if (y < pinned + 70 && (!rb || rb.top < pinned)) scrollBy(0, -10);
+    low = innerHeight - (document.body.classList.contains("hasnav") ? 150 : 70),
+    sheet = L.grid && L.grid.closest(".p"); // Inside More's grid: the sheet scrolls, not the page behind it
+  if (sheet) {
+    const r = sheet.getBoundingClientRect();
+    if (y < r.top + 70) sheet.scrollTop -= 10;
+    else if (y > r.bottom - 70) sheet.scrollTop += 10;
+  } else if (y < pinned + 70 && (!rb || rb.top < pinned)) scrollBy(0, -10);
   else if (y > low && (!rb || rb.bottom > low)) scrollBy(0, 10);
   if (L.kind === "chip") {
     /* Home's balance chips: sideways, the strip scrolling along near its ends */

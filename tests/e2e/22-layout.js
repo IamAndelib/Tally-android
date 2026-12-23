@@ -2474,6 +2474,17 @@ function inspect() {
         }, end)
       );
     await shot(
+      "category-new",
+      ev(() => catForm(null, "out"))
+    );
+    await shot(
+      "inside-more-edit",
+      ev(() => {
+        moreSheet("out");
+        $('#sheet [data-act="more-edit"]').click();
+      })
+    );
+    await shot(
       "home-more-shares",
       ev(() => {
         V.screen = "home";

@@ -646,7 +646,7 @@ const RARE = ["travel", "carrepair", "vet", "insurance", "taxes", "haircut", "fu
     await ctx.close();
   }
 
-  // ---- 4. Settings: a category's own switch, and Choose for Home
+  // ---- 4. Settings: Add beside each heading, a new category's own switch, and For Home
   {
     const { ctx, page } = await open();
     const start = (off = [], o = {}) =>
@@ -668,6 +668,10 @@ const RARE = ["travel", "carrepair", "vet", "insurance", "taxes", "haircut", "fu
     const parts = () =>
       page.evaluate(() => ({
         ring: document.querySelectorAll("#app .ring.edit .tile").length,
+        add: [...document.querySelectorAll("#app .catbar")].map(g =>
+          [...g.children].map(b => [b.dataset.act, b.dataset.v, b.textContent, b.getAttribute("aria-label")])
+        ),
+        adds: document.querySelectorAll('#app [data-act="cat-new"]').length,
         choose: [...document.querySelectorAll('#app [data-act="home-choose"]')].map(b => [b.dataset.v, b.textContent]),
         grids: [...document.querySelectorAll("#app .cgrid")].map(g => [
           g.dataset.kind,
@@ -679,68 +683,95 @@ const RARE = ["travel", "carrepair", "vet", "insurance", "taxes", "haircut", "fu
     await start();
     let p = await parts();
     ok(
-      p.ring === 12 && !p.choose.length && J(p.grids) === J([["in", ["income", "gift", "otherin", "__more"]]]),
+      p.ring === 12 && J(p.grids) === J([["in", ["income", "gift", "otherin", "__more"]]]),
       "nothing under More: Settings shows an empty More all the same " + J(p)
     );
-    ok(p.hints[0] === "Tap to edit, hold to move", "the ring's hint " + J(p.hints));
+    const LINES = [
+      "Tap to edit, hold to move",
+      "Tap “More” on the ring to choose or edit more categories",
+      "Tap “More” above to choose or edit more categories",
+    ];
+    ok(J(p.hints.slice(0, 3)) === J(LINES), "the ring's hint, and where the rest are, for both kinds " + J(p.hints));
+    ok(
+      J(p.add) ===
+        J([
+          [
+            ["home-choose", "out", "For Home", null],
+            ["cat-new", "out", "Add new", "Add new spending category"],
+          ],
+          [
+            ["home-choose", "in", "For Home", null],
+            ["cat-new", "in", "Add new", "Add new received category"],
+          ],
+        ]) && p.adds === 2,
+      "For Home and Add new side by side, the same for both kinds " + J([p.add, p.adds])
+    );
+
+    // editing one has no switch: For Home and Inside More say where it is
     await page.click('#app [data-act="cat-edit"][data-v="fun"]');
-    let r = await page.evaluate(() => $("#sheet .setrow").textContent);
-    ok(r === "Show on Home" && (await sw()) === "true", "Edit: Show on Home, on " + J(r));
-    await page.click('#sheet [data-act="cat-home"]');
-    ok((await sw()) === "false" && (await home()).includes("fun"), "off, but nothing changes before Save changes");
-    await page.click('#sheet [data-act="close"]');
-    ok((await home()).includes("fun"), "✕ leaves it on Home");
-    await page.click('#app [data-act="cat-edit"][data-v="fun"]');
-    await page.click('#sheet [data-act="cat-home"]');
+    ok(!(await page.$('#sheet [data-act="cat-home"]')), "Edit: no Show on Home");
+    await page.fill("#f-cname", "Games");
     await page.click('#sheet [data-act="cat-save"]');
-    ok(!(await home()).includes("fun") && (await snack()) === "SavedUndo", "Save changes: under More, with Undo");
+    ok((await home()).includes("fun"), "saved, it stays on Home");
+    await start(["fun"]);
+    await page.evaluate(() => catForm("fun"));
+    await page.click('#sheet [data-act="cat-save"]');
+    ok(!(await home()).includes("fun"), "one under More, saved, stays under More");
     p = await parts();
     ok(
       p.ring === 11 && // ten and More
-        J(p.choose) === '[["out","Choose for Home"]]' &&
-        J(p.grids[0]) === '["out",["fun"]]' &&
-        p.hints.includes("More · in the entry form, not on Home"),
-      "Settings: the ring with More instead of it, Choose for Home, and More's own grid " + J(p)
+        p.choose.length === 2 &&
+        J(p.grids.map(g => g[0])) === '["in"]' &&
+        J(p.hints.slice(0, 3)) === J(LINES),
+      "Settings: the ring with More instead of it, For Home, the line, no list of what is under More " + J(p)
     );
-    await page.click('#snack [data-act="undo"]');
-    ok((await home()).includes("fun"), "Undo: on Home again");
 
-    // the switch refuses what can't be
-    await page.evaluate(() => {
-      setHome("in", ["income"]);
-      commit();
-      catForm("income");
-    });
-    await page.click('#sheet [data-act="cat-home"]');
-    ok(
-      (await sw()) === "true" && (await snack()) === "Keep at least one category on Home",
-      "the last one on Home can't go off " + J(await snack())
-    );
+    // a new one from Settings: on Home, or under More with the switch off
+    let r;
+    const made = name => page.evaluate(n => S.cats.find(c => c.name === n), name);
+    for (const kind of ["out", "in"]) {
+      await start();
+      await page.click('#app [data-act="cat-new"][data-v="' + kind + '"]');
+      r = await page.evaluate(() => $("#sheet .setrow").textContent);
+      ok(
+        r === "Show on HomeOff: it goes under More" && (await sw()) === "true",
+        "New " + kind + ": Show on Home, on " + J(r)
+      );
+      await page.fill("#f-cname", "Here");
+      await page.click('#sheet [data-act="cat-save"]');
+      r = await made("Here");
+      ok(r.kind === kind && !("home" in r) && (await snack()).startsWith("Here added"), "left on: on Home " + J(r));
+      await page.click('#app [data-act="cat-new"][data-v="' + kind + '"]');
+      await page.click('#sheet [data-act="cat-home"]');
+      ok((await sw()) === "false", "off");
+      await page.fill("#f-cname", "There");
+      await page.click('#sheet [data-act="cat-save"]');
+      r = await made("There");
+      ok(
+        r.home === false && !r.hidden && (await snack()).startsWith("There added under More"),
+        "off: under More " + J(r)
+      );
+      r = await page.evaluate(
+        ([k, id]) => {
+          moreSheet(k);
+          return $('#sheet [data-act="more-pick"][data-v="' + id + '"]').getAttribute("aria-pressed");
+        },
+        [kind, r.id]
+      );
+      ok(r === "true", "… and ticked in Inside More");
+    }
     await start([], { more: 13 });
-    await page.evaluate(() => {
-      S.cats.push({ id: "z", name: "Z", e: "", i: "label", c: "#2a78d6", kind: "out", home: false });
-      commit();
-      catForm("z");
-    });
+    await page.click('#app [data-act="cat-new"][data-v="out"]');
+    ok((await sw()) === "false", "with 24 on Home it starts off");
     await page.click('#sheet [data-act="cat-home"]');
     ok(
       (await sw()) === "false" && (await snack()) === "Home holds up to 24 categories",
-      "with 24 on Home another can't go on " + J(await snack())
+      "and can't go on " + J(await snack())
     );
-    await page.evaluate(() => {
-      closeSheet();
-      S.cats.find(c => c.id === "z").hidden = true;
-      commit();
-      catForm("z");
-    });
-    ok(
-      !(await page.$('#sheet [data-act="cat-home"]')),
-      "a hidden one has no switch (it is brought back in Inside More)"
-    );
-    await page.evaluate(() => catForm(null, "out"));
-    ok(!(await page.$('#sheet [data-act="cat-home"]')), "nor a new one");
+    await page.evaluate(() => (moreSheet("out"), homeNew()));
+    ok(!(await page.$('#sheet [data-act="cat-home"]')), "added from Inside More: no switch, it goes under More");
 
-    // Choose for Home
+    // For Home
     await start(["fun", "family"]);
     const sheet = () =>
       page.evaluate(() => ({
@@ -827,39 +858,12 @@ const RARE = ["travel", "carrepair", "vet", "insurance", "taxes", "haircut", "fu
     });
     p = await parts();
     ok(
-      J(p.choose) === '[["in","Choose for Home"]]' &&
-        J(p.grids) ===
-          J([
-            ["in", ["income", "gift", "__more"]],
-            ["in", ["otherin"]],
-          ]),
-      "Received: Home's grid, Choose for Home, More's grid " + J(p)
+      p.choose.length === 2 && J(p.grids) === J([["in", ["income", "gift", "__more"]]]),
+      "Received: Home's grid and For Home " + J(p)
     );
     await page.click('#app [data-act="home-choose"][data-v="in"]');
     c = await sheet();
     ok(c.title === "Your usual income" && c.on.length === 2 && c.off.length === 1, "its chooser " + J(c));
-
-    // dragging inside More's grid reorders only those
-    await start(["fun", "family", "health"]);
-    r = await page.evaluate(() => {
-      document.querySelector('#app .cgrid[data-kind="out"]').scrollIntoView({ block: "center" });
-      const at = id => {
-        const b = document.querySelector('#app .cgrid[data-kind="out"] [data-v="' + id + '"]').getBoundingClientRect();
-        return [b.left + b.width / 2, b.top + 25];
-      };
-      return { a: at("health"), b: at("family"), home: ids(homeCats("out")) };
-    });
-    await page.mouse.move(...r.a);
-    await page.mouse.down();
-    await page.waitForTimeout(450);
-    await page.mouse.move(...r.b, { steps: 8 });
-    await page.mouse.up();
-    await page.waitForTimeout(250);
-    c = await page.evaluate(() => ({ more: ids(moreCats("out")), home: ids(homeCats("out")) }));
-    ok(
-      J(c.more) === '["fun","family","health"]' && J(c.home) === J(r.home),
-      "dragged inside More: its own order changes, Home's doesn't " + J(c)
-    );
     await ctx.close();
   }
 
@@ -1115,6 +1119,129 @@ const RARE = ["travel", "carrepair", "vet", "insurance", "taxes", "haircut", "fu
     });
     ok(!r.includes("vet") && !r.includes("travel"), "by its name in Tally's language and in English " + J(r));
     await de.ctx.close();
+  }
+
+  // ---- 6b. Inside More's pencil: the same ones to edit, move or delete, and back to the ticks
+  {
+    const { ctx, page } = await open();
+    const start = (cats, o = {}) => page.evaluate(([c, o]) => seed({ screen: "settings", cats: c, ...o }), [cats, o]);
+    const OFF = { home: false };
+    const go = async () => {
+      await page.click('#app .ring.edit [data-v="__more"]');
+      await page.waitForTimeout(350);
+    };
+    const pen = () => page.click('#sheet [data-act="more-edit"]');
+    const now = () =>
+      page.evaluate(() => ({
+        title: $("#sheet h2") && $("#sheet h2").textContent,
+        hint: $("#sheet .hint") && $("#sheet .hint").textContent,
+        pen: $('#sheet [data-act="more-edit"]') && $('#sheet [data-act="more-edit"]').getAttribute("aria-label"),
+        tiles: [...document.querySelectorAll("#sheet .cgrid .tile")].map(b => b.dataset.v),
+        on: [...document.querySelectorAll('#sheet [data-act="more-pick"][aria-pressed="true"]')].map(b => b.dataset.v),
+        done: !!$('#sheet [data-act="home-done"]'),
+        more: ids(moreCats("out")),
+        home: ids(homeCats("out")),
+        hid: ids(S.cats.filter(c => c.hidden)),
+      }));
+
+    await start({});
+    await go();
+    ok((await now()).pen === null, "nothing of its own yet: no pencil");
+    await start({ family: OFF, fun: OFF, health: OFF, education: { hidden: true } });
+    await go();
+    let r = await now();
+    ok(r.pen === "Edit" && r.done, "a pencil, called Edit " + J(r));
+    await page.click('#sheet [data-act="more-pick"][data-v="health"]'); // unticked, not saved yet
+    await pen();
+    r = await now();
+    ok(
+      r.title === "Inside More" &&
+        r.hint === "Tap to edit, hold to move" &&
+        r.pen === "Done" &&
+        !r.done &&
+        !r.on.length,
+      "the pencil turns it to editing " + J(r)
+    );
+    ok(
+      J([...r.tiles].sort()) === J(["education", "family", "fun", "health"]),
+      "what is there, hidden ones too " + J(r.tiles)
+    );
+
+    // rename one, closed or saved: back here
+    await page.click('#sheet [data-act="cat-edit"][data-v="fun"]');
+    await page.click('#sheet [data-act="close"]');
+    await page.waitForSelector("#sheet .cgrid");
+    await page.click('#sheet [data-act="cat-edit"][data-v="fun"]');
+    await page.fill("#f-cname", "Games");
+    await page.click('#sheet [data-act="cat-save"]');
+    await page.waitForSelector("#sheet .cgrid");
+    ok(/Games/.test(await page.textContent("#sheet .cgrid")), "renamed, and back in Inside More");
+
+    // held and dragged
+    const at = id =>
+      page.evaluate(id => {
+        const b = document.querySelector('#sheet .cgrid [data-v="' + id + '"]').getBoundingClientRect();
+        return [b.left + b.width / 2, b.top + 25];
+      }, id);
+    r = await now();
+    const from = r.tiles[3],
+      to = r.tiles[0],
+      home = r.home;
+    await page.waitForTimeout(350);
+    await page.mouse.move(...(await at(from)));
+    await page.mouse.down();
+    await page.waitForTimeout(450);
+    await page.mouse.move(...(await at(to)), { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(250);
+    r = await now();
+    ok(
+      r.tiles[0] === from && r.title === "Inside More",
+      "held and moved: first now, the sheet still open " + J(r.tiles)
+    );
+    ok(
+      J(await page.evaluate(l => ids(S.cats.filter(c => l.includes(c.id))), r.tiles)) === J(r.tiles) &&
+        J(r.home) === J(home),
+      "kept in that order, Home's as it was"
+    );
+
+    // the tick taken off before is still off
+    await page.evaluate(() => goBack());
+    r = await now();
+    ok(
+      r.done && r.pen === "Edit" && J([...r.on].sort()) === '["family","fun"]',
+      "Back: the ticks, as they were left " + J(r)
+    );
+    await page.click('#sheet [data-act="home-done"]');
+    r = await now();
+    ok(
+      J([...r.more].sort()) === '["family","fun"]' && J([...r.hid].sort()) === '["education","health"]',
+      "Done: only what was unticked goes " + J(r)
+    );
+
+    // deleted, with Undo; the last one gone: the ticks again
+    await start({ family: OFF });
+    await go();
+    await pen();
+    await page.click('#sheet [data-act="cat-edit"][data-v="family"]');
+    await page.click('#sheet [data-act="cat-del"]');
+    await page.waitForSelector("#sheet .pickgrid");
+    r = await now();
+    ok(!r.pen && !r.more.length && r.done && !r.on.length, "the last one deleted: nothing left to edit " + J(r));
+    await page.click('#snack [data-act="undo"]');
+    r = await now();
+    ok(J(r.more) === '["family"]' && !r.title, "Undo brings it back, under More, in Settings " + J(r));
+
+    // Add from here: saved under More, back to editing
+    await go();
+    await pen();
+    await page.click('#sheet .cgrid [data-act="home-new"]');
+    await page.fill("#f-cname", "Garden");
+    await page.click('#sheet [data-act="cat-save"]');
+    await page.waitForSelector("#sheet .cgrid");
+    r = await now();
+    ok(r.tiles.length === 2 && r.more.length === 2, "Add: under More, still editing " + J(r));
+    await ctx.close();
   }
 
   // ---- 7. what was spent in each one under More: its share, after its name, when the form opens from the More circle

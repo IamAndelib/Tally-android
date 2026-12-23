@@ -1483,19 +1483,23 @@ function selSync(b) {
   all.setAttribute("aria-label", T(every ? "history.clearSel" : "history.selAll"));
   all.innerHTML = every ? icDeselect() : ic("selectall");
 }
-/* what Settings shows of the ones under More, when there are any: Choose for Home, then a grid of their own */
-const moreBlock = kind =>
-  moreCats(kind).length
-    ? '<div class="gap"></div><button class="btn tonal" data-act="home-choose" data-v="' +
-      kind +
-      '">' +
-      ic("edit") +
-      TH("settings.chooseHome") +
-      '</button><p class="hint" style="margin:14px 4px 8px">' +
-      TH("settings.moreCats") +
-      "</p>" +
-      catGrid(kind, moreCats(kind), "")
-    : "";
+/* under Settings' ring or grid of one kind: For Home and Add new, side by side, and the way to the ones under More */
+const catBar = kind =>
+  '<div class="catbar"><button class="btn tonal" data-act="home-choose" data-v="' +
+  kind +
+  '">' +
+  ic("edit") +
+  TH("settings.forHome") +
+  '</button><button class="btn tonal" data-act="cat-new" data-v="' +
+  kind +
+  '" aria-label="' +
+  TH(kind === "in" ? "settings.addInCat" : "settings.addOutCat") +
+  '">' +
+  ic("add") +
+  TH("settings.addNew") +
+  '</button></div><p class="hint" style="margin:12px 4px 8px">' +
+  TH(kind === "in" ? "settings.moreAbove" : "settings.moreRing") +
+  "</p>";
 /* the More tile in Settings, to TalkBack: how many it holds */
 const moreSays = kind => ' aria-label="' + TH("home.moreLabel", { count: moreCats(kind).length }) + '"';
 function catGrid(kind, list, add) {
@@ -1749,12 +1753,8 @@ function settingsView() {
     TH("settings.outCatsHint") +
     "</p>" +
     ringHTML(ringCats("out", true), { mode: "edit", kind: "out" }) +
-    moreBlock("out") +
-    '<div class="gap"></div><button class="btn tonal" data-act="cat-new" data-v="out">' +
-    ic("add") +
-    TH("settings.addOutCat") +
-    "</button>";
-  h += sec(TH("settings.inCats")) + catGrid("in", ringCats("in", true), addTile("cat-new", "in")) + moreBlock("in");
+    catBar("out");
+  h += sec(TH("settings.inCats")) + catGrid("in", ringCats("in", true), "") + catBar("in");
   /* an empty notebook has nothing to save, export or delete: those buttons are off */
   const off = !S.accounts.length && !S.txns.length && !S.loans.length && !S.assets.length ? " disabled" : "";
   /* with auto backup on, Back up now replaces Save backup */

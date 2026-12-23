@@ -735,6 +735,7 @@
     "outCats": "Categorías de gasto",
     "outCatsHint": "Toca para editar, mantén presionado para mover",
     "addOutCat": "Añadir categoría de gasto",
+    "addInCat": "Añadir categoría de ingreso",
     "inCats": "Categorías de ingreso",
     "data": "Tus datos",
     "dataAuto": "Todo se queda en este teléfono, con una copia diaria en tu carpeta de copias",
@@ -747,8 +748,10 @@
     "by": "Por {{name}}",
     "source": "Código en GitHub",
     "language": "Idioma",
-    "chooseHome": "Elegir para Inicio",
-    "moreCats": "Más · en el formulario, no en Inicio"
+    "forHome": "Para Inicio",
+    "addNew": "Añadir",
+    "moreRing": "Toca “Más” en el gráfico para elegir o editar más categorías",
+    "moreAbove": "Toca “Más” arriba para elegir o editar más categorías"
   },
   "privacy": {
     "title": "Privacidad",
@@ -814,6 +817,7 @@
     "moved_other": "Se eliminó {{name}} · {{count}} movimientos movidos",
     "addedMore": "Se añadió {{name}} en Más",
     "showHome": "Mostrar en Inicio",
+    "showHomeOff": "Desactivado: va en Más",
     "homeMax_one": "En Inicio cabe hasta {{count}} categoría",
     "homeMax_many": "En Inicio caben hasta {{count}} categorías",
     "homeMax_other": "En Inicio caben hasta {{count}} categorías"

@@ -718,6 +718,7 @@
     "outCats": "Ausgabenkategorien",
     "outCatsHint": "Tippen zum Bearbeiten, halten zum Verschieben",
     "addOutCat": "Ausgabenkategorie hinzufügen",
+    "addInCat": "Einnahmekategorie hinzufügen",
     "inCats": "Einnahmekategorien",
     "data": "Deine Daten",
     "dataAuto": "Alles bleibt auf diesem Handy, mit einer täglichen Kopie in deinem Backup-Ordner",
@@ -730,8 +731,10 @@
     "by": "Von {{name}}",
     "source": "Quellcode auf GitHub",
     "language": "Sprache",
-    "chooseHome": "Für die Startseite wählen",
-    "moreCats": "Mehr · im Eintragsformular, nicht auf der Startseite"
+    "forHome": "Startseite",
+    "addNew": "Hinzufügen",
+    "moreRing": "Tippe im Ring auf „Mehr“, um weitere Kategorien zu wählen oder zu bearbeiten",
+    "moreAbove": "Tippe oben auf „Mehr“, um weitere Kategorien zu wählen oder zu bearbeiten"
   },
   "privacy": {
     "title": "Datenschutz",
@@ -791,6 +794,7 @@
     "moved_other": "{{name}} gelöscht · {{count}} Einträge verschoben",
     "addedMore": "{{name}} unter „Mehr“ hinzugefügt",
     "showHome": "Auf der Startseite zeigen",
+    "showHomeOff": "Aus: kommt unter „Mehr“",
     "homeMax_one": "Die Startseite fasst höchstens {{count}} Kategorie",
     "homeMax_other": "Die Startseite fasst höchstens {{count}} Kategorien"
   },

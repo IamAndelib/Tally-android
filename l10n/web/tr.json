@@ -718,6 +718,7 @@
     "outCats": "Harcama kategorileri",
     "outCatsHint": "Düzenlemek için dokun, taşımak için basılı tut",
     "addOutCat": "Harcama kategorisi ekle",
+    "addInCat": "Gelir kategorisi ekle",
     "inCats": "Gelir kategorileri",
     "data": "Verilerin",
     "dataAuto": "Her şey bu telefonda kalır; yedek klasöründe de günlük bir kopyası olur",
@@ -730,8 +731,10 @@
     "by": "Geliştiren: {{name}}",
     "source": "GitHub’da kaynak kodu",
     "language": "Dil",
-    "chooseHome": "Ana sayfa için seç",
-    "moreCats": "Daha fazla · kayıt formunda, ana sayfada değil"
+    "forHome": "Ana sayfa için",
+    "addNew": "Ekle",
+    "moreRing": "Başka kategoriler seçmek veya düzenlemek için halkadaki “Daha fazla”ya dokun",
+    "moreAbove": "Başka kategoriler seçmek veya düzenlemek için yukarıdaki “Daha fazla”ya dokun"
   },
   "privacy": {
     "title": "Gizlilik",
@@ -791,6 +794,7 @@
     "moved_other": "{{name}} silindi · {{count}} kayıt taşındı",
     "addedMore": "{{name}}, Daha fazla altına eklendi",
     "showHome": "Ana sayfada göster",
+    "showHomeOff": "Kapalı: Daha fazla altına gider",
     "homeMax_one": "Ana sayfaya en fazla {{count}} kategori sığar",
     "homeMax_other": "Ana sayfaya en fazla {{count}} kategori sığar"
   },

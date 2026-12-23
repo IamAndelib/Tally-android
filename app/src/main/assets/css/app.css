@@ -2674,6 +2674,15 @@ mark.hl {
   -webkit-hyphens: auto;
   hyphens: auto;
 }
+/* Inside More's pencil, beside ✕; a tick on the app's colour while editing */
+.sheet .h .more-edit {
+  margin-inline-start: auto;
+  flex: none;
+}
+.sheet .h .more-edit.on {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
 /* the loan sheet's title (loanTitle): the person's name centred, as wide on the left as ✕ on the right, a pencil
    beside it; the whole is the button that renames them, then the field it is edited in */
 .sheet .h.lhead::before {
@@ -3523,6 +3532,19 @@ input[data-fill] {
 }
 .fieldbtn .ic {
   color: var(--on-surface-variant);
+}
+/* Settings' For Home and Add new: two halves, one above the other where large text leaves no room */
+.catbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.catbar .btn {
+  flex: 1 1 8.5rem;
+  width: auto;
+  min-width: 0;
+  padding-inline: 12px;
 }
 /* settings category grids */
 .cgrid {

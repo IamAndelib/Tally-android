@@ -717,7 +717,8 @@
     "searchArchHint": "Search also finds entries you archived",
     "outCats": "Spending categories",
     "outCatsHint": "Tap to edit, hold to move",
-    "addOutCat": "Add spending category",
+    "addOutCat": "Add new spending category",
+    "addInCat": "Add new received category",
     "inCats": "Received categories",
     "data": "Your data",
     "dataAuto": "Everything stays on this phone, with a daily copy in your backup folder",
@@ -730,8 +731,10 @@
     "by": "By {{name}}",
     "source": "Source on GitHub",
     "language": "Language",
-    "chooseHome": "Choose for Home",
-    "moreCats": "More · in the entry form, not on Home"
+    "forHome": "For Home",
+    "addNew": "Add new",
+    "moreRing": "Tap “More” on the ring to choose or edit more categories",
+    "moreAbove": "Tap “More” above to choose or edit more categories"
   },
   "privacy": {
     "title": "Privacy",
@@ -791,6 +794,7 @@
     "moved_other": "{{name}} deleted · {{count}} entries moved",
     "addedMore": "{{name}} added under More",
     "showHome": "Show on Home",
+    "showHomeOff": "Off: it goes under More",
     "homeMax_one": "Home holds up to {{count}} category",
     "homeMax_other": "Home holds up to {{count}} categories"
   },

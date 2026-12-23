@@ -10,11 +10,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Any number of categories. Home holds up to 24 of a kind; the rest share a "More" circle on the ring, which adds up what
-  was spent under it, and open in the entry form with a tap on More, each with its share of that. "Choose for Home" in
-  Settings picks which is where, and so does "Show on Home" in a category's own form. Hold More in Settings to move it
+  was spent under it, and open in the entry form with a tap on More, each with its share of that. "For Home" in
+  Settings picks which is where, and "Show on Home" does for a new one. Hold More in Settings to move it
   around the ring.
 - Inside More, a tap on More in Settings: tick the categories to keep under it. One you untick shows nowhere, and its
-  entries stay. It offers the rarer categories below to a notebook you already have, too.
+  entries stay. Its pencil edits, moves or deletes them. It offers the rarer categories below to a notebook you already
+  have, too.
 - Home's ring shows your income too: tap Received under it. It always opens on Spent.
 - A new notebook asks for your everyday categories and your usual income in two short steps, with rarer ones (travel,
   vet, insurance, taxes and more) ready under More. A notebook you already have stays as it is.
@@ -22,7 +23,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- Settings shows the categories off Home below the ring, ready to edit.
+- Spending and received categories have the same two buttons in Settings, "For Home" and "Add new".
 - Inside More takes the place of Hide in a category's form and of "Hidden · tap to bring back": the ones you had hidden
   stay hidden, unticked there.
 

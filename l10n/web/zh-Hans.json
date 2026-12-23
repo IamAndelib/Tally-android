@@ -701,6 +701,7 @@
     "outCats": "支出分类",
     "outCatsHint": "点按可编辑，长按可移动",
     "addOutCat": "添加支出分类",
+    "addInCat": "添加收入分类",
     "inCats": "收入分类",
     "data": "你的数据",
     "dataAuto": "所有数据都保存在这部手机上，每天还会在备份文件夹里存一份副本",
@@ -713,8 +714,10 @@
     "by": "作者：{{name}}",
     "source": "GitHub 上的源代码",
     "language": "语言",
-    "chooseHome": "选择首页分类",
-    "moreCats": "更多 · 记账时可选，不在首页"
+    "forHome": "首页分类",
+    "addNew": "添加",
+    "moreRing": "点按圆环上的“更多”，可选择或编辑其他分类",
+    "moreAbove": "点按上方的“更多”，可选择或编辑其他分类"
   },
   "privacy": {
     "title": "隐私",
@@ -768,6 +771,7 @@
     "moved_other": "已删除{{name}} · 已移动{{count}}条记录",
     "addedMore": "已添加{{name}}，在“更多”里",
     "showHome": "在首页显示",
+    "showHomeOff": "关闭：放到“更多”里",
     "homeMax_other": "首页最多显示{{count}}个分类"
   },
   "summary": {

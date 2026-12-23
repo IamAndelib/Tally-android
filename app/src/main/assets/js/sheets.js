@@ -1535,12 +1535,15 @@ function catForm(id, kind, then, more) {
     '" maxlength="16" placeholder="' +
     TH(c.kind === "in" ? "category.exampleIn" : "category.exampleOut") +
     '"></label>';
-  /* an edit: whether it is on Home, saved with the rest */
-  if (id && !c.hidden) {
-    F.home = c.home !== false;
+  /* a new one from Settings: on Home, or under More (off by itself with Home full). One added from a chooser or the entry
+     form goes where it was added; an old one moves in For Home and Inside More */
+  if (!id && !then) {
+    F.home = !homeFull(c.kind);
     h +=
       '<div class="gap"></div><div class="list"><div class="setrow"><span class="mid"><div>' +
       TH("category.showHome") +
+      '</div><div class="s">' +
+      TH("category.showHomeOff") +
       '</div></span><button class="sw" role="switch" data-act="cat-home" aria-checked="' +
       F.home +
       '" aria-label="' +
@@ -1571,17 +1574,13 @@ function saveCat() {
       d = builtIn(id);
     /* a built-in name left as shown keeps its English default, so it goes on following Tally's language */
     const keep = d && c.name === d.name && name === catName(c),
-      { col, home } = F;
+      col = F.col;
     closeSheet();
-    withUndo(T("common.saved"), () => {
-      Object.assign(c, { name: keep ? c.name : name, e, i, c: col });
-      if (home) delete c.home;
-      else if (home === false) c.home = false;
-    });
+    withUndo(T("common.saved"), () => Object.assign(c, { name: keep ? c.name : name, e, i, c: col }));
     return;
   }
   const c = { id: "c" + newId(), name, e, i, c: F.col, kind: F.ck };
-  if (F.more || homeFull(F.ck)) c.home = false; // under More: added there, or no room on Home
+  if (F.more || F.home === false || homeFull(F.ck)) c.home = false; // under More: added there, chosen, or Home is full
   const lastVis = S.cats.map(x => x.kind === F.ck && !x.hidden).lastIndexOf(true);
   S.cats.splice(lastVis + 1, 0, c);
   closeSheet();
@@ -1594,13 +1593,12 @@ function saveCat() {
    "fees", a tip in "otherin") is only for older versions and the CSV, never a use. Transfers, loans' entries and
    balance fixes have no category (migrate()). */
 const catUsers = id => S.txns.filter(t => (t.type === "expense" || t.type === "income") && t.cat === id && !isAddOn(t));
-/* the last one of its kind on Home can't leave it or be deleted */
+/* the last one of its kind on Home can't be deleted */
 const lastHome = c => !c.hidden && c.home !== false && homeCats(c.kind).length <= 1;
-/* the form's Show on Home switch: the last one on Home stays, and past 24 there is no room */
+/* a new category's Show on Home switch: with 24 there it can't go on */
 function catHomeToggle(el) {
-  const c = S.cats.find(x => x.id === F.id);
-  if (F.home ? lastHome(c) : c.home === false && homeFull(c.kind)) {
-    snack(F.home ? T("category.keepOne") : T("category.homeMax", { count: HOME_MAX }));
+  if (!F.home && homeFull(F.ck)) {
+    snack(T("category.homeMax", { count: HOME_MAX }));
     return;
   }
   F.home = !F.home;

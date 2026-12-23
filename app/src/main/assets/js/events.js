@@ -862,6 +862,7 @@ document.addEventListener(
         break;
       case "cat-edit":
         if (v === MORE) moreSheet(el.closest('[data-kind="in"]') ? "in" : "out");
+        else if (F && F.kind === "moref") moreEditCat(v);
         else catForm(v);
         break;
       case "cat-new":
@@ -881,6 +882,9 @@ document.addEventListener(
         break;
       case "home-done":
         homeDone();
+        break;
+      case "more-edit":
+        moreEdit(!F.edit);
         break;
       case "more-pick":
         morePick(v, el);
