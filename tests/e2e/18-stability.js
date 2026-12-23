@@ -414,12 +414,12 @@ const ago = n => {
   let o0 = await outOrder();
   const n = o0.length;
   await midRing();
-  // first slot (just left of 12 o'clock) onto the last one (just right of it): only those two trade places
+  // the first category onto the last one's place: More sits between them, so both move one place along, the short way
   await ringDrag(o0[0], 0.5, await centre(o0[n - 1]));
   let o1 = await outOrder();
   ok(
-    o1[0] === o0[n - 1] && o1[n - 1] === o0[0] && o1.slice(1, n - 1).join() === o0.slice(1, n - 1).join(),
-    "across the top: only the two neighbours trade places, the rest stay: " + o1.join(",")
+    o1.join() === [...o0.slice(1, n - 1), o0[0], o0[n - 1]].join(),
+    "across the top, past More: it lands where it was dropped, the rest keep their order: " + o1.join(",")
   );
   // grabbed near its corner, the tile lands where the tile is, not where the finger is
   o0 = o1;

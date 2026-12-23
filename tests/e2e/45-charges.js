@@ -605,14 +605,14 @@ function variedV7() {
     const removed = await page.evaluate(o => {
       const keep = S;
       S = migrate(o);
-      F = { id: "fees" };
-      hideCat();
+      cat("fees").home = false;
+      setMore("out", []); // unticked in Inside More
       const f = S.cats.find(c => c.id === "fees");
       S = keep;
       save();
       return f;
     }, copy(v7));
-    ok(removed && removed.hidden === true, "Hide on the retired Fees hides it, as any built-in");
+    ok(removed && removed.hidden === true, "the retired Fees can be hidden, as any built-in");
   }
 
   // ---- 3. a v8 save with every add-on round-trips unchanged

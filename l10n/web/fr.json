@@ -736,7 +736,6 @@
     "outCatsHint": "Touchez pour modifier, maintenez pour déplacer",
     "addOutCat": "Ajouter une catégorie de dépenses",
     "inCats": "Catégories de rentrées",
-    "hiddenCats": "Masquées · touchez pour les réafficher",
     "data": "Vos données",
     "dataAuto": "Tout reste sur ce téléphone, avec une copie quotidienne dans votre dossier de sauvegarde",
     "dataLocal": "Tout reste sur ce téléphone. Désinstaller Tally efface tout : gardez une sauvegarde.",
@@ -782,11 +781,8 @@
     "edit": "Modifier la catégorie",
     "newIn": "Nouvelle catégorie de rentrées",
     "newOut": "Nouvelle catégorie de dépenses",
-    "back": "{{name}} est de retour",
     "keepOne": "Gardez au moins une catégorie sur l’accueil",
     "added": "Catégorie ajoutée : {{name}}",
-    "hide": "Masquer",
-    "hidden": "Catégorie masquée : {{name}}",
     "deleteQ": "Supprimer {{name}} ?",
     "uses_one": "{{count}} opération l’utilise ({{amount}}).",
     "uses_many": "{{count}} d’opérations l’utilisent ({{amount}} au total).",
@@ -818,7 +814,6 @@
     "moved_other": "{{name}} supprimée · {{count}} opérations déplacées",
     "addedMore": "Catégorie ajoutée sous Plus : {{name}}",
     "showHome": "Afficher sur l’accueil",
-    "showHomeHint": "Sinon, elle reste dans le formulaire",
     "homeMax_one": "L’accueil affiche jusqu’à {{count}} catégorie",
     "homeMax_many": "L’accueil affiche jusqu’à {{count}} de catégories",
     "homeMax_other": "L’accueil affiche jusqu’à {{count}} catégories"
@@ -1217,5 +1212,11 @@
     "done": "Terminé · {{count}} sur l’accueil",
     "step": "{{step}} sur {{total}}",
     "onHome": "sur l’accueil"
+  },
+  "inMore": {
+    "title": "Dans Plus",
+    "hint": "Les catégories cochées sont dans Plus. Les grises n’apparaissent nulle part, mais leurs opérations restent.",
+    "onHome": "Sur l’accueil · cochez pour déplacer dans Plus",
+    "done": "Terminé · {{count}} dans Plus"
   }
 }

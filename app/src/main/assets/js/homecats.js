@@ -1,6 +1,7 @@
 /*
  * homecats.js — Which categories are on Home and which are under "More" (#69): the ring's More tile, which sums the
- * ones off Home, the entry form's two pages, and the sheet that chooses what is on Home (Settings and the first use).
+ * ones off Home, the entry form's two pages, and the sheets that choose what is on Home (Settings and the first use)
+ * and inside More (Settings).
  * What is stored, and the rules, are in state.js (homeCats).
  */
 "use strict";
@@ -9,12 +10,13 @@
 const MORE = "__more",
   MORE_C = "#706050"; // a stone grey no category starts with, apart from the charges' grey beside it too
 const moreTile = kind => ({ id: MORE, name: T("home.more"), e: "", i: "more_horiz", c: MORE_C, kind });
-/* Home's categories of one kind with the More tile, when there is any under it, in its own place among them:
-   settings.moreAt[kind] is how many come before it; last without one, or past the end */
-function ringCats(kind) {
+/* Home's categories of one kind with the More tile, when there is any under it (always: Settings', where a tap on it opens
+   Inside More), in its own place among them: settings.moreAt[kind] is how many come before it; last without one, or
+   past the end */
+function ringCats(kind, always) {
   const cats = homeCats(kind),
     at = (S.settings.moreAt || {})[kind];
-  if (moreCats(kind).length) cats.splice(at == null ? cats.length : at, 0, moreTile(kind));
+  if (always || moreCats(kind).length) cats.splice(at == null ? cats.length : at, 0, moreTile(kind));
   return cats;
 }
 /* the order Settings' ring or grid was left in: the categories', and More's place */
@@ -27,6 +29,28 @@ function keepTiles(kind, ids) {
   else delete m[kind];
   if (Object.keys(m).length) S.settings.moreAt = m;
   else delete S.settings.moreAt;
+}
+/* what was spent, or received, in Home's period in one currency: by part (a category, or CHARGES or EXTRAS), and in all,
+   by the counting rule */
+function periodSums(kind, cur) {
+  const [s, e] = range(),
+    by = {};
+  let sum = 0;
+  (kind === "in" ? receivedItems(cur) : spendItems(cur)).forEach(x => {
+    if (x.date < s || x.date > e) return;
+    sum += x.amount;
+    by[x.cat] = (by[x.cat] || 0) + x.amount;
+  });
+  return { by, sum: rnd(sum) };
+}
+/* the share of each one under More, as the ring's tiles say theirs; none for one with nothing in Home's period */
+function moreShares(kind) {
+  const { by, sum } = periodSums(kind, viewCur());
+  return Object.fromEntries(
+    moreCats(kind)
+      .filter(c => by[c.id])
+      .map(c => [c.id, shareText(by[c.id], sum)])
+  );
 }
 /* what Home's ring of one kind shows, from the period's sums by category: ringCats, and in More its categories' sums added up in it (a hidden category's stays a slice of its own) */
 function ringParts(kind, by) {
@@ -67,7 +91,7 @@ function catPageHTML(kind, sel, page) {
     (list === more
       ? turn("home", " tile-back", TH("common.back"), '<span class="ci">' + ic("back") + "</span>", TH("common.back"))
       : "") +
-    catBtns(list.concat(odd), sel) +
+    catBtns(list.concat(odd), sel, list === more && F.shares) +
     (list !== more && more.length
       ? turn(
           "more",
@@ -97,6 +121,21 @@ function catPageBack() {
 /* Which categories of one kind are on Home: all of them as a grid, Home's ticked; nothing changes before Done. o.on: the
    ticks so far, when Add (a new category) comes back to it. Settings' Choose for Home; o.step (1 or 2): the first use's,
    with a ring that shows Home as ticked. */
+const pickTile = (act, c, on) =>
+  '<button class="cat" data-act="' +
+  act +
+  '" data-v="' +
+  esc(c.id) +
+  '" aria-pressed="' +
+  on +
+  '">' +
+  emblem(c, "ci") +
+  '<span class="tk">' +
+  ic("check") +
+  '</span><span class="cn" dir="auto">' +
+  esc(catName(c)) +
+  "</span></button>";
+const pickFoot = '<div class="hfs-foot"><button class="btn" data-act="home-done"></button></div>';
 function homeSheet(kind, o = {}) {
   F = { kind: "homef", ck: kind, on: new Set(o.on || homeCats(kind).map(c => c.id)), step: o.step || 0 };
   openSheet(
@@ -110,23 +149,11 @@ function homeSheet(kind, o = {}) {
       TH(kind === "in" ? "first.inHint" : "first.outHint") +
       '</p><div class="catgrid pickgrid">' +
       shownCats(kind)
-        .map(
-          c =>
-            '<button class="cat" data-act="home-pick" data-v="' +
-            esc(c.id) +
-            '" aria-pressed="' +
-            F.on.has(c.id) +
-            '">' +
-            emblem(c, "ci") +
-            '<span class="tk">' +
-            ic("check") +
-            '</span><span class="cn" dir="auto">' +
-            esc(catName(c)) +
-            "</span></button>"
-        )
+        .map(c => pickTile("home-pick", c, F.on.has(c.id)))
         .join("") +
       addTile("home-new", kind) +
-      '</div><div class="hfs-foot"><button class="btn" data-act="home-done"></button></div>'
+      "</div>" +
+      pickFoot
   );
   homeSheetSync();
 }
@@ -162,6 +189,7 @@ function homePick(id, el) {
   homeSheetSync();
 }
 function homeDone() {
+  if (F.kind === "moref") return moreDone();
   const { ck, on, step } = F,
     same = shownCats(ck).every(c => on.has(c.id) === (c.home !== false));
   if (step) {
@@ -180,23 +208,99 @@ function homeDone() {
   closeSheet();
   if (!same) withUndo(T("common.saved"), () => setHome(ck, [...on]));
 }
-/* Add from the chooser: the new category's form, then back with the ticks as they were and, where there is room, the
-   new one ticked (as txQuickAdd does for the entry form) */
+/* The rarer built-ins (RARE_CATS) this notebook could take: a new one starts with them, one from before 1.5.10 never got
+   them. Not one it has, one it deleted (settings.goneCats), or one of the same kind it has under the same name, in
+   Tally's language or in English, whatever the capitals and the spaces. */
+function rareFor(kind) {
+  const fold = s => srFold(s).replace(/\s+/g, " "),
+    own = new Set(S.cats.filter(c => c.kind === kind).flatMap(c => [fold(c.name), fold(catName(c))])),
+    gone = S.settings.goneCats || [];
+  return RARE_CATS.filter(
+    c =>
+      c.kind === kind &&
+      !gone.includes(c.id) &&
+      !S.cats.some(x => x.id === c.id) &&
+      !own.has(fold(c.name)) &&
+      !own.has(fold(catName(c)))
+  );
+}
+/* Inside More, Settings' tap on the More tile: ticked ones are under More; the rest of the first part, grey, show nowhere
+   (hidden, or a rarer one never taken); Home's are in a part of their own, where a tick moves one under More. Nothing
+   changes before Done. o.on: the ticks so far, when Add comes back to it. */
+function moreSheet(kind, o = {}) {
+  F = { kind: "moref", ck: kind, on: new Set(o.on || moreCats(kind).map(c => c.id)) };
+  const home = homeCats(kind),
+    tiles = l => l.map(c => pickTile("more-pick", c, F.on.has(c.id))).join("");
+  openSheet(
+    T("inMore.title"),
+    '<p class="hint" style="margin:0 0 8px">' +
+      TH("inMore.hint") +
+      '</p><div class="catgrid pickgrid">' +
+      tiles(S.cats.filter(c => c.kind === kind && !home.includes(c)).concat(rareFor(kind))) +
+      addTile("home-new", kind) +
+      '</div><p class="hint" id="im-home" style="margin:18px 0 8px">' +
+      TH("inMore.onHome") +
+      '</p><div class="catgrid pickgrid inuse" role="group" aria-labelledby="im-home">' +
+      tiles(home) +
+      "</div>" +
+      pickFoot
+  );
+  moreSync();
+}
+const moreSync = () =>
+  ($('#sheet [data-act="home-done"]').innerHTML = ic("check") + TH("inMore.done", { count: F.on.size }));
+/* a tick, on or off: at least one stays on Home */
+function morePick(id, el) {
+  const on = F.on.has(id);
+  if (!on && homeCats(F.ck).every(c => c.id === id || F.on.has(c.id))) {
+    snack(T("category.keepOne"));
+    return;
+  }
+  if (on) F.on.delete(id);
+  else F.on.add(id);
+  el.setAttribute("aria-pressed", String(!on));
+  moreSync();
+}
+function moreDone() {
+  const { ck, on } = F,
+    was = moreCats(ck);
+  closeSheet();
+  if (was.length !== on.size || !was.every(c => on.has(c.id))) withUndo(T("common.saved"), () => setMore(ck, [...on]));
+}
+/* exactly these under More: a rarer one taken joins the list, one that leaves More is hidden (its entries keep it), and
+   Home's others stay on Home */
+function setMore(kind, ids) {
+  const add = rareFor(kind).filter(c => ids.includes(c.id)),
+    home = homeCats(kind);
+  S.cats.forEach(c => {
+    if (c.kind !== kind) return;
+    if (ids.includes(c.id)) {
+      c.hidden = false;
+      c.home = false;
+    } else if (!home.includes(c)) c.hidden = true;
+  });
+  add.forEach(c => S.cats.push({ ...catCopy(c), hidden: false, home: false }));
+  homeSettle(S.cats);
+}
+/* Add from either chooser: the new category's form, then back with the ticks as they were and the new one ticked, on
+   Home where there is room (as txQuickAdd does for the entry form) */
 function homeNew() {
   const { ck, on, step } = F,
+    more = F.kind === "moref",
     back = BACKTO;
   let done = false;
   const reopen = id => {
     if (done) return;
     done = true;
     sheetSwap = true;
-    if (id && on.size < HOME_MAX) on.add(id);
-    homeSheet(ck, { on, step });
+    if (id && (more || on.size < HOME_MAX)) on.add(id);
+    if (more) moreSheet(ck, { on });
+    else homeSheet(ck, { on, step });
     BACKTO = back;
   };
   BACKTO = { screen: V.screen, open: () => reopen() };
   sheetSwap = true;
-  catForm(null, ck, reopen);
+  catForm(null, ck, reopen, more);
 }
 /* A new notebook, once its first account is saved: what goes on Home, spending then income. ✕ or Back keeps the usual
    set (or what the first step chose); it is asked once (settings.homeAsked). */

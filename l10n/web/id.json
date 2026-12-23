@@ -702,7 +702,6 @@
     "outCatsHint": "Ketuk untuk mengubah, tahan untuk memindahkan",
     "addOutCat": "Tambah kategori pengeluaran",
     "inCats": "Kategori pemasukan",
-    "hiddenCats": "Disembunyikan · ketuk untuk memunculkan lagi",
     "data": "Datamu",
     "dataAuto": "Semuanya tetap di ponsel ini, dengan salinan harian di folder cadanganmu",
     "dataLocal": "Semuanya tetap di ponsel ini. Menghapus aplikasi juga menghapus datanya, jadi simpan cadangan.",
@@ -748,11 +747,8 @@
     "edit": "Ubah kategori",
     "newIn": "Kategori pemasukan baru",
     "newOut": "Kategori pengeluaran baru",
-    "back": "{{name}} kembali",
     "keepOne": "Sisakan setidaknya satu kategori di Beranda",
     "added": "{{name}} ditambahkan",
-    "hide": "Sembunyikan",
-    "hidden": "{{name}} disembunyikan",
     "deleteQ": "Hapus {{name}}?",
     "uses_other": "{{count}} transaksi memakainya (total {{amount}}).",
     "usesNoSum_other": "{{count}} transaksi memakainya.",
@@ -772,7 +768,6 @@
     "moved_other": "{{name}} dihapus · {{count}} transaksi dipindahkan",
     "addedMore": "{{name}} ditambahkan di Lagi",
     "showHome": "Tampilkan di Beranda",
-    "showHomeHint": "Jika mati, tetap ada di formulir",
     "homeMax_other": "Beranda memuat maksimal {{count}} kategori"
   },
   "summary": {
@@ -1143,5 +1138,11 @@
     "done": "Selesai · {{count}} di Beranda",
     "step": "{{step}} dari {{total}}",
     "onHome": "di Beranda"
+  },
+  "inMore": {
+    "title": "Isi Lagi",
+    "hint": "Yang dicentang ada di Lagi. Yang abu-abu tidak tampil di mana pun, tetapi transaksinya tetap ada.",
+    "onHome": "Di Beranda · centang untuk pindah ke Lagi",
+    "done": "Selesai · {{count}} di Lagi"
   }
 }

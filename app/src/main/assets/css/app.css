@@ -1898,7 +1898,7 @@ input {
 .pickgrid .cat {
   position: relative;
 }
-.pickgrid .cat[aria-pressed="false"] .ci {
+.pickgrid:not(.inuse) .cat[aria-pressed="false"] .ci {
   filter: grayscale(1);
   opacity: 0.45;
 }
@@ -1921,6 +1921,14 @@ input {
 }
 .pickgrid [aria-pressed="false"] .tk {
   display: none;
+}
+/* a category's share after its name (catBtns), on a third line where the name fills two */
+.cat .cn.sh {
+  -webkit-line-clamp: 3;
+}
+.cat .cs {
+  white-space: nowrap;
+  font-weight: 700;
 }
 /* the Move picker (deleteCat): the same grid on a dialog's surface */
 .mvgrid {

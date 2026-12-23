@@ -337,6 +337,10 @@ function sampleState(t) {
     ev(() => homeSheet("out"))
   );
   await shot(
+    "inside-more",
+    ev(() => moreSheet("out"))
+  );
+  await shot(
     "first-use-1",
     ev(() => homeSheet("out", { step: 1 }))
   );

@@ -462,6 +462,7 @@ const ok = (c, m) => {
     ["the balance check's days", () => checkSheet()],
     ["the balance check's days, some off", () => (checkSheet(), [1, 3, 4].forEach(checkDay))],
     ["the categories on Home", () => homeSheet("out")],
+    ["the categories inside More", () => moreSheet("out")],
     ["the first use, step 1", () => homeSheet("out", { step: 1 })],
     ["the first use, step 2", () => homeSheet("in", { step: 2 })],
     ["the summary", () => summarySheet()],

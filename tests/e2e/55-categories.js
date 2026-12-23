@@ -1,9 +1,8 @@
-// Categories: Hide and Delete. The category form ends in ✓ Save changes · Hide (tonal) · Delete (red outline). Hide
-// moves a category to "Hidden · tap to bring back", listed under its own kind in Settings (spending under Spending
-// categories, received under Received). Delete removes an unused category at once ("Deleted" · Undo); a used one asks
+// Categories: Delete. The category form ends in ✓ Save changes · Delete (red outline); hiding one is a tick taken off in
+// Settings' Inside More (69-home-more.js). Delete removes an unused category at once ("Deleted" · Undo); a used one asks
 // "Delete Coffee?" with what it holds ("3 entries use it ($12.00 in all). Deleting them puts $12.00 back in Cash."), then
 // Move its entries to… (a category picker of the same kind; balances stay) / Delete it and its 3 entries (balances go
-// back, as History's Delete) / Cancel. Undo restores all of it. The last shown category of a kind can't be hidden or
+// back, as History's Delete) / Cancel. Undo restores all of it. The last category of a kind on Home can't be
 // deleted. A deleted built-in stays deleted (settings.goneCats); the received Other takes the spending Other's emblem
 // (once: settings.otherIcon).
 const { chromium, appUrl, launchOptions } = require("./harness");
@@ -98,19 +97,18 @@ const coffee = () => [
       };
     });
 
-  // 1. the form's foot: ✓ Save changes · Hide · Delete for an existing category; a new one has only Add category
+  // 1. the form's foot: ✓ Save changes · Delete for an existing category; a new one has only Add category
   await load(coffee());
   await form("ccoffee");
   let foot = await page.evaluate(() =>
     [...document.querySelectorAll("#sheet .p .btn")].map(b => [b.dataset.act, b.textContent, b.className])
   );
-  ok(J(foot.map(f => f[0])) === J(["cat-save", "cat-hide", "cat-del"]), "the foot: Save, Hide, Delete " + J(foot));
+  ok(J(foot.map(f => f[0])) === J(["cat-save", "cat-del"]), "the foot: Save, Delete " + J(foot));
   ok(
     foot[0][1] === "Save changes" && (await page.evaluate(() => !!$('#sheet [data-act="cat-save"] svg'))),
     "✓ Save changes " + J(foot[0])
   );
-  ok(foot[1][1] === "Hide" && /\btonal\b/.test(foot[1][2]), "Hide is tonal " + J(foot[1]));
-  ok(foot[2][1] === "Delete" && /\bdanger\b/.test(foot[2][2]), "Delete is red " + J(foot[2]));
+  ok(foot[1][1] === "Delete" && /\bdanger\b/.test(foot[1][2]), "Delete is red " + J(foot[1]));
   await page.evaluate(() => catForm(null, "out"));
   await page.waitForTimeout(250);
   foot = await page.evaluate(() =>
@@ -140,104 +138,26 @@ const coffee = () => [
   ok((await snackText()) === "Give it a name", "an empty name: “Give it a name” " + J(await snackText()));
   await page.evaluate(() => closeSheet());
 
-  // 3. Hide: under its own kind, "Hidden · tap to bring back"; Undo; bring back
-  await load(coffee());
-  await form("ccoffee");
-  await tap('#sheet [data-act="cat-hide"]');
-  d = await db();
-  ok(d.cats.find(c => c.id === "ccoffee").hidden === true && !d.sheet, "Hide hides it and closes the form");
-  ok((await snackText()) === "Coffee hiddenUndo", "snackbar “Coffee hidden” · Undo " + J(await snackText()));
-  ok(J(d.txns) === J((await db()).txns) && d.txns.every(t => t.cat !== "x"), "its entries stay");
-  await undo();
-  ok((await db()).cats.find(c => c.id === "ccoffee").hidden === false, "Undo shows it again");
-  await page.evaluate(() => {
-    S.cats.find(c => c.id === "ccoffee").hidden = true;
-    S.cats.find(c => c.id === "gift").hidden = true;
-    commit();
-  });
-  const lists = await page.evaluate(() => {
-    const secs = [...document.querySelectorAll("#app .sec")].map(s => s.textContent);
-    const all = [...document.querySelectorAll('#app [data-act="cat-back"]')].map(b => b.dataset.v);
-    const inHead = [...document.querySelectorAll("#app .sec")].find(s => /Received categories/.test(s.textContent));
-    const after = el => !!(inHead.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
-    const hints = [...document.querySelectorAll("#app p.hint")]
-      .map(p => p.textContent)
-      .filter(t => /bring back/.test(t));
-    return {
-      secs: secs.length,
-      all,
-      coffeeAfterIn: after($('#app [data-act="cat-back"][data-v="ccoffee"]')),
-      giftAfterIn: after($('#app [data-act="cat-back"][data-v="gift"]')),
-      hints,
-    };
-  });
-  ok(
-    lists.all.length === 2 && !lists.coffeeAfterIn && lists.giftAfterIn,
-    "hidden spending under Spending categories, hidden received under Received " + J(lists)
-  );
-  ok(
-    J(lists.hints) === J(["Hidden · tap to bring back", "Hidden · tap to bring back"]),
-    "each list is “Hidden · tap to bring back” " + J(lists.hints)
-  );
-  await tap('#app [data-act="cat-back"][data-v="ccoffee"]');
-  ok((await db()).cats.find(c => c.id === "ccoffee").hidden === false, "tapping it brings it back");
-
-  // 4. the last shown category of a kind can't be hidden or deleted
-  await load([]);
-  await page.evaluate(() => {
-    S.cats.forEach(c => c.kind === "in" && c.id !== "income" && (c.hidden = true));
-    commit();
-  });
-  for (const act of ["cat-hide", "cat-del"]) {
+  // 3. the last category of a kind on Home can't be deleted, with others hidden or under More
+  for (const rest of ["hidden", "more"]) {
+    await load([]);
+    await page.evaluate(rest => {
+      S.cats.forEach(
+        c => c.kind === "in" && c.id !== "income" && (rest === "hidden" ? (c.hidden = true) : (c.home = false))
+      );
+      commit();
+    }, rest);
     await form("income");
-    await tap('#sheet [data-act="' + act + '"]');
+    await tap('#sheet [data-act="cat-del"]');
     d = await db();
     ok(
-      d.cats.find(c => c.id === "income").hidden === false &&
-        (await snackText()) === "Keep at least one category on Home",
-      act + " on the last received category: refused, and said why " + J(await snackText())
+      d.cats.some(c => c.id === "income") && (await snackText()) === "Keep at least one category on Home",
+      "Delete on the last one on Home, the others " + rest + ": refused, and said why " + J(await snackText())
     );
+    await page.evaluate(() => closeSheet());
   }
-  await page.evaluate(() => closeSheet());
-  /* the last one on Home counts, not the last one shown; one under More can go */
-  await load([]);
-  await page.evaluate(() => {
-    setHome("in", ["income"]);
-    commit();
-  });
-  for (const act of ["cat-hide", "cat-del"]) {
-    await form("income");
-    await tap('#sheet [data-act="' + act + '"]');
-    d = await db();
-    ok(
-      d.cats.some(c => c.id === "income" && !c.hidden) && /on Home$/.test(await snackText()),
-      act + " on the last one on Home, others under More: refused"
-    );
-  }
-  await form("gift");
-  await tap('#sheet [data-act="cat-hide"]');
-  await tap('#app [data-act="cat-back"][data-v="gift"]');
-  d = await db();
-  ok(
-    d.cats.some(c => c.id === "gift" && !c.hidden && c.home === false),
-    "one under More hides, and comes back under More"
-  );
-  /* brought back while Home is full: under More */
-  await load([]);
-  await page.evaluate(() => {
-    S.cats.find(c => c.id === "fun").hidden = true;
-    for (let i = homeCats("out").length; i < 24; i++)
-      S.cats.push({ id: "z" + i, name: "Z" + i, e: "", i: "label", c: "#2a78d6", kind: "out", hidden: false });
-    commit();
-  });
-  await tap('#app [data-act="cat-back"][data-v="fun"]');
-  d = await db();
-  ok(
-    d.cats.some(c => c.id === "fun" && !c.hidden && c.home === false),
-    "brought back while 24 are on Home: under More"
-  );
 
-  // 5. an unused category deletes at once: "Deleted" · Undo, which puts it back in place
+  // 4. an unused category deletes at once: "Deleted" · Undo, which puts it back in place
   await load([]);
   let before = await db();
   await form("ccoffee");

@@ -67,7 +67,7 @@ people ask for once they use it, and small additions that fit it.
 
 1. **1.5.10 · Categories, first use and income** (#69, #88, part of #71) · patch
    - any number of categories: up to 24 on Home, the rest under **More**, on the ring and in the entry form;
-   - Show on Home in a category's form, and Choose for Home in Settings;
+   - Show on Home in a category's form, Choose for Home and Inside More in Settings;
    - income on the same ring, one tap from Spent;
    - a new notebook picks its everyday categories in two steps, with rarer ones ready under More;
    - the balance check comes on the weekdays you pick (#88).

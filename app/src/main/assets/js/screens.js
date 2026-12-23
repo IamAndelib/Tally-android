@@ -346,19 +346,8 @@ function homeView() {
 
   /* the period's spending by part (a category, or CHARGES) and what was received (… or EXTRAS), by the counting rule;
      the ring draws the side the switch under it says */
-  const [ps, pe] = range(),
-    sums = items => {
-      const by = {};
-      let sum = 0;
-      items.forEach(x => {
-        if (x.date < ps || x.date > pe) return;
-        sum += x.amount;
-        by[x.cat] = (by[x.cat] || 0) + x.amount;
-      });
-      return { by, sum: rnd(sum) };
-    },
-    out = sums(spendItems(cur)),
-    inn = sums(receivedItems(cur)),
+  const out = periodSums("out", cur),
+    inn = periodSums("in", cur),
     side0 = V.ring === "in" ? inn : out;
   const parts = ringParts(V.ring, side0.by),
     ring = ringHTML(parts.cats, {
@@ -1494,29 +1483,6 @@ function selSync(b) {
   all.setAttribute("aria-label", T(every ? "history.clearSel" : "history.selAll"));
   all.innerHTML = every ? icDeselect() : ic("selectall");
 }
-/* a kind's hidden categories under its own list in Settings, each a chip that brings it back */
-function hiddenCats(kind) {
-  const hid = S.cats.filter(c => c.kind === kind && c.hidden);
-  if (!hid.length) return "";
-  return (
-    '<p class="hint" style="margin:14px 4px 8px">' +
-    TH("settings.hiddenCats") +
-    '</p><div class="chips">' +
-    hid
-      .map(
-        c =>
-          '<button class="chip" data-act="cat-back" data-v="' +
-          esc(c.id) +
-          '">' +
-          emblem(c, "sm") +
-          '<span class="chn" dir="auto">' +
-          esc(catName(c)) +
-          "</span></button>"
-      )
-      .join("") +
-    "</div>"
-  );
-}
 /* what Settings shows of the ones under More, when there are any: Choose for Home, then a grid of their own */
 const moreBlock = kind =>
   moreCats(kind).length
@@ -1782,18 +1748,13 @@ function settingsView() {
     '<p class="hint" style="margin:0 4px 8px">' +
     TH("settings.outCatsHint") +
     "</p>" +
-    ringHTML(ringCats("out"), { mode: "edit", kind: "out" }) +
+    ringHTML(ringCats("out", true), { mode: "edit", kind: "out" }) +
     moreBlock("out") +
     '<div class="gap"></div><button class="btn tonal" data-act="cat-new" data-v="out">' +
     ic("add") +
     TH("settings.addOutCat") +
-    "</button>" +
-    hiddenCats("out");
-  h +=
-    sec(TH("settings.inCats")) +
-    catGrid("in", ringCats("in"), addTile("cat-new", "in")) +
-    moreBlock("in") +
-    hiddenCats("in");
+    "</button>";
+  h += sec(TH("settings.inCats")) + catGrid("in", ringCats("in", true), addTile("cat-new", "in")) + moreBlock("in");
   /* an empty notebook has nothing to save, export or delete: those buttons are off */
   const off = !S.accounts.length && !S.txns.length && !S.loans.length && !S.assets.length ? " disabled" : "";
   /* with auto backup on, Back up now replaces Save backup */

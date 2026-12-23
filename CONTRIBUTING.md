@@ -178,7 +178,7 @@ the Android shell (`SavedCopy.java`); start-up loads whichever copy is newer (se
 - A built-in category keeps its English default `name` until the user renames it; `catName()` shows such a name in
   Tally's language. Stored text is never translated.
 - A category (`cats`: `{id, name, e, i, c, kind: "out" | "in", hidden, home}`) is hidden (`hidden: true`: out of the ring
-  and the pickers, its entries keep it) or deleted, built-in ones too. Deleting a used one moves its entries to another
+  and the pickers, its entries keep it; unticked in Inside More, `setMore()`) or deleted, built-in ones too. Deleting a used one moves its entries to another
   category or deletes them with it (`deleteCat()` in `js/sheets.js`); only spending and received entries carry a `cat`.
   `migrate()` gives back a missing built-in unless its id is in `settings.goneCats` (the built-ins deleted, stored only
   when there are some; an older Tally drops the list and gives them back, empty). `settings.otherIcon` (1) marks that
@@ -186,7 +186,8 @@ the Android shell (`SavedCopy.java`); start-up loads whichever copy is newer (se
   later stays.
 - `home: false` on a category keeps it off Home: it counts in the ring's **More** and is on the entry form's second page;
   without it a category is on Home, up to `HOME_MAX` (24) of each kind (`js/homecats.js`). A new notebook starts with
-  the rarer built-ins off Home; `settings.homeAsked` (true) marks that its two first-use steps were shown.
+  the rarer built-ins (`RARE_CATS`) off Home; an older one is offered them, unticked, in Inside More (`rareFor()`: not
+  one it has, one it has under the same name, or one in `goneCats`), and nothing is stored until one is ticked; `settings.homeAsked` (true) marks that its two first-use steps were shown.
   `settings.moreAt` (`{out, in}`) is More's place in each ring, the number of categories before it, stored only once
   it was moved (`ringCats()`); an older Tally ignores it.
 - `settings.remind.checkDays` lists the weekdays the balance check comes on, 0 (Sunday) to 6, sorted, never empty

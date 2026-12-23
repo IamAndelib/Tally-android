@@ -8,6 +8,9 @@ const ok = (c, m) => {
   if (!c) fails++;
 };
 const J = x => JSON.stringify(x);
+/* the rarer built-ins, which a new notebook starts with under More */
+const RARE = ["travel", "carrepair", "vet", "insurance", "taxes", "haircut", "furniture", "charity"],
+  RARE_IN = ["freelance", "interest", "refund", "sold"];
 
 (async () => {
   const browser = await chromium.launch(launchOptions),
@@ -326,7 +329,7 @@ const J = x => JSON.stringify(x);
         }
         await T("touchEnd");
         await page.waitForTimeout(260);
-        const o = await page.evaluate(() => ids(ringCats("out")));
+        const o = await page.evaluate(() => ids(ringCats("out", true)));
         ok(
           o.indexOf(p.id) === k && o.length === p.order.length && J(o.slice().sort()) === J(p.order.slice().sort()),
           "of " + n + ", the first dragged to place " + (k + 1) + " " + J(o.slice(0, 4))
@@ -623,7 +626,7 @@ const J = x => JSON.stringify(x);
     });
     ok(J(r) === '{"few":[2,3],"none":-1}', "fewer on Home: last; nothing under More: no More " + J(r));
 
-    // a tap on it: Choose for Home, of its own kind
+    // a tap on it: Inside More, of its own kind
     await page.evaluate(() => {
       V.screen = "settings";
       setHome("out", ["groceries", "food"]);
@@ -636,7 +639,7 @@ const J = x => JSON.stringify(x);
     ]) {
       await page.click(sel + ' [data-v="__more"]');
       const k = await page.evaluate(() => [F && F.kind, F && F.ck]);
-      ok(J(k) === J(["homef", kind]), "a tap on it opens Choose for Home: " + J(k));
+      ok(J(k) === J(["moref", kind]), "a tap on it opens Inside More: " + J(k));
       await page.evaluate(() => closeSheet());
       await page.waitForTimeout(350);
     }
@@ -676,13 +679,13 @@ const J = x => JSON.stringify(x);
     await start();
     let p = await parts();
     ok(
-      p.ring === 11 && !p.choose.length && J(p.grids) === J([["in", ["income", "gift", "otherin"]]]),
-      "nothing under More: Settings as before " + J(p)
+      p.ring === 12 && !p.choose.length && J(p.grids) === J([["in", ["income", "gift", "otherin", "__more"]]]),
+      "nothing under More: Settings shows an empty More all the same " + J(p)
     );
     ok(p.hints[0] === "Tap to edit, hold to move", "the ring's hint " + J(p.hints));
     await page.click('#app [data-act="cat-edit"][data-v="fun"]');
     let r = await page.evaluate(() => $("#sheet .setrow").textContent);
-    ok(r === "Show on HomeOff: still in the entry form" && (await sw()) === "true", "Edit: Show on Home, on " + J(r));
+    ok(r === "Show on Home" && (await sw()) === "true", "Edit: Show on Home, on " + J(r));
     await page.click('#sheet [data-act="cat-home"]');
     ok((await sw()) === "false" && (await home()).includes("fun"), "off, but nothing changes before Save changes");
     await page.click('#sheet [data-act="close"]');
@@ -732,7 +735,7 @@ const J = x => JSON.stringify(x);
     });
     ok(
       !(await page.$('#sheet [data-act="cat-home"]')),
-      "a hidden one has no switch (it is brought back from the list)"
+      "a hidden one has no switch (it is brought back in Inside More)"
     );
     await page.evaluate(() => catForm(null, "out"));
     ok(!(await page.$('#sheet [data-act="cat-home"]')), "nor a new one");
@@ -862,8 +865,6 @@ const J = x => JSON.stringify(x);
 
   // ---- 5. a new notebook starts with rarer categories under More; an older one never gets them
   {
-    const RARE = ["travel", "carrepair", "vet", "insurance", "taxes", "haircut", "furniture", "charity"],
-      RARE_IN = ["freelance", "interest", "refund", "sold"];
     const { ctx, page } = await open();
     let r = await page.evaluate(() => {
       S = blank();
@@ -913,7 +914,10 @@ const J = x => JSON.stringify(x);
     await page.click('#sheet [data-act="cat-del"]');
     await page.reload();
     r = await page.evaluate(() => [S.cats.some(c => c.id === "vet"), S.settings.goneCats]);
-    ok(r[0] === false && r[1] === undefined, "deleted: gone after a restart, with nothing to remember " + J(r));
+    ok(
+      r[0] === false && J(r[1]) === '["vet"]',
+      "deleted: gone after a restart, and remembered, so it isn't suggested " + J(r)
+    );
     await ctx.close();
     const de = await open({ uiLang: "de" });
     r = await de.page.evaluate(() => {
@@ -923,6 +927,255 @@ const J = x => JSON.stringify(x);
     });
     ok(J(r) === '["Tierarzt","Finanzamt","Erstattung"]', "named in Tally's language, a renamed one as typed " + J(r));
     await de.ctx.close();
+  }
+
+  // ---- 6. Inside More: ticked = under More, unticked = shown nowhere, Home's in a part of their own
+  {
+    const { ctx, page } = await open();
+    const more = () =>
+      page.evaluate(() => {
+        const g = [...document.querySelectorAll("#sheet .pickgrid")].map(x =>
+          [...x.querySelectorAll('[data-act="more-pick"]')].map(b => [
+            b.dataset.v,
+            b.getAttribute("aria-pressed") === "true",
+          ])
+        );
+        return {
+          title: $("#sheet h2").textContent,
+          top: g[0].map(x => x[0]),
+          home: g[1].map(x => x[0]),
+          on: g
+            .flat()
+            .filter(x => x[1])
+            .map(x => x[0]),
+          done: $('#sheet [data-act="home-done"]').textContent,
+          add: !!$('#sheet .pickgrid [data-act="home-new"]'),
+        };
+      });
+    const tick = (...l) =>
+      page.evaluate(l => l.forEach(id => $('#sheet [data-act="more-pick"][data-v="' + id + '"]').click()), l);
+    const done = () => page.click('#sheet [data-act="home-done"]');
+    const snack = () => page.evaluate(() => $("#snack").textContent);
+    const where = id =>
+      page.evaluate(id => {
+        const c = S.cats.find(c => c.id === id);
+        return !c ? "none" : c.hidden ? "hidden" : c.home === false ? "more" : "home";
+      }, id);
+    const start = o =>
+      page.evaluate(o => {
+        seed({ screen: "settings", ...o });
+        window.saved = JSON.stringify(S.cats);
+      }, o || {});
+
+    // an updated notebook: a hidden category, nothing under More
+    await start({ cats: { family: { hidden: true }, gift: { hidden: true } }, txns: [{ cat: "family", amount: 7 }] });
+    ok(
+      await page.evaluate(() => !$('#app [data-act="cat-back"]') && !/bring back/.test($("#app").textContent)),
+      "Settings has no list of hidden ones any more"
+    );
+    await page.click('#app .ring.edit [data-v="__more"]');
+    let r = await more();
+    ok(
+      r.title === "Inside More" && r.done === "Done · 0 in More" && !r.on.length && r.add,
+      "an updated notebook: nothing ticked " + J(r)
+    );
+    ok(J(r.top) === J(["family", ...RARE]), "its own hidden one first, then the rarer ones it never had " + J(r.top));
+    ok(r.home.length === 10 && !r.home.includes("family"), "Home's in their own part " + J(r.home));
+    ok(
+      await page.evaluate(() => {
+        const l = $("#sheet .pickgrid[aria-labelledby]");
+        return (
+          document.getElementById(l.getAttribute("aria-labelledby")).textContent === "On Home · tick to move to More"
+        );
+      }),
+      "that part is named, to TalkBack too"
+    );
+    await done();
+    ok(
+      (await page.evaluate(() => JSON.stringify(S.cats) === window.saved)) && !/Undo/.test(await snack()),
+      "Done with nothing changed stores nothing"
+    );
+    await page.click('#app .ring.edit [data-v="__more"]');
+    await tick("family", "travel", "fun");
+    r = await more();
+    ok(
+      r.done === "Done · 3 in More" && r.home.includes("fun"),
+      "ticks count; a ticked one of Home's stays in its place " + J(r)
+    );
+    ok((await where("travel")) === "none" && (await where("fun")) === "home", "nothing changes before Done");
+    await done();
+    ok(
+      (await where("family")) === "more" &&
+        (await where("travel")) === "more" &&
+        (await where("fun")) === "more" &&
+        (await where("vet")) === "none",
+      "Done: brought back, taken in, moved from Home; an unticked suggestion is not stored"
+    );
+    ok(
+      await page.evaluate(
+        () => S.txns.length === 1 && S.txns[0].cat === "family" && catName(cat("travel")) === "Travel"
+      ),
+      "its entries as they were, and the new one has its name"
+    );
+    ok(/Undo/.test(await snack()), "with Undo");
+    await page.click('#snack [data-act="undo"]');
+    ok(await page.evaluate(() => JSON.stringify(S.cats) === window.saved), "Undo puts every one back exactly");
+
+    // unticked: shown nowhere, its entries stay
+    await start({ cats: { fun: { home: false }, family: { home: false } }, txns: [{ cat: "fun", amount: 7 }] });
+    await page.click('#app .ring.edit [data-v="__more"]');
+    r = await more();
+    ok(J(r.on) === '["family","fun"]' || J(r.on) === '["fun","family"]', "the ones under More are ticked " + J(r.on));
+    await tick("fun");
+    await done();
+    r = await page.evaluate(() => {
+      txSheet(null, "expense", MORE);
+      const f = !!$('#sheet [data-act="f-cat"][data-v="fun"]');
+      closeSheet();
+      return [f, S.txns[0].cat];
+    });
+    ok(
+      (await where("fun")) === "hidden" && J(r) === '[false,"fun"]',
+      "unticked: out of the form, its entry stays " + J(r)
+    );
+    await page.evaluate(() => (save(), loadState()));
+    ok((await where("fun")) === "hidden" && (await where("family")) === "more", "so after a restart");
+
+    // the last one on Home stays there; 24 on Home is no limit here
+    await start({});
+    await page.evaluate(() => {
+      setHome("in", ["income"]);
+      commit();
+    });
+    await page.click('#app .cgrid[data-kind="in"] [data-v="__more"]');
+    r = await more();
+    ok(J(r.home) === '["income"]' && J(r.top) === J(["gift", "otherin", ...RARE_IN]), "Received the same " + J(r));
+    await tick("income");
+    r = await more();
+    ok(
+      !r.on.includes("income") && (await snack()) === "Keep at least one category on Home",
+      "the last one on Home can't be ticked"
+    );
+    await page.click('#sheet [data-act="close"]');
+
+    // Add: under More, ticked, the other ticks kept
+    await start({});
+    await page.click('#app .ring.edit [data-v="__more"]');
+    await tick("fun");
+    await page.click('#sheet [data-act="home-new"]');
+    await page.fill("#f-cname", "Garden");
+    await page.click('#sheet [data-act="cat-save"]');
+    r = await more();
+    const garden = await page.evaluate(() => S.cats.find(c => c.name === "Garden").id);
+    ok(
+      r.on.includes(garden) && r.on.includes("fun") && r.done === "Done · 2 in More",
+      "Add: back, ticked, the others kept " + J(r)
+    );
+    await page.click('#sheet [data-act="home-new"]');
+    await page.click('#sheet [data-act="close"]');
+    await page.waitForSelector("#sheet .pickgrid");
+    ok((await more()).done === "Done · 2 in More", "Add closed without saving: the ticks are still there");
+    await done();
+    ok((await where(garden)) === "more", "it is under More");
+
+    // which of ours are suggested: not one it has, deleted, or has under the same name
+    const offered = (kind = "out") => page.evaluate(k => rareFor(k).map(c => c.id), kind);
+    await start({});
+    ok(J(await offered()) === J(RARE) && J(await offered("in")) === J(RARE_IN), "all of them at first");
+    await page.evaluate(() => {
+      const add = (name, kind, o) =>
+        S.cats.push({ id: "q" + S.cats.length, name, e: "", i: "label", c: "#2a78d6", kind, ...o });
+      add("  TRAVEL ", "out");
+      add("car   Repair", "out", { hidden: true });
+      add("Trips", "out");
+      add("Refund", "out");
+      add("Vet", "in");
+    });
+    ok(
+      J(await offered()) === J(RARE.filter(id => id !== "travel" && id !== "carrepair")) &&
+        J(await offered("in")) === J(RARE_IN),
+      "one with the same name, whatever its capitals and spaces, hidden too, of the same kind only " +
+        J(await offered())
+    );
+    await page.evaluate(() => {
+      const d = blank();
+      d.settings.cur = "USD";
+      d.settings.goneCats = ["vet"];
+      d.cats = d.cats.filter(c => c.id !== "vet" && c.id !== "taxes");
+      S = migrate(d);
+    });
+    ok(J(await offered()) === '["taxes"]', "one deleted isn't suggested again " + J(await offered()));
+    await ctx.close();
+    const de = await open({ uiLang: "de" });
+    r = await de.page.evaluate(() => {
+      seed();
+      S.cats.push({ id: "q", name: "Tierarzt", e: "", i: "label", c: "#2a78d6", kind: "out" });
+      S.cats.push({ id: "w", name: "Travel", e: "", i: "label", c: "#2a78d6", kind: "out" });
+      return rareFor("out").map(c => c.id);
+    });
+    ok(!r.includes("vet") && !r.includes("travel"), "by its name in Tally's language and in English " + J(r));
+    await de.ctx.close();
+  }
+
+  // ---- 7. what was spent in each one under More: its share, after its name, when the form opens from the More circle
+  {
+    const { ctx, page } = await open();
+    const names = () =>
+      page.evaluate(() =>
+        Object.fromEntries(
+          [...document.querySelectorAll('#f-catgrid [data-act="f-cat"]')].map(b => [b.dataset.v, b.textContent])
+        )
+      );
+    await page.evaluate(() => {
+      const off = Object.fromEntries(["fun", "family", "bills", "gift", "otherin"].map(id => [id, { home: false }]));
+      seed({
+        cats: off,
+        txns: [
+          { cat: "groceries", amount: 58, date: today() },
+          { cat: "fun", amount: 30, date: today() },
+          { cat: "family", amount: 11.8, date: today() },
+          { cat: "bills", amount: 0.2, date: today() },
+          { cat: "gift", type: "income", amount: 25, date: today() },
+          { cat: "income", type: "income", amount: 75, date: today() },
+          { cat: "fun", amount: 500, date: "2020-01-01" },
+        ],
+      });
+    });
+    await page.click('#app [data-act="add-more"]');
+    let r = await names();
+    ok(
+      r.fun === "Fun 30%" && r.family === "Family 12%" && r.bills === "Bills 1%",
+      "each one's share, as Home's circles say it " + J(r)
+    );
+    ok(
+      (await page.evaluate(
+        () =>
+          $("#f-catgrid .cs").getBoundingClientRect().top <
+          $("#f-catgrid .cs").parentElement.getBoundingClientRect().bottom - 8
+      )) &&
+        (await page.evaluate(() => {
+          const [a, b] = ["fun", "family"].map(
+            id => $('#f-catgrid [data-v="' + id + '"] .cn').getBoundingClientRect().height
+          );
+          return a < 22 && b < 22;
+        })),
+      "after the name, on its line"
+    );
+    await page.click('#sheet [data-act="f-catpage"][data-v="home"]');
+    ok((await names()).groceries === "Groceries", "Home's page has none: the ring says those");
+    await page.click('#sheet [data-act="f-catpage"][data-v="more"]');
+    ok((await names()).fun === "Fun 30%", "back on More's page they are there");
+    await page.evaluate(() => (closeSheet(), txSheet(null, "expense"), catPage("more")));
+    ok((await names()).fun === "Fun", "the form opened with − has none");
+    await page.evaluate(() => {
+      closeSheet();
+      V.ring = "in";
+      render();
+    });
+    await page.click('#app [data-act="add-more"]');
+    r = await names();
+    ok(r.gift === "Gift 25%" && r.otherin === "Other", "Received the same; nothing received says nothing " + J(r));
+    await ctx.close();
   }
 
   ok(!errors.length, "no page errors " + J(errors));

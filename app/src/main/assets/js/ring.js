@@ -31,6 +31,8 @@ const circDist = (a, b) => {
   const x = (((a - b) % 1) + 1) % 1;
   return Math.min(x, 1 - x);
 };
+/* from one place on the circle to another the short way round, clockwise + (in turns) */
+const signedTurn = (a, b) => ((((b - a + 0.5) % 1) + 1) % 1) - 0.5;
 /* point of a slice [start,start+w) (fractions of the circle) nearest to angle a, kept a little inside the slice */
 function nearestInSlice(a, start, w) {
   const e = Math.min(0.01, w / 2),
@@ -39,6 +41,8 @@ function nearestInSlice(a, start, w) {
   return circDist(a, start + e) < circDist(a, start + w - e) ? start + e : start + w - e;
 }
 /* a slice's colour: its category's, More's, or the grey of the part without one (Charges, Extras) */
+/* a part's share of a sum as the ring says it: never 0% for something */
+const shareText = (v, sum) => percent(Math.max(1, Math.round((v / sum) * 100)));
 const sliceCol = id => (id === CHARGES || id === EXTRAS ? CHARGES_C : id === MORE ? MORE_C : cat(id).c);
 let RE = null; /* the Settings preview's layout + order while it is on screen */
 let HOME_RING = null; /* what Home's ring was last drawn from, to draw it again smaller (fitChargeLabel) */
@@ -121,7 +125,7 @@ function ringHTML(cats, o) {
     /* and across: every name clear of the next tile, or no name on the whole ring */
     share = c => {
       const v = home ? o.by[c.id] || 0 : 0;
-      return v ? percent(Math.max(1, Math.round((v / o.sum) * 100))) : "";
+      return v ? shareText(v, o.sum) : "";
     },
     dmin = Math.ceil(u * 0.42);
   /* before the names are left out, the icons give up more room, a pixel at a time down to dmin, until every name and
@@ -218,7 +222,7 @@ function ringHTML(cats, o) {
     const posOf = id => pos.find(p => p.c.id === id);
     const ent = Object.entries(o.by)
       .filter(([, v]) => v > 0)
-      .map(([id, v]) => ({ id, v, w: v / o.sum, p: posOf(id), start: 0 }))
+      .map(([id, v]) => ({ id, v, w: v / o.sum, p: posOf(id), start: 0, at: 0, d: 0, way: undefined }))
       /* a hidden category (no tile) after the tiles' slices, and the grey one last of all */
       .sort((a, b) => (a.p ? a.p.ang : a.id === grey ? 3 : 2) - (b.p ? b.p.ang : b.id === grey ? 3 : 2));
     let off = 0;
@@ -227,28 +231,23 @@ function ringHTML(cats, o) {
       off += s.w;
     });
     /* turn the whole donut so each slice sits as close as possible to its category, and never let two lines cross */
-    const segCross = (p, q) => {
-      const turn = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
-      return turn(p[0], p[1], q[0]) * turn(p[0], p[1], q[1]) < 0 && turn(q[0], q[1], p[0]) * turn(q[0], q[1], p[1]) < 0;
-    };
     const linked = ent.filter(s => s.p);
     let phi = 0,
       bestCost = Infinity;
     for (let k = 0; k < 360; k++) {
       const ph = k / 360;
       let cost = 0;
-      const leaders = linked.map(s => {
-        const a = nearestInSlice(s.p.ang, s.start + ph, s.w),
-          dd = circDist(a, s.p.ang),
-          th = a * TAU - TAU / 4;
-        cost += dd * dd;
-        return [
-          [cx + Rout * Math.cos(th), cy + Rout * Math.sin(th)],
-          [s.p.ix, s.p.iy],
-        ];
+      const turn = linked.map(s => {
+        const by = signedTurn(s.p.ang, nearestInSlice(s.p.ang, s.start + ph, s.w));
+        cost += by * by;
+        return by;
       });
-      for (let i = 0; i < leaders.length; i++)
-        for (let j = i + 1; j < leaders.length; j++) if (segCross(leaders[i], leaders[j])) cost += 10;
+      /* two lines cross when their ends on the donut are not in their tiles' order */
+      for (let i = 0; i < linked.length; i++)
+        for (let j = i + 1; j < linked.length; j++) {
+          const t = linked[j].p.ang - linked[i].p.ang + turn[j] - turn[i];
+          if (t < 0 || t > 1) cost += 10;
+        }
       if (cost < bestCost - 1e-12) {
         bestCost = cost;
         phi = ph;
@@ -260,6 +259,27 @@ function ringHTML(cats, o) {
       t.lines.map(l => ({ l: l.l - 2, r: l.r + 2, t: l.t - 2, b: l.b + 2 }))
     );
     const gap = ent.length > 1 ? 1.4 : 0;
+    /* where each line meets its slice (at), and how far round that is from its tile (d, + clockwise) */
+    linked.forEach(s => {
+      s.at = nearestInSlice(s.p.ang, s.start + phi, Math.max(s.w - gap / C, 0.001));
+      s.d = signedTurn(s.p.ang, s.at);
+    });
+    /* a slice the tile can't see past the donut's edge: a straight line would run under the donut and seem to belong to
+       another slice, so it follows the edge from the slice to where the tile is in sight, outside the lines that end on
+       its way (r: the radius it follows). */
+    const route = s => {
+      if (s.way !== undefined) return s.way; // worked out once
+      s.way = null;
+      const under = linked
+          .filter(q => q !== s && q.d * s.d > 0 && ((s.at - q.at) * Math.sign(s.d) + 1) % 1 < Math.abs(s.d))
+          .map(route)
+          .filter(Boolean),
+        r = Math.max(Rout, ...under.map(q => q.r)) + 2.5,
+        see = Math.acos(Math.min(1, r / Math.hypot(s.p.ix - cx, s.p.iy - cy))) / TAU;
+      /* turn: how far round it follows the edge; one in sight only steps out over the lines ending beside it */
+      const turn = Math.max(0, Math.abs(s.d) - see);
+      return (s.way = turn || under.length ? { r, turn } : null);
+    };
     ent.forEach(s => {
       const len = s.w * C,
         l = Math.max(len - gap, 0.6);
@@ -276,11 +296,12 @@ function ringHTML(cats, o) {
         (-s.start * C).toFixed(2) +
         '"/>';
       if (!s.p) return;
-      const a = nearestInSlice(s.p.ang, s.start + phi, Math.max(s.w - gap / C, 0.001)),
-        th = a * TAU - TAU / 4;
-      const x1 = cx + Rout * Math.cos(th),
-        y1 = cy + Rout * Math.sin(th),
-        p = s.p;
+      const p = s.p,
+        way = route(s),
+        on = (a, r) => [cx + r * Math.cos(a * TAU - TAU / 4), cy + r * Math.sin(a * TAU - TAU / 4)],
+        [x0, y0] = on(s.at, Rout),
+        /* where its straight part starts: on the slice, or where the edge lets the tile be seen */
+        [x1, y1] = way ? on(s.at - Math.sign(s.d) * way.turn, way.r) : [x0, y0];
       let x2, y2;
       const yb = p.top + u - 2;
       const kb = y1 > yb + 2 ? (yb - y1) / (p.iy - y1) : -1,
@@ -319,6 +340,21 @@ function ringHTML(cats, o) {
       y2 = y1 + (y2 - y1) * k;
       if (Math.hypot(x2 - x1, y2 - y1) < 4) return;
       const col = sliceCol(s.id);
+      if (way)
+        lines +=
+          '<path d="M' +
+          [x0, y0].map(n => n.toFixed(1)).join(" ") +
+          "L" +
+          on(s.at, way.r)
+            .map(n => n.toFixed(1))
+            .join(" ") +
+          "A" +
+          [way.r.toFixed(1), way.r.toFixed(1), 0, +(way.turn > 0.5), +(s.d < 0)].join(" ") +
+          " " +
+          [x1, y1].map(n => n.toFixed(1)).join(" ") +
+          '" fill="none" stroke="' +
+          col +
+          '" stroke-width="1.25" stroke-opacity=".85" stroke-linecap="round"/>';
       lines +=
         '<line x1="' +
         x1.toFixed(1) +
@@ -332,9 +368,9 @@ function ringHTML(cats, o) {
         col +
         '" stroke-width="1.25" stroke-opacity=".85" stroke-linecap="round"/>' +
         '<circle cx="' +
-        x1.toFixed(1) +
+        x0.toFixed(1) +
         '" cy="' +
-        y1.toFixed(1) +
+        y0.toFixed(1) +
         '" r="2.2" fill="' +
         col +
         '"/>';

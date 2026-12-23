@@ -76,8 +76,8 @@ const addTile = (act, v) =>
   '</span><span class="cn">' +
   TH("common.add") +
   "</span></button>";
-/* categories to pick from in the entry form (catPageHTML) */
-const catBtns = (list, sel) =>
+/* categories to pick from in the entry form (catPageHTML); shares: what to say after a name, by id (moreShares) */
+const catBtns = (list, sel, shares) =>
   list
     .map(
       c =>
@@ -87,8 +87,11 @@ const catBtns = (list, sel) =>
         (c.id === sel) +
         '">' +
         emblem(c, "ci") +
-        '<span class="cn" dir="auto">' +
+        '<span class="cn' +
+        (shares && shares[c.id] ? " sh" : "") +
+        '" dir="auto">' +
         esc(catName(c)) +
+        (shares && shares[c.id] ? ' <b class="cs">' + esc(shares[c.id]) + "</b>" : "") +
         "</span></button>"
     )
     .join("");
@@ -264,6 +267,7 @@ function txSheet(id, type, catId, draft) {
   /* its categories: the page of the picked one, else the one asked for (Home's More tile) or left open (a draft) */
   F.page = F.cat ? catPageOf(inc ? "in" : "out", F.cat) : catId === MORE || (d && d.page === "more") ? "more" : "home";
   if (d && d.fixOpt) F.fixOpt = d.fixOpt;
+  F.shares = catId === MORE ? moreShares(inc ? "in" : "out") : d && d.shares; // opened from the More tile
   const k = F.cat ? cat(F.cat) : null,
     a = acc(F.account),
     fee = inc ? null : addOnOf(t);
@@ -476,6 +480,7 @@ function txDraft() {
     type: F.type,
     cat: F.cat,
     page: F.page,
+    shares: F.shares,
     account: F.account,
     amt: val("#f-amt"),
     note: val("#f-note"),
@@ -1536,21 +1541,17 @@ function catForm(id, kind, then, more) {
     h +=
       '<div class="gap"></div><div class="list"><div class="setrow"><span class="mid"><div>' +
       TH("category.showHome") +
-      '</div><div class="s" id="cat-home-s">' +
-      TH("category.showHomeHint") +
-      '</div></span><button class="sw" role="switch" data-act="cat-home" aria-describedby="cat-home-s" aria-checked="' +
+      '</div></span><button class="sw" role="switch" data-act="cat-home" aria-checked="' +
       F.home +
       '" aria-label="' +
       TH("category.showHome") +
       '"></button></div></div>';
   }
-  /* an edit: ✓ Save changes, Hide (a hidden one is brought back from Settings' list instead), Delete */
+  /* an edit: ✓ Save changes, Delete (hiding one is a tick taken off in Inside More) */
   h +=
     '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="cat-save">' +
     (id ? ic("check") + TH("common.saveChanges") : TH("category.add")) +
     "</button>";
-  if (id && !c.hidden)
-    h += '<div class="gap"></div><button class="btn tonal" data-act="cat-hide">' + TH("category.hide") + "</button>";
   if (id)
     h += '<div class="gap"></div><button class="btn danger" data-act="cat-del">' + TH("common.delete") + "</button>";
   openSheet(T(id ? "category.edit" : c.kind === "in" ? "category.newIn" : "category.newOut"), h);
@@ -1593,17 +1594,8 @@ function saveCat() {
    "fees", a tip in "otherin") is only for older versions and the CSV, never a use. Transfers, loans' entries and
    balance fixes have no category (migrate()). */
 const catUsers = id => S.txns.filter(t => (t.type === "expense" || t.type === "income") && t.cat === id && !isAddOn(t));
-/* the form's category, unless it is the last one of its kind on Home (said why): that one can't be hidden or deleted */
+/* the last one of its kind on Home can't leave it or be deleted */
 const lastHome = c => !c.hidden && c.home !== false && homeCats(c.kind).length <= 1;
-function catEditable() {
-  const c = S.cats.find(x => x.id === F.id);
-  if (!c) return null;
-  if (lastHome(c)) {
-    snack(T("category.keepOne"));
-    return null;
-  }
-  return c;
-}
 /* the form's Show on Home switch: the last one on Home stays, and past 24 there is no room */
 function catHomeToggle(el) {
   const c = S.cats.find(x => x.id === F.id);
@@ -1614,34 +1606,25 @@ function catHomeToggle(el) {
   F.home = !F.home;
   el.setAttribute("aria-checked", String(F.home));
 }
-/* Hide: out of the ring and the pickers, into Settings' "Hidden · tap to bring back" under its kind; its entries keep
-   it and still show its emblem */
-function hideCat() {
-  const c = catEditable();
-  if (!c) return;
-  closeSheet();
-  withUndo(
-    T("category.hidden", { name: catName(c) }),
-    () => (c.hidden = true),
-    aroundTile("cat-edit", c.id, ['[data-act="cat-new"][data-v="' + c.kind + '"]'])
-  );
-}
 /* Delete (docs/design.md, dialogs): an unused category goes at once with Undo; a used one asks first, with what its
    entries hold and what deleting them does to the balances, then Move its entries to… (catMovePick), Delete it and its
    entries (as History's Delete: deleteEntries) or Cancel. Undo (withUndo) restores the category in its place and every
    entry with its links. History's filter on it is dropped. */
 function deleteCat() {
-  const c = catEditable();
+  const c = S.cats.find(x => x.id === F.id);
   if (!c) return;
+  if (lastHome(c)) {
+    snack(T("category.keepOne"));
+    return;
+  }
   const name = catName(c),
     list = catUsers(c.id),
     count = list.length,
     fx = aroundTile("cat-edit", c.id, ['[data-act="cat-new"][data-v="' + c.kind + '"]']),
     gone = () => {
       S.cats = S.cats.filter(x => x.id !== c.id);
-      /* a built-in one stays deleted (migrate() gives back only the ones not listed) */
-      if (CATS.some(d => d.id === c.id))
-        S.settings.goneCats = (S.settings.goneCats || []).filter(id => id !== c.id).concat(c.id);
+      /* a built-in one stays deleted (migrate() gives back, and rareFor() offers, only the ones not listed) */
+      if (builtIn(c.id)) S.settings.goneCats = (S.settings.goneCats || []).filter(id => id !== c.id).concat(c.id);
       if (HF.cat === c.id) HF.cat = "";
     };
   if (!count) {
@@ -1759,15 +1742,6 @@ function pickMoveTo(act, id) {
   setPressed(act, id, "#pop");
   const b = $('#pop [data-act="ask-ok"]');
   if (b) b.disabled = false;
-}
-/* a hidden category's "bring back" chip in Settings */
-function restoreCat(id) {
-  const c = S.cats.find(x => x.id === id);
-  if (!c) return;
-  if (homeFull(c.kind)) c.home = false; // no room: under More
-  c.hidden = false;
-  commit();
-  snack(T("category.back", { name: catName(c) }));
 }
 /* the period's entries in a sheet; coming back to it (at: the ids of the row that was in view and the row to focus;
    was: how many entries it had drawn), its rows are drawn through those (drawTo), the rest as the end comes near */

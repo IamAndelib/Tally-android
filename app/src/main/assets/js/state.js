@@ -239,7 +239,7 @@ function migrate(o) {
       };
     });
   /* the built-in categories deleted (settings.goneCats): built-in ids only, each once */
-  const gone = [...new Set((Array.isArray(os.goneCats) ? os.goneCats : []).filter(id => CATS.some(d => d.id === id)))];
+  const gone = [...new Set((Array.isArray(os.goneCats) ? os.goneCats : []).filter(id => builtIn(id)))];
   /* the built-in Fees is retired from version 8 on: older saves keep it, as every older version gave it back (a 1.0
      save, with no list of its own, too) */
   if (!(ver >= 8)) s.cats = CATS.map(c => ({ ...catCopy(c), hidden: false }));

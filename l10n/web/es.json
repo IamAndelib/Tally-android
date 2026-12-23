@@ -736,7 +736,6 @@
     "outCatsHint": "Toca para editar, mantén presionado para mover",
     "addOutCat": "Añadir categoría de gasto",
     "inCats": "Categorías de ingreso",
-    "hiddenCats": "Ocultas · toca para recuperarlas",
     "data": "Tus datos",
     "dataAuto": "Todo se queda en este teléfono, con una copia diaria en tu carpeta de copias",
     "dataLocal": "Todo se queda en este teléfono. Al desinstalar Tally se borra, así que haz una copia.",
@@ -782,11 +781,8 @@
     "edit": "Editar categoría",
     "newIn": "Nueva categoría de ingreso",
     "newOut": "Nueva categoría de gasto",
-    "back": "Se recuperó {{name}}",
     "keepOne": "Deja al menos una categoría en Inicio",
     "added": "Se añadió {{name}}",
-    "hide": "Ocultar",
-    "hidden": "Se ocultó {{name}}",
     "deleteQ": "¿Eliminar {{name}}?",
     "uses_one": "{{count}} movimiento la usa ({{amount}}).",
     "uses_many": "{{count}} movimientos la usan ({{amount}} en total).",
@@ -818,7 +814,6 @@
     "moved_other": "Se eliminó {{name}} · {{count}} movimientos movidos",
     "addedMore": "Se añadió {{name}} en Más",
     "showHome": "Mostrar en Inicio",
-    "showHomeHint": "Si no, sigue en el formulario",
     "homeMax_one": "En Inicio cabe hasta {{count}} categoría",
     "homeMax_many": "En Inicio caben hasta {{count}} categorías",
     "homeMax_other": "En Inicio caben hasta {{count}} categorías"
@@ -1217,5 +1212,11 @@
     "done": "Listo · {{count}} en Inicio",
     "step": "{{step}} de {{total}}",
     "onHome": "en Inicio"
+  },
+  "inMore": {
+    "title": "Dentro de Más",
+    "hint": "Las marcadas aparecen en Más. Las grises no aparecen en ningún sitio, pero sus movimientos se quedan.",
+    "onHome": "En Inicio · marca para pasarla a Más",
+    "done": "Listo · {{count}} en Más"
   }
 }

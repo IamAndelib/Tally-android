@@ -408,6 +408,98 @@ const J = x => JSON.stringify(x);
     ok(!twice.length, "in every language More isn't the word for Other, and says the same with its count " + J(twice));
   }
 
+  // ---- the lines from the slices to their tiles: none under the donut (it would seem to belong to another slice), each
+  // in one piece from its slice, no two crossing, whatever was spent
+  {
+    const { ctx, page } = await open();
+    const r = await page.evaluate(() => {
+      const all = homeCats("out").map(c => c.id),
+        bad = { under: 0, cross: 0, broken: 0, rings: 0, round: 0 },
+        why = [];
+      let x = 7;
+      const rnd01 = () => (x = (x * 16807) % 2147483647) / 2147483647;
+      const near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.3;
+      const cross = (p, q) => {
+        const o = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+        return o(p[0], p[1], q[0]) * o(p[0], p[1], q[1]) < 0 && o(q[0], q[1], p[0]) * o(q[0], q[1], p[1]) < 0;
+      };
+      for (let n = 0; n < 160; n++) {
+        const by = n
+          ? Object.fromEntries(all.filter(() => rnd01() < 0.45).map(id => [id, Math.ceil(rnd01() ** 3 * 500)]))
+          : { groceries: 48, food: 26, transport: 12, fun: 18 }; // the one it was seen with
+        const sum = Object.values(by).reduce((a, b) => a + b, 0);
+        if (!sum) continue;
+        const box = document.createElement("div");
+        box.innerHTML = ringHTML(homeCats("out"), {
+          mode: "home",
+          kind: "out",
+          by,
+          sum,
+          spent: sum,
+          got: 0,
+          cur: "USD",
+          w: 369,
+        });
+        document.body.append(box);
+        const g = box.firstElementChild.getBoundingClientRect(),
+          d = box.querySelector(".donut").getBoundingClientRect(),
+          c = [d.left + d.width / 2 - g.left, d.top + d.height / 2 - g.top],
+          R = d.width * 0.46,
+          far = p => Math.hypot(p[0] - c[0], p[1] - c[1]);
+        const svg = box.querySelector(".leaders"),
+          paths = [];
+        bad.rings++;
+        /* each leader: its path round the edge, if it has one, its line and its dot */
+        let arc = null;
+        for (const e of svg.children) {
+          if (e.tagName === "path") {
+            const L = e.getTotalLength();
+            arc = Array.from({ length: 41 }, (_, i) => {
+              const p = e.getPointAtLength((L * i) / 40);
+              return [p.x, p.y];
+            });
+            bad.round++;
+          } else if (e.tagName === "line") {
+            const [a, b] = [1, 2].map(i => [+e.getAttribute("x" + i), +e.getAttribute("y" + i)]);
+            if (arc && !near(arc[40], a)) bad.broken++;
+            paths.push([
+              ...(arc || [a]),
+              ...Array.from({ length: 20 }, (_, i) => a.map((v, k) => v + ((b[k] - v) * (i + 1)) / 20)),
+            ]);
+            arc = null;
+          } else if (
+            !near(
+              paths[paths.length - 1][0],
+              ["cx", "cy"].map(k => +e.getAttribute(k))
+            )
+          )
+            bad.broken++;
+        }
+        if (paths.some(p => p.some(q => far(q) < R - 0.6))) (bad.under++, why.push(by));
+        for (let i = 0; i < paths.length; i++)
+          for (let j = i + 1; j < paths.length; j++)
+            if (
+              paths[i].some(
+                (_, k) =>
+                  k &&
+                  paths[j].some((_, m) => m && cross([paths[i][k - 1], paths[i][k]], [paths[j][m - 1], paths[j][m]]))
+              )
+            )
+              (bad.cross++, why.push(by));
+        box.remove();
+      }
+      return { ...bad, why: why.slice(0, 3) };
+    });
+    ok(
+      r.rings > 150 && r.round > 0,
+      "160 notebooks, some with a slice out of its tile's sight " + J([r.rings, r.round])
+    );
+    ok(!r.under, "no line runs under the donut " + J(r));
+    ok(!r.broken, "each starts at its slice's dot and is in one piece " + r.broken);
+    ok(!r.cross, "no two lines cross " + r.cross);
+    await ctx.close();
+  }
+
   ok(!errors.length, "no page errors " + J(errors));
   await browser.close();
   console.log(fails ? fails + " FAILED" : "ALL PASSED");

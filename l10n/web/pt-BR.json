@@ -736,7 +736,6 @@
     "outCatsHint": "Toque para editar, segure para mover",
     "addOutCat": "Adicionar categoria de gasto",
     "inCats": "Categorias de entrada",
-    "hiddenCats": "Ocultas · toque para trazer de volta",
     "data": "Seus dados",
     "dataAuto": "Tudo fica neste celular, com uma cópia diária na sua pasta de backup",
     "dataLocal": "Tudo fica neste celular. Desinstalar o app apaga tudo, então mantenha um backup.",
@@ -782,11 +781,8 @@
     "edit": "Editar categoria",
     "newIn": "Nova categoria de entrada",
     "newOut": "Nova categoria de gasto",
-    "back": "{{name}} voltou",
     "keepOne": "Mantenha pelo menos uma categoria no Início",
     "added": "{{name}} adicionada",
-    "hide": "Ocultar",
-    "hidden": "{{name}} oculta",
     "deleteQ": "Excluir {{name}}?",
     "uses_one": "{{count}} lançamento usa essa categoria ({{amount}}).",
     "uses_many": "{{count}} lançamentos usam essa categoria ({{amount}} no total).",
@@ -818,7 +814,6 @@
     "moved_other": "{{name}} excluída · {{count}} lançamentos movidos",
     "addedMore": "{{name}} adicionada em Mais",
     "showHome": "Mostrar no Início",
-    "showHomeHint": "Desligado: continua no formulário",
     "homeMax_one": "No Início cabe até {{count}} categoria",
     "homeMax_many": "No Início cabem até {{count}} categorias",
     "homeMax_other": "No Início cabem até {{count}} categorias"
@@ -1217,5 +1212,11 @@
     "done": "Pronto · {{count}} no Início",
     "step": "{{step}} de {{total}}",
     "onHome": "no Início"
+  },
+  "inMore": {
+    "title": "Dentro de Mais",
+    "hint": "As marcadas aparecem em Mais. As cinza não aparecem em lugar nenhum, mas seus lançamentos ficam.",
+    "onHome": "No Início · marque para mover para Mais",
+    "done": "Pronto · {{count}} em Mais"
   }
 }

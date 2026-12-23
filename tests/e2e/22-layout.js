@@ -2018,24 +2018,6 @@ function inspect() {
     await shot("account-delete-two", delAcc("two"));
     await shot("account-delete-loan", delAcc("loan"));
     await shot("account-move", delAcc("two", "move"));
-    /* Settings' hidden categories, under each kind */
-    await shot(
-      "settings-hidden-cats",
-      ev(() => {
-        const out = S.cats.filter(c => c.kind === "out" && !c.hidden).slice(-2),
-          inn = S.cats.filter(c => c.kind === "in" && !c.hidden).slice(-1);
-        out.concat(inn).forEach(c => (c.hidden = true));
-        V.screen = "settings";
-        render();
-        const l = $('#app [data-act="cat-back"]');
-        scrollTo(0, l.getBoundingClientRect().top + scrollY - 300);
-        window.__hid = out.concat(inn).map(c => c.id);
-      })
-    );
-    await page.evaluate(() => {
-      S.cats.forEach(c => window.__hid.includes(c.id) && (c.hidden = false));
-      save();
-    });
     await shot(
       "asset-form",
       ev(() => assetForm("a1"))
@@ -2479,6 +2461,26 @@ function inspect() {
         V.screen = "settings";
         render();
         document.querySelector('#app [data-act="home-choose"]').scrollIntoView({ block: "center" });
+      })
+    );
+    /* Inside More: ticked, grey and Home's, from its top and its end; and the form's More page with each one's share */
+    for (const end of [false, true])
+      await shot(
+        "inside-more" + (end ? "-end" : ""),
+        ev(end => {
+          moreSheet("out");
+          document.querySelectorAll('#sheet [data-act="more-pick"]').forEach((b, i) => i % 3 || b.click());
+          if (end) $("#sheet .p").scrollTop = 1e5;
+        }, end)
+      );
+    await shot(
+      "home-more-shares",
+      ev(() => {
+        V.screen = "home";
+        render();
+        txSheet(null, "expense", MORE);
+        F.shares = Object.fromEntries(moreCats("out").map((c, i) => [c.id, percent(i % 2 ? 100 : 7)]));
+        catPage("more");
       })
     );
     for (const end of [false, true])

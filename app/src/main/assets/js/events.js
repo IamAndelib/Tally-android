@@ -861,7 +861,7 @@ document.addEventListener(
         render();
         break;
       case "cat-edit":
-        if (v === MORE) homeSheet(el.closest('[data-kind="in"]') ? "in" : "out");
+        if (v === MORE) moreSheet(el.closest('[data-kind="in"]') ? "in" : "out");
         else catForm(v);
         break;
       case "cat-new":
@@ -882,8 +882,8 @@ document.addEventListener(
       case "home-done":
         homeDone();
         break;
-      case "cat-back":
-        restoreCat(v);
+      case "more-pick":
+        morePick(v, el);
         break;
       case "f-col":
         F.col = v;
@@ -920,9 +920,6 @@ document.addEventListener(
       }
       case "cat-save":
         saveCat();
-        break;
-      case "cat-hide":
-        hideCat();
         break;
       case "cat-del":
         deleteCat();

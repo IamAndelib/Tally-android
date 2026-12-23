@@ -719,7 +719,6 @@
     "outCatsHint": "Düzenlemek için dokun, taşımak için basılı tut",
     "addOutCat": "Harcama kategorisi ekle",
     "inCats": "Gelir kategorileri",
-    "hiddenCats": "Gizli · geri getirmek için dokun",
     "data": "Verilerin",
     "dataAuto": "Her şey bu telefonda kalır; yedek klasöründe de günlük bir kopyası olur",
     "dataLocal": "Her şey bu telefonda kalır. Uygulamayı kaldırınca silinir, o yüzden yedek al.",
@@ -765,11 +764,8 @@
     "edit": "Kategoriyi düzenle",
     "newIn": "Yeni gelir kategorisi",
     "newOut": "Yeni harcama kategorisi",
-    "back": "{{name}} geri geldi",
     "keepOne": "Ana sayfada en az bir kategori kalmalı",
     "added": "{{name}} eklendi",
-    "hide": "Gizle",
-    "hidden": "{{name}} gizlendi",
     "deleteQ": "{{name}} silinsin mi?",
     "uses_one": "{{count}} kayıt bunu kullanıyor ({{amount}}).",
     "uses_other": "{{count}} kayıt bunu kullanıyor (toplam {{amount}}).",
@@ -795,7 +791,6 @@
     "moved_other": "{{name}} silindi · {{count}} kayıt taşındı",
     "addedMore": "{{name}}, Daha fazla altına eklendi",
     "showHome": "Ana sayfada göster",
-    "showHomeHint": "Kapalıyken de kayıt formunda kalır",
     "homeMax_one": "Ana sayfaya en fazla {{count}} kategori sığar",
     "homeMax_other": "Ana sayfaya en fazla {{count}} kategori sığar"
   },
@@ -1180,5 +1175,11 @@
     "done": "Bitti · ana sayfada {{count}}",
     "step": "{{step}} / {{total}}",
     "onHome": "ana sayfada"
+  },
+  "inMore": {
+    "title": "Daha fazla’nın içi",
+    "hint": "İşaretliler Daha fazla altında görünür. Griler hiçbir yerde görünmez ama kayıtları kalır.",
+    "onHome": "Ana sayfada · Daha fazla’ya taşımak için işaretle",
+    "done": "Bitti · Daha fazla’da {{count}}"
   }
 }
