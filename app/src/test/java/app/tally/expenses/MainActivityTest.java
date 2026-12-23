@@ -1,8 +1,11 @@
 package app.tally.expenses;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.os.Bundle;
 
 import org.junit.Test;
@@ -10,6 +13,10 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
 
 /** One Tally at a time: a second copy over the first would hold a notebook of its own, and the older one would win. */
 @RunWith(RobolectricTestRunner.class)
@@ -43,5 +50,41 @@ public class MainActivityTest {
         assertFalse(again.get().isFinishing());
         first.destroy();
         again.destroy();
+    }
+
+    @Test
+    @Config(sdk = 24)
+    public void copyPutsTheTextOnTheClipboard() throws Exception {
+        assertEquals(1, copy("Amount: $4.50")); // the page says "Copied"
+        assertEquals("Amount: $4.50", clipped());
+    }
+
+    @Test
+    @Config(sdk = 35)
+    public void copyLeavesItToThePhoneToSaySo() throws Exception {
+        assertEquals(2, copy("Date: Jun 3")); // Android 13 on shows the copied text itself
+        assertEquals("Date: Jun 3", clipped());
+    }
+
+    @Test
+    public void nothingToCopyIsNoCopy() throws Exception {
+        assertEquals(0, copy(null));
+    }
+
+    private MainActivity activity;
+
+    private int copy(String text) throws Exception {
+        activity = Robolectric.buildActivity(MainActivity.class).create().get();
+        Class<?> c = Class.forName(MainActivity.class.getName() + "$Bridge");
+        Constructor<?> make = c.getDeclaredConstructor(MainActivity.class);
+        make.setAccessible(true);
+        Method m = c.getMethod("copyText", String.class);
+        m.setAccessible(true);
+        return (int) m.invoke(make.newInstance(activity), text);
+    }
+
+    private String clipped() {
+        ClipboardManager c = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+        return c.getPrimaryClip().getItemAt(0).getText().toString();
     }
 }
