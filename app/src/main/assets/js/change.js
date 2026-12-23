@@ -1,6 +1,7 @@
 /*
  * change.js — An entry already written, used again or put right (#82): its details copied as text (entryText), and the
- * same entry once more for today (dupEntry).
+ * same entry once more for today (dupEntry); several at once (changeMany), one person written two ways (joinPeople), an
+ * account in the wrong currency (relabel).
  */
 "use strict";
 
@@ -52,7 +53,7 @@ function entryText(t) {
     let amt;
     if (t.type === "transfer") {
       amt = money(t.amount, cur);
-      if (t.toAmount != null && to && to.currency !== cur) amt += " \u2192 " + money(t.toAmount, to.currency);
+      if (to && arrivedOwn(t)) amt += " \u2192 " + money(t.toAmount, to.currency);
     } else if (t.type === "expense")
       amt = signed(-(f && f.type === "expense" ? rnd(t.amount + f.amount) : t.amount), cur);
     else amt = signed(t.type === "loan" && t.dir !== "in" ? -t.amount : t.amount, cur);
@@ -124,7 +125,7 @@ function dupEntry(id) {
   openOver(id, () => {
     if (t.type === "transfer") {
       const to = dupAcc(t.to, account);
-      trSheet(null, { ...d, from: account, to, toAmt: fig(t.toAmount, cur(t.to), cur(to)) });
+      trSheet(null, { ...d, two: id, from: account, to, toAmt: fig(t.toAmount, cur(t.to), cur(to)) });
     } else if (t.type === "loan") {
       const l = loan(t.loan);
       loanForm(l.kind, { ...d, person: l.person || "", merge: l.id, top: t.onTop ? own(t.onTop) : undefined });
@@ -200,20 +201,50 @@ function manySave(ids, to, act) {
   if (V.sel && !V.sel.size) selEnd();
   else landFocus(['[data-act="' + act + '"]']);
 }
-function manyCatSheet(ids, page) {
+/* both kinds selected: a switch over the grid shows one at a time, spending first. Picking for one leaves the other */
+function manyCatSheet(ids, page, side) {
   const { list, stay } = selCan(ids),
-    type = list.some(t => t.type === "expense") ? "expense" : "income",
+    has = ["expense", "income"].filter(k => list.some(t => t.type === k)),
+    type = has.includes(side) ? side : has[0],
     mine = list.filter(t => t.type === type),
     kind = type === "income" ? "in" : "out",
     sel = shared(mine, "cat");
   F = { kind: "many", ids, type, cat: sel, page: page || catPageOf(kind, sel) };
   openSheet(
     T("many.catTitle", { count: mine.length }),
-    '<div class="catgrid" id="f-catgrid">' +
+    (has.length > 1
+      ? '<div class="ringsw" role="group" aria-label="' +
+        TH("search.group.kind") +
+        '">' +
+        has
+          .map(
+            k =>
+              '<button data-act="many-side" data-v="' +
+              k +
+              '" aria-pressed="' +
+              (k === type) +
+              '">' +
+              (k === "income" ? ic("add") : ic("remove")) +
+              "<span>" +
+              TH(k === "income" ? "history.kind.in" : "history.kind.out") +
+              " · " +
+              esc(countText(list.filter(t => t.type === k).length)) +
+              "</span></button>"
+          )
+          .join("") +
+        "</div>"
+      : "") +
+      '<div class="catgrid" id="f-catgrid">' +
       catPageHTML(kind, sel, F.page) +
       "</div>" +
       (stay.length ? '<div class="chsum">' + manyStay(stay) + "</div>" : "")
   );
+}
+function manySide(type) {
+  if (type === F.type) return;
+  sheetSwap = true;
+  manyCatSheet(F.ids, "", type);
+  landFocus(['#sheet [data-act="many-side"][data-v="' + type + '"]']);
 }
 /* a category is one tap; the one they all have already changes nothing */
 function manyCat(id) {
@@ -225,7 +256,7 @@ function manyCat(id) {
 function manyCatNew() {
   const { ids, type, page } = F;
   let saved = false;
-  BACKTO = { screen: V.screen, open: () => saved || manyCatSheet(ids, page) };
+  BACKTO = { screen: V.screen, open: () => saved || manyCatSheet(ids, page, type) };
   sheetSwap = true;
   catForm(
     null,
@@ -408,5 +439,91 @@ function joinAsk(id, name) {
       },
     ],
     { x: true }
+  );
+}
+
+/* ---- an account in the wrong currency: its form's currency field ---- */
+/* a loan of account id with an entry on another one too, {l, a: that account}: its money can't be in two currencies */
+function relabelStop(id) {
+  for (const l of accLoans(id)) {
+    const t = S.txns.find(x => x.type === "loan" && x.loan === l.id && x.account !== id);
+    if (t) return { l, a: acc(t.account) };
+  }
+  return null;
+}
+/* Account id was in cur all along: every figure stays. A transfer with an account in another currency gets what arrived
+   written down, the same figure, unless it has one. */
+function relabel(id, cur) {
+  S.txns.forEach(t => {
+    if (t.type !== "transfer" || (t.account !== id && t.to !== id) || t.toAmount != null) return;
+    const o = acc(t.account === id ? t.to : t.account);
+    if (o && o.currency !== cur) t.toAmount = t.amount;
+  });
+  acc(id).currency = cur;
+}
+/* what the question says of it, only what applies: its entries, its open loans, the transfers whose two amounts no
+   longer go together, cents the new currency doesn't show, loans with so little left that they will read as cleared */
+function relabelSays(id, cur) {
+  const old = acc(id).currency,
+    open = accLoans(id).filter(l => loanInfo(l).open),
+    check = S.txns.filter(t => {
+      if (t.type !== "transfer" || (t.account !== id && t.to !== id)) return false;
+      const o = (acc(t.account === id ? t.to : t.account) || {}).currency;
+      return o === old || (o === cur && t.toAmount != null && t.toAmount !== t.amount);
+    }).length,
+    cents = S.txns.some(
+      t =>
+        (t.account === id && shown(t.amount, cur) !== t.amount) ||
+        (t.to === id && t.toAmount != null && shown(t.toAmount, cur) !== t.toAmount)
+    );
+  let gone = [];
+  tryChange(() => {
+    relabel(id, cur);
+    LPC = null;
+    gone = open.filter(l => !loanInfo(loan(l.id)).open);
+  });
+  LPC = null;
+  return [
+    T("history.count", { count: accUsers(id).length }),
+    open.length && T("account.curLoans", { count: open.length }),
+    check && T("account.curCheck", { count: check }),
+    cents && T("account.curCents"),
+    ...gone.map(l => T("account.curCleared", { who: loanWho(l) })),
+  ]
+    .filter(Boolean)
+    .join(" \u00b7 ");
+}
+/* asks once, on the form's Save: the balance before and after, then go(); a loan in the way says so instead */
+function relabelAsk(id, cur, change, go) {
+  const a = acc(id),
+    stop = relabelStop(id),
+    fig = (n, c) => esc(hideFig(money(n, c), "acc:" + id));
+  if (stop)
+    return askDialog(
+      T("account.curStop", { who: loanWho(stop.l), account: stop.a.name }),
+      T("account.curStopFix"),
+      T("common.ok"),
+      null,
+      { only: true }
+    );
+  const then = balancesAfter(change)[id];
+  choiceDialog(
+    T("account.curQ", { name: a.name, cur }),
+    "",
+    [
+      { role: "out", label: T("common.cancel") },
+      { role: "main", label: T("common.change"), run: go },
+    ],
+    {
+      row: true,
+      html:
+        '<p class="big">' +
+        fig(balances()[id], a.currency) +
+        " \u2192 " +
+        fig(then, cur) +
+        '</p><p class="hint">' +
+        esc(relabelSays(id, cur)) +
+        "</p>",
+    }
   );
 }

@@ -78,7 +78,6 @@
     "owedStart": "Lo que debías al inicio",
     "openingHint": "Antes de tu primer movimiento aquí",
     "owedNowHint": "Lo que la tarjeta dice que debes ahora",
-    "curLockedAria": "Moneda: {{currency}}. Bloqueada: esta cuenta tiene movimientos",
     "add": "Añadir cuenta",
     "nameIt": "Ponle un nombre a la cuenta",
     "notNumber": "Ese saldo no es un número",
@@ -126,7 +125,18 @@
     "moveHas": "Los {{amount}} de {{name}} también se mueven; después se elimina {{name}}",
     "moveOwes": "Los {{amount}} que debe {{name}} también se mueven; después se elimina {{name}}",
     "moveThen": "Después se elimina {{name}}",
-    "archivedSt": "Archivada"
+    "archivedSt": "Archivada",
+    "curQ": "¿Cambiar {{name}} a {{cur}}?",
+    "curLoans_one": "{{count}} préstamo o deuda",
+    "curLoans_many": "{{count}} préstamos o deudas",
+    "curLoans_other": "{{count}} préstamos o deudas",
+    "curCheck_one": "{{count}} transferencia por revisar",
+    "curCheck_many": "{{count}} transferencias por revisar",
+    "curCheck_other": "{{count}} transferencias por revisar",
+    "curCents": "los céntimos se guardan",
+    "curCleared": "{{who}}: quedará como saldado",
+    "curStop": "{{who}}: también usa la cuenta {{account}}",
+    "curStopFix": "Mueve primero ese movimiento"
   },
   "asset": {
     "fallbackName": "Bien",

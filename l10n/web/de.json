@@ -78,7 +78,6 @@
     "owedStart": "Anfangs geschuldet",
     "openingHint": "Vor deinem ersten Eintrag hier",
     "owedNowHint": "Was du laut Karte jetzt schuldest",
-    "curLockedAria": "Währung: {{currency}}. Gesperrt: Dieses Konto hat Einträge",
     "add": "Konto hinzufügen",
     "nameIt": "Gib dem Konto einen Namen",
     "notNumber": "Der Kontostand ist keine Zahl",
@@ -119,7 +118,16 @@
     "moveHas": "Die {{amount}} auf {{name}} ziehen mit um, dann wird {{name}} gelöscht",
     "moveOwes": "Die offenen {{amount}} von {{name}} ziehen mit um, dann wird {{name}} gelöscht",
     "moveThen": "Dann wird {{name}} gelöscht",
-    "archivedSt": "Archiviert"
+    "archivedSt": "Archiviert",
+    "curQ": "{{name}} auf {{cur}} ändern?",
+    "curLoans_one": "{{count}} Darlehen oder Schuld",
+    "curLoans_other": "{{count}} Darlehen oder Schulden",
+    "curCheck_one": "{{count}} Umbuchung prüfen",
+    "curCheck_other": "{{count}} Umbuchungen prüfen",
+    "curCents": "Cents bleiben gespeichert",
+    "curCleared": "{{who}}: gilt dann als beglichen",
+    "curStop": "{{who}}: Das Geld läuft auch über {{account}}",
+    "curStopFix": "Verschiebe zuerst diesen Eintrag"
   },
   "asset": {
     "fallbackName": "Sachwert",

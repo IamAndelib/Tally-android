@@ -388,7 +388,7 @@ function fixOptDraft() {
       ta = acc(F.to);
     if (!fa || !ta || fa === ta) return null;
     const amt = keptAmt(evalAmt(v.amount), fa.currency),
-      diff = fa.currency !== ta.currency,
+      diff = trTwo(),
       got = diff ? keptAmt(evalAmt(v.toAmount), ta.currency) : amt,
       x = { amount: amt || 1, account: fa.id, to: ta.id, date: v.date, note: "" };
     if (diff) x.toAmount = got || 1;
@@ -699,17 +699,21 @@ function addOnAmounts(sc, cur) {
       snack(n == null ? T(ex ? "extra.notNumber" : "charge.notNumber") : T(ex ? "extra.negative" : "charge.negative"));
       return null;
     }
-    out[k] = keptAmt(n, cur);
+    out[k] = keptAdd(n, cur);
   }
   return out;
 }
 /* What a save keeps of amount n in currency cur: n, or 0 when it isn't a number or shows as 0 or less there (the forms'
    check, shown(n, cur) > 0: ¥0.4 saves as nothing), so a preview never counts what won't be saved */
 const keptAmt = (n, cur) => (n != null && shown(n, cur) > 0 ? n : 0);
+/* the amount of the entry being edited, untouched: kept as it is, also when its currency shows it as 0 (an account's
+   currency was put right); the same for its add-on */
+const asStored = n => n > 0 && !!F && !!F.id && n === (entry(F.id) || {}).amount;
+const keptAdd = (n, cur) => (n > 0 && F && F.id && n === (addOnOf(entry(F.id)) || {}).amount ? n : keptAmt(n, cur));
 /* what each open row of the card in sc adds to its form's preview, {xcharge: 10}: what saving it keeps
    (addOnAmounts()), 0 for a row that is empty, not yet a number, below 0 or shown as 0 in cur */
 const addOnKept = (sc, cur) =>
-  Object.fromEntries(Object.entries(addOnTexts(sc)).map(([k, v]) => [k, keptAmt(evalAmt(v), cur)]));
+  Object.fromEntries(Object.entries(addOnTexts(sc)).map(([k, v]) => [k, keptAdd(evalAmt(v), cur)]));
 /* the currency code before every figure in the card follows the account */
 const addOnCur = (sc, cur) => sc.querySelectorAll(".aocard .aocur").forEach(e => (e.textContent = cur));
 /* opens or closes one row: the card shows while a row is open, a closed row's button comes back under it (never a row
@@ -798,7 +802,7 @@ function trSheet(id, draft) {
   const start = t || d ? null : trStart();
   const f = d ? d.from : t ? t.account : start.from;
   const to = d ? d.to : t ? t.to : start.to;
-  F = { kind: "tr", id, from: f, to };
+  F = { kind: "tr", id, from: f, to, two: d ? d.two : "" };
   if (d && d.fixOpt) F.fixOpt = d.fixOpt;
   const list = accChoices(f, to);
   let h =
@@ -877,6 +881,7 @@ function trQuickAdd(side) {
       id: F.id,
       from: F.from,
       to: F.to,
+      two: F.two,
       amt: val("#f-amt"),
       toAmt: val("#f-toamt"),
       note: val("#f-note"),
@@ -898,6 +903,15 @@ function trQuickAdd(side) {
   sheetSwap = true;
   accForm(null, nid => reopen({ [side]: nid }));
 }
+/* does the open form ask what arrived: between two currencies, or where the transfer it edits (or repeats: two) has its
+   own (arrivedOwn), on the same accounts */
+function trTwo() {
+  const fa = acc(F.from),
+    ta = acc(F.to),
+    t = entry(F.id || F.two);
+  if (!fa || !ta) return false;
+  return fa.currency !== ta.currency || (!!t && arrivedOwn(t) && t.account === F.from && t.to === F.to);
+}
 /* reflect From/To in the open transfer sheet: chips, currencies, received-amount field, preview */
 function trPickFrom(id) {
   F.from = id;
@@ -908,7 +922,7 @@ function trPickFrom(id) {
 function trSync() {
   const fa = acc(F.from),
     ta = acc(F.to),
-    diff = !!(fa && ta && fa.currency !== ta.currency);
+    diff = trTwo();
   setPressed("tr-from", F.from);
   $("#sheet")
     .querySelectorAll('[data-act="tr-to"]')
@@ -936,7 +950,7 @@ function trPreview() {
     amt = fa ? keptAmt(evalAmt(v.amount), fa.currency) : 0;
   if (!fa || !ta || !(amt > 0)) return addOnPreview(sc, "");
   const fee = addOnKept(sc, fa.currency).xcharge || 0,
-    got = fa.currency !== ta.currency ? keptAmt(evalAmt(v.toAmount), ta.currency) : amt,
+    got = trTwo() ? keptAmt(evalAmt(v.toAmount), ta.currency) : amt,
     b = x => "<b>" + esc(x) + "</b>";
   addOnPreview(
     sc,
@@ -1231,7 +1245,6 @@ function pickMainCur(next) {
 function accForm(id, then, type) {
   if (!id && !S.settings.cur) return pickMainCur(() => accForm(id, then, type));
   const a = id ? acc(id) : { name: "", type: type || firstType(), currency: S.settings.cur, opening: "" };
-  const used = id && S.txns.some(t => t.account === id || t.to === id);
   /* balances hidden: an account's starting balance starts empty, and kept as it is unless one is typed (saveAccount) */
   const keep = !!id && hidden("acc:" + id);
   F = {
@@ -1273,12 +1286,10 @@ function accForm(id, then, type) {
   h +=
     '<div class="row"><div class="field"><span>' +
     TH("common.currency") +
-    '</span><button class="fieldbtn" id="f-cur" data-act="pick-acccur"' +
-    (used ? ' aria-label="' + TH("account.curLockedAria", { currency: a.currency }) + '" disabled' : "") +
-    "><span>" +
+    '</span><button class="fieldbtn" id="f-cur" data-act="pick-acccur"><span>' +
     esc(a.currency) +
     "</span>" +
-    (used ? ic("lock") : ic("down")) +
+    ic("down") +
     "</button></div>" +
     '<label class="field"><span id="f-open-l">' +
     TH(openLabel(a.type)) +
@@ -1339,35 +1350,42 @@ function saveAccount() {
     },
     was = F.id,
     then = F.then;
+  /* another currency for an account with entries: a correction of all of them, asked first (change.js, relabelAsk) */
+  const cur = was && F.cur !== acc(was).currency && accUsers(was).length ? F.cur : "",
+    edit = () => {
+      if (cur) relabel(was, cur);
+      Object.assign(acc(was), data);
+    };
   const go = () => {
     /* an edit: "Saved" with Undo, as an asset's (a starting balance typed over the old one can be taken back) */
     if (was) {
       closeSheet();
-      withUndo(T("common.saved"), () => Object.assign(acc(was), data));
+      withUndo(T("common.saved"), edit);
       return;
     }
     const first = !activeAccounts().length,
-      ask = !S.accounts.length && !then && !S.settings.homeAsked; // a new notebook: what goes on Home is asked next
+      first1 = !S.accounts.length && !then && !S.settings.homeAsked; // a new notebook: what goes on Home is asked next
     const nid = newId();
     S.accounts.push(Object.assign({ id: nid, archived: false }, data));
     if (first) S.settings.lastCheck = today(); // its balance was just typed: no "do they still match?" today
-    if (ask) S.settings.homeAsked = true;
+    if (first1) S.settings.homeAsked = true;
     closeSheet();
     commit();
     if (first) scrollTo(0, 0); // the welcome page was scrolled: Home starts at its top
-    if (ask) return firstUse();
+    if (first1) return firstUse();
     snack(T("account.added", { name }));
     if (then) then(nid);
   };
+  const ask = () => (cur ? relabelAsk(was, cur, edit, go) : go());
   if (o < 0 && data.type !== "card" && !(was && acc(was).opening === o))
     askDialog(
       T("account.belowZero"),
       T("account.belowZeroQ", { name, amount: signed(o, data.currency) }),
       T("common.saveAnyway"),
-      go,
+      ask,
       { cancel: T("common.goBack") }
     );
-  else go();
+  else ask();
 }
 /* Delete, on the account's panel (docs/design.md, dialogs): an unused account goes at once, with Undo; a used one asks
    first: Move its entries to… (accMovePick), Delete it and its entries, Cancel or Archive. Where transfers link it with
@@ -1771,7 +1789,7 @@ function saveTx() {
     snack(T("entry.pickCat"));
     return;
   }
-  if (!(shown(amt, (acc(F.account) || {}).currency) > 0)) {
+  if (!(shown(amt, (acc(F.account) || {}).currency) > 0) && !asStored(amt)) {
     snack(T("common.enterAmount"));
     return;
   }
@@ -1853,11 +1871,11 @@ function saveTr() {
     return;
   }
   const amt = evalAmt(v.amount);
-  if (!(shown(amt, fa.currency) > 0)) {
+  if (!(shown(amt, fa.currency) > 0) && !asStored(amt)) {
     snack(T("transfer.enterSent"));
     return;
   }
-  const diff = fa.currency !== ta.currency;
+  const diff = trTwo();
   let got = null;
   if (diff) {
     got = evalAmt(v.toAmount);

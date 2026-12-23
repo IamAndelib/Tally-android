@@ -130,11 +130,14 @@ function askDialog(title, text, okText, onOk, o) {
         '</button><button class="btn text" data-act="pd-close">' +
         esc(o.cancel || T("common.cancel")) +
         "</button></div></div></div>"
-      : '<div class="dlg-act"><button class="btn text" data-act="' +
-        (o.no ? "ask-alt" : "pd-close") +
-        '">' +
-        esc(o.cancel || T("common.cancel")) +
-        "</button>" +
+      : '<div class="dlg-act' +
+        (o.only
+          ? ' end">' // nothing to choose: OK alone, on the right
+          : '"><button class="btn text" data-act="' +
+            (o.no ? "ask-alt" : "pd-close") +
+            '">' +
+            esc(o.cancel || T("common.cancel")) +
+            "</button>") +
         '<button class="btn text' +
         (o.danger ? " dng" : "") +
         '" data-act="ask-ok"' +

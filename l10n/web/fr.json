@@ -78,7 +78,6 @@
     "owedStart": "Dû au départ",
     "openingHint": "Avant votre première opération ici",
     "owedNowHint": "Ce que vous devez maintenant selon la carte",
-    "curLockedAria": "Devise : {{currency}}. Verrouillée : ce compte a des opérations",
     "add": "Ajouter le compte",
     "nameIt": "Donnez un nom au compte",
     "notNumber": "Ce solde n’est pas un nombre",
@@ -126,7 +125,18 @@
     "moveHas": "Les {{amount}} de {{name}} sont déplacés aussi, puis {{name}} est supprimé",
     "moveOwes": "Les {{amount}} dus sur {{name}} sont déplacés aussi, puis {{name}} est supprimé",
     "moveThen": "Ensuite, {{name}} est supprimé",
-    "archivedSt": "Archivé"
+    "archivedSt": "Archivé",
+    "curQ": "Passer {{name}} en {{cur}} ?",
+    "curLoans_one": "{{count}} prêt ou emprunt",
+    "curLoans_many": "{{count}} prêts ou emprunts",
+    "curLoans_other": "{{count}} prêts ou emprunts",
+    "curCheck_one": "{{count}} virement à vérifier",
+    "curCheck_many": "{{count}} virements à vérifier",
+    "curCheck_other": "{{count}} virements à vérifier",
+    "curCents": "les centimes restent enregistrés",
+    "curCleared": "{{who}} : apparaîtra comme soldé",
+    "curStop": "{{who}} : utilise aussi {{account}}",
+    "curStopFix": "Déplacez d’abord cette opération"
   },
   "asset": {
     "fallbackName": "Bien",

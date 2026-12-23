@@ -1007,17 +1007,18 @@ const saveChecked = (mutate, date, msg, fx) =>
     closeSheet();
     withUndo(msg, mutate, fx);
   });
-/* whether change() would go through (it returns false when it can't): tried on copies of the entries, loans and assets,
+/* whether change() would go through (it returns false when it can't): tried on copies of the entries, loans, accounts and assets,
    as guardOverdraw() tries one, so nothing is changed */
 function tryChange(change) {
-  const { txns, loans, assets } = S;
+  const { txns, loans, accounts, assets } = S;
   S.txns = txns.map(t => ({ ...t }));
   S.loans = loans.map(l => ({ ...l }));
+  S.accounts = accounts.map(a => ({ ...a }));
   S.assets = assets.map(x => ({ ...x }));
   try {
     return change() !== false;
   } finally {
-    Object.assign(S, { txns, loans, assets });
+    Object.assign(S, { txns, loans, accounts, assets });
   }
 }
 /* every account's balance as it would be after a change, tried on copies so the real data is never touched */
@@ -1125,6 +1126,10 @@ const accUsers = id => {
   const on = t => !!t && (t.account === id || t.to === id);
   return S.txns.filter(t => on(t) && !(t.feeOf && on(entry(t.feeOf))));
 };
+/* transfer t has an amount of its own for what arrived: between two currencies, or one that differs from what left
+   (an account's currency put right since: relabel()) */
+const arrivedOwn = t =>
+  t.toAmount != null && (t.toAmount !== t.amount || (acc(t.account) || {}).currency !== (acc(t.to) || {}).currency);
 /* the loans and lendings that hold account id: one with an entry on it, cleared ones too */
 const accLoans = id => S.loans.filter(l => S.txns.some(t => t.type === "loan" && t.loan === l.id && t.account === id));
 /* transfer t is going, but the money its charge cost stays spent: the charge stands on its own, still in Charges */

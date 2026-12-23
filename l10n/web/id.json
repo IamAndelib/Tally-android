@@ -78,7 +78,6 @@
     "owedStart": "Utang awal",
     "openingHint": "Sebelum transaksi pertamamu di sini",
     "owedNowHint": "Utang yang tertera di kartu saat ini",
-    "curLockedAria": "Mata uang: {{currency}}. Terkunci: akun ini punya transaksi",
     "add": "Tambah akun",
     "nameIt": "Beri nama akun",
     "notNumber": "Saldo itu bukan angka",
@@ -112,7 +111,14 @@
     "moveHas": "{{amount}} di {{name}} ikut pindah, lalu {{name}} dihapus",
     "moveOwes": "Utang {{amount}} di {{name}} ikut pindah, lalu {{name}} dihapus",
     "moveThen": "Lalu {{name}} dihapus",
-    "archivedSt": "Diarsipkan"
+    "archivedSt": "Diarsipkan",
+    "curQ": "Ganti {{name}} ke {{cur}}?",
+    "curLoans_other": "{{count}} utang atau piutang",
+    "curCheck_other": "{{count}} transfer perlu dicek",
+    "curCents": "sen tetap tersimpan",
+    "curCleared": "{{who}}: akan tampil lunas",
+    "curStop": "{{who}}: utang ini juga memakai {{account}}",
+    "curStopFix": "Pindahkan dulu transaksi itu"
   },
   "asset": {
     "fallbackName": "Aset",

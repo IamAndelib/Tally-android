@@ -1020,8 +1020,7 @@ function txLine(t, o = {}) {
     cls = "xfer";
     amt = esc(money(t.amount, cur));
     sub += ' <span class="ar">\u2192</span> ' + accTag(to);
-    if (t.toAmount != null && to && to.currency !== cur)
-      small += "<small>\u2192 " + esc(money(t.toAmount, to.currency)) + "</small>";
+    if (to && arrivedOwn(t)) small += "<small>\u2192 " + esc(money(t.toAmount, to.currency)) + "</small>";
   } else if (isMoved(t)) {
     em = XFER_EMB;
     cls = "xfer";

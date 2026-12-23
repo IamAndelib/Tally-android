@@ -78,7 +78,6 @@
     "owedStart": "Devido no início",
     "openingHint": "Antes do seu primeiro lançamento aqui",
     "owedNowHint": "Quanto a fatura diz que você deve agora",
-    "curLockedAria": "Moeda: {{currency}}. Travada: esta conta tem lançamentos",
     "add": "Adicionar conta",
     "nameIt": "Dê um nome à conta",
     "notNumber": "Esse saldo não é um número",
@@ -126,7 +125,18 @@
     "moveHas": "O saldo de {{amount}} de {{name}} também vai; depois, {{name}} é excluída",
     "moveOwes": "A dívida de {{amount}} de {{name}} também vai; depois, {{name}} é excluída",
     "moveThen": "Depois, {{name}} é excluída",
-    "archivedSt": "Arquivada"
+    "archivedSt": "Arquivada",
+    "curQ": "Mudar {{name}} para {{cur}}?",
+    "curLoans_one": "{{count}} empréstimo ou dívida",
+    "curLoans_many": "{{count}} empréstimos ou dívidas",
+    "curLoans_other": "{{count}} empréstimos ou dívidas",
+    "curCheck_one": "{{count}} transferência para conferir",
+    "curCheck_many": "{{count}} transferências para conferir",
+    "curCheck_other": "{{count}} transferências para conferir",
+    "curCents": "os centavos ficam salvos",
+    "curCleared": "{{who}}: vai aparecer como quitado",
+    "curStop": "{{who}}: também usa a conta {{account}}",
+    "curStopFix": "Mova primeiro esse lançamento"
   },
   "asset": {
     "fallbackName": "Bem",

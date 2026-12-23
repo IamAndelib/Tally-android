@@ -78,7 +78,6 @@
     "owedStart": "Owed at the start",
     "openingHint": "Before your first entry here",
     "owedNowHint": "What the card says you owe now",
-    "curLockedAria": "Currency: {{currency}}. Locked: this account has entries",
     "add": "Add account",
     "nameIt": "Give the account a name",
     "notNumber": "That balance isn’t a number",
@@ -119,7 +118,16 @@
     "moveHas": "The {{amount}} in {{name}} moves too, then {{name}} is deleted",
     "moveOwes": "The {{amount}} {{name}} owes moves too, then {{name}} is deleted",
     "moveThen": "Then {{name}} is deleted",
-    "archivedSt": "Archived"
+    "archivedSt": "Archived",
+    "curQ": "Change {{name}} to {{cur}}?",
+    "curLoans_one": "{{count}} loan",
+    "curLoans_other": "{{count}} loans",
+    "curCheck_one": "{{count}} transfer to check",
+    "curCheck_other": "{{count}} transfers to check",
+    "curCents": "cents stay saved",
+    "curCleared": "{{who}}’s loan reads as cleared",
+    "curStop": "{{who}}’s loan also uses {{account}}",
+    "curStopFix": "Move that entry first"
   },
   "asset": {
     "fallbackName": "Asset",

@@ -78,7 +78,6 @@
     "owedStart": "Başlangıçtaki borç",
     "openingHint": "Buradaki ilk kayıttan önce",
     "owedNowHint": "Kartın şu an gösterdiği borç",
-    "curLockedAria": "Para birimi: {{currency}}. Kilitli: bu hesapta kayıt var",
     "add": "Hesap ekle",
     "nameIt": "Hesaba bir ad ver",
     "notNumber": "Bu bakiye bir sayı değil",
@@ -119,7 +118,16 @@
     "moveHas": "{{name}} hesabındaki {{amount}} da taşınır, sonra {{name}} silinir",
     "moveOwes": "{{name}} hesabının {{amount}} borcu da taşınır, sonra {{name}} silinir",
     "moveThen": "Sonra {{name}} silinir",
-    "archivedSt": "Arşivde"
+    "archivedSt": "Arşivde",
+    "curQ": "{{name}} {{cur}} olsun mu?",
+    "curLoans_one": "{{count}} borç veya alacak",
+    "curLoans_other": "{{count}} borç veya alacak",
+    "curCheck_one": "{{count}} transferi kontrol et",
+    "curCheck_other": "{{count}} transferi kontrol et",
+    "curCents": "kuruşlar kayıtlı kalır",
+    "curCleared": "{{who}}: borç kapandı görünecek",
+    "curStop": "{{who}}: borç {{account}} hesabını da kullanıyor",
+    "curStopFix": "Önce o kaydı taşı"
   },
   "asset": {
     "fallbackName": "Varlık",

@@ -209,6 +209,55 @@ const J = x => JSON.stringify(x);
   ok(r.title === "Category for 1 entry" && r.k, "received: its own categories " + J(r));
   await page.evaluate(() => closeSheet());
 
+  // spending and received together: a switch, each with its count and its own categories
+  await page.evaluate(() => {
+    document.querySelector("#snack").innerHTML = "";
+    pick("g1", "g2", "i1", "t1");
+    window.mixWas = data();
+  });
+  await tap(page, '[data-act="sel-cat"]');
+  const side = () =>
+    page.evaluate(() => ({
+      sw: [...document.querySelectorAll('#sheet [data-act="many-side"]')].map(b => [
+        b.innerText.replace(/\s+/g, " ").trim(),
+        b.getAttribute("aria-pressed"),
+      ]),
+      h: Math.min(...[...document.querySelectorAll('#sheet [data-act="many-side"]')].map(b => b.offsetHeight)),
+      title: txt("#sheet .h h2")[0],
+      stay: txt("#sheet .chsum")[0],
+      kinds: [
+        ...new Set([...document.querySelectorAll('#sheet [data-act="f-cat"]')].map(b => cat(b.dataset.v).kind)),
+      ].join(),
+      focus: document.activeElement.dataset.v,
+    }));
+  r = await side();
+  ok(
+    J(r.sw) ===
+      J([
+        ["Spending · 2", "true"],
+        ["Received · 1", "false"],
+      ]) &&
+      r.h >= 48 &&
+      r.kinds === "out",
+    "both kinds picked: a switch, on spending first: " + J(r)
+  );
+  ok(r.title === "Category for 2 entries" && r.stay === "The transfer stays as it is", "for the two: " + J(r));
+  await page.click('#sheet [data-act="many-side"][data-v="income"]');
+  await page.waitForTimeout(80);
+  r = await side();
+  ok(
+    r.sw[1][1] === "true" && r.kinds === "in" && r.title === "Category for 1 entry" && r.focus === "income",
+    "Received: its categories, the focus stays on the switch: " + J(r)
+  );
+  const other = await page.evaluate(
+    () => document.querySelector('#sheet [data-act="f-cat"][aria-pressed="false"]').dataset.v
+  );
+  await tap(page, '#sheet [data-act="f-cat"][data-v="' + other + '"]');
+  r = await page.evaluate(() => [entry("i1").cat, entry("g1").cat, entry("g2").cat]);
+  ok(J(r) === J([other, "food", "food"]), "only the received one changes: " + J(r));
+  await undo(page);
+  ok(await page.evaluate(() => data() === mixWas), "Undo: as it was");
+
   // a filter hides what no longer fits: it leaves the selection
   await page.evaluate(() => {
     pick("g1", "g2");

@@ -309,6 +309,9 @@ document.addEventListener(
         if (f) f();
         break;
       }
+      case "many-side":
+        manySide(v);
+        break;
       case "ring-side":
         V.ring = v;
         render();

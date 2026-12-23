@@ -739,6 +739,12 @@ html[dir="rtl"] .strip.fade {
 .ringsw [data-v="in"] .ic {
   color: var(--got);
 }
+.ringsw [data-v="income"] .ic {
+  color: var(--got);
+}
+.p > .ringsw {
+  margin-bottom: 12px; /* over a sheet's categories (change.js, manyCatSheet) */
+}
 .ringsw + .balbar {
   margin-top: 4px;
 }
@@ -1375,6 +1381,16 @@ html[dir="rtl"] .strip.fade {
   margin: 0 4px 8px;
   color: var(--on-surface-variant);
   line-height: 1.45;
+}
+/* a question's figures, before → after, and the small line under them */
+.dialog .big {
+  margin: 0 4px 4px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.dialog .big + .hint {
+  margin: 0 4px;
 }
 .dlg-t,
 .dlg-x {
@@ -4012,8 +4028,7 @@ html.lock {
   gap: 10px;
   margin-top: 20px;
 }
-/* a question whose way out is the cross in its corner: the title goes round it, a line for each fact below; its answers
-   stack where a word doesn't fit half the width */
+/* a question whose way out is the cross in its corner: the title goes round it, a line for each fact below */
 .qh {
   position: relative;
   margin-right: -12px;
@@ -4032,11 +4047,9 @@ html.lock {
 .qh ~ .dlg-x {
   white-space: pre-line;
 }
-.qh ~ .cd-row {
-  flex-wrap: wrap;
-}
 .cd-btns.cd-row {
   flex-direction: row;
+  flex-wrap: wrap; /* they stack where a word doesn't fit half the width */
 }
 .cd-btns .btn {
   flex: 0 0 auto;
@@ -4048,9 +4061,6 @@ html.lock {
 }
 .cd-btns.cd-row .btn {
   flex: 1 1 0;
-  min-width: 0;
-}
-.qh ~ .cd-row .btn {
   min-width: min-content;
   overflow-wrap: break-word;
 }

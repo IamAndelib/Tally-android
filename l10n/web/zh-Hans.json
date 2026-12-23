@@ -78,7 +78,6 @@
     "owedStart": "初始欠款",
     "openingHint": "在这里记第一笔之前",
     "owedNowHint": "卡上显示的当前欠款",
-    "curLockedAria": "货币：{{currency}}。已锁定：这个账户已有记录",
     "add": "添加账户",
     "nameIt": "请给账户起个名字",
     "notNumber": "余额不是有效的数字",
@@ -112,7 +111,14 @@
     "moveHas": "{{name}}里的{{amount}}也会一起移过去，然后删除{{name}}",
     "moveOwes": "{{name}}的欠款{{amount}}也会一起移过去，然后删除{{name}}",
     "moveThen": "然后删除{{name}}",
-    "archivedSt": "已归档"
+    "archivedSt": "已归档",
+    "curQ": "把{{name}}改为{{cur}}？",
+    "curLoans_other": "{{count}}笔借贷",
+    "curCheck_other": "{{count}}笔转账需核对",
+    "curCents": "小数部分仍会保存",
+    "curCleared": "{{who}}的借贷将显示为已结清",
+    "curStop": "{{who}}的借贷也用到了{{account}}",
+    "curStopFix": "请先移动那条记录"
   },
   "asset": {
     "fallbackName": "资产",
