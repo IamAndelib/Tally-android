@@ -619,7 +619,11 @@
     "editOut": "Modifier la dépense",
     "newIn": "Rentrée",
     "newOut": "Dépense",
-    "pickCat": "Choisissez une catégorie"
+    "pickCat": "Choisissez une catégorie",
+    "copy": "Copier",
+    "duplicate": "Dupliquer",
+    "copied": "Copié",
+    "notCopied": "Copie impossible"
   },
   "entries": {
     "fullHistory": "Ouvrir l’historique",

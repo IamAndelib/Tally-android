@@ -606,7 +606,11 @@
     "editOut": "Ausgabe bearbeiten",
     "newIn": "Einnahme",
     "newOut": "Ausgabe",
-    "pickCat": "Wähle eine Kategorie"
+    "pickCat": "Wähle eine Kategorie",
+    "copy": "Kopieren",
+    "duplicate": "Duplizieren",
+    "copied": "Kopiert",
+    "notCopied": "Kopieren nicht möglich"
   },
   "entries": {
     "fullHistory": "Verlauf öffnen",

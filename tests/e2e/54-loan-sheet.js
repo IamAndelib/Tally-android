@@ -324,8 +324,8 @@ const seed = () => ({
           ["Still owed", "$360.00"],
           ["Bank after this", "$1,380.00"],
         ]) &&
-      J(op.acts) === J(["loandraw-edit:Edit", "loanpay-del:Delete"]),
-    "an opened row: Still owed | ● Bank after this, Edit and Delete " + J(op)
+      J(op.acts) === J(["loandraw-edit:Edit", "tx-copy:Copy", "loanpay-del:Delete"]),
+    "an opened row: Still owed | ● Bank after this, Edit, Copy and Delete " + J(op)
   );
   await tap('#sheet .lhist .tx.en[data-v="d1"]');
   op = await opened();

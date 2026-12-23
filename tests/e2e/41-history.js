@@ -1259,7 +1259,10 @@ const ok = (c, m) => {
     }));
     ok(lo.text.includes("You owe Maya $350.00") && lo.text.includes("$250.00 of $600.00 paid"), "the loan: " + lo.text);
     ok(lo.bar, "the loan has its bar box");
-    ok(lo.acts === "tx-open:Edit,tx-del:Delete", "buttons: Edit, Delete (Edit opens the entry's own form): " + lo.acts);
+    ok(
+      lo.acts === "tx-open:Edit,tx-copy:Copy,tx-del:Delete",
+      "buttons: Edit, Copy, Delete (Edit opens the entry's own form): " + lo.acts
+    );
     await page.click('#app .txo [data-act="tx-open"]');
     const lt = await page.evaluate(() => ($("#sheet .p h2") || {}).textContent || "");
     ok(lt === "Edit entry", "Edit on a loan payment opens that entry's own form: " + lt);

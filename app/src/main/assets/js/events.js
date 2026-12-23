@@ -405,6 +405,12 @@ document.addEventListener(
       case "tx-open":
         openEntry(v);
         break;
+      case "tx-dup":
+        dupEntry(v);
+        break;
+      case "tx-copy":
+        copyEntry(v);
+        break;
       case "row-open":
         if (V.find && V.open !== v) recentSession(true); // an entry opened from a search: the search is kept
         rowToggle(el, v);

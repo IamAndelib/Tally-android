@@ -593,7 +593,11 @@
     "editOut": "Ubah pengeluaran",
     "newIn": "Pemasukan",
     "newOut": "Pengeluaran",
-    "pickCat": "Pilih kategori"
+    "pickCat": "Pilih kategori",
+    "copy": "Salin",
+    "duplicate": "Duplikat",
+    "copied": "Disalin",
+    "notCopied": "Tidak bisa disalin"
   },
   "entries": {
     "fullHistory": "Buka Riwayat",

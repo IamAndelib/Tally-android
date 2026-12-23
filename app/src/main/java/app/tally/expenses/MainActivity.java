@@ -7,6 +7,8 @@ import android.app.AlarmManager;
 import android.app.KeyguardManager;
 import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -1043,6 +1045,22 @@ public class MainActivity extends Activity {
                 if (Build.VERSION.SDK_INT >= 26) play(v, effect(v, n));
                 else v.vibrate(PULSE_MS[n - 1]);
             } catch (RuntimeException ignored) { } // a vibrator that refuses must never break the page
+        }
+
+        /**
+         * Copy in an opened entry: its text on the clipboard. Returns 0 when it couldn't be put there, 1 when it is, 2
+         * when it is and the phone shows so itself (Android 13 on), so the page needn't.
+         */
+        @JavascriptInterface
+        public int copyText(final String text) {
+            ClipboardManager c = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (c == null || text == null) return 0;
+            try {
+                c.setPrimaryClip(ClipData.newPlainText("Tally", text));
+            } catch (RuntimeException e) { // a phone's own clipboard service can refuse
+                return 0;
+            }
+            return Build.VERSION.SDK_INT >= 33 ? 2 : 1;
         }
 
         /** The page has rendered and installed its hooks: end the launch screen and hand over anything waiting. */

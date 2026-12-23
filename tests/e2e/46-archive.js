@@ -864,10 +864,13 @@ const seed = () => ({
       "month and day headings, without totals " + J([a.months, a.days])
     );
     ok(!a.filters && !a.nav && a.pinned, "no period or Filters row, no bottom bar; the bar is pinned " + J(a));
-    /* an opened row: Unarchive and Delete only */
+    /* an opened row: Unarchive, Copy and Delete only */
     await openRow("sp");
     const o = await opened();
-    ok(J(o) === J(["unarchive:Unarchive", "tx-del:Delete"]), "an opened row offers Unarchive and Delete " + J(o));
+    ok(
+      J(o) === J(["unarchive:Unarchive", "tx-copy:Copy", "tx-del:Delete"]),
+      "an opened row offers Unarchive, Copy and Delete " + J(o)
+    );
     ok(
       await page.evaluate(() =>
         [...document.querySelectorAll("#app .txo .acts button")].every(b => b.getBoundingClientRect().height >= 48)
@@ -1367,11 +1370,14 @@ const seed = () => ({
     await find("green");
     await openRow("old");
     ok(
-      J(await opened()) === J(["unarchive:Unarchive", "tx-del:Delete"]),
-      "an archived match opened offers Unarchive and Delete " + J(await opened())
+      J(await opened()) === J(["unarchive:Unarchive", "tx-copy:Copy", "tx-del:Delete"]),
+      "an archived match opened offers Unarchive, Copy and Delete " + J(await opened())
     );
     const live = await openRow("gm2").then(opened);
-    ok(J(live) === J(["tx-open:Edit", "tx-del:Delete"]), "a live match still offers Edit and Delete " + J(live));
+    ok(
+      J(live) === J(["tx-open:Edit", "tx-dup:Duplicate", "tx-copy:Copy", "tx-del:Delete"]),
+      "a live match still offers all four " + J(live)
+    );
     await openRow("old");
     await page.click('#app .txo [data-act="unarchive"]');
     await pause();

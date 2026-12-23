@@ -1277,7 +1277,7 @@ const ok = (c, m) => {
         ar.day.length === 1 &&
         ar.day.every(d => d === "heading3") &&
         ar.open === "true" &&
-        JSON.stringify(ar.acts) === JSON.stringify(["Unarchive", "Delete"]),
+        JSON.stringify(ar.acts) === JSON.stringify(["Unarchive", "Copy", "Delete"]),
       "the Archived screen: Back, its title, month and day headings, the opened row and its actions " +
         JSON.stringify(ar)
     );

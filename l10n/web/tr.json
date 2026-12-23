@@ -606,7 +606,11 @@
     "editOut": "Harcamayı düzenle",
     "newIn": "Gelir",
     "newOut": "Harcama",
-    "pickCat": "Bir kategori seç"
+    "pickCat": "Bir kategori seç",
+    "copy": "Kopyala",
+    "duplicate": "Çoğalt",
+    "copied": "Kopyalandı",
+    "notCopied": "Kopyalanamadı"
   },
   "entries": {
     "fullHistory": "Geçmiş’i aç",

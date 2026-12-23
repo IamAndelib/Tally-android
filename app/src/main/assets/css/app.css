@@ -2387,20 +2387,39 @@ mark.hl {
 .txo .lbox .lfoot + .lfoot {
   margin-top: 4px;
 }
+/* its actions: equal tiles in one row, the icon over the word; .two (a word too long for its share: fitFigures): two by
+   two, a last one alone across both */
 .txo .acts {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+  max-width: 30rem;
+  margin-inline: auto;
 }
 .txo .acts .btn {
-  width: auto;
-  flex: none;
-  padding: 6px 16px;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 60px;
+  padding: 8px 2px;
+  border-radius: 16px;
+  font-size: 0.8rem;
+  line-height: 1.15;
+}
+.txo .acts .btn.dng {
+  background: var(--surface-low);
 }
 .txo .acts .btn .ic {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
+}
+.txo .acts.two {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.txo .acts.two .btn:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 /* an account, lending or asset row (.stk) in a tight list: the icon on the left in the middle; its name, balance and
    type below each other from the left */

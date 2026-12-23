@@ -407,15 +407,19 @@ function loanFormPreview() {
           (who ? TH("prev.youOweWho", { who, amount: owed }) : TH("prev.youOwe", { amount: owed })))
   );
 }
-function loanForm(kind) {
+/* The lend and borrow forms. draft: filled in with it ({person, account, amt, charge, top, note, date, now, merge: the
+   loan it adds to while that is open}), the amounts as a field shows them. */
+function loanForm(kind, draft) {
   if (!activeAccounts().length) {
     snack(T("account.addFirst"));
     accForm(null, () => loanForm(kind));
     return;
   }
   const lend = kind === "lend",
+    d = draft || {},
     last = S.settings.lastAcc,
-    def = acc(last) && !acc(last).archived ? last : activeAccounts()[0].id;
+    def = d.account || (acc(last) && !acc(last).archived ? last : activeAccounts()[0].id),
+    added = (k, v) => ({ kind: k, open: v != null, value: v == null ? "" : amtCanon(v) });
   F = { kind: "loanf", lk: kind, account: def, merge: null };
   let h =
     '<label class="field" style="margin-top:0"><span>' +
@@ -431,12 +435,16 @@ function loanForm(kind) {
   /* the preview under the account chips, then Lend's "+ Transfer charge" and "+ Add an extra" (one card of two rows
      when both) or Borrow's "+ Add charges" (docs/specs/charges.md, "The buttons") */
   h +=
-    addOnLine() + addOnCard(lend ? [{ kind: "xcharge" }, { kind: "extra" }] : [{ kind: "charges" }], acc(def).currency);
+    addOnLine() +
+    addOnCard(
+      lend ? [added("xcharge", d.charge), added("extra", d.top)] : [added("charges", d.top)],
+      acc(def).currency
+    );
   h +=
     '<div class="row" style="margin-top:4px"><div class="field"><span>' +
     TH("common.date") +
     "</span>" +
-    dateField("f-date", entryDate(), { max: today(), now: true }) +
+    dateField("f-date", d.now === false ? d.date : entryDate(), { max: today(), now: d.now !== false }) +
     "</div>" +
     '<div class="field"><span>' +
     esc(dueLbl) +
@@ -455,8 +463,17 @@ function loanForm(kind) {
     TH(lend ? "loan.saveLend" : "loan.saveBorrow") +
     "</button>";
   openSheet(T(lend ? "loan.newLend" : "loan.newBorrow"), h);
-  personSuggest("");
+  if (draft) {
+    $("#f-person").value = d.person;
+    $("#f-amt").value = d.amt;
+    $("#f-note").value = d.note;
+    const l = loan(d.merge),
+      i = l && loanInfo(l);
+    if (i && i.open && i.cur === acc(def).currency) F.merge = l.id;
+    else personMatch();
+  } else personSuggest("");
   loanFormPreview();
+  if (draft) return;
   setTimeout(() => {
     const el = $("#f-person");
     if (el) el.focus();

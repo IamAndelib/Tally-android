@@ -510,7 +510,9 @@ function txQuickAdd(what) {
 }
 /* an entry row tapped in a list; from the entries sheet or the Summary, closing the entry goes back to it, the focus on
    its row (on the next one, once it is deleted) */
-function openEntry(id) {
+const openEntry = id => openOver(id, () => txSheet(id));
+/* a form (open) opened from entry id's row, and the way back from it: also to a loan's own sheet (Duplicate there) */
+function openOver(id, open) {
   const p0 = $("#sheet .p"),
     scroll = (p0 || {}).scrollTop || 0,
     a = p0 && rowAnchor(p0, p0),
@@ -518,31 +520,34 @@ function openEntry(id) {
     list = $("#sheet #ent-list"),
     sm = !list && $("#sheet #sm") && smKeep(),
     to = (list || sm) && rowsAround([id]);
-  const own = F && F.kind === "asset"; // an asset's own sheet (its rows)
+  const own = F && F.kind === "asset", // an asset's own sheet (its rows)
+    onLoan = F && loanSheetOn(F.id) && F.id;
   BACKTO = own
     ? assetBack(F.id, id)
-    : sm
-      ? {
-          screen: V.screen,
-          open: () => {
-            smBack(sm);
-            landFocus(to);
-          },
-        }
-      : list
+    : onLoan
+      ? { screen: V.screen, open: loanBack(onLoan) }
+      : sm
         ? {
             screen: V.screen,
             open: () => {
-              entriesSheet([a && a.v, id], was);
-              const p = $("#sheet .p");
-              if (!p) return;
-              p.scrollTop = scroll;
-              if (a) toAnchor(a, p, p); // the row it was opened from, where it was
+              smBack(sm);
               landFocus(to);
             },
           }
-        : null;
-  txSheet(id);
+        : list
+          ? {
+              screen: V.screen,
+              open: () => {
+                entriesSheet([a && a.v, id], was);
+                const p = $("#sheet .p");
+                if (!p) return;
+                p.scrollTop = scroll;
+                if (a) toAnchor(a, p, p); // the row it was opened from, where it was
+                landFocus(to);
+              },
+            }
+          : null;
+  open();
 }
 function pickCat(id) {
   F.cat = id;

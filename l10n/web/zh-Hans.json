@@ -593,7 +593,11 @@
     "editOut": "编辑支出",
     "newIn": "收入",
     "newOut": "支出",
-    "pickCat": "请选择分类"
+    "pickCat": "请选择分类",
+    "copy": "复制",
+    "duplicate": "再记一笔",
+    "copied": "已复制",
+    "notCopied": "无法复制"
   },
   "entries": {
     "fullHistory": "打开明细",

@@ -606,7 +606,11 @@
     "editOut": "Edit spending",
     "newIn": "Received",
     "newOut": "Spending",
-    "pickCat": "Pick a category"
+    "pickCat": "Pick a category",
+    "copy": "Copy",
+    "duplicate": "Duplicate",
+    "copied": "Copied",
+    "notCopied": "Couldn’t copy"
   },
   "entries": {
     "fullHistory": "Open History",

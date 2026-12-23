@@ -597,6 +597,11 @@ function fitFigures(root) {
     g.classList.remove("two");
     if (g.children.length === 4 && g.scrollWidth > g.clientWidth + 1) g.classList.add("two");
   });
+  /* an opened row's actions: a word too long for its share of the row puts them all two by two */
+  root.querySelectorAll(".txo .acts").forEach(g => {
+    g.classList.remove("two");
+    if ([...g.children].some(b => b.scrollWidth > b.clientWidth + 1)) g.classList.add("two");
+  });
   const shrink = (el, over) => {
     if (!over()) return;
     const f = parseFloat(getComputedStyle(el).fontSize);
@@ -1058,19 +1063,12 @@ function txLine(t, o = {}) {
     amt = esc(signed(out ? -sum : sum, cur));
     cls = out ? "spent" : "got";
   }
-  /* what is inside the amount (charges or an extra a payment covered, a purchase's charge), then what is on top of it */
-  const top = t.type === "loan" && !t.principal ? topPaidOf(t.id) : 0,
-    line = (key, amount, extra) => "<small" + (extra ? ' class="xtra"' : "") + ">" + TH(key, { amount }) + "</small>";
-  if (top > 0) small += line(lk ? "tx.extraIncl" : "tx.chargesIncl", money(top, cur), lk);
-  if (f) {
-    const fm = money(f.amount, (acc(f.account) || a || {}).currency || cur);
-    if (f.type === "income") small += line("tx.extraOn", fm, true);
-    else if (t.type === "expense") small += line("tx.chargeIncl", fm);
-    else if (isTrade(t)) small += line("tx.chargeOn", fm);
-    else if (t.type === "loan" && t.dir === "in")
-      small += line("tx.chargeOff", fm); // a lending payment's older fee
-    else small += line("tx.xchargeOn", fm);
-  }
+  /* what is inside the amount, then what is on top of it (amtNotes); money received on top in green */
+  const fcur = (f && (acc(f.account) || a || {}).currency) || cur;
+  amtNotes(t, f).forEach(([key, n]) => {
+    const green = key === "tx.extraIncl" || key === "tx.extraOn";
+    small += "<small" + (green ? ' class="xtra"' : "") + ">" + TH(key, { amount: money(n, fcur) }) + "</small>";
+  });
   const marked = (HARCH || lr) && t.archived, // an archived entry that search (Settings → History) or a loan lists
     selMode = !lr && !!V.sel && V.screen === "history",
     noSel = selMode && marked, // never selected (selRows): in sight, but a tap does nothing
@@ -1217,6 +1215,18 @@ function txOpenView(t, inLoan) {
   const bal = (x, v) =>
     x && v != null ? box(TH("tx.accAfter", { account: { html: accTag(x) } }), H(v, x.currency)) : "";
   const row = boxes => (boxes ? '<div class="frow">' + boxes + "</div>" : "");
+  const act = (what, icon, key, del) =>
+    '<button class="btn ' +
+    (del ? "text dng" : "tonal") +
+    '" data-act="' +
+    what +
+    '" data-v="' +
+    t.id +
+    '">' +
+    icon +
+    "<span>" +
+    TH(key) +
+    "</span></button>";
   let h = "";
   if (t.ts) {
     const w = new Date(t.ts),
@@ -1341,25 +1351,18 @@ function txOpenView(t, inLoan) {
     t.id +
     '">' +
     h +
-    /* an archived entry (the Archived screen, or search) is unarchived or deleted, not edited */
+    /* its actions, side by side (two by two where a word doesn't fit: fitFigures). An archived entry (the Archived
+       screen, or search) is unarchived, copied or deleted, not edited; a move's record has nothing to edit */
     '<div class="acts">' +
-    (isMoved(t) && !t.archived // a move's record has nothing to edit
-      ? ""
-      : '<button class="btn tonal" data-act="' +
-        (t.archived ? "unarchive" : inLoan ? "loandraw-edit" : "tx-open") +
-        '" data-v="' +
-        t.id +
-        '">' +
-        (t.archived ? icUnarchive() + TH("archive.unarchive") : ic("edit") + TH("common.edit")) +
-        "</button>") +
-    '<button class="btn text dng" data-act="' +
-    (inLoan ? "loanpay-del" : "tx-del") +
-    '" data-v="' +
-    t.id +
-    '">' +
-    ic("delete") +
-    TH("common.delete") +
-    "</button></div></div>"
+    (t.archived
+      ? act("unarchive", icUnarchive(), "archive.unarchive")
+      : isMoved(t)
+        ? ""
+        : act(inLoan ? "loandraw-edit" : "tx-open", ic("edit"), "common.edit")) +
+    (canDup(t) ? act("tx-dup", icDuplicate(), "entry.duplicate") : "") +
+    act("tx-copy", icCopy(), "entry.copy") +
+    act(inLoan ? "loanpay-del" : "tx-del", ic("delete"), "common.delete", true) +
+    "</div></div>"
   );
 }
 /* the entry rows opened in a list, closed (not V.open: the caller says which one stays); not the Summary's opened part

@@ -148,10 +148,10 @@ const ok = (c, m) => {
   ok(
     s.txo.join() === "f2" &&
       s.rows.find(r => r.id === "f2").exp === "true" &&
-      s.acts.join() === "tx-open:Edit,tx-del:Delete" &&
+      s.acts.join() === "tx-open:Edit,tx-dup:Duplicate,tx-copy:Copy,tx-del:Delete" &&
       s.boxes.some(b => /^Cash after this \$[\d,.]+$/.test(b)) &&
       s.vopen === "f2",
-    "a tap opens the entry's view: its “Cash after this” box, Edit and Delete " + JSON.stringify([s.boxes, s.acts])
+    "a tap opens the entry's view: its “Cash after this” box and its four buttons " + JSON.stringify([s.boxes, s.acts])
   );
   const html = await ev(() => {
     const x = document.createElement("div");
@@ -339,7 +339,7 @@ const ok = (c, m) => {
     const id = await ev(() => document.querySelector("#sm .smo .tx.en").dataset.v);
     await tap('#sm .smo .tx.en[data-v="' + id + '"]');
     s = await look();
-    ok(s.txo.join() === id && s.acts.length === 2, mode + ": a row opens in place " + JSON.stringify(s.txo));
+    ok(s.txo.join() === id && s.acts.length === 4, mode + ": a row opens in place " + JSON.stringify(s.txo));
   }
   await ev(() => {
     closeSheet();

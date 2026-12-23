@@ -619,7 +619,11 @@
     "editOut": "Editar gasto",
     "newIn": "Entrada",
     "newOut": "Gasto",
-    "pickCat": "Escolha uma categoria"
+    "pickCat": "Escolha uma categoria",
+    "copy": "Copiar",
+    "duplicate": "Duplicar",
+    "copied": "Copiado",
+    "notCopied": "Não foi possível copiar"
   },
   "entries": {
     "fullHistory": "Abrir Histórico",

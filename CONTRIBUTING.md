@@ -97,6 +97,7 @@ tools/gen_i18n.py         regenerates js/i18n/ from l10n/web/
 | `js/homecats.js` | which categories are on Home and which under "More": the ring's More tile, the entry form's two pages, the chooser |
 | `js/loans.js` | loans and lendings |
 | `js/sheets.js` | entry, transfer, balance-fix, account and category forms, the entries sheet, the charge and extra card, name suggestions |
+| `js/change.js` | an entry already written, used again or put right: its details copied as text (`entryText()`), the same entry again for today (`dupEntry()`) |
 | `js/assets.js` | other assets: the form, an asset's sheet (Update price / Update worth), a quantity × price (`qtyFig()`, `priceFig()`, `assetWorth()`), "Paid from" on a new one |
 | `js/trade.js` | buying and selling an asset: the entry it leaves, what it does to the asset (`tradeMove()`, `settle()`, `tradesGone()`), its form and its rows on the asset's sheet |
 | `js/summary.js` | the spending summary |
