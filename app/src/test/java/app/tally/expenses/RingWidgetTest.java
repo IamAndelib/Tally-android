@@ -154,6 +154,35 @@ public class RingWidgetTest {
         for (String n : new String[] { "Rent", "Groceries" }) assertTrue(n, WidgetsTest.whole((TextView) s.text(n)));
     }
 
+    private void partsAreWholeAtEverySize() {
+        int seen = 0;
+        Widgets.save(ctx, "{\"date\":\"2026-06-17\",\"v\":2,\"accs\":[],\"cats\":[],\"out\":{\"m\":\"" + ReminderReceiver.today().substring(0, 7)
+                + "\",\"sum\":\"Rp\u00a01.234.567.890\",\"zero\":\"Rp\u00a00\",\"parts\":[" + part("Rent", 0.6, "Rp\u00a0834.567.890") + ","
+                + part("Groceries", 0.4, "Rp\u00a0400.000.000") + "]}}");
+        for (float w = 250; w <= 400; w += 10)
+            for (float h : new float[] { 110, 130, 160, 188, 220, 300 }) {
+                Shown s = shown(5, w, h);
+                for (String f : new String[] { "Rp\u00a0834.567.890", "Rp\u00a0400.000.000" }) {
+                    TextView v = (TextView) s.text(f);
+                    if (v != null) seen++;
+                    if (v != null) assertTrue(w + "x" + h + " " + f + " " + v.getWidth() + " " + v.getPaint().measureText(f) + " " + v.getTextSize(), WidgetsTest.whole(v) && WidgetsTest.high(s, v));
+                }
+            }
+        assertTrue("" + seen, seen > 100);
+    }
+
+    @Test
+    @Config(sdk = 35)
+    public void longFiguresBesideItAreWhole() {
+        partsAreWholeAtEverySize();
+    }
+
+    @Test
+    @Config(sdk = 35, fontScale = 2f)
+    public void longFiguresBesideItAreWholeInVeryLargeText() {
+        partsAreWholeAtEverySize();
+    }
+
     @Test
     public void beforeTheFirstOpenAfterTheUpdate() {
         Widgets.save(ctx, "{\"date\":\"2026-06-17\",\"balance\":\"$1.00\",\"spent\":\"$0.00\",\"zero\":\"$0.00\"}");

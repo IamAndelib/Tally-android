@@ -267,6 +267,42 @@ public class WidgetsTest {
         assertEquals(1, ((TextView) shown(7, 176, 140).at(R.id.w_spent_label)).getLineCount());
     }
 
+    /** Whether a line is whole in its height too, with everything around it (the letters' own height; its spare room may go). */
+    static boolean high(Shown s, TextView v) {
+        Rect r = new Rect();
+        float base = v.getBaseline(), top = base + v.getPaint().ascent() * 0.8f, bottom = base + 1;
+        Rect line = new Rect(0, Math.round(top), 1, Math.round(bottom));
+        for (View x = v; ; x = (View) x.getParent()) {
+            r.set(0, 0, x.getWidth(), x.getHeight());
+            if (line.top < r.top - 1 || line.bottom > r.bottom + 1) return false;
+            if (x == s.root) return true;
+            line.offset(0, x.getTop());
+        }
+    }
+
+    private void balanceIsWholeAtEveryHeight() {
+        keep(data(ReminderReceiver.today(), BANK));
+        Widgets.choose(ctx, 7, "b");
+        for (float w : new float[] { 150, 176, 300 })
+            for (float h = 56; h <= 220; h += 6) {
+                Shown s = shown(7, w, h);
+                TextView v = (TextView) s.at(R.id.w_balance);
+                assertTrue(w + "x" + h + ": " + v.getTextSize() + ", " + v.getHeight() + " high in " + ((View) v.getParent()).getHeight() + ", wide " + v.getPaint().measureText(v.getText().toString()) + " in " + v.getWidth(), high(s, v) && whole(v));
+            }
+    }
+
+    @Test
+    @Config(sdk = 35)
+    public void theBalanceIsWholeAtEveryHeight() {
+        balanceIsWholeAtEveryHeight();
+    }
+
+    @Test
+    @Config(sdk = 35, fontScale = 2f)
+    public void theBalanceIsWholeAtEveryHeightInVeryLargeText() {
+        balanceIsWholeAtEveryHeight();
+    }
+
     // ---- the choices
 
     @Test

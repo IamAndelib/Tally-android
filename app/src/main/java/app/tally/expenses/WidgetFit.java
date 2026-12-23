@@ -32,6 +32,8 @@ final class WidgetFit {
         /** Room for "Spent today" on a second line of its own. */
         boolean wrap;
         float scale = 1;
+        /** What the balance may be at most: beside it the emblem and the + keep their height. */
+        float most = Float.MAX_VALUE;
 
         /** A line's size: its phone size scaled, never under 85% of the normal one. */
         float size(float phone, float normal) {
@@ -60,6 +62,7 @@ final class WidgetFit {
             if (top + LINE * balance + foot > room) {
                 f.spent = false;
                 room -= TAP;
+                f.most = (room - top) / 1.2f; // a figure alone needs less room above and under it
             } else {
                 f.wrap = top + LINE * balance + Math.max(TAP, 3 * LINE * spent) <= room;
                 return f;

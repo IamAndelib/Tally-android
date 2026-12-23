@@ -116,6 +116,21 @@ public class MainActivityTest {
         assertTrue(waiting(a).get(0).contains("acc:b"));
     }
 
+    @Test
+    public void openingTallyItselfForgetsAnEarlierTap() throws Exception {
+        open = Robolectric.buildActivity(MainActivity.class).create();
+        MainActivity a = open.get();
+        set(a, "locked", true);
+        Method m = MainActivity.class.getDeclaredMethod("open", String.class);
+        m.setAccessible(true);
+        m.invoke(a, "acc:b"); // the lock's question is dismissed, and later a widget's own tap comes, which asks for nothing
+        m.invoke(a, (Object) null);
+        Method unlock = MainActivity.class.getDeclaredMethod("unlock");
+        unlock.setAccessible(true);
+        unlock.invoke(a);
+        assertEquals(0, waiting(a).size());
+    }
+
     private static void set(MainActivity a, String field, Object v) throws Exception {
         Field f = MainActivity.class.getDeclaredField(field);
         f.setAccessible(true);

@@ -48,7 +48,7 @@ public class TallyWidget extends SizedWidget {
         WidgetFit.Balance f = WidgetFit.balance(w, h, title, bal, sp, acc != null);
         RemoteViews v = new RemoteViews(ctx.getPackageName(), f.tall ? R.layout.widget_tally_tall : R.layout.widget_tally);
 
-        float room = w <= 0 ? 0 : w - EDGES - (f.add && !f.tall ? PLUS : 0), size = f.size(bal, T_BALANCE);
+        float room = w <= 0 ? 0 : w - EDGES - (f.add && !f.tall ? PLUS : 0), size = Math.min(f.most, f.size(bal, T_BALANCE));
         v.setTextViewText(R.id.w_balance, figure);
         v.setContentDescription(R.id.w_balance, Widgets.said(acc != null ? acc : d));
         size(v, R.id.w_balance, WidgetFit.line(size, Widgets.width(figure, size, true), room));
@@ -77,6 +77,9 @@ public class TallyWidget extends SizedWidget {
         }
 
         v.setViewVisibility(R.id.w_spent_row, f.spent ? View.VISIBLE : f.tall ? View.INVISIBLE : View.GONE);
+        /* the tall one's row keeps its width for the +, but not two empty lines' height */
+        v.setViewVisibility(R.id.w_spent_label, f.spent ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.w_spent, f.spent ? View.VISIBLE : View.GONE);
         // the labels in the app's language: the layout's own would follow the home screen's (no per-app language)
         v.setTextViewText(R.id.w_spent_label, ctx.getString(R.string.w_spent));
         v.setTextViewText(R.id.w_spent, spent);

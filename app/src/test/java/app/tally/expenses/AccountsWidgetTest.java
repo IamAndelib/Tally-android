@@ -118,6 +118,32 @@ public class AccountsWidgetTest {
         assertTrue(n + " " + f, n.getBottom() <= f.getTop() + 1 && n.getLeft() == f.getLeft());
     }
 
+    private void wholeAtEverySize() {
+        accounts(5);
+        for (float w : new float[] { 110, 150, 176, 250, 364 })
+            for (float h = 110; h <= 300; h += 10) {
+                Shown s = shown(w, h);
+                for (View row : rows(s.root)) {
+                    TextView v = row.findViewById(R.id.wa_bal);
+                    assertTrue(w + "x" + h + " " + v.getText(), WidgetsTest.high(s, v) && WidgetsTest.whole(v));
+                }
+                TextView t = (TextView) s.at(R.id.wa_total_bal);
+                if (t != null) assertTrue("total " + w + "x" + h, WidgetsTest.high(s, t) && WidgetsTest.whole(t));
+            }
+    }
+
+    @Test
+    @Config(sdk = 35)
+    public void figuresAreWholeAtEverySize() {
+        wholeAtEverySize();
+    }
+
+    @Test
+    @Config(sdk = 35, fontScale = 2f)
+    public void figuresAreWholeAtEverySizeInVeryLargeText() {
+        wholeAtEverySize();
+    }
+
     @Test
     public void withoutAccountsItOpensTally() {
         assertEquals(Arrays.asList("Open Tally"), shown(364, 188).texts());

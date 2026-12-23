@@ -469,7 +469,10 @@ public class MainActivity extends Activity {
 
     /** "loan:<id>[:pay|:due]", "add:out", "check"… from the widget or a reminder: handed to the page (window.tallyOpen). */
     private void open(String what) {
-        if (what == null) return;
+        if (what == null) {
+            held = null; // Tally itself was asked for: not what an earlier tap wanted behind the lock
+            return;
+        }
         String js = "window.tallyOpen&&window.tallyOpen(" + JSONObject.quote(what) + ")";
         if (locked) held = js; // opened once unlocked: a form behind the lock screen would take the keyboard
         else callPage(js);
