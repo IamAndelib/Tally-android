@@ -99,7 +99,8 @@ links that would need the internet.
   850 px high its room comes from the gaps and a slightly smaller ring (`.short`), never from − and +.
 - **More on the ring:** Home holds up to 24 categories of each kind; the rest share one stone-grey tile and slice, "More",
   which opens the entry form with them on show. Which are on Home is picked in Settings (Choose for Home), in a
-  category's own form, and in a new notebook's first two steps; a tick is never the only sign of it.
+  category's own form, and in a new notebook's first two steps; a tick is never the only sign of it. More is a
+  circle of Settings' ring too, held and moved like the others; a tap on it opens Choose for Home.
 - **Charges on Home:** when the period has charges that are not part of a purchase, the ring gets one grey slice and a
   corner label (a grey dot, "Charges", its amount); the label moves above the ring when a tile would touch it.
 - **The balance bar is stacked:** "4 entries ›" on the left; on the right "Total in USD" over the figure, or, with

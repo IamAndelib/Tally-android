@@ -1530,13 +1530,17 @@ const moreBlock = kind =>
       "</p>" +
       catGrid(kind, moreCats(kind), "")
     : "";
+/* the More tile in Settings, to TalkBack: how many it holds */
+const moreSays = kind => ' aria-label="' + TH("home.moreLabel", { count: moreCats(kind).length }) + '"';
 function catGrid(kind, list, add) {
   let h = '<div class="cgrid" data-kind="' + kind + '">';
   list.forEach(c => {
     h +=
       '<button class="cat tile" data-act="cat-edit" data-v="' +
       esc(c.id) +
-      '">' +
+      '"' +
+      (c.id === MORE ? moreSays(kind) : "") +
+      ">" +
       emblem(c, "ci") +
       '<span class="cn" dir="auto">' +
       esc(catName(c)) +
@@ -1778,7 +1782,7 @@ function settingsView() {
     '<p class="hint" style="margin:0 4px 8px">' +
     TH("settings.outCatsHint") +
     "</p>" +
-    ringHTML(homeCats("out"), { mode: "edit", kind: "out" }) +
+    ringHTML(ringCats("out"), { mode: "edit", kind: "out" }) +
     moreBlock("out") +
     '<div class="gap"></div><button class="btn tonal" data-act="cat-new" data-v="out">' +
     ic("add") +
@@ -1787,7 +1791,7 @@ function settingsView() {
     hiddenCats("out");
   h +=
     sec(TH("settings.inCats")) +
-    catGrid("in", homeCats("in"), addTile("cat-new", "in")) +
+    catGrid("in", ringCats("in"), addTile("cat-new", "in")) +
     moreBlock("in") +
     hiddenCats("in");
   /* an empty notebook has nothing to save, export or delete: those buttons are off */

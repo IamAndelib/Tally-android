@@ -155,7 +155,7 @@ function migrate(o) {
   /* only the settings Tally knows, each checked below */
   Object.keys(s.settings)
     .concat(["backupAsk", "customCols", "dragTip", "hiddenCols", "hiddenTypes", "lastAcc", "lastAccIn"])
-    .concat(["chipOrder", "lastCheck", "savedBackup", "searchArch", "goneCats", "homeAsked"])
+    .concat(["chipOrder", "lastCheck", "savedBackup", "searchArch", "goneCats", "homeAsked", "moreAt"])
     .forEach(k => {
       if (own(os, k)) s.settings[k] = os[k];
     });
@@ -192,6 +192,11 @@ function migrate(o) {
   if (s.settings.searchArch !== true) delete s.settings.searchArch;
   /* the first use's two sheets were shown (firstUse), so they aren't again */
   if (s.settings.homeAsked !== true) delete s.settings.homeAsked;
+  /* More's place in each ring, once it was moved (ringCats) */
+  const at = s.settings.moreAt || {},
+    good = ["out", "in"].filter(k => own(at, k) && Number.isInteger(at[k]) && at[k] >= 0);
+  if (good.length) s.settings.moreAt = Object.fromEntries(good.map(k => [k, at[k]]));
+  else delete s.settings.moreAt;
   s.settings.hide = s.settings.hide === true;
   s.settings.haptics = s.settings.haptics !== false;
   s.settings.hapticLevel = Math.min(5, Math.max(1, Math.round(num(s.settings.hapticLevel)) || 3));

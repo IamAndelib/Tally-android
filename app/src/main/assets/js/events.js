@@ -861,7 +861,8 @@ document.addEventListener(
         render();
         break;
       case "cat-edit":
-        catForm(v);
+        if (v === MORE) homeSheet(el.closest('[data-kind="in"]') ? "in" : "out");
+        else catForm(v);
         break;
       case "cat-new":
         catForm(null, v);

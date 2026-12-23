@@ -9,10 +9,28 @@
 const MORE = "__more",
   MORE_C = "#706050"; // a stone grey no category starts with, apart from the charges' grey beside it too
 const moreTile = kind => ({ id: MORE, name: T("home.more"), e: "", i: "more_horiz", c: MORE_C, kind });
-/* what Home's ring of one kind shows, from the period's sums by category: Home's categories, then More when there is
-   any under it, its categories' sums added up in it (a hidden category's stays a slice of its own) */
-function ringParts(kind, by) {
+/* Home's categories of one kind with the More tile, when there is any under it, in its own place among them:
+   settings.moreAt[kind] is how many come before it; last without one, or past the end */
+function ringCats(kind) {
   const cats = homeCats(kind),
+    at = (S.settings.moreAt || {})[kind];
+  if (moreCats(kind).length) cats.splice(at == null ? cats.length : at, 0, moreTile(kind));
+  return cats;
+}
+/* the order Settings' ring or grid was left in: the categories', and More's place */
+function keepTiles(kind, ids) {
+  S.cats = keepOrder(S.cats, ids);
+  const at = ids.indexOf(MORE);
+  if (at < 0) return; // the grid of the ones under it
+  const m = { ...S.settings.moreAt };
+  if (at < ids.length - 1) m[kind] = at;
+  else delete m[kind];
+  if (Object.keys(m).length) S.settings.moreAt = m;
+  else delete S.settings.moreAt;
+}
+/* what Home's ring of one kind shows, from the period's sums by category: ringCats, and in More its categories' sums added up in it (a hidden category's stays a slice of its own) */
+function ringParts(kind, by) {
+  const cats = ringCats(kind),
     more = moreCats(kind);
   if (!more.length) return { cats, by };
   const sums = { ...by };
@@ -22,7 +40,7 @@ function ringParts(kind, by) {
     delete sums[c.id];
   });
   if (sum) sums[MORE] = rnd(sum);
-  return { cats: cats.concat(moreTile(kind)), by: sums };
+  return { cats, by: sums };
 }
 /* The entry form's categories come on two pages, "home" and "more": Home's first, then a More tile that says how many
    there are; the others after Back, the way to the first (Android's Back does the same: catPageBack). Each ends in Add. With nothing under More there is one page. The

@@ -179,7 +179,9 @@ function ringHTML(cats, o) {
               ? TH(inc ? "ring.addShareIn" : "ring.addShare", { cat: catName(p.c), share: v })
               : TH(inc ? "ring.addIn" : "ring.add", { cat: catName(p.c) })) +
           '"'
-        : "") +
+        : more
+          ? moreSays(o.kind)
+          : "") +
       ">" +
       emblem(p.c, "ci") +
       (names

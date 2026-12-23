@@ -187,6 +187,8 @@ the Android shell (`SavedCopy.java`); start-up loads whichever copy is newer (se
 - `home: false` on a category keeps it off Home: it counts in the ring's **More** and is on the entry form's second page;
   without it a category is on Home, up to `HOME_MAX` (24) of each kind (`js/homecats.js`). A new notebook starts with
   the rarer built-ins off Home; `settings.homeAsked` (true) marks that its two first-use steps were shown.
+  `settings.moreAt` (`{out, in}`) is More's place in each ring, the number of categories before it, stored only once
+  it was moved (`ringCats()`); an older Tally ignores it.
 - `settings.remind.checkDays` lists the weekdays the balance check comes on, 0 (Sunday) to 6, sorted, never empty
   (missing: every day). The shell gets them as `check.days` and picks the next one with `CheckDays.java`.
 - **Changing the shape of the data** means bumping `v` in `blank()` and teaching `migrate()` to upgrade older saves

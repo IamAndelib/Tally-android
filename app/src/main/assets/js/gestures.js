@@ -435,7 +435,7 @@ function dragEnd() {
   const L = LP;
   if (L.ring) {
     /* saved at once; the lifted tile glides into its slot, then the page redraws */
-    S.cats = keepOrder(S.cats, RE.order);
+    keepTiles("out", RE.order);
     save();
     const lay = RE.L,
       rr = L.ring.getBoundingClientRect(),
@@ -454,8 +454,8 @@ function dragEnd() {
   }
   L.ghost.remove();
   L.el.classList.remove("placeholder");
-  S.cats = keepOrder(
-    S.cats,
+  keepTiles(
+    L.grid.dataset.kind,
     [...L.grid.querySelectorAll(".tile")].map(b => b.dataset.v)
   );
   commit();

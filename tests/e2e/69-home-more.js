@@ -326,9 +326,9 @@ const J = x => JSON.stringify(x);
         }
         await T("touchEnd");
         await page.waitForTimeout(260);
-        const o = await page.evaluate(() => ids(homeCats("out")));
+        const o = await page.evaluate(() => ids(ringCats("out")));
         ok(
-          o.indexOf(p.id) === k && o.length === n && J(o.slice().sort()) === J(p.order.slice().sort()),
+          o.indexOf(p.id) === k && o.length === p.order.length && J(o.slice().sort()) === J(p.order.slice().sort()),
           "of " + n + ", the first dragged to place " + (k + 1) + " " + J(o.slice(0, 4))
         );
       }
@@ -524,6 +524,125 @@ const J = x => JSON.stringify(x);
     await ctx.close();
   }
 
+  // ---- 3b. More has a place of its own in each ring, moved in Settings like a category
+  {
+    const { ctx, page } = await open();
+    const cdp = await ctx.newCDPSession(page),
+      T = (type, x, y) =>
+        cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+    const drag = async (from, to) => {
+      const at = sel =>
+        page.evaluate(sel => {
+          const b = document.querySelector(sel + " .ci").getBoundingClientRect();
+          return [b.left + b.width / 2, b.top + b.height / 2];
+        }, sel);
+      await page.evaluate(sel => document.querySelector(sel).scrollIntoView({ block: "center" }), from);
+      const a = await at(from),
+        b = await at(to);
+      await T("touchStart", ...a);
+      await page.waitForTimeout(430);
+      for (let i = 1; i <= 10; i++)
+        await T("touchMove", a[0] + ((b[0] - a[0]) * i) / 10, a[1] + ((b[1] - a[1]) * i) / 10);
+      await T("touchEnd");
+      await page.waitForTimeout(300);
+    };
+    const now = () =>
+      page.evaluate(() => {
+        const was = V.screen,
+          tiles = sel => [...document.querySelectorAll(sel)].map(b => b.dataset.v);
+        V.screen = "settings";
+        render();
+        const set = tiles(".ring.edit .tile"),
+          grid = tiles('.cgrid[data-kind="in"] .tile');
+        V.screen = "home";
+        V.ring = "out";
+        render();
+        const out = tiles("#ring .rt");
+        V.ring = "in";
+        render();
+        const inn = tiles("#ring .rt");
+        V.ring = "out";
+        V.screen = was;
+        render();
+        return { set, grid, out, inn, at: S.settings.moreAt, cats: ids(S.cats).includes("__more") };
+      });
+    await page.evaluate(() => {
+      seed({ screen: "settings" });
+      setHome("out", ["groceries", "food", "transport", "housing", "bills", "shopping"]);
+      setHome("in", ["income", "gift"]);
+      commit();
+    });
+    let r = await now();
+    ok(
+      r.set[6] === "__more" && J(r.set) === J(r.out) && r.grid[2] === "__more" && !r.at,
+      "More is in Settings' ring as on Home, last until it is moved " + J(r)
+    );
+    ok(
+      (await page.getAttribute('.ring.edit [data-v="__more"]', "aria-label")) === "More, 5 categories",
+      "TalkBack hears what it holds"
+    );
+    await drag('.ring.edit [data-v="__more"]', '.ring.edit [data-v="transport"]');
+    r = await now();
+    ok(
+      r.out.indexOf("__more") === 2 && J(r.set) === J(r.out) && J(r.at) === '{"out":2}' && !r.cats,
+      "held and dragged: Home has it there too, and it is still no category " + J(r)
+    );
+    ok(r.inn[2] === "__more", "Received's own More stays where it was " + J(r.inn));
+    await drag('.cgrid[data-kind="in"] [data-v="__more"]', '.cgrid[data-kind="in"] [data-v="income"]');
+    r = await now();
+    ok(
+      J(r.inn) === '["__more","income","gift"]' && r.at.out === 2,
+      "Received's moves on its own " + J(r.inn) + J(r.at)
+    );
+
+    // dragging a category past it, a restart, a backup, nothing under More, more or fewer on Home
+    const kept = r.out;
+    await page.reload();
+    await page.evaluate(() => {
+      window.ids = l => l.map(c => c.id);
+    });
+    r = await now();
+    ok(J(r.out) === J(kept) && r.inn[0] === "__more", "a restart keeps both " + J(r.at));
+    r = await page.evaluate(() => {
+      const m = at =>
+        migrate({ ...JSON.parse(JSON.stringify(S)), settings: { ...S.settings, moreAt: at } }).settings.moreAt;
+      return [{ out: 2, in: 0 }, { out: -1, in: 1.5 }, { out: "2" }, { out: 1, x: 3 }, [1], null, 5].map(m);
+    });
+    ok(
+      J(r) === J([{ out: 2, in: 0 }, null, null, { out: 1 }, null, null, null]),
+      "a broken place in a save is dropped, a good one kept " + J(r)
+    );
+    r = await page.evaluate(() => {
+      const at = () => ids(ringCats("out")).indexOf("__more");
+      S.settings.moreAt = { out: 5 };
+      setHome("out", ["groceries", "food"]);
+      const few = [at(), ringCats("out").length];
+      setHome("out", ids(shownCats("out")));
+      const none = at();
+      return { few, none };
+    });
+    ok(J(r) === '{"few":[2,3],"none":-1}', "fewer on Home: last; nothing under More: no More " + J(r));
+
+    // a tap on it: Choose for Home, of its own kind
+    await page.evaluate(() => {
+      V.screen = "settings";
+      setHome("out", ["groceries", "food"]);
+      setHome("in", ["income"]);
+      commit();
+    });
+    for (const [sel, kind] of [
+      [".ring.edit", "out"],
+      ['.cgrid[data-kind="in"]', "in"],
+    ]) {
+      await page.click(sel + ' [data-v="__more"]');
+      const k = await page.evaluate(() => [F && F.kind, F && F.ck]);
+      ok(J(k) === J(["homef", kind]), "a tap on it opens Choose for Home: " + J(k));
+      await page.evaluate(() => closeSheet());
+      await page.waitForTimeout(350);
+    }
+    await ctx.close();
+  }
+
   // ---- 4. Settings: a category's own switch, and Choose for Home
   {
     const { ctx, page } = await open();
@@ -574,11 +693,11 @@ const J = x => JSON.stringify(x);
     ok(!(await home()).includes("fun") && (await snack()) === "SavedUndo", "Save changes: under More, with Undo");
     p = await parts();
     ok(
-      p.ring === 10 &&
+      p.ring === 11 && // ten and More
         J(p.choose) === '[["out","Choose for Home"]]' &&
         J(p.grids[0]) === '["out",["fun"]]' &&
         p.hints.includes("More · in the entry form, not on Home"),
-      "Settings: the ring without it, Choose for Home, and More's own grid " + J(p)
+      "Settings: the ring with More instead of it, Choose for Home, and More's own grid " + J(p)
     );
     await page.click('#snack [data-act="undo"]');
     ok((await home()).includes("fun"), "Undo: on Home again");
@@ -708,7 +827,7 @@ const J = x => JSON.stringify(x);
       J(p.choose) === '[["in","Choose for Home"]]' &&
         J(p.grids) ===
           J([
-            ["in", ["income", "gift"]],
+            ["in", ["income", "gift", "__more"]],
             ["in", ["otherin"]],
           ]),
       "Received: Home's grid, Choose for Home, More's grid " + J(p)
