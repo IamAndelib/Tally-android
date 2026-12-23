@@ -702,7 +702,7 @@ function goBack() {
     return true;
   }
   if ($("#sheet").innerHTML) {
-    closeSheet();
+    if (!catPageBack()) closeSheet();
     return true;
   }
   if (V.sel) {

@@ -3658,6 +3658,11 @@ input[data-fill] {
   border: 2px dashed var(--outline);
   color: var(--on-surface-variant);
 }
+/* the way back from the form's More page: a control, so no category's filled circle, and not Add's dashes */
+.tile-back .ci {
+  background: var(--surface-highest, var(--surface-high));
+  color: var(--on-surface);
+}
 .cprev {
   width: 72px;
   height: 72px;

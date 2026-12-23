@@ -25,7 +25,7 @@ function ringParts(kind, by) {
   return { cats: cats.concat(moreTile(kind)), by: sums };
 }
 /* The entry form's categories come on two pages, "home" and "more": Home's first, then a More tile that says how many
-   there are; the others, then Everyday, the way back. Each ends in Add. With nothing under More there is one page. The
+   there are; the others after Back, the way to the first (Android's Back does the same: catPageBack). Each ends in Add. With nothing under More there is one page. The
    picked category (sel) opens the page it is on; one on neither (hidden, or a charge's whose entry is gone) is listed
    on the first. */
 const catPageOf = (kind, sel) => (moreCats(kind).some(c => c.id === sel) ? "more" : "home");
@@ -33,28 +33,32 @@ function catPageHTML(kind, sel, page) {
   const more = moreCats(kind),
     list = page === "more" && more.length ? more : homeCats(kind),
     odd = sel && list !== more && !shownCats(kind).some(c => c.id === sel) ? [cat(sel)] : [];
-  const turn = (to, name, label, i) =>
-    '<button class="cat" data-act="f-catpage" data-v="' +
+  const turn = (to, cls, label, circle, name) =>
+    '<button class="cat' +
+    cls +
+    '" data-act="f-catpage" data-v="' +
     to +
     '" aria-label="' +
     label +
     '">' +
-    emblem({ i, c: MORE_C }, "ci") +
+    circle +
     '<span class="cn">' +
     name +
     "</span></button>";
   return (
-    catBtns(list.concat(odd), sel) +
     (list === more
-      ? turn("home", TH("home.everyday"), TH("home.everyday"), "home")
-      : more.length
-        ? turn(
-            "more",
-            TH("home.moreCount", { count: more.length }),
-            TH("home.moreLabel", { count: more.length }),
-            "more_horiz"
-          )
-        : "") +
+      ? turn("home", " tile-back", TH("common.back"), '<span class="ci">' + ic("back") + "</span>", TH("common.back"))
+      : "") +
+    catBtns(list.concat(odd), sel) +
+    (list !== more && more.length
+      ? turn(
+          "more",
+          "",
+          TH("home.moreLabel", { count: more.length }),
+          emblem({ i: "more_horiz", c: MORE_C }, "ci"),
+          TH("home.moreCount", { count: more.length })
+        )
+      : "") +
     addTile("f-cat-new", "")
   );
 }
@@ -64,6 +68,13 @@ function catPage(page, go) {
   F.page = page;
   g.innerHTML = catPageHTML(F.type === "income" ? "in" : "out", F.cat, page);
   if (go) g.querySelector('[data-act="f-cat"]').focus({ preventScroll: true });
+}
+/* Android's Back with the More page open: the first page, before a second Back closes the form */
+function catPageBack() {
+  const g = $("#sheet #f-catgrid");
+  if (!g || g.hidden || F.page !== "more") return false;
+  catPage("home", true);
+  return true;
 }
 /* Which categories of one kind are on Home: all of them as a grid, Home's ticked; nothing changes before Done. o.on: the
    ticks so far, when Add (a new category) comes back to it. Settings' Choose for Home; o.step (1 or 2): the first use's,

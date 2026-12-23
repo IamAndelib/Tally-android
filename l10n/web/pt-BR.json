@@ -666,7 +666,6 @@
     "moreLabel_one": "Mais, {{count}} categoria",
     "moreLabel_many": "Mais, {{count}} categorias",
     "moreLabel_other": "Mais, {{count}} categorias",
-    "everyday": "Dia a dia",
     "spent": "Gasto",
     "received": "Recebido",
     "ringShows": "O que o gráfico mostra"

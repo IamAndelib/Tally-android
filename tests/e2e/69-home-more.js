@@ -378,12 +378,42 @@ const J = x => JSON.stringify(x);
     await page.click('#sheet [data-act="f-catpage"]');
     f = await form();
     ok(
-      J(f.cats) === J(["health", "fun", "family"]) && J(f.rest) === '["Everyday","Add"]' && f.focus === "health",
-      "More: the others in their order, then Everyday and Add; the focus on the first " + J(f)
+      J(f.cats) === J(["health", "fun", "family"]) && J(f.rest) === '["Back","Add"]' && f.focus === "health",
+      "More: Back, the others in their order, then Add; the focus on the first category " + J(f)
     );
     await page.click('#sheet [data-act="f-catpage"]');
     f = await form();
-    ok(f.cats.length === 8 && f.focus === "groceries", "Everyday goes back");
+    ok(f.cats.length === 8 && f.focus === "groceries", "Back goes to the first page");
+    // Android's Back turns the page too, and only then closes the form; what was typed stays; spending and received
+    for (const [from, act] of [
+      ["out", '[data-act="add-out"]'],
+      ["in", '[data-act="add-in"]'],
+      ["Home's More", '[data-act="add-more"]'],
+    ]) {
+      await page.evaluate(() => {
+        closeSheet();
+        if (moreCats("in").length) return;
+        setHome("in", ["income"]);
+        commit();
+      });
+      await page.waitForTimeout(350);
+      await page.click(act);
+      await page.fill("#f-amt", "12");
+      if (from !== "Home's More") await page.click('#sheet [data-act="f-catpage"]');
+      const b = await page.evaluate(() => {
+        const g = $("#f-catgrid"),
+          first = g.querySelector(".cat").dataset.act === "f-catpage",
+          one = goBack(),
+          st = [F && F.page, ($("#f-amt") || {}).value];
+        return { first, one, st, two: goBack(), left: $("#sheet").innerHTML === "" };
+      });
+      ok(
+        b.first && b.one && J(b.st) === '["home","12"]' && b.two && b.left,
+        from + ": Back is the first tile; Android's Back turns the page, then closes " + J(b)
+      );
+    }
+    await page.waitForTimeout(350);
+    await page.click('[data-act="add-out"]');
     await page.click('#sheet [data-act="f-catpage"]');
     await page.click('#sheet [data-v="fun"]');
     f = await form();
@@ -471,7 +501,7 @@ const J = x => JSON.stringify(x);
       J(r) ===
         J([
           ["Income", "More · 2", "Add"],
-          ["Gift", "Other", "Everyday", "Add"],
+          ["Back", "Gift", "Other", "Add"],
         ]),
       "Received: the same " + J(r)
     );
