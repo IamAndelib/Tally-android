@@ -276,6 +276,15 @@ public class ReminderReceiverTest {
         assertTrue(alarms(ReminderReceiver.A_DAILY, null).isEmpty());
     }
 
+    @Test
+    public void switchedOffTakesTheEveningNoticeAway() {
+        sync(daily(9, day(-1)));
+        fire(ReminderReceiver.A_DAILY, null);
+        assertEquals(1, nm.getActiveNotifications().length);
+        sync("{\"daily\":{\"on\":false},\"lastEntry\":\"" + day(-1) + "\"}");
+        assertEquals(0, nm.getActiveNotifications().length);
+    }
+
     // ---------- loans ----------
 
     @Test

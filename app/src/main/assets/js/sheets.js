@@ -763,6 +763,7 @@ function formPreview() {
   else if (F && F.kind === "tx") txPreview();
   else if (F && F.kind === "trade") tradePreview();
   else if (F && F.kind === "assetf") assetPaidSync();
+  else if (F && F.kind === "adj") adjPreview();
 }
 /* the From and To a new transfer starts from: the last saved transfer's (as Spending and Received start from the account
    they last used), each while it is open (not archived, not deleted); else the first open account and the next one */

@@ -127,7 +127,7 @@ function tradesGone(list) {
     if (mine.every(t => t.past)) return; // only the price, if at all
     settle(x, was);
     if (!left) delete x.short;
-    if (!left && bought && (usedUp(x) || (!counted(x) && mine.some(t => t.start))))
+    if (!left && bought && (usedUp(x) || (!counted(x) && mine.some(t => t.start && !t.past))))
       S.assets = S.assets.filter(a => a !== x);
     else if (usedUp(x) && (left || counted(x)))
       x.sold = true; // (with none left: its first buy was deleted before)

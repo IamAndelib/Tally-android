@@ -294,7 +294,7 @@ const moreSync = () =>
 /* a tick, on or off: at least one stays on Home */
 function morePick(id, el) {
   const on = F.on.has(id);
-  if (!on && homeCats(F.ck).every(c => c.id === id || F.on.has(c.id))) {
+  if (!on && homeCats(F.ck).length && homeCats(F.ck).every(c => c.id === id || F.on.has(c.id))) {
     snack(T("category.keepOne"));
     return;
   }

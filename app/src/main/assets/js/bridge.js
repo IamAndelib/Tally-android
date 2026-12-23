@@ -744,7 +744,8 @@ function backupNudge() {
     bs = canBackup() && s.backup.on ? backupStatus() : null,
     lost = !!bs && !bs.usable; // on, but the folder isn't reachable (moved to a new phone, reinstalled)
   if (!canBackup() || (s.backup.on && !lost) || (!lost && S.txns.length < 3)) return;
-  if ($("#pop").innerHTML || $("#sheet").innerHTML || (s.backupAsk && s.backupAsk > addDays(today(), -7))) return;
+  if ($("#pop").innerHTML || $("#sheet").innerHTML || (s.backupAsk > addDays(today(), -7) && s.backupAsk <= today()))
+    return;
   s.backupAsk = today();
   save();
   if (lost)

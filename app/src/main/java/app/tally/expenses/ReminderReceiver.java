@@ -126,16 +126,22 @@ public class ReminderReceiver extends BroadcastReceiver {
 
     /**
      * Arms one alarm: exact when allowed (always before Android 12; on 12+ once "Alarms & reminders" is allowed),
-     * otherwise inexact, which Android may deliver minutes (or, for a rarely used app, hours) late.
+     * otherwise inexact, which Android may deliver minutes (or, for a rarely used app, hours) late. Beyond the alarms
+     * Android lets an app hold at once (500), it is left out: each one that comes arms the rest again.
      */
     static void arm(AlarmManager am, long when, PendingIntent pi) {
         if (canExact(am)) {
             try {
                 am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pi);
                 return;
-            } catch (SecurityException ignored) { } // permission withdrawn in between: fall back
+            } catch (SecurityException ignored) { // permission withdrawn in between: fall back
+            } catch (IllegalStateException e) {
+                return;
+            }
         }
-        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pi);
+        try {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pi);
+        } catch (IllegalStateException ignored) { }
     }
 
     private static boolean canExact(AlarmManager am) {
@@ -341,7 +347,8 @@ public class ReminderReceiver extends BroadcastReceiver {
         }
         String t = today();
         if (up.contains(DAILY_ID)) {
-            if (t.equals(cfg.optString("lastEntry"))) nm.cancel(DAILY_ID);
+            JSONObject dl = cfg.optJSONObject("daily");
+            if (dl == null || !dl.optBoolean("on") || t.equals(cfg.optString("lastEntry"))) nm.cancel(DAILY_ID);
             else show(ctx, CH_NUDGE, DAILY_ID, ctx.getString(R.string.n_nudge_title), ctx.getString(R.string.n_nudge_text),
                     openApp(ctx, null, DAILY_ID), null, true); // the same, in the app's language now
         }

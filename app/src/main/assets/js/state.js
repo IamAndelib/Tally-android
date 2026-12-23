@@ -563,6 +563,10 @@ function save() {
   /* while the saved data can't be read, the blank stand-in isn't stored over it: the text found stays as it was, so
      the next start asks again (Undo of a restore leads back here too), until something is added: a new notebook */
   const standIn = unreadable && !S.accounts.length && !S.txns.length && !S.loans.length && !S.assets.length;
+  if (unreadable && !standIn) {
+    unreadable = null; // a real notebook again: auto backup follows it from here
+    syncBackup();
+  }
   savedJson = standIn ? unreadable : JSON.stringify(S);
   saveSeq++;
   const shell = !!(window.Android && Android.keepState);

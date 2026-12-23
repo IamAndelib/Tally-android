@@ -118,6 +118,7 @@ public class BackupReceiver extends BroadcastReceiver {
                     snapshot(ctx).delete();
                     held = null;
                 }
+                clearNotice(ctx);
             }
         } catch (JSONException ignored) { }
         schedule(ctx);

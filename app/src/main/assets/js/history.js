@@ -167,7 +167,8 @@ function histLines(list, kind, span, parts) {
   list.forEach(t => {
     const cur = (acc(t.account) || {}).currency || S.settings.cur;
     if (isMoved(t)) return;
-    if (only) return t.feeOf && t.type === only[0] ? add(kind, cur, t.amount) : 0;
+    if (only)
+      return (t.feeOf && t.type === only[0]) || (kind === "charges" && isFreeCharge(t)) ? add(kind, cur, t.amount) : 0;
     if (t.feeOf && t.type === "expense")
       return words ? add("charges", cur, t.amount) : !kind || kind === "out" ? add("spent", cur, t.amount) : 0;
     if (t.feeOf && t.type === "income" && kind === "lend") {

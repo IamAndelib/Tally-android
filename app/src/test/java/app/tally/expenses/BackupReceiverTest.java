@@ -334,4 +334,13 @@ public class BackupReceiverTest {
         long in = alarms().get(0).getTriggerAtMs() - now;
         assertTrue("armed in " + in + " ms", in >= 60_000 && in < 120_000);
     }
+
+    @Test
+    public void switchedOffTakesTheCouldntBackUpNoticeAway() {
+        android.app.NotificationManager nm = (android.app.NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        ReminderReceiver.show(ctx, ReminderReceiver.CH_BACKUP, 3, "t", "x", ReminderReceiver.openApp(ctx, "backup", 3), null);
+        assertEquals(1, nm.getActiveNotifications().length);
+        BackupReceiver.setConfig(ctx, "{\"on\":false}");
+        assertEquals(0, nm.getActiveNotifications().length);
+    }
 }

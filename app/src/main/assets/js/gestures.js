@@ -621,7 +621,9 @@ document.addEventListener(
       sheetDragEnd(true);
       sw = null;
       smSw = null;
-      if (LP) {
+      if (LP && LP.ghost)
+        pressEnd(null, null); // a row in the air lands where it is
+      else if (LP) {
         clearTimeout(LP.timer);
         stopRepeat();
         LP = null;
