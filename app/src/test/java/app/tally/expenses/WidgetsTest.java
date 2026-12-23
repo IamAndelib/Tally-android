@@ -270,7 +270,7 @@ public class WidgetsTest {
     /** Whether a line is whole in its height too, with everything around it (the letters' own height; its spare room may go). */
     static boolean high(Shown s, TextView v) {
         Rect r = new Rect();
-        float base = v.getBaseline(), top = base + v.getPaint().ascent() * 0.8f, bottom = base + 1;
+        float base = v.getBaseline(), top = base + v.getPaint().ascent() * 0.8f, bottom = base + v.getTextSize() * 0.16f; // the tail of a comma: cut, "9,350" reads "9.350"
         Rect line = new Rect(0, Math.round(top), 1, Math.round(bottom));
         for (View x = v; ; x = (View) x.getParent()) {
             r.set(0, 0, x.getWidth(), x.getHeight());

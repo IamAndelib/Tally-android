@@ -167,7 +167,7 @@ final class WidgetFit {
         if (f.total) room -= f.totalH;
         f.rows = Math.min(Math.min(n, LIST_MAX), (int) (room / row));
         if (f.rows < n) f.rows = Math.max(1, Math.min(LIST_MAX, (int) ((room - f.moreH) / row)));
-        f.more = n - f.rows;
+        f.more = f.rows * row + f.moreH <= room ? n - f.rows : 0; // one whole account rather than "+ 4 more" over a cut one
         return f;
     }
 }

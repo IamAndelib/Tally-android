@@ -188,11 +188,11 @@ public class WidgetFitTest {
     @Test
     public void neverMoreThanTwelveRowsAndAlwaysOne() {
         assertEquals("12+18 total", acc(364, 900, 1, 30));
-        assertEquals("1+4", acc(364, 60, 1, 5)); // too low even for the total
+        assertEquals("1", acc(364, 60, 1, 5)); // too low for the total, and for the count under a whole row
         for (float h = 40; h < 700; h += 9)
             for (int n = 1; n < 20; n++) {
                 WidgetFit.Rows f = WidgetFit.accounts(364, h, 15, 12, n, true);
-                assertEquals(n, f.rows + f.more);
+                assertTrue(h + "/" + n, f.rows + f.more == n || f.more == 0 && f.rows * 48 + f.moreH > h - 8);
                 assertTrue(f.rows >= 1 && f.rows <= 12);
                 if (f.rows > 1) assertTrue(h + "/" + n, f.rows * 48 + (f.more > 0 ? f.moreH : 0) + (f.total ? f.totalH : 0) <= h);
             }
