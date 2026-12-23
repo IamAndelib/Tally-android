@@ -18,7 +18,8 @@ shown on 2026-12-05).
 - **While Lock Tally is on:**
   - Recent apps shows an empty card, and screenshots of Tally are blocked (decision 3): Android does both with one
     window setting (`FLAG_SECURE`), set only while the lock is on.
-  - The widget's balance shows dots, as Hide balances does (decision 4); "Spent today" and + stay.
+  - Balances on the widgets, the total's and each account's, are dots, as with Hide balances (decision 4); "Spent today",
+    the month's ring, names and + stay.
   - Quick add and a notification that opens Tally ask to unlock first, because the entry form lies over the
     balances.
   - Notifications carry no names or amounts (maintainer's pick): anyone holding the unlocked phone could pull them

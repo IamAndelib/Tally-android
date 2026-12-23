@@ -1,0 +1,3 @@
+- Neue Widgets: Schnelleintrag mit deinen ersten Kategorien, dieser Monat als Ring, deine Konten und ein kleines +.
+- Das Kontostand-Widget kann ein einzelnes Konto zeigen: Tippe zum Auswählen auf den Namen.
+- Das + eines Widgets öffnet −, Umbuchung und +.

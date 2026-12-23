@@ -1,0 +1,3 @@
+- Nouveaux widgets : ajout rapide avec vos premières catégories, ce mois-ci en anneau, vos comptes et un petit +.
+- Le widget de solde peut afficher un seul compte : touchez son nom pour le choisir.
+- Le + d’un widget ouvre −, virement et +.

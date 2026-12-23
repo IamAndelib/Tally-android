@@ -41,7 +41,11 @@ app/src/main/
     MainActivity.java     the WebView shell and the window.Android bridge
     ReminderReceiver.java notifications and alarms;  BootReceiver.java re-arms them
     BackupReceiver.java   the daily auto backup into the folder you picked
-    TallyWidget.java      home-screen widget;        QuickAddActivity.java its + dialog
+    Widgets.java          what the home-screen widgets share: the data the page sent, each one's choice, icons, taps
+    SizedWidget.java      a widget drawn anew for every size; WidgetFit.java what fits a size, Ring.java the ring's slices
+    TallyWidget.java      the balance;               WidgetPickActivity.java the list to pick its account from
+    QuickAddWidget.java   the first categories;      RingWidget.java this month;  AccountsWidget.java the account list
+    PlusWidget.java       a + alone;                 QuickAddActivity.java the dialog every + opens
     OpenActivity.java     opens the app from a widget tap
     SavedCopy.java        a copy of every save, on disk at once (WebView stores its own seconds later)
     Lang.java             the texts' language and the phone's number and date format
@@ -57,7 +61,7 @@ tools/gen_i18n.py         regenerates js/i18n/ from l10n/web/
 - **`MainActivity.java`** hosts a WebView that loads `assets/index.html` from
   `https://appassets.androidplatform.net/assets/` (`WebViewAssetLoader`) and exposes a small bridge, `window.Android`:
   `ready` (ends the launch screen), `haptic`, `saveFile`, `getColors` (Material You palette), `setBars`,
-  `setReminders` / `takeActions` / `requestNotifications`, `setWidget`, `getVersion`, `getLocale` / `appLanguage`
+  `setReminders` / `takeActions` / `requestNotifications`, `setWidget` / `setWidgetIcon` / `widgetIcons`, `getVersion`, `getLocale` / `appLanguage`
   (`Lang.java`: the texts' language and the number format), `is24h`, `fontScale`, `reminderHealth` /
   `openSetting` / `permsIntro` (permissions), `keepState` / `keptStatus` / `keptState` (the shell's own copy
   of every save, `SavedCopy.java`), the auto backup's `setBackup` / `setBackupData` / `pickBackupFolder` /
@@ -73,8 +77,11 @@ tools/gen_i18n.py         regenerates js/i18n/ from l10n/web/
   always the same document, and beside it "Tally backup 2026-12-14.json" for each of the last 7 days backed up. Only
   files with exactly such a name are ever deleted, the oldest, and only once the day's own is written and read back; a
   day's file that fails is no failed backup;
-  **`TallyWidget` / `QuickAddActivity` / `OpenActivity`** are the home-screen widget. The page is always the source of
-  truth: it sends ready-formatted numbers to the widget and a list of due dates to the reminders (each loan's first
+  **`Widgets`** and the classes beside it are the home-screen widgets (`Widgets.ALL` lists them). The page is always the
+  source of truth: `js/widgets.js` sends them ready-made texts and numbers (`v: 2`) and the emblems as pictures, and the
+  shell draws them again from that at midnight, after a restart and at every size, also while Tally is closed. A
+  bitmap is made once for an update and shared by all its sizes (`Widgets.Pics`): Android refuses an update whose
+  bitmaps add up to more than one and a half screens. It sends a list of due dates to the reminders (each loan's first
   and the one after it, so "+1 week" on a notification keeps the second while Tally stays closed).
 - **The page** is plain HTML/CSS/JS. `index.html` loads `css/colors.css`, then an empty `<style id="dyn">` that
   `js/theme.js` fills with the wallpaper palette, then `css/app.css`, then the scripts in order. The scripts are
@@ -95,6 +102,7 @@ tools/gen_i18n.py         regenerates js/i18n/ from l10n/web/
 | `js/calculator.js` | the calculator under amount fields |
 | `js/ring.js` | the category ring and donut on Home (and its Settings preview) |
 | `js/homecats.js` | which categories are on Home and which under "More": the ring's More tile, the entry form's two pages, the chooser |
+| `js/widgets.js` | what the home-screen widgets show: balances, categories, the month's ring, emblems as pictures (`syncWidget()`) |
 | `js/loans.js` | loans and lendings |
 | `js/sheets.js` | entry, transfer, balance-fix, account and category forms, the entries sheet, the charge and extra card, name suggestions |
 | `js/change.js` | an entry already written, used again or put right: its details copied as text (`entryText()`), the same entry again for today (`dupEntry()`), several at once to one category or account (`changeMany()`), one person written two ways joined (`joinPeople()`), an account in the wrong currency put right (`relabel()`) |

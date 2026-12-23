@@ -5,6 +5,20 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.12]
+
+### Added
+
+- Four new home-screen widgets: quick add, with your first Home categories, each opening the form with that one picked;
+  this month as a ring, spent or received, with the biggest parts; your accounts with their balances; and a small +.
+- The balance widget can show one account instead of the total: tap its name to choose, for each widget on its own (#72).
+- The balance widget has a taller size, two cells high, with the account's emblem.
+
+### Changed
+
+- A widget's + opens Tally's own three buttons: −, transfer and +.
+- Widgets are up to date right after the phone restarts, and start the new month on time while Tally is closed.
+
 ## [1.5.11] — 2026-12-26
 
 ### Added

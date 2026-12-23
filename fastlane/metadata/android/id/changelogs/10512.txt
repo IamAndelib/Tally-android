@@ -1,0 +1,3 @@
+- Widget baru: tambah cepat dengan kategori pertamamu, bulan ini dalam cincin, akunmu, dan tombol + kecil.
+- Widget saldo bisa menampilkan satu akun: ketuk namanya untuk memilih.
+- Tombol + di widget membuka −, transfer, dan +.

@@ -368,3 +368,15 @@ links that would need the internet.
 - **No notifications with names or amounts on the lock screen**; nothing sensitive in logs.
 - **No ripples, bouncy motion, confetti or streaks.** Tally is not trying to make money fun, only clear.
 - **No features that add a step to writing down an expense.**
+
+## 14. Home-screen widgets
+
+- **Five, each for one glance or one tap:** the balance (one account or the total, picked in the widget by its name),
+  quick add, this month's ring, the accounts, and a +. The same emblems, colours and words as inside Tally.
+- **The size decides what is shown**, never a smaller text than 85% of the phone's: in one row "Spent today" gives way
+  before a picked account's name, and the total's heading before "Spent today"; quick add shows names on all its
+  circles or none; lists show whole rows and "+ 3 more". A figure is never cut.
+- **Every tap goes where it points:** a category to its form, an account to its entries, the ring to the month's
+  Summary, the rest to Tally. The ring's Spent | Received changes in place and is kept for each widget.
+- **Hidden balances are dots here too** (Hide balances or Lock Tally); what was spent and received stays. An account
+  that is deleted or archived leaves its widget on the total.

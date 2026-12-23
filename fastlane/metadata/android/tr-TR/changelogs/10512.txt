@@ -1,0 +1,3 @@
+- Yeni widget’lar: ilk kategorilerinle hızlı ekleme, halka olarak bu ay, hesapların ve küçük bir +.
+- Bakiye widget’ı tek bir hesabı gösterebilir: seçmek için adına dokun.
+- Widget’taki + düğmesi −, transfer ve + seçeneklerini açar.

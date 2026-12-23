@@ -1,0 +1,3 @@
+- Nuevos widgets: añadir rápido con tus primeras categorías, este mes en un anillo, tus cuentas y un pequeño +.
+- El widget de saldo puede mostrar una sola cuenta: toca su nombre para elegirla.
+- El + de un widget abre −, transferencia y +.
