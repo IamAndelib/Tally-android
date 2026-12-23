@@ -16,6 +16,8 @@ const ok = (c, m) => {
 };
 const J = JSON.stringify;
 const DOTS = "••••";
+/* a reminder without a figure: its days alone, or dots (a monthly one) */
+const bare = d => (d.days ? !/amount|left|fmt/.test(JSON.stringify(d)) : d.amount === DOTS);
 const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   demo = new Function(src.slice(src.indexOf("const pad"), src.indexOf("/* each picture")) + "; return demo();")();
 
@@ -144,7 +146,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     ok(out.w.balance === DOTS && out.w.said === "balance hidden", 'the widget shows dots, read as "balance hidden"');
     ok(out.r.check.text === "Tap to check", "the balance check's notification carries no names or figures");
     ok(
-      out.r.dues.length > 0 && out.r.dues.every(d => d.who === "" && d.amount === DOTS && !d.total),
+      out.r.dues.length > 0 && out.r.dues.every(d => d.who === "" && bare(d)),
       "loan reminders carry no names or amounts"
     );
     ok(
@@ -165,7 +167,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
       r: window.__r[window.__r.length - 1],
     }));
     ok(
-      one.w.balance === DOTS && one.r.dues.every(d => d.who === "" && d.amount === DOTS),
+      one.w.balance === DOTS && one.r.dues.every(d => d.who === "" && bare(d)),
       "Hide balances off, the lock still on: the widget and reminders stay private"
     );
 
@@ -188,7 +190,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     await page.waitForTimeout(150);
     const hb = await page.evaluate(() => window.__r[window.__r.length - 1]);
     ok(
-      hb.dues.some(d => d.who) && hb.dues.every(d => d.amount === DOTS),
+      hb.dues.some(d => d.who) && hb.dues.every(bare),
       "Hide balances alone: loan reminders keep the name, the amounts hidden"
     );
     await ctx.close();

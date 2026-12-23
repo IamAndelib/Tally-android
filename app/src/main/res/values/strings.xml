@@ -30,6 +30,11 @@
     <string name="n_due_was">Was due %1$s</string>
     <!-- %1$s: the whole amount still owed -->
     <string name="n_in_all">%1$s in all</string>
+    <!-- several due days, a line each: %1$s an amount, %2$s its day -->
+    <string name="n_line_was">%1$s was due %2$s</string>
+    <string name="n_line_today">%1$s due today</string>
+    <!-- how many due days are left out: "+ 3 more" -->
+    <string name="n_line_more">+ %1$s more</string>
     <string name="n_record">Record payment</string>
     <string name="n_plus_day">+1 day</string>
     <string name="n_plus_week">+1 week</string>

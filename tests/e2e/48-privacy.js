@@ -351,7 +351,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   let r = await lastRem();
   ok(r.check.text === "Tap to check" && !/\d/.test(r.check.text), "the shell gets that text " + J(r.check));
   ok(
-    r.dues.length === 2 && r.dues.every(x => x.amount === DOTS && !x.total),
+    r.dues.length === 2 && r.dues.every(x => (x.days ? !/amount|left|fmt/.test(J(x)) : x.amount === DOTS)),
     "the loan reminders' amounts are hidden " + J(r.dues)
   );
 

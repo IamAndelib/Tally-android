@@ -30,6 +30,9 @@
     <string name="n_due_was">War am %1$s fällig</string>
     <!-- %1$s: der gesamte noch offene Betrag -->
     <string name="n_in_all">Insgesamt %1$s</string>
+    <string name="n_line_was">%1$s war am %2$s fällig</string>
+    <string name="n_line_today">%1$s heute fällig</string>
+    <string name="n_line_more">+ %1$s weitere</string>
     <string name="n_record">Zahlung erfassen</string>
     <string name="n_plus_day">+1 Tag</string>
     <string name="n_plus_week">+1 Woche</string>

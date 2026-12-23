@@ -373,12 +373,7 @@ const ok = (c, m) => {
   ok(put.kept === 7 && put.note === "lunch", "a note saved leaves the due day put off: in " + put.kept + " days");
   ok(put.sheet === 7, "the open loan shows the day put off: in " + put.sheet + " days");
   ok(
-    put.next.amount === "$100.00" &&
-      put.next.total === "$400.00" &&
-      put.next.next.amount === "$300.00" &&
-      put.next.next.total === "$400.00" &&
-      put.next.next.both === "$400.00" &&
-      put.next.next.bothTotal === "",
+    JSON.stringify(put.next.days.map(x => x.amount)) === "[100,300]" && put.next.left === 400,
     "a reminder carries the due day after it: " + JSON.stringify(put.next)
   );
 
