@@ -18,6 +18,8 @@ public class TallyWidget extends SizedWidget {
     /** The layouts' text sizes (sp), and the room beside the figure (dp): the edges and the +. */
     private static final float T_TITLE = 12, T_TITLE_TALL = 14, T_BALANCE = 22, T_SPENT = 13;
     private static final int EDGES = 30, PLUS = 64;
+    /** The name's tap at least, and its arrow with the space before it. */
+    private static final int NAME = 72, ARROW = 18;
 
     @Override
     public void onReceive(Context ctx, Intent in) {
@@ -52,6 +54,17 @@ public class TallyWidget extends SizedWidget {
         v.setViewVisibility(R.id.w_down, ready ? View.VISIBLE : View.GONE);
         v.setContentDescription(R.id.w_name, ready ? name + ", " + ctx.getString(R.string.w_pick) : name);
         v.setOnClickPendingIntent(R.id.w_name, ready ? Widgets.pick(ctx, id) : Widgets.open(ctx, null));
+        if (!f.tall) {
+            float px = ctx.getResources().getDisplayMetrics().density, ts = f.size(title, T_TITLE);
+            /* the arrow beside a short name too, the rest of the tap's width after it */
+            float after = Math.max(0, NAME - Widgets.width(name, ts, false) - (ready ? ARROW : 0));
+            /* the name's tap reaches up to the edge; as much is held free under the lines, so they stand in the middle, in
+               a widget higher than this size too */
+            float lines = f.size(bal, T_BALANCE) + (f.name ? ts : 0) + (f.spent ? f.size(sp, T_SPENT) : 0);
+            int free = f.name ? Math.round(Math.max(0, (h - WidgetFit.LINE * lines) / 2) * px) : 0;
+            v.setViewPadding(R.id.w_name, 0, free, Math.round(after * px), 0);
+            v.setViewPadding(R.id.w_body, 0, 0, 0, free);
+        }
         if (f.tall) {
             Bitmap icon = acc == null ? null : pics.icon(acc.optString("icon"));
             if (icon != null) v.setImageViewBitmap(R.id.w_icon, icon);

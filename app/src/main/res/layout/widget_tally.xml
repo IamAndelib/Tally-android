@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- the balance widget in one row: the figure in the middle, the name in all the room above it (its tap opens the list
-     to pick from), today's spending under it -->
+<!-- the balance widget in one row: the name (its tap opens the list to pick from, and reaches up to the edge), the balance,
+     today's spending -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/w_root"
     android:layout_width="match_parent"
@@ -22,10 +22,8 @@
         <LinearLayout
             android:id="@+id/w_name"
             android:layout_width="wrap_content"
-            android:layout_height="0dp"
-            android:layout_weight="1"
+            android:layout_height="wrap_content"
             android:gravity="bottom"
-            android:minWidth="72dp"
             android:orientation="horizontal">
 
             <TextView
@@ -63,8 +61,7 @@
         <LinearLayout
             android:id="@+id/w_spent_row"
             android:layout_width="wrap_content"
-            android:layout_height="0dp"
-            android:layout_weight="1"
+            android:layout_height="wrap_content"
             android:gravity="top"
             android:orientation="horizontal">
 

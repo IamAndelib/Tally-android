@@ -1,11 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="w_name">Tally · Hari ini</string>
-    <string name="w_desc">Saldo dan pengeluaran hari ini, dengan tombol + cepat</string>
+    <string name="w_name">Tally · Saldo</string>
+    <string name="w_desc">Satu akun atau total, pengeluaran hari ini, dan tombol +</string>
     <string name="w_label">Tally · Hari ini</string>
+    <string name="wq_name">Tally · Tambah cepat</string>
+    <string name="wq_desc">Kategori pertamamu, tambah dengan sekali ketuk</string>
+    <string name="wr_label">Tally · Bulan ini</string>
+    <string name="wr_desc">Uang keluar atau masuk bulan ini, dalam cincin</string>
+    <string name="wa_label">Tally · Akun</string>
+    <string name="wa_desc">Akunmu dan saldonya</string>
+    <string name="wp_label">Tally · +</string>
+    <string name="wp_desc">Tambah pengeluaran, pemasukan, atau transfer</string>
+    <string name="w_total">Total</string>
     <string name="w_spent">Keluar hari ini</string>
     <string name="w_open">Buka Tally</string>
     <string name="w_add">Tambah cepat</string>
+    <string name="w_add_to">Tambah %1$s</string>
+    <string name="w_side_out">Keluar</string>
+    <string name="w_side_in">Masuk</string>
+    <string name="w_selected">%1$s, dipilih</string>
+    <string name="w_show">Tampilkan</string>
+    <string name="w_pick">pilih yang ditampilkan</string>
     <string name="qa_title">Tambah cepat</string>
     <string name="qa_out">Pengeluaran</string>
     <string name="qa_in">Pemasukan</string>

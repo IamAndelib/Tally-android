@@ -1,11 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="w_name">Tally · Bugün</string>
-    <string name="w_desc">Bugünün bakiyesi ve harcaması, hızlı + ile</string>
+    <string name="w_name">Tally · Bakiye</string>
+    <string name="w_desc">Bir hesap veya toplam, bugünün harcaması ve +</string>
     <string name="w_label">Tally · Bugün</string>
+    <string name="wq_name">Tally · Hızlı ekle</string>
+    <string name="wq_desc">İlk kategorilerin, tek dokunuşla ekle</string>
+    <string name="wr_label">Tally · Bu ay</string>
+    <string name="wr_desc">Bu ay harcanan veya gelen, halka olarak</string>
+    <string name="wa_label">Tally · Hesaplar</string>
+    <string name="wa_desc">Hesapların ve bakiyeleri</string>
+    <string name="wp_label">Tally · +</string>
+    <string name="wp_desc">Harcama, gelir veya transfer ekle</string>
+    <string name="w_total">Toplam</string>
     <string name="w_spent">Bugün harcanan</string>
     <string name="w_open">Tally’yi aç</string>
     <string name="w_add">Hızlı ekle</string>
+    <string name="w_add_to">%1$s ekle</string>
+    <string name="w_side_out">Harcanan</string>
+    <string name="w_side_in">Gelen</string>
+    <string name="w_selected">%1$s, seçili</string>
+    <string name="w_show">Göster</string>
+    <string name="w_pick">gösterileni seç</string>
     <string name="qa_title">Hızlı ekle</string>
     <string name="qa_out">Harcama</string>
     <string name="qa_in">Gelir</string>

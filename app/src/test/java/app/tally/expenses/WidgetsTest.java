@@ -215,6 +215,47 @@ public class WidgetsTest {
         }
     }
 
+    private static int[] span(Shown s, int id) {
+        View v = s.at(id);
+        Rect r = new Rect(0, 0, v.getWidth(), v.getHeight());
+        ((ViewGroup) s.root).offsetDescendantRectToMyCoords(v, r);
+        return new int[] { r.left, r.top, r.right, r.bottom };
+    }
+
+    @Test
+    @Config(sdk = 35) // line heights are real only from Android 8 on
+    public void theTextsStandInTheMiddleWithALineLeftOut() {
+        keep(data(ReminderReceiver.today(), BANK));
+        Widgets.choose(ctx, 7, "b");
+        middle(176, 92, 92, R.id.w_title, R.id.w_balance);
+        middle(176, 70, 92, R.id.w_title, R.id.w_balance); // Android shows the nearest smaller size it was sent
+        middle(364, 92, 110, R.id.w_title, R.id.w_spent);
+        Widgets.choose(ctx, 7, "");
+        middle(364, 48, 56, R.id.w_balance, R.id.w_spent);
+    }
+
+    private void middle(float w, float drawnFor, float h, int first, int last) {
+        Shown s = new Shown(new TallyWidget().at(ctx, 7, w, drawnFor, new Widgets.Pics(ctx)), w, h);
+        int above = span(s, first)[1], under = s.root.getHeight() - span(s, last)[3];
+        assertTrue(w + "x" + h + ": " + above + " above, " + under + " under", above >= 0 && Math.abs(above - under) <= 3);
+    }
+
+    @Test
+    public void theArrowStandsBesideTheNameAndItsTapIsWide() {
+        keep(data(ReminderReceiver.today(), BANK, acc("c", "The household’s everyday spending account", "$1.00", "$0.00")));
+        for (String who : new String[] { "", "b", "c" })
+            for (float w : new float[] { 176, 364 }) {
+                Widgets.choose(ctx, 7, who);
+                Shown s = shown(7, w, 92);
+                TextView n = (TextView) s.at(R.id.w_title);
+                float end = span(s, R.id.w_title)[0] + Math.min(n.getWidth(), n.getPaint().measureText(n.getText().toString()));
+                float gap = (span(s, R.id.w_down)[0] - end) / ctx.getResources().getDisplayMetrics().density;
+                assertTrue(who + " " + w + ": " + gap, gap >= 0 && gap <= 4);
+                assertTrue(s.wide(s.at(R.id.w_name)) >= 71);
+                assertTrue(span(s, R.id.w_down)[2] <= span(s, R.id.w_name)[2]);
+            }
+    }
+
     // ---- the choices
 
     @Test

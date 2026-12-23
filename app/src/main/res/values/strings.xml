@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name" translatable="false">Tally</string>
-    <string name="w_name">Tally · Today</string>
-    <string name="w_desc">Today’s balance and spending, with a quick +</string>
+    <string name="w_name">Tally · Balance</string>
+    <string name="w_desc">One account or the total, today’s spending and a +</string>
     <string name="wq_name">Tally · Quick add</string>
     <string name="wq_desc">Your first categories, one tap to add</string>
     <string name="wr_label">Tally · This month</string>

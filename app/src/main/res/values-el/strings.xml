@@ -1,10 +1,25 @@
 <resources>
-    <string name="w_name">Tally · Σήμερα</string>
-    <string name="w_desc">Το σημερινό υπόλοιπο και οι δαπάνες, με γρήγορη προσθήκη +</string>
+    <string name="w_name">Tally · Υπόλοιπο</string>
+    <string name="w_desc">Ένας λογαριασμός ή το σύνολο, οι σημερινές δαπάνες και ένα +</string>
     <string name="w_label">Tally · Σήμερα</string>
+    <string name="wq_name">Tally · Γρήγορη προσθήκη</string>
+    <string name="wq_desc">Οι πρώτες κατηγορίες σας, προσθήκη με ένα πάτημα</string>
+    <string name="wr_label">Tally · Αυτός ο μήνας</string>
+    <string name="wr_desc">Τα έξοδα ή τα έσοδα του μήνα σε έναν κύκλο</string>
+    <string name="wa_label">Tally · Λογαριασμοί</string>
+    <string name="wa_desc">Οι λογαριασμοί σας και τα υπόλοιπά τους</string>
+    <string name="wp_label">Tally · +</string>
+    <string name="wp_desc">Προσθήκη δαπάνης, είσπραξης ή μεταφοράς</string>
+    <string name="w_total">Σύνολο</string>
     <string name="w_spent">Δαπανήθηκαν σήμερα</string>
     <string name="w_open">Άνοιγμα του Tally</string>
     <string name="w_add">Γρήγορη προσθήκη</string>
+    <string name="w_add_to">Προσθήκη %1$s</string>
+    <string name="w_side_out">Έξοδα</string>
+    <string name="w_side_in">Έσοδα</string>
+    <string name="w_selected">%1$s, επιλεγμένο</string>
+    <string name="w_show">Εμφάνιση</string>
+    <string name="w_pick">επιλογή εμφάνισης</string>
     <string name="qa_title">Γρήγορη προσθήκη</string>
     <string name="qa_out">Δαπάνη</string>
     <string name="qa_in">Είσπραξη</string>
