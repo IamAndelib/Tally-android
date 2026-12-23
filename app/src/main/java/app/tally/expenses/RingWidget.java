@@ -27,6 +27,8 @@ public class RingWidget extends SizedWidget {
     private static final float T_SUM = 18, T_MONTH = 12, T_SIDE = 12, T_PART = 13.5f;
     /** The switch's half: its edges, and the sign with the space after it. */
     private static final int HALF_PAD = 10, SIGN = 12;
+    /** Beside a part's name and figure: its edges, its dot, the space between. */
+    private static final int PART_PAD = 30;
     private static final String OUT = "out", IN = "in";
 
     @Override
@@ -60,6 +62,14 @@ public class RingWidget extends SizedWidget {
 
         float part = Widgets.dp(ctx, T_PART);
         WidgetFit.Rings f = WidgetFit.ring(w, h, part, parts.length);
+        if (f.large && part > T_PART) {
+            /* large text: rather the normal size than a name cut to a letter */
+            float need = 0;
+            for (int i = 0; i < Math.min(WidgetFit.PARTS, parts.length); i++)
+                need = Math.max(need, Widgets.width(parts[i].optString("name"), part, false) + Widgets.width(parts[i].optString("fig"), part, true));
+            part = Math.max(T_PART, WidgetFit.line(part, need, w - f.ring - WidgetFit.RING_EDGES - PART_PAD));
+            f = WidgetFit.ring(w, h, part, parts.length);
+        }
         RemoteViews v = new RemoteViews(ctx.getPackageName(), f.large ? R.layout.widget_ring_wide : R.layout.widget_ring);
 
         double[] shares = new double[parts.length];

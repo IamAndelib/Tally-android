@@ -18,6 +18,12 @@ public class QuickAddWidget extends SizedWidget {
         float name = Widgets.dp(ctx, T_NAME);
         /* a size the home screen doesn't say: the widget's own (res/xml) */
         WidgetFit.Grid g = WidgetFit.quickAdd(w > 0 ? w : 250, h > 0 ? h : 80, name, cats.length);
+        if (g.names && name > T_NAME) {
+            /* large text: rather the normal size than a name cut */
+            float need = 0;
+            for (int i = 0; i < g.count; i++) need = Math.max(need, Widgets.width(cats[i].optString("name"), name, false));
+            name = Math.max(T_NAME, WidgetFit.line(name, need, (w > 0 ? w - 2 * WidgetFit.GRID_PAD : 238) / g.cols - 4));
+        }
         RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_quick);
         v.removeAllViews(R.id.w_root);
         for (int r = 0; r < g.rows; r++) {

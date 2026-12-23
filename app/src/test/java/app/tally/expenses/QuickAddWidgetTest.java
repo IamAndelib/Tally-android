@@ -12,6 +12,7 @@ import android.content.Intent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.TextView;
 
 import org.junit.After;
 import org.junit.Before;
@@ -20,6 +21,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 
 import java.util.ArrayList;
@@ -161,5 +163,12 @@ public class QuickAddWidgetTest {
         a = Robolectric.buildActivity(OpenActivity.class, new Intent()).create().get();
         assertNull(shadowOf(a).getNextStartedActivity().getStringExtra("open"));
         assertFalse(!a.isFinishing());
+    }
+
+    @Test
+    @Config(sdk = 35, fontScale = 2f)
+    public void inVeryLargeTextANameIsWholeWhereItCanBe() {
+        cats(12);
+        assertTrue(WidgetsTest.whole((TextView) shown(176, 210).text("Groceries")));
     }
 }

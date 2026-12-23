@@ -148,6 +148,13 @@ public class RingWidgetTest {
     }
 
     @Test
+    @Config(sdk = 35, fontScale = 2f)
+    public void inVeryLargeTextTheNamesBesideItAreStillReadable() {
+        Shown s = shown(5, 364, 188);
+        for (String n : new String[] { "Rent", "Groceries" }) assertTrue(n, WidgetsTest.whole((TextView) s.text(n)));
+    }
+
+    @Test
     public void beforeTheFirstOpenAfterTheUpdate() {
         Widgets.save(ctx, "{\"date\":\"2026-06-17\",\"balance\":\"$1.00\",\"spent\":\"$0.00\",\"zero\":\"$0.00\"}");
         assertEquals(Arrays.asList("Open Tally"), shown(5, 176, 188).texts());
