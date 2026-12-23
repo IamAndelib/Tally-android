@@ -757,19 +757,34 @@ function setAddOn(t, kind, amount) {
 /* whether entry t is in currency cur (its account's) */
 const inCur = (t, cur) => (acc(t.account) || {}).currency === cur;
 /* The counting rule for spending, in one place: every expense of txns, in its part (spendCat()), and every part of a
-   loan worked out as spending (loanParts(), in CHARGES), each given to f as {date, amount, cur, cat, of, at}: of is the
-   entry it comes from (the expense, or the loan entry the part is worked out on) and at the draw it is dated on when
-   that isn't of's day (loanParts()). Summary (spendItems) counts with it. */
+   loan worked out as spending (loanParts(), in CHARGES), each given to f as {date, amount, cur, acc, cat, of, at}: acc is
+   the account it left, of the entry it comes from (the expense, or the loan entry the part is worked out on) and at the
+   draw it is dated on when that isn't of's day (loanParts()). Summary (spendItems) counts with it. */
 function eachSpend(txns, f) {
   txns.forEach(
     t =>
       isSpend(t) &&
-      f({ date: t.date, amount: t.amount, cur: (acc(t.account) || {}).currency, cat: spendCat(t), of: t.id })
+      f({
+        date: t.date,
+        amount: t.amount,
+        cur: (acc(t.account) || {}).currency,
+        acc: t.account,
+        cat: spendCat(t),
+        of: t.id,
+      })
   );
   loanParts().forEach(
     p =>
       p.as === "spend" &&
-      f({ date: p.date, amount: p.amount, cur: p.cur, cat: CHARGES, of: p.of, ...(p.at ? { at: p.at } : {}) })
+      f({
+        date: p.date,
+        amount: p.amount,
+        cur: p.cur,
+        acc: (entry(p.of) || {}).account,
+        cat: CHARGES,
+        of: p.of,
+        ...(p.at ? { at: p.at } : {}),
+      })
   );
 }
 /* what counts as spending in currency cur, each as {date, amount, cat, of, at} (for Summary's opened rows: smPartRows) */
@@ -778,6 +793,7 @@ function spendItems(cur) {
   eachSpend(S.txns, x => {
     if (x.cur !== cur) return;
     delete x.cur;
+    delete x.acc;
     out.push(x);
   });
   return out;

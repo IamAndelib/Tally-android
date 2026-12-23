@@ -40,7 +40,9 @@ interface TallyBridge {
   setBars(color: string, dark: boolean): void;
   setReminders(json: string): void;
   setWidget(json: string): void;
+  setWidgetIcon(key: string, png: string): void;
   takeActions(): string;
+  widgetIcons(): string;
 }
 
 declare var Android: TallyBridge | undefined;

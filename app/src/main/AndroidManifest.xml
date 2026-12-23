@@ -42,7 +42,16 @@
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@style/QuickAdd" />
-        <!-- the widget body's tap: invisible, only opens MainActivity (see OpenActivity.java) -->
+        <!-- the balance widget's name was tapped: what it shows -->
+        <activity
+            android:name=".WidgetPickActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/w_show"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/QuickAdd" />
+        <!-- a tap on a widget: invisible, only opens MainActivity (see OpenActivity.java) -->
         <activity
             android:name=".OpenActivity"
             android:excludeFromRecents="true"

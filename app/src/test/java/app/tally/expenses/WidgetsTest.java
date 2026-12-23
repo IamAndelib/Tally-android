@@ -1,0 +1,247 @@
+package app.tally.expenses;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.app.AlarmManager;
+import android.appwidget.AppWidgetManager;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.util.Base64;
+import android.view.View;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.shadows.ShadowAlarmManager;
+
+import java.io.ByteArrayOutputStream;
+import java.util.List;
+
+/** What the widgets share (the kept data, choices, pictures, midnight), and the balance widget. */
+@RunWith(RobolectricTestRunner.class)
+public class WidgetsTest {
+    private Context ctx;
+
+    @Before
+    public void setUp() {
+        ctx = RuntimeEnvironment.getApplication();
+    }
+
+    @After
+    public void clear() {
+        for (String p : new String[] { "tally_widget", "tally_widget_choice" })
+            ctx.getSharedPreferences(p, Context.MODE_PRIVATE).edit().clear().commit();
+    }
+
+    // ---- the data, as the page sends it
+
+    static String acc(String id, String name, String bal, String spent) {
+        return "{\"id\":\"" + id + "\",\"name\":\"" + name + "\",\"bal\":\"" + bal + "\",\"spent\":\"" + spent
+                + "\",\"zero\":\"$0.00\",\"icon\":\"" + id + "-2a78d6\",\"c\":\"#2a78d6\"}";
+    }
+
+    /** 1.5.12's data of a day, with these accounts. */
+    static String data(String day, String... accs) {
+        return "{\"date\":\"" + day + "\",\"balance\":\"$5,297.70\",\"spent\":\"$36.00\",\"zero\":\"$0.00\",\"v\":2,\"accs\":["
+                + String.join(",", accs) + "],\"cats\":[],\"out\":{\"m\":\"" + day.substring(0, 7)
+                + "\",\"sum\":\"$0.00\",\"zero\":\"$0.00\",\"parts\":[]},\"in\":{\"m\":\"" + day.substring(0, 7)
+                + "\",\"sum\":\"$0.00\",\"zero\":\"$0.00\",\"parts\":[]}}";
+    }
+
+    private static final String BANK = acc("b", "Bank", "$4,178.20", "$30.00"), CASH = acc("c", "Cash", "$219.50", "$6.00");
+
+    private void keep(String json) {
+        Widgets.save(ctx, json);
+    }
+
+    private Shown shown(int id, float w, float h) {
+        return new Shown(new TallyWidget().at(ctx, id, w, h, new Widgets.Pics(ctx)), w, h);
+    }
+
+    private static List<String> list(String... s) {
+        return java.util.Arrays.asList(s);
+    }
+
+    // ---- the balance widget
+
+    @Test
+    public void dataOfTheVersionBeforeStillShowsTheTotal() {
+        keep("{\"date\":\"" + ReminderReceiver.today() + "\",\"balance\":\"$5,297.70\",\"spent\":\"$36.00\",\"zero\":\"$0.00\"}");
+        Shown s = shown(7, 364, 92);
+        assertEquals(list("Tally · Today", "$5,297.70", "Spent today", "$36.00"), s.texts());
+        assertNull(s.at(R.id.w_down)); // nothing to pick from yet
+        assertNull(Shown.tap(s.at(R.id.w_name)).getStringExtra("open"));
+        assertTrue(Shown.tap(s.at(R.id.w_name)).getComponent().getClassName().endsWith(".OpenActivity"));
+    }
+
+    @Test
+    public void withoutDataOrAccountsItSaysOpenTally() {
+        assertEquals(list("Open Tally"), shown(7, 364, 92).texts());
+        keep("not json");
+        assertEquals(list("Open Tally"), shown(7, 364, 92).texts());
+        keep("{\"date\":\"2026-06-17\",\"v\":2,\"accs\":[],\"cats\":[]}");
+        Shown s = shown(7, 176, 196);
+        assertEquals(list("Open Tally"), s.texts());
+        assertTrue(Shown.tap(s.root).getComponent().getClassName().endsWith(".OpenActivity"));
+    }
+
+    @Test
+    public void theTotalUntilAnAccountIsPicked() {
+        keep(data(ReminderReceiver.today(), BANK, CASH));
+        assertEquals(list("Total", "$5,297.70", "Spent today", "$36.00"), shown(7, 364, 92).texts());
+        Widgets.choose(ctx, 7, "b");
+        assertEquals(list("Bank", "$4,178.20", "Spent today", "$30.00"), shown(7, 364, 92).texts());
+        assertEquals(list("Bank", "$4,178.20", "Spent today", "$30.00"), shown(7, 176, 196).texts());
+        assertEquals(list("Bank", "$4,178.20"), shown(7, 170, 92).texts());
+        assertEquals("Total", shown(8, 364, 92).texts().get(0)); // the choice is this widget's own
+        Widgets.choose(ctx, 7, null);
+        assertEquals("Total", shown(7, 364, 92).texts().get(0));
+    }
+
+    @Test
+    public void anArchivedAccountGivesTheTotalAndComesBack() {
+        Widgets.choose(ctx, 7, "c");
+        keep(data(ReminderReceiver.today(), BANK));
+        assertEquals(list("Total", "$5,297.70", "Spent today", "$36.00"), shown(7, 364, 92).texts());
+        keep(data(ReminderReceiver.today(), BANK, CASH));
+        assertEquals("Cash", shown(7, 364, 92).texts().get(0));
+    }
+
+    @Test
+    public void yesterdaysSpendingIsZeroToday() {
+        keep(data("2020-01-01", BANK));
+        assertEquals("$0.00", shown(7, 364, 92).texts().get(3));
+        Widgets.choose(ctx, 7, "b");
+        assertEquals("$0.00", shown(7, 364, 92).texts().get(3));
+        assertEquals("$4,178.20", shown(7, 364, 92).texts().get(1));
+    }
+
+    @Test
+    public void hiddenBalancesAreReadOutInWords() {
+        keep(data(ReminderReceiver.today(), BANK.replace("$4,178.20\"", "••••\",\"said\":\"Balance hidden\"")));
+        Widgets.choose(ctx, 7, "b");
+        assertEquals("Balance hidden", shown(7, 364, 92).at(R.id.w_balance).getContentDescription().toString());
+        Widgets.choose(ctx, 7, null);
+        assertNull(shown(7, 364, 92).at(R.id.w_balance).getContentDescription());
+    }
+
+    @Test
+    public void eachPartOpensItsOwnThing() {
+        keep(data(ReminderReceiver.today(), BANK));
+        for (float[] z : new float[][] { { 364, 92 }, { 176, 196 }, { 170, 92 } })
+            for (int id : new int[] { 7, 8 }) {
+                Shown s = shown(id, z[0], z[1]);
+                Intent pick = Shown.tap(s.at(R.id.w_name));
+                assertTrue(pick.getComponent().getClassName().endsWith(".WidgetPickActivity"));
+                assertEquals(id, pick.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0));
+                assertTrue(Shown.tap(s.at(R.id.w_balance)).getComponent().getClassName().endsWith(".OpenActivity"));
+                if (z[0] != 170) assertTrue(Shown.tap(s.at(R.id.w_add)).getComponent().getClassName().endsWith(".QuickAddActivity"));
+                else assertNull(s.at(R.id.w_add));
+                assertTrue(s.at(R.id.w_name).getContentDescription().toString().startsWith("Total, "));
+            }
+    }
+
+    @Test
+    public void theNameIsLargeEnoughToTap() {
+        keep(data(ReminderReceiver.today(), BANK));
+        Shown s = shown(7, 176, 196);
+        assertTrue(s.high(s.at(R.id.w_name)) >= 48 && s.wide(s.at(R.id.w_name)) >= 48);
+        s = shown(7, 364, 92); // in one row it has the room above the figure, more than WCAG's 24
+        assertTrue("" + s.high(s.at(R.id.w_name)), s.high(s.at(R.id.w_name)) >= 24 && s.wide(s.at(R.id.w_name)) >= 48);
+    }
+
+    @Test
+    public void aLongNameEndsInDotsAndTheArrowStays() {
+        keep(data(ReminderReceiver.today(), acc("b", "The household’s everyday spending account", "$4,178.20", "$0.00")));
+        Widgets.choose(ctx, 7, "b");
+        for (float[] z : new float[][] { { 364, 92 }, { 176, 196 }, { 130, 92 } }) {
+            Shown s = shown(7, z[0], z[1]);
+            View n = s.at(R.id.w_name), arrow = s.at(R.id.w_down);
+            assertTrue(arrow.getWidth() > 0 && arrow.getRight() <= n.getWidth());
+        }
+    }
+
+    // ---- the choices
+
+    @Test
+    public void aRemovedWidgetIsForgotten() {
+        Widgets.choose(ctx, 7, "b");
+        Widgets.choose(ctx, 8, "c");
+        Widgets.side(ctx, 7, "in");
+        new TallyWidget().onDeleted(ctx, new int[] { 7 });
+        assertNull(Widgets.chosen(ctx, 7));
+        assertEquals("out", Widgets.side(ctx, 7));
+        assertEquals("c", Widgets.chosen(ctx, 8));
+    }
+
+    @Test
+    public void aRestoredHomeScreenMovesTheChoices() {
+        Widgets.choose(ctx, 1, "b");
+        Widgets.choose(ctx, 2, "c");
+        Widgets.side(ctx, 2, "in");
+        new TallyWidget().onRestored(ctx, new int[] { 1, 2, 3 }, new int[] { 2, 3, 1 }); // old and new numbers overlap
+        assertEquals("b", Widgets.chosen(ctx, 2));
+        assertEquals("c", Widgets.chosen(ctx, 3));
+        assertNull(Widgets.chosen(ctx, 1));
+        assertEquals("in", Widgets.side(ctx, 3));
+        assertEquals("out", Widgets.side(ctx, 2));
+    }
+
+    // ---- the pictures
+
+    static String png() {
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, o);
+        return Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP);
+    }
+
+    @Test
+    public void picturesAreKeptWhileTheDataNamesThem() {
+        Widgets.saveIcon(ctx, "b-2a78d6", png());
+        Widgets.saveIcon(ctx, "old-2a78d6", png());
+        keep(data(ReminderReceiver.today(), BANK));
+        assertEquals("[\"b-2a78d6\"]", Widgets.icons(ctx));
+        Widgets.Pics pics = new Widgets.Pics(ctx);
+        assertNotNull(pics.icon("b-2a78d6"));
+        assertTrue(pics.icon("b-2a78d6") == pics.icon("b-2a78d6")); // one bitmap for every size of an update
+        assertNull(pics.icon("old-2a78d6"));
+    }
+
+    @Test
+    public void onlyAPictureOfItsOwnNameIsWritten() {
+        for (String bad : new String[] { "../x", "a/b", "", "A", null }) Widgets.saveIcon(ctx, bad, png());
+        Widgets.saveIcon(ctx, "ok", "not base64 ***");
+        Widgets.saveIcon(ctx, "ok2", null);
+        assertEquals("[]", Widgets.icons(ctx));
+        assertNull(new Widgets.Pics(ctx).icon("../x"));
+    }
+
+    // ---- midnight
+
+    private ShadowAlarmManager.ScheduledAlarm tick() {
+        for (ShadowAlarmManager.ScheduledAlarm a : shadowOf((AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE)).getScheduledAlarms())
+            if (TallyWidget.A_TICK.equals(shadowOf(a.operation).getSavedIntent().getAction())) return a;
+        return null;
+    }
+
+    @Test
+    public void aMidnightAlarmWhileThereIsAnyWidget() {
+        AppWidgetManager m = AppWidgetManager.getInstance(ctx);
+        Widgets.refresh(ctx);
+        assertNull(tick());
+        int id = shadowOf(m).createWidget(TallyWidget.class, R.layout.widget_tally);
+        Widgets.refresh(ctx);
+        assertNotNull(tick());
+        assertNotEquals(0, id);
+    }
+}

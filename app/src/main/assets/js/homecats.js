@@ -30,10 +30,10 @@ function keepTiles(kind, ids) {
   if (Object.keys(m).length) S.settings.moreAt = m;
   else delete S.settings.moreAt;
 }
-/* what was spent, or received, in Home's period in one currency: by part (a category, or CHARGES or EXTRAS), and in all,
+/* what was spent, or received, in Home's period (or p, one like it) in one currency: by part (a category, or CHARGES or EXTRAS), and in all,
    by the counting rule */
-function periodSums(kind, cur) {
-  const [s, e] = range(),
+function periodSums(kind, cur, p = V) {
+  const [s, e] = range(p),
     by = {};
   let sum = 0;
   (kind === "in" ? receivedItems(cur) : spendItems(cur)).forEach(x => {

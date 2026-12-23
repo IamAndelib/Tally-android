@@ -3,9 +3,13 @@
     <string name="w_name">Tally · Today</string>
     <string name="w_desc">Today’s balance and spending, with a quick +</string>
     <string name="w_label">Tally · Today</string>
+    <string name="w_total">Total</string>
     <string name="w_spent">Spent today</string>
     <string name="w_open">Open Tally</string>
     <string name="w_add">Quick add</string>
+    <!-- the list to pick a balance widget's account from: its title, and what TalkBack adds to the name that opens it -->
+    <string name="w_show">Show</string>
+    <string name="w_pick">choose what to show</string>
     <string name="qa_title">Quick add</string>
     <string name="qa_out">Spending</string>
     <string name="qa_in">Received</string>

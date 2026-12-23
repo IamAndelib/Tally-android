@@ -118,7 +118,7 @@ public class MainActivity extends Activity {
 
     /*
      * App lock (docs/specs/app-lock.md, AppLock.java). While locked, the lock screen (lockView) lies over the page, which
-     * stays hidden from sight and TalkBack, and what the widget, quick add or a reminder asked to open waits in held.
+     * stays hidden from sight and TalkBack, and what the widget, quick add or a reminder asked to open waits in held (the last tap only).
      * unlockedOnce, leftAt, ownTrip and held are static, so a recreate (renderer lost, a language change) neither locks
      * again nor loses what waits; a new process always locks. leftAt: when Tally left the screen, -1 while it is in use.
      * ownTrip: Tally opened one of its own screens (a picker, a settings page), so coming back from it within
@@ -135,7 +135,7 @@ public class MainActivity extends Activity {
     /** The lock screen's texts and button, coloured again when the page's theme arrives or changes (paintLock). */
     private TextView lockTitle, lockSub;
     private Button lockBtn;
-    private static final ArrayList<String> held = new ArrayList<>();
+    private static String held;
 
     /**
      * How the widget, its quick add and reminders open the app: dressed like the launcher's own intent (MAIN +
@@ -188,7 +188,7 @@ public class MainActivity extends Activity {
         live = this;
         // answers that arrived while the activity was being recreated; a fresh launch (Tally was closed) drops them
         if (savedInstanceState != null) queued.addAll(orphans);
-        else held.clear(); // a new launch: nothing from a closed Tally waits behind the lock
+        else held = null; // a new launch: nothing from a closed Tally waits behind the lock
         orphans.clear();
         dropOldSaves();
         try {
@@ -471,7 +471,7 @@ public class MainActivity extends Activity {
     private void open(String what) {
         if (what == null) return;
         String js = "window.tallyOpen&&window.tallyOpen(" + JSONObject.quote(what) + ")";
-        if (locked) held.add(js); // opened once unlocked: a form behind the lock screen would take the keyboard
+        if (locked) held = js; // opened once unlocked: a form behind the lock screen would take the keyboard
         else callPage(js);
     }
 
@@ -790,9 +790,9 @@ public class MainActivity extends Activity {
             web.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
             web.setVisibility(View.VISIBLE);
         }
-        ArrayList<String> q = new ArrayList<>(held);
-        held.clear();
-        for (String js : q) callPage(js);
+        String js = held;
+        held = null;
+        if (js != null) callPage(js);
     }
 
     /** Tally's icon, "Tally is locked", "Unlock to see your notebook" and Unlock, on the page's colours (paintLock). */
@@ -1178,10 +1178,21 @@ public class MainActivity extends Activity {
             ReminderReceiver.save(MainActivity.this, json);
         }
 
-        /** Today's balance + spending for the home-screen widget, formatted by the page. */
+        /** What the home-screen widgets show, formatted by the page (js/widgets.js). */
         @JavascriptInterface
         public void setWidget(String json) {
-            TallyWidget.save(MainActivity.this, json);
+            Widgets.save(MainActivity.this, json);
+        }
+
+        /** The keys of the circles' pictures the widgets have, a JSON list, and one more of them. */
+        @JavascriptInterface
+        public String widgetIcons() {
+            return Widgets.icons(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void setWidgetIcon(String key, String png) {
+            Widgets.saveIcon(MainActivity.this, key, png);
         }
 
         @JavascriptInterface

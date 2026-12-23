@@ -1,6 +1,6 @@
 /*
- * bridge.js — Talking to the Android shell (window.Android, see MainActivity.java): home-screen widget numbers,
- * reminders, notification actions, saving files, the recent searches, and the handlers behind the window.tally* hooks.
+ * bridge.js — Talking to the Android shell (window.Android, see MainActivity.java): reminders, notification actions,
+ * saving files, the recent searches, and the handlers behind the window.tally* hooks. The widgets' part: widgets.js.
  */
 "use strict";
 
@@ -44,33 +44,6 @@ function setLockAfter(sec) {
     Android.setLockAfter(sec);
   } catch (e) {}
   render();
-}
-/* home-screen widget: today's total balance (same number as the Home banner, main currency; dots while privateOut(),
-   whatever the eye shows in Tally) and today's spending */
-let lastWidget = "";
-function syncWidget() {
-  if (!(window.Android && Android.setWidget)) return;
-  const act = activeAccounts(),
-    cs = currencies(),
-    t = today();
-  let o = { date: t };
-  if (act.length) {
-    const cur = cs.includes(S.settings.cur) ? S.settings.cur : cs[0],
-      b = balances();
-    o = {
-      date: t,
-      balance: privateOut() ? HIDE_DOTS : money(balanceIn(cur, b), cur),
-      ...(privateOut() ? { said: T("privacy.hiddenLabel") } : {}), // what TalkBack reads for the dots
-      spent: money(spentOn(t, cur), cur),
-      zero: money(0, cur),
-    };
-  }
-  const j = JSON.stringify(o);
-  if (j === lastWidget) return;
-  lastWidget = j;
-  try {
-    Android.setWidget(j);
-  } catch (e) {}
 }
 /* History search's recent searches, kept by the shell on this phone only (never in S, save(), localStorage, the shell's
    saved copy, backups or CSV); in memory where the shell lacks the methods (tests in a browser, older shells) */
@@ -638,25 +611,45 @@ function fixReminders(kind) {
 const keepPermsUp = () => {
   if (!$("#pp-rows")) closePop();
 };
-/* "add:out|in|tr" from the widget's quick add, "loan:<id>[:pay|:due]" from a reminder, "check" from the balance check,
+/* Home, today or this month, as a widget's tap wants it: whatever was open is closed first */
+function homeFromNative(period, ring = "out") {
+  applyNativeActions();
+  keepPermsUp();
+  BACKTO = null;
+  closeSheet();
+  V.screen = "home";
+  V.ring = ring;
+  V.period = period;
+  V.anchor = today();
+  render();
+}
+/* "add:out|in|tr" from the widget's quick add ("add:out:<category>" with it picked), "sum:out|in" from the month's
+   ring, "acc:<id>" from the account list, "loan:<id>[:pay|:due]" from a reminder, "check" from the balance check,
    "backup" from a failed auto backup (window.tallyOpen) */
 function openFromNative(s) {
   const [k, id, pay] = String(s || "").split(":");
   if (k === "add") {
-    /* from the widget's quick add: today, on Home */
-    applyNativeActions();
-    keepPermsUp();
-    BACKTO = null;
-    closeSheet();
-    V.screen = "home";
-    V.ring = "out";
-    V.period = "day";
-    V.anchor = today();
-    render();
-    /* every account archived (or none yet): the form says "Add an account first" and opens New account, as in the app */
-    if (id === "out") txSheet(null, "expense");
+    homeFromNative("day");
+    /* the category tapped, unless it was archived or deleted since the widget was drawn: then nothing is picked
+       (cat() would make it Other).
+       Every account archived (or none yet): the form says "Add an account first" and opens New account, as in the app */
+    if (id === "out") txSheet(null, "expense", shownCats("out").some(c => c.id === pay) ? pay : undefined);
     else if (id === "in") txSheet(null, "income");
     else if (id === "tr") trSheet();
+    return;
+  }
+  if (k === "sum") {
+    /* the widget's ring is this month's, in the main currency: so is what opens. The Summary knows spending only */
+    V.cur = null;
+    homeFromNative("month", id === "in" ? "in" : "out");
+    if (id === "out" && S.accounts.length) summarySheet();
+    return;
+  }
+  if (k === "acc") {
+    homeFromNative("day");
+    if (!acc(id)) return; // deleted since the widget was drawn
+    PEEK = "acc:" + id; // opened on purpose, as by a tap in Tally: its own figures show
+    accOpen(id);
     return;
   }
   if (k === "check" || k === "backup") {

@@ -59,7 +59,7 @@ final class Lang {
     /**
      * After the phone's or the app's language changed (BootReceiver's LOCALE_CHANGED, which Android 13+ also sends to
      * the app for its own language; MainActivity.onCreate as a safety net): the notification channels get their new
-     * names, the notices on screen and the widget are written again. Nothing happens while the language stays the same.
+     * names, the notices on screen and the widgets are written again. Nothing happens while the language stays the same.
      */
     static void syncIfChanged(Context ctx) {
         String now = ui(ctx) + "|" + fmt(ctx).toLanguageTag();
@@ -69,6 +69,6 @@ final class Lang {
         ReminderReceiver.channels(ctx);
         ReminderReceiver.refreshShown(ctx);
         BackupReceiver.refreshNotice(ctx);
-        TallyWidget.refresh(ctx);
+        Widgets.refresh(ctx);
     }
 }

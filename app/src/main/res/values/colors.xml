@@ -6,6 +6,7 @@
     <color name="w_bg">#EFEDF4</color>
     <color name="w_on">#1B1B21</color>
     <color name="w_muted">#45464F</color>
+    <color name="w_line">#D5D3DC</color>
     <color name="w_btn_bg">#DEE0FF</color>
     <color name="w_btn_fg">#00105C</color>
     <color name="w_spent">#BA1A1A</color>

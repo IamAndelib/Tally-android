@@ -45,6 +45,7 @@
     "../app/src/main/assets/js/history.js",
     "../app/src/main/assets/js/search.js",
     "../app/src/main/assets/js/bridge.js",
+    "../app/src/main/assets/js/widgets.js",
     "../app/src/main/assets/js/backup.js",
     "../app/src/main/assets/js/gestures.js",
     "../app/src/main/assets/js/events.js",

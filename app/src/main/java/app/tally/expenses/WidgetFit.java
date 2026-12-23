@@ -1,0 +1,163 @@
+package app.tally.expenses;
+
+/**
+ * What fits a home-screen widget: which parts it shows at a size, and how large its text is. Plain arithmetic, in dp;
+ * text sizes come in as the phone shows them, its own text size already in them. When room runs out the extras go
+ * first ("Spent today", a category's name), then text shrinks, to {@link #MIN} of its normal size at least, and a
+ * figure as far as it must: it is never cut.
+ */
+final class WidgetFit {
+    /** A line of text is about 1.33 sizes tall. */
+    static final float LINE = 1.33f;
+    /** Text shrinks to this much of its normal size, and only this much below the phone's before a line goes instead. */
+    static final float MIN = 0.85f;
+    /** From here on a widget has two columns' worth of things side by side (four cells of any home screen). */
+    static final int WIDE = 250;
+    /** What a finger needs. */
+    static final int TAP = 48;
+
+    private WidgetFit() { }
+
+    /** A text's size: want, or less where it is wider (width, at size want) than its room. */
+    static float line(float want, float width, float room) {
+        return room <= 0 || width <= room ? want : want * room / width;
+    }
+
+    // ---- the balance widget
+
+    static final class Balance {
+        /** Two cells high: emblem and name, balance, spending over each other. Else one row. */
+        boolean tall;
+        boolean name = true, spent = true, add = true;
+        float scale = 1;
+
+        /** A line's size: its phone size scaled, never under 85% of the normal one. */
+        float size(float phone, float normal) {
+            return Math.max(MIN * normal, phone * scale);
+        }
+    }
+
+    /** Below this the row has neither + nor "Spent today" (two cells wide); a placed widget could never be narrower before 1.5.12. */
+    private static final int ADD_FROM = 180;
+    private static final int TALL_FROM = 130, ROW_PAD = 8, TALL_PAD = 26, EMBLEM = 34;
+
+    /**
+     * @param name   the three lines' sizes: name, balance, "Spent today"
+     * @param picked one account, whose name always stays (its figure could be taken for the total); the total, as
+     *               before there was a choice, rather loses its heading than "Spent today"
+     */
+    static Balance balance(float w, float h, float name, float balance, float spent, boolean picked) {
+        Balance f = new Balance();
+        if (w <= 0 || h <= 0) return f;
+        float room;
+        if (w < WIDE && h >= TALL_FROM) {
+            f.tall = true;
+            /* spending stands on two lines beside the +, so it needs both or the +'s height */
+            float top = Math.max(EMBLEM, LINE * name * 14 / 12), foot = Math.max(TAP, 2 * LINE * spent);
+            room = h - TALL_PAD;
+            if (top + LINE * balance + foot > room) {
+                f.spent = false;
+                room -= TAP;
+            } else return f;
+            f.scale = Math.min(1, room / (top + LINE * balance));
+            return f;
+        }
+        f.add = f.spent = w >= ADD_FROM;
+        room = h - ROW_PAD;
+        float all = LINE * (name + balance + (f.spent ? spent : 0));
+        if (room < MIN * all) {
+            if (!picked) {
+                f.name = false;
+                all -= LINE * name;
+            } else if (f.spent) {
+                f.spent = false;
+                all -= LINE * spent;
+            }
+        }
+        f.scale = Math.min(1, room / all);
+        /* at the smallest text the two lines still may not fit a very low widget: the figure alone does */
+        if (picked && LINE * (f.size(name, 12) + f.size(balance, 22)) > h) f.scale = 0;
+        return f;
+    }
+
+    // ---- quick add
+
+    static final class Grid {
+        int cols, rows, count;
+        boolean names;
+    }
+
+    static final int GRID_PAD = 6;
+    /** A circle, at most (dp). */
+    static final int CIRCLE = 54;
+    private static final int GRID_MAX = 12;
+
+    /** How n categories are laid out, their names nameSize large. */
+    static Grid quickAdd(float w, float h, float nameSize, int n) {
+        Grid g = new Grid();
+        float in = w - 2 * GRID_PAD;
+        g.rows = h < 2 * (TAP + GRID_PAD) + 2 ? 1 : h < 230 ? 2 : (int) (h / 96);
+        if (w < WIDE) g.cols = Math.max(1, (int) (in / 62));
+        else if (g.rows == 1) g.cols = Math.max(5, (int) (in / 70)); // five on a home screen of four cells, or of five
+        else g.cols = Math.max(4, (int) (in / 84));
+        g.cols = Math.max(1, Math.min(g.cols, (int) (in / TAP)));
+        g.count = Math.min(Math.min(n, GRID_MAX), g.cols * g.rows);
+        if (g.count == 0) return g;
+        g.rows = Math.min(g.rows, (g.count + g.cols - 1) / g.cols);
+        g.cols = (g.count + g.rows - 1) / g.rows;
+        /* the names go before the circles get smaller than 40 dp (the whole place is the button) */
+        g.names = (h - 2 * GRID_PAD) / g.rows >= 40 + 3 + LINE * nameSize;
+        return g;
+    }
+
+    // ---- the month's ring
+
+    static final class Rings {
+        /** With the switch and the biggest parts beside it. */
+        boolean large;
+        int parts;
+        /** The ring's room, a square (dp). */
+        float ring;
+    }
+
+    static final int RING_PAD = 11, PARTS = 4;
+
+    static Rings ring(float w, float h, float partSize, int parts) {
+        Rings f = new Rings();
+        f.large = w >= WIDE && h >= 110;
+        f.ring = Math.max(40, f.large ? Math.min(h - 2 * RING_PAD, w * 0.45f) : Math.min(w, h) - 2 * RING_PAD);
+        if (f.large) f.parts = Math.max(0, Math.min(Math.min(PARTS, parts), (int) ((h - TAP - RING_PAD) / partRow(partSize))));
+        return f;
+    }
+
+    static float partRow(float partSize) {
+        return LINE * partSize + 7;
+    }
+
+    // ---- the account list
+
+    static final class Rows {
+        int rows, more;
+        boolean total;
+        /** The balance under the name instead of beside it. */
+        boolean stacked;
+        float moreH, totalH;
+    }
+
+    private static final int LIST_PAD = 4, LIST_MAX = 12;
+
+    /** @param beside the names and figures fit beside each other at this width */
+    static Rows accounts(float w, float h, float text, float small, int n, boolean beside) {
+        Rows f = new Rows();
+        f.stacked = w < WIDE || !beside;
+        float row = Math.max(TAP, f.stacked ? LINE * (small + text) + 6 : LINE * text + 8), room = h - 2 * LIST_PAD;
+        f.moreH = LINE * small + 6;
+        f.totalH = LINE * text + 14;
+        f.total = w >= WIDE && room >= row + f.totalH + (n > 1 ? f.moreH : 0);
+        if (f.total) room -= f.totalH;
+        f.rows = Math.min(Math.min(n, LIST_MAX), (int) (room / row));
+        if (f.rows < n) f.rows = Math.max(1, Math.min(LIST_MAX, (int) ((room - f.moreH) / row)));
+        f.more = n - f.rows;
+        return f;
+    }
+}
