@@ -748,7 +748,7 @@
     "newIn": "Neue Einnahmekategorie",
     "newOut": "Neue Ausgabenkategorie",
     "back": "{{name}} ist zurück",
-    "keepOne": "Behalte mindestens eine Kategorie",
+    "keepOne": "Mindestens eine Kategorie bleibt auf der Startseite",
     "added": "{{name}} hinzugefügt",
     "hide": "Ausblenden",
     "hidden": "{{name}} ausgeblendet",
@@ -775,8 +775,7 @@
     "move": "Verschieben",
     "moved_one": "{{name}} gelöscht · {{count}} Eintrag verschoben",
     "moved_other": "{{name}} gelöscht · {{count}} Einträge verschoben",
-    "max_one": "Höchstens {{count}} Ausgabenkategorie",
-    "max_other": "Höchstens {{count}} Ausgabenkategorien"
+    "addedMore": "{{name}} unter „Mehr“ hinzugefügt"
   },
   "summary": {
     "title": "Ausgaben",

@@ -748,7 +748,7 @@
     "newIn": "New received category",
     "newOut": "New spending category",
     "back": "{{name}} is back",
-    "keepOne": "Keep at least one category",
+    "keepOne": "Keep at least one category on Home",
     "added": "{{name}} added",
     "hide": "Hide",
     "hidden": "{{name}} hidden",
@@ -775,8 +775,7 @@
     "move": "Move",
     "moved_one": "{{name}} deleted · {{count}} entry moved",
     "moved_other": "{{name}} deleted · {{count}} entries moved",
-    "max_one": "Up to {{count}} spending category",
-    "max_other": "Up to {{count}} spending categories"
+    "addedMore": "{{name}} added under More"
   },
   "summary": {
     "title": "Spending",

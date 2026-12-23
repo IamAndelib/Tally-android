@@ -841,7 +841,7 @@ document.addEventListener(
         catForm(v);
         break;
       case "cat-new":
-        if (!catsFull(v)) catForm(null, v);
+        catForm(null, v);
         break;
       case "cat-back":
         restoreCat(v);

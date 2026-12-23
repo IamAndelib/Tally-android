@@ -424,22 +424,11 @@ function ringDragTo(L, x, y) {
   });
   buzz("tick");
 }
-/* a new category order (ids of one kind, in order) into S.cats; hidden ones keep their place at the end */
-function setCatOrder(kind, order) {
-  const pick = k =>
-    k === kind
-      ? order
-          .map(id => S.cats.find(c => c.id === id))
-          .filter(Boolean)
-          .concat(S.cats.filter(c => c.kind === k && c.hidden))
-      : S.cats.filter(c => c.kind === k);
-  S.cats = pick("out").concat(pick("in"));
-}
 function dragEnd() {
   const L = LP;
   if (L.ring) {
     /* saved at once; the lifted tile glides into its slot, then the page redraws */
-    setCatOrder("out", RE.order.slice());
+    S.cats = keepOrder(S.cats, RE.order);
     save();
     const lay = RE.L,
       rr = L.ring.getBoundingClientRect(),
@@ -458,8 +447,8 @@ function dragEnd() {
   }
   L.ghost.remove();
   L.el.classList.remove("placeholder");
-  setCatOrder(
-    L.grid.dataset.kind,
+  S.cats = keepOrder(
+    S.cats,
     [...L.grid.querySelectorAll(".tile")].map(b => b.dataset.v)
   );
   commit();

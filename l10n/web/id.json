@@ -732,7 +732,7 @@
     "newIn": "Kategori pemasukan baru",
     "newOut": "Kategori pengeluaran baru",
     "back": "{{name}} kembali",
-    "keepOne": "Sisakan setidaknya satu kategori",
+    "keepOne": "Sisakan setidaknya satu kategori di Beranda",
     "added": "{{name}} ditambahkan",
     "hide": "Sembunyikan",
     "hidden": "{{name}} disembunyikan",
@@ -753,7 +753,7 @@
     "moveThen": "Lalu {{name}} dihapus.",
     "move": "Pindahkan",
     "moved_other": "{{name}} dihapus · {{count}} transaksi dipindahkan",
-    "max_other": "Maksimal {{count}} kategori pengeluaran"
+    "addedMore": "{{name}} ditambahkan di Lagi"
   },
   "summary": {
     "title": "Pengeluaran",

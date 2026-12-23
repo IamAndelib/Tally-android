@@ -259,7 +259,7 @@ function txSheet(id, type, catId, draft) {
   const k = F.cat ? cat(F.cat) : null,
     a = acc(F.account),
     fee = inc ? null : addOnOf(t);
-  let list = inc ? inCats() : outCats();
+  let list = shownCats(inc ? "in" : "out");
   if (k && !list.includes(k)) list = list.concat([k]);
   const payee = (d ? d.payee : t ? t.payee : "") || "";
   let h = "";
@@ -482,7 +482,6 @@ function txDraft() {
 }
 function txQuickAdd(what) {
   const inc = F.type === "income";
-  if (what === "cat" && catsFull(inc ? "in" : "out")) return;
   const dr = txDraft();
   let back = false; // once only: saved (then) or closed (BACKTO), never both
   const reopen = patch => {
@@ -1553,11 +1552,12 @@ function saveCat() {
     return;
   }
   const c = { id: "c" + newId(), name, e, i, c: F.col, kind: F.ck };
+  if (homeFull(F.ck)) c.home = false; // no room on Home: under More
   const lastVis = S.cats.map(x => x.kind === F.ck && !x.hidden).lastIndexOf(true);
   S.cats.splice(lastVis + 1, 0, c);
   closeSheet();
   commit();
-  snack(T("category.added", { name: catName(c) }));
+  snack(T(c.home === false ? "category.addedMore" : "category.added", { name: catName(c) }));
   if (then) then(c.id);
 }
 /* The entries that use category id: spending and received ones filed under it, archived ones too. An add-on is part
@@ -1565,11 +1565,12 @@ function saveCat() {
    "fees", a tip in "otherin") is only for older versions and the CSV, never a use. Transfers, loans' entries and
    balance fixes have no category (migrate()). */
 const catUsers = id => S.txns.filter(t => (t.type === "expense" || t.type === "income") && t.cat === id && !isAddOn(t));
-/* the form's category, unless it is the last one shown of its kind (said why): that one can't be hidden or deleted */
+/* the form's category, unless it is the last one of its kind on Home (said why): that one can't be hidden or deleted */
+const lastHome = c => !c.hidden && c.home !== false && homeCats(c.kind).length <= 1;
 function catEditable() {
   const c = S.cats.find(x => x.id === F.id);
   if (!c) return null;
-  if (!c.hidden && S.cats.filter(x => x.kind === c.kind && !x.hidden).length <= 1) {
+  if (lastHome(c)) {
     snack(T("category.keepOne"));
     return null;
   }
@@ -1725,7 +1726,7 @@ function pickMoveTo(act, id) {
 function restoreCat(id) {
   const c = S.cats.find(x => x.id === id);
   if (!c) return;
-  if (catsFull(c.kind)) return;
+  if (homeFull(c.kind)) c.home = false; // no room: under More
   c.hidden = false;
   commit();
   snack(T("category.back", { name: catName(c) }));

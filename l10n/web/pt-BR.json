@@ -764,7 +764,7 @@
     "newIn": "Nova categoria de entrada",
     "newOut": "Nova categoria de gasto",
     "back": "{{name}} voltou",
-    "keepOne": "Mantenha pelo menos uma categoria",
+    "keepOne": "Mantenha pelo menos uma categoria no Início",
     "added": "{{name}} adicionada",
     "hide": "Ocultar",
     "hidden": "{{name}} oculta",
@@ -797,9 +797,7 @@
     "moved_one": "{{name}} excluída · {{count}} lançamento movido",
     "moved_many": "{{name}} excluída · {{count}} lançamentos movidos",
     "moved_other": "{{name}} excluída · {{count}} lançamentos movidos",
-    "max_one": "Até {{count}} categoria de gasto",
-    "max_many": "Até {{count}} categorias de gasto",
-    "max_other": "Até {{count}} categorias de gasto"
+    "addedMore": "{{name}} adicionada em Mais"
   },
   "summary": {
     "title": "Gastos",

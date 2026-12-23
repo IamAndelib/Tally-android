@@ -764,7 +764,7 @@
     "newIn": "Nouvelle catégorie de rentrées",
     "newOut": "Nouvelle catégorie de dépenses",
     "back": "{{name}} est de retour",
-    "keepOne": "Gardez au moins une catégorie",
+    "keepOne": "Gardez au moins une catégorie sur l’accueil",
     "added": "Catégorie ajoutée : {{name}}",
     "hide": "Masquer",
     "hidden": "Catégorie masquée : {{name}}",
@@ -797,9 +797,7 @@
     "moved_one": "{{name}} supprimée · {{count}} opération déplacée",
     "moved_many": "{{name}} supprimée · {{count}} d’opérations déplacées",
     "moved_other": "{{name}} supprimée · {{count}} opérations déplacées",
-    "max_one": "Jusqu’à {{count}} catégorie de dépenses",
-    "max_many": "Jusqu’à {{count}} de catégories de dépenses",
-    "max_other": "Jusqu’à {{count}} catégories de dépenses"
+    "addedMore": "Catégorie ajoutée sous Plus : {{name}}"
   },
   "summary": {
     "title": "Dépenses",

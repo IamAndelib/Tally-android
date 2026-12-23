@@ -193,11 +193,49 @@ const coffee = () => [
     await tap('#sheet [data-act="' + act + '"]');
     d = await db();
     ok(
-      d.cats.find(c => c.id === "income").hidden === false && (await snackText()) === "Keep at least one category",
+      d.cats.find(c => c.id === "income").hidden === false &&
+        (await snackText()) === "Keep at least one category on Home",
       act + " on the last received category: refused, and said why " + J(await snackText())
     );
   }
   await page.evaluate(() => closeSheet());
+  /* the last one on Home counts, not the last one shown; one under More can go */
+  await load([]);
+  await page.evaluate(() => {
+    setHome("in", ["income"]);
+    commit();
+  });
+  for (const act of ["cat-hide", "cat-del"]) {
+    await form("income");
+    await tap('#sheet [data-act="' + act + '"]');
+    d = await db();
+    ok(
+      d.cats.some(c => c.id === "income" && !c.hidden) && /on Home$/.test(await snackText()),
+      act + " on the last one on Home, others under More: refused"
+    );
+  }
+  await form("gift");
+  await tap('#sheet [data-act="cat-hide"]');
+  await tap('#app [data-act="cat-back"][data-v="gift"]');
+  d = await db();
+  ok(
+    d.cats.some(c => c.id === "gift" && !c.hidden && c.home === false),
+    "one under More hides, and comes back under More"
+  );
+  /* brought back while Home is full: under More */
+  await load([]);
+  await page.evaluate(() => {
+    S.cats.find(c => c.id === "fun").hidden = true;
+    for (let i = homeCats("out").length; i < 24; i++)
+      S.cats.push({ id: "z" + i, name: "Z" + i, e: "", i: "label", c: "#2a78d6", kind: "out", hidden: false });
+    commit();
+  });
+  await tap('#app [data-act="cat-back"][data-v="fun"]');
+  d = await db();
+  ok(
+    d.cats.some(c => c.id === "fun" && !c.hidden && c.home === false),
+    "brought back while 24 are on Home: under More"
+  );
 
   // 5. an unused category deletes at once: "Deleted" · Undo, which puts it back in place
   await load([]);

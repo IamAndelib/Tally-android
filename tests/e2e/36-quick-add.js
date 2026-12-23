@@ -120,13 +120,28 @@ const ok = (c, m) => {
   {
     const { ctx, page } = await open();
     const r = await page.evaluate(() => {
-      for (let i = outCats().length; i < 24; i++)
+      for (let i = homeCats("out").length; i < 24; i++)
         S.cats.push({ id: "x" + i, name: "X" + i, e: "🏷️", c: "#888888", kind: "out" });
       txSheet(null, "expense");
       $('#f-catgrid [data-act="f-cat-new"]').click();
-      return { h2: $("#sheet h2").textContent, snack: $("#snack").textContent };
+      return $("#sheet h2").textContent;
     });
-    ok(r.h2 === "Spending" && r.snack.includes("24"), "at 24 spending categories it says so and stays: " + r.snack);
+    ok(r === "New spending category", "with 24 on Home a new one can still be added: " + r);
+    await page.fill("#f-cname", "Pets");
+    await page.click('#sheet [data-act="cat-save"]');
+    const full = await page.evaluate(() => ({
+      home: homeCats("out").length,
+      more: moreCats("out").map(c => c.name),
+      snack: $("#snack").textContent,
+      picked: F.kind === "tx" && cat(F.cat).name,
+    }));
+    ok(
+      full.home === 24 &&
+        full.more.join() === "Pets" &&
+        full.snack === "Pets added under More" &&
+        full.picked === "Pets",
+      "… it goes under More, says so, and is picked: " + JSON.stringify(full)
+    );
     await page.evaluate(() => {
       closeSheet();
       txSheet(null, "income");

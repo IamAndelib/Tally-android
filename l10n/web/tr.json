@@ -748,7 +748,7 @@
     "newIn": "Yeni gelir kategorisi",
     "newOut": "Yeni harcama kategorisi",
     "back": "{{name}} geri geldi",
-    "keepOne": "En az bir kategori kalmalı",
+    "keepOne": "Ana sayfada en az bir kategori kalmalı",
     "added": "{{name}} eklendi",
     "hide": "Gizle",
     "hidden": "{{name}} gizlendi",
@@ -775,8 +775,7 @@
     "move": "Taşı",
     "moved_one": "{{name}} silindi · {{count}} kayıt taşındı",
     "moved_other": "{{name}} silindi · {{count}} kayıt taşındı",
-    "max_one": "En fazla {{count}} harcama kategorisi",
-    "max_other": "En fazla {{count}} harcama kategorisi"
+    "addedMore": "{{name}}, Daha fazla altına eklendi"
   },
   "summary": {
     "title": "Harcama",

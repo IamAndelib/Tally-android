@@ -732,7 +732,7 @@
     "newIn": "新收入分类",
     "newOut": "新支出分类",
     "back": "{{name}}已恢复",
-    "keepOne": "至少保留一个分类",
+    "keepOne": "首页至少保留一个分类",
     "added": "已添加{{name}}",
     "hide": "隐藏",
     "hidden": "已隐藏{{name}}",
@@ -753,7 +753,7 @@
     "moveThen": "然后删除{{name}}。",
     "move": "移动",
     "moved_other": "已删除{{name}} · 已移动{{count}}条记录",
-    "max_other": "最多{{count}}个支出分类"
+    "addedMore": "已添加{{name}}，在“更多”里"
   },
   "summary": {
     "title": "支出",

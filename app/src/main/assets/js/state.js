@@ -234,6 +234,7 @@ function migrate(o) {
         i: own(ICONS, c.i) ? c.i : "",
         kind: c.kind === "in" ? "in" : "out",
         hidden: !!c.hidden,
+        ...(c.home === false ? { home: false } : {}), // off Home, under More (homeCats)
       }));
       if (!(ver >= 4))
         s.cats.forEach(c => {
@@ -269,6 +270,7 @@ function migrate(o) {
     });
   s.settings.otherIcon = 1;
   uniq(s.cats);
+  homeSettle(s.cats);
   /* a deleted built-in that is back in the list (Undo, or a hand-made file) is no longer gone */
   const goneNow = gone.filter(id => !s.cats.some(c => c.id === id));
   if (goneNow.length) s.settings.goneCats = goneNow;
@@ -767,15 +769,31 @@ const balanceIn = (cur, b) =>
       .filter(a => a.currency === cur)
       .reduce((q, a) => q + b[a.id], 0)
   );
-const outCats = () => S.cats.filter(c => c.kind === "out" && !c.hidden);
-/* the ring has room for 24 spending categories: true (and said) when one more of that kind wouldn't fit */
-const MAX_OUT_CATS = 24;
-function catsFull(kind) {
-  if (kind !== "out" || outCats().length < MAX_OUT_CATS) return false;
-  snack(T("category.max", { count: MAX_OUT_CATS }));
-  return true;
+/* The categories to pick from, of one kind ("out" or "in"), in order: the hidden ones take no new entries. Up to 24 of
+   each kind are on Home; the rest (`home: false`, stored only on them) are under "More", on the ring and in the entry
+   form (homecats.js). Only where they are picked differs: totals, History, search and the CSV don't know about More. */
+const shownCats = kind => S.cats.filter(c => c.kind === kind && !c.hidden);
+const HOME_MAX = 24;
+const homeCats = kind => shownCats(kind).filter(c => c.home !== false);
+const moreCats = kind => shownCats(kind).filter(c => c.home === false);
+const homeFull = kind => homeCats(kind).length >= HOME_MAX;
+/* exactly these categories of a kind on Home, each in its own place in the order */
+function setHome(kind, ids) {
+  shownCats(kind).forEach(c => {
+    if (ids.includes(c.id)) delete c.home;
+    else c.home = false;
+  });
+  homeSettle(S.cats);
 }
-const inCats = () => S.cats.filter(c => c.kind === "in" && !c.hidden);
+/* between 1 and 24 of each kind on Home: past 24 the first ones stay, and with none the first one comes back */
+function homeSettle(cats) {
+  ["out", "in"].forEach(kind => {
+    const list = cats.filter(c => c.kind === kind && !c.hidden),
+      home = list.filter(c => c.home !== false);
+    home.slice(HOME_MAX).forEach(c => (c.home = false));
+    if (!home.length && list.length) delete list[0].home;
+  });
+}
 /* balance of each account right after each entry (date, then time order) and, for a loan's entries, what was still
    owed after it (r.left: every draw so far with its transfer charge and amount on top, less every payment so far).
    Cached until the next render. */

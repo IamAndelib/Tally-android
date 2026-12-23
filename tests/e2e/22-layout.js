@@ -7,6 +7,8 @@
 // LAYOUT_FULL=1 runs every size with every text scale (the default is a smaller matrix that still covers the edges);
 // LAYOUT_ONLY=<device ids> runs only those sizes. Then the languages with the longest words (German, Russian) and
 // Chinese run on the tightest sizes; LAYOUT_LANGS=<codes> picks others (en-XA: accented English a third longer).
+// LAYOUT_PART=<k>/<n> runs one part of n, so n processes side by side cover all of it: the last part is the checks after
+// the sizes, the others share the sizes (the ones the Charges label's check needs are all in the first).
 const { chromium, appUrl, launchOptions, outDir } = require("./harness");
 const OUT = outDir("22-layout");
 /* a screenshot only of a state with a problem (thousands of states otherwise; LAYOUT_SHOTS=1 keeps every one) */
@@ -2451,25 +2453,117 @@ function inspect() {
     console.log(tag + ": " + states.length + " states");
     await ctx.close();
   };
+  const [part, parts] = (process.env.LAYOUT_PART || "1/1").split("/").map(Number),
+    label = d => d.lang === "en" && d.s === 1.3 && ["small-16x9", "phone-landscape"].includes(d.id),
+    others = runs.filter(d => !label(d)),
+    /* the first part's two come first in its share */
+    share = (parts < 2 ? [] : Array.from({ length: runs.length }, (x, i) => (i % (parts - 1)) + 1)).filter(
+      (k, i) => k > 1 || i >= 2 * (parts - 1)
+    ),
+    mine = parts < 2 ? runs : runs.filter(d => (label(d) ? 1 : share[others.indexOf(d)]) === part),
+    first = part === 1;
   const JOBS = Math.max(1, +process.env.LAYOUT_JOBS || 4);
   let next = 0;
   await Promise.all(
-    Array.from({ length: Math.min(JOBS, runs.length) }, async () => {
-      while (next < runs.length) await one(runs[next++]);
+    Array.from({ length: Math.min(JOBS, mine.length) }, async () => {
+      while (next < mine.length) await one(mine[next++]);
     })
   );
-  /* Home's ring with long names (docs/decisions.md, 2026-11-05: ring names are whole or left out): 12, 14 and 16
+  if (part === parts) {
+    /* Home's ring with long names (docs/decisions.md, 2026-11-05: ring names are whole or left out): 12, 14 and 16
      categories on a phone and a tablet, at both text sizes, in English and German; once with names that fit some
      rings ("Personal care", "Versicherung") and once with one too long for any tile at these counts ("Travel and
      holidays", cut to "…"). Each ring shows every name or none (ringNames) */
-  if (!SIZES.length) {
-    const ringSeen = { named: [], bare: [] };
-    for (const lang of ["en", "de"])
-      for (const dev of DEVICES.filter(d => ["galaxy-s", "tablet-portrait"].includes(d.id))) {
+    if (!SIZES.length) {
+      const ringSeen = { named: [], bare: [] };
+      for (const lang of ["en", "de"])
+        for (const dev of DEVICES.filter(d => ["galaxy-s", "tablet-portrait"].includes(d.id))) {
+          const ctx = await browser.newContext({
+            uiLang: lang,
+            viewport: { width: dev.w, height: dev.h },
+            screen: { width: dev.w, height: dev.h },
+            deviceScaleFactor: 1,
+            isMobile: true,
+            reducedMotion: "reduce",
+            hasTouch: true,
+            locale: LANG_LOCALE[lang] || "en-US",
+          });
+          await ctx.addInitScript(() => {
+            window.__fontScale = 1;
+            window.Android = {
+              getColors: () => null,
+              setBars() {},
+              setReminders() {},
+              takeActions: () => "[]",
+              requestNotifications() {},
+              saveFile() {},
+              fontScale: () => window.__fontScale,
+            };
+          });
+          const page = await ctx.newPage();
+          const errors = [];
+          page.on("pageerror", e => errors.push(e.message));
+          await page.goto(appUrl);
+          const t = await page.evaluate(() => today());
+          await page.evaluate(
+            st => {
+              localStorage.setItem("extra", JSON.stringify(st.extraCats));
+              delete st.extraCats;
+              localStorage.setItem("tally:v1", JSON.stringify(st));
+            },
+            sampleState(t, 16)
+          );
+          await page.reload();
+          await page.evaluate(() => document.fonts.ready);
+          for (const s of SCALES)
+            for (const k of [12, 14, 16])
+              for (const long of [["Personal care", "Versicherung"], ["Travel and holidays"]]) {
+                const tag =
+                  "ring-" + dev.id + "@" + s + (lang === "en" ? "" : "-" + lang) + "-" + k + "-" + long.length;
+                await page.evaluate(
+                  ([s, k, long]) => {
+                    window.__fontScale = s;
+                    applyTextScale();
+                    const extra = JSON.parse(localStorage.getItem("extra"));
+                    S.cats = S.cats.filter(c => !c.id.startsWith("x"));
+                    /* the long names first, so every count shows them, then the notebook's own */
+                    const outs = long
+                      .map((name, i) => ({ ...extra[i], name }))
+                      .concat(S.cats.filter(c => c.kind === "out"));
+                    outs.forEach((c, i) => (c.hidden = i >= k));
+                    S.cats = outs.concat(S.cats.filter(c => c.kind !== "out"));
+                    V.screen = "home";
+                    render();
+                    scrollTo(0, 0);
+                  },
+                  [s, k, long]
+                );
+                const r = await page.evaluate(ringNames);
+                if (r.out.length || ALL_SHOTS) await page.screenshot({ path: OUT + "/" + tag + ".png" });
+                ringSeen[r.named ? "named" : "bare"].push(tag);
+                if (r.out.length) summary[tag] = r.out;
+              }
+          if (errors.length) summary["ring-" + dev.id + "-" + lang + " errors"] = errors;
+          await ctx.close();
+        }
+      ok(
+        /* where shorter names fit is left to the measuring (on a phone at 1× "Personal care" sits at the edge, and a
+         headless browser's text widths differ by a hair): some ring shows them; every name shown is whole or, too
+         long, cut to "…", and none crosses (summary) */
+        ringSeen.named.some(x => x.endsWith("-2")) && ringSeen.named.some(x => x.endsWith("-1")),
+        "Home's ring shows its names, a long one ending in … rather than leaving them all out (issue #85) " +
+          JSON.stringify(ringSeen)
+      );
+    }
+    /* History's rows on phones 320–393 px wide, at both text sizes, in English, German and Russian (docs/decisions.md,
+     2026-11-07): a row whose title the amount beside it would cut stacks (.stacked) and shows its whole title; a row
+     left side by side has its whole title too; nothing else on the screen breaks */
+    const rowSeen = {};
+    if (!ONLY.length && !SIZES.length)
+      for (const lang of ["en", "de", "ru"]) {
         const ctx = await browser.newContext({
           uiLang: lang,
-          viewport: { width: dev.w, height: dev.h },
-          screen: { width: dev.w, height: dev.h },
+          viewport: { width: 393, height: 852 },
           deviceScaleFactor: 1,
           isMobile: true,
           reducedMotion: "reduce",
@@ -2495,67 +2589,96 @@ function inspect() {
         const t = await page.evaluate(() => today());
         await page.evaluate(
           st => {
-            localStorage.setItem("extra", JSON.stringify(st.extraCats));
             delete st.extraCats;
             localStorage.setItem("tally:v1", JSON.stringify(st));
           },
-          sampleState(t, 16)
+          sampleState(t, 12)
         );
         await page.reload();
+        await page.evaluate(() => {
+          const d = today(),
+            e = (id, type, amount, account, more) =>
+              S.txns.push({ id, ts: 9000 + S.txns.length, date: d, type, amount, account, note: "", ...more });
+          S.loans.push({
+            id: "L9",
+            kind: "lend",
+            person: "Maximiliane Hoffmann-Lindqvist",
+            account: "c",
+            date: d,
+            note: "",
+            status: "open",
+          });
+          e("c9d", "loan", 1000, "c", { dir: "out", loan: "L9", principal: true, onTop: 150, feeId: "c9c" });
+          e("c9c", "loan", 100, "c", { dir: "out", loan: "L9", principal: true, feeOf: "c9d" });
+          e("c9e", "expense", 1000, "b", { cat: "food", payee: "Restaurant am Marktplatz", feeId: "c9x" });
+          e("c9x", "expense", 150, "b", { cat: "food", feeOf: "c9e" });
+          e("c9t", "loan", 300, "c", { dir: "in", loan: "L1", feeId: "c9tt" });
+          e("c9tt", "income", 25, "c", { cat: "otherin", feeOf: "c9t" });
+          e("c9b", "loan", 2600, "s", { dir: "out", loan: "L2", feeId: "c9bc" });
+          e("c9bc", "expense", 5, "s", { cat: "fees", feeOf: "c9b" });
+          save();
+        });
         await page.evaluate(() => document.fonts.ready);
-        for (const s of SCALES)
-          for (const k of [12, 14, 16])
-            for (const long of [["Personal care", "Versicherung"], ["Travel and holidays"]]) {
-              const tag = "ring-" + dev.id + "@" + s + (lang === "en" ? "" : "-" + lang) + "-" + k + "-" + long.length;
-              await page.evaluate(
-                ([s, k, long]) => {
+        for (const w of [320, 360, 384, 393])
+          for (const s of SCALES)
+            for (const [view, f] of [
+              ["all", {}],
+              ["lent", { kind: "lend" }],
+            ]) {
+              await page.setViewportSize({ width: w, height: 800 });
+              const tag = "rows-" + w + "@" + s + (lang === "en" ? "" : "-" + lang) + "-" + view;
+              const r = await page.evaluate(
+                ([s, f]) => {
                   window.__fontScale = s;
                   applyTextScale();
-                  const extra = JSON.parse(localStorage.getItem("extra"));
-                  S.cats = S.cats.filter(c => !c.id.startsWith("x"));
-                  /* the long names first, so every count shows them, then the notebook's own */
-                  const outs = long
-                    .map((name, i) => ({ ...extra[i], name }))
-                    .concat(S.cats.filter(c => c.kind === "out"));
-                  outs.forEach((c, i) => (c.hidden = i >= k));
-                  S.cats = outs.concat(S.cats.filter(c => c.kind !== "out"));
-                  V.screen = "home";
-                  render();
+                  closeSheet();
+                  openHistory(f);
                   scrollTo(0, 0);
+                  const near = [...document.querySelectorAll("#app .tx.en")].filter(
+                    e => e.getBoundingClientRect().top < innerHeight
+                  );
+                  const cut = e => {
+                    const d = e.querySelector(".d");
+                    return d.scrollHeight > d.clientHeight + 1;
+                  };
+                  return {
+                    tight: !!document.querySelector("#app .list.tight"),
+                    stacked: near.filter(e => e.classList.contains("stacked")).map(e => e.dataset.v),
+                    cut: near.filter(cut).map(e => e.dataset.v + (e.classList.contains("stacked") ? " (stacked)" : "")),
+                  };
                 },
-                [s, k, long]
+                [s, f]
               );
-              const r = await page.evaluate(ringNames);
-              if (r.out.length || ALL_SHOTS) await page.screenshot({ path: OUT + "/" + tag + ".png" });
-              ringSeen[r.named ? "named" : "bare"].push(tag);
-              if (r.out.length) summary[tag] = r.out;
+              await page.waitForTimeout(80);
+              const probs = await page.evaluate(inspect);
+              if (probs.length || r.cut.length || ALL_SHOTS) await page.screenshot({ path: OUT + "/" + tag + ".png" });
+              if (probs.length) summary[tag] = probs;
+              if (r.cut.length) summary[tag] = (summary[tag] || []).concat("titles cut: " + r.cut.join(", "));
+              if (r.tight && r.stacked.length) summary[tag] = (summary[tag] || []).concat("stacked in a tight list");
+              rowSeen[tag] = r.stacked;
             }
-        if (errors.length) summary["ring-" + dev.id + "-" + lang + " errors"] = errors;
+        if (errors.length) summary["rows-" + lang + " errors"] = errors;
         await ctx.close();
       }
-    ok(
-      /* where shorter names fit is left to the measuring (on a phone at 1× "Personal care" sits at the edge, and a
-         headless browser's text widths differ by a hair): some ring shows them; every name shown is whole or, too
-         long, cut to "…", and none crosses (summary) */
-      ringSeen.named.some(x => x.endsWith("-2")) && ringSeen.named.some(x => x.endsWith("-1")),
-      "Home's ring shows its names, a long one ending in … rather than leaving them all out (issue #85) " +
-        JSON.stringify(ringSeen)
-    );
-  }
-  /* History's rows on phones 320–393 px wide, at both text sizes, in English, German and Russian (docs/decisions.md,
-     2026-11-07): a row whose title the amount beside it would cut stacks (.stacked) and shows its whole title; a row
-     left side by side has its whole title too; nothing else on the screen breaks */
-  const rowSeen = {};
-  if (!ONLY.length && !SIZES.length)
-    for (const lang of ["en", "de", "ru"]) {
+    if (Object.keys(rowSeen).length)
+      ok(
+        ["", "-de", "-ru"].every(l => (rowSeen["rows-393@1" + l + "-lent"] || []).includes("c9d")),
+        "at 393 px and 1×, Maximiliane's row stacks in every language " +
+          JSON.stringify(Object.fromEntries(Object.entries(rowSeen).filter(([, v]) => v.length)))
+      );
+
+    /* figures never break across lines ("BDT 2,443.0 / 0" in a fix's boxes, 1.5.3 beta): one row of each kind is
+     opened (by the tap's own path, rowToggle) at the widths and text sizes where they used to break, and the loan
+     sheet's figures checked too. A money figure (digits with a separator, its currency joined to it) whose characters
+     sit on two lines fails; a box too narrow moves to its own line, and a figure too wide is set smaller (fitFigures) */
+    {
       const ctx = await browser.newContext({
-        uiLang: lang,
-        viewport: { width: 393, height: 852 },
+        viewport: { width: 360, height: 800 },
         deviceScaleFactor: 1,
         isMobile: true,
         reducedMotion: "reduce",
         hasTouch: true,
-        locale: LANG_LOCALE[lang] || "en-US",
+        locale: "en-US",
       });
       await ctx.addInitScript(() => {
         window.__fontScale = 1;
@@ -2574,235 +2697,126 @@ function inspect() {
       page.on("pageerror", e => errors.push(e.message));
       await page.goto(appUrl);
       const t = await page.evaluate(() => today());
-      await page.evaluate(
-        st => {
-          delete st.extraCats;
-          localStorage.setItem("tally:v1", JSON.stringify(st));
-        },
-        sampleState(t, 12)
-      );
+      await page.evaluate(st => localStorage.setItem("tally:v1", JSON.stringify(st)), figureState(t));
       await page.reload();
-      await page.evaluate(() => {
-        const d = today(),
-          e = (id, type, amount, account, more) =>
-            S.txns.push({ id, ts: 9000 + S.txns.length, date: d, type, amount, account, note: "", ...more });
-        S.loans.push({
-          id: "L9",
-          kind: "lend",
-          person: "Maximiliane Hoffmann-Lindqvist",
-          account: "c",
-          date: d,
-          note: "",
-          status: "open",
-        });
-        e("c9d", "loan", 1000, "c", { dir: "out", loan: "L9", principal: true, onTop: 150, feeId: "c9c" });
-        e("c9c", "loan", 100, "c", { dir: "out", loan: "L9", principal: true, feeOf: "c9d" });
-        e("c9e", "expense", 1000, "b", { cat: "food", payee: "Restaurant am Marktplatz", feeId: "c9x" });
-        e("c9x", "expense", 150, "b", { cat: "food", feeOf: "c9e" });
-        e("c9t", "loan", 300, "c", { dir: "in", loan: "L1", feeId: "c9tt" });
-        e("c9tt", "income", 25, "c", { cat: "otherin", feeOf: "c9t" });
-        e("c9b", "loan", 2600, "s", { dir: "out", loan: "L2", feeId: "c9bc" });
-        e("c9bc", "expense", 5, "s", { cat: "fees", feeOf: "c9b" });
-        save();
-      });
       await page.evaluate(() => document.fonts.ready);
-      for (const w of [320, 360, 384, 393])
-        for (const s of SCALES)
-          for (const [view, f] of [
-            ["all", {}],
-            ["lent", { kind: "lend" }],
-          ]) {
-            await page.setViewportSize({ width: w, height: 800 });
-            const tag = "rows-" + w + "@" + s + (lang === "en" ? "" : "-" + lang) + "-" + view;
+      const ROWS = ["XP", "INC", "TR", "TRX", "D1", "P1", "D3", "P2", "FX", "FX0", "FXP", "L1A", "F", "H"];
+      const broken = {};
+      for (const w of [320, 360, 375, 384, 390, 412])
+        for (const s of [0.85, 1, 1.1, 1.15, 1.2, 1.3]) {
+          await page.setViewportSize({ width: w, height: 800 });
+          const tag = w + "@" + s;
+          for (const id of ROWS.concat("loan:L1", "loan:L2")) {
             const r = await page.evaluate(
-              ([s, f]) => {
+              async ([s, id]) => {
+                const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
                 window.__fontScale = s;
                 applyTextScale();
                 closeSheet();
-                openHistory(f);
-                scrollTo(0, 0);
-                const near = [...document.querySelectorAll("#app .tx.en")].filter(
-                  e => e.getBoundingClientRect().top < innerHeight
-                );
-                const cut = e => {
-                  const d = e.querySelector(".d");
-                  return d.scrollHeight > d.clientHeight + 1;
-                };
-                return {
-                  tight: !!document.querySelector("#app .list.tight"),
-                  stacked: near.filter(e => e.classList.contains("stacked")).map(e => e.dataset.v),
-                  cut: near.filter(cut).map(e => e.dataset.v + (e.classList.contains("stacked") ? " (stacked)" : "")),
-                };
-              },
-              [s, f]
-            );
-            await page.waitForTimeout(80);
-            const probs = await page.evaluate(inspect);
-            if (probs.length || r.cut.length || ALL_SHOTS) await page.screenshot({ path: OUT + "/" + tag + ".png" });
-            if (probs.length) summary[tag] = probs;
-            if (r.cut.length) summary[tag] = (summary[tag] || []).concat("titles cut: " + r.cut.join(", "));
-            if (r.tight && r.stacked.length) summary[tag] = (summary[tag] || []).concat("stacked in a tight list");
-            rowSeen[tag] = r.stacked;
-          }
-      if (errors.length) summary["rows-" + lang + " errors"] = errors;
-      await ctx.close();
-    }
-  if (Object.keys(rowSeen).length)
-    ok(
-      ["", "-de", "-ru"].every(l => (rowSeen["rows-393@1" + l + "-lent"] || []).includes("c9d")),
-      "at 393 px and 1×, Maximiliane's row stacks in every language " +
-        JSON.stringify(Object.fromEntries(Object.entries(rowSeen).filter(([, v]) => v.length)))
-    );
-
-  /* figures never break across lines ("BDT 2,443.0 / 0" in a fix's boxes, 1.5.3 beta): one row of each kind is
-     opened (by the tap's own path, rowToggle) at the widths and text sizes where they used to break, and the loan
-     sheet's figures checked too. A money figure (digits with a separator, its currency joined to it) whose characters
-     sit on two lines fails; a box too narrow moves to its own line, and a figure too wide is set smaller (fitFigures) */
-  {
-    const ctx = await browser.newContext({
-      viewport: { width: 360, height: 800 },
-      deviceScaleFactor: 1,
-      isMobile: true,
-      reducedMotion: "reduce",
-      hasTouch: true,
-      locale: "en-US",
-    });
-    await ctx.addInitScript(() => {
-      window.__fontScale = 1;
-      window.Android = {
-        getColors: () => null,
-        setBars() {},
-        setReminders() {},
-        takeActions: () => "[]",
-        requestNotifications() {},
-        saveFile() {},
-        fontScale: () => window.__fontScale,
-      };
-    });
-    const page = await ctx.newPage();
-    const errors = [];
-    page.on("pageerror", e => errors.push(e.message));
-    await page.goto(appUrl);
-    const t = await page.evaluate(() => today());
-    await page.evaluate(st => localStorage.setItem("tally:v1", JSON.stringify(st)), figureState(t));
-    await page.reload();
-    await page.evaluate(() => document.fonts.ready);
-    const ROWS = ["XP", "INC", "TR", "TRX", "D1", "P1", "D3", "P2", "FX", "FX0", "FXP", "L1A", "F", "H"];
-    const broken = {};
-    for (const w of [320, 360, 375, 384, 390, 412])
-      for (const s of [0.85, 1, 1.1, 1.15, 1.2, 1.3]) {
-        await page.setViewportSize({ width: w, height: 800 });
-        const tag = w + "@" + s;
-        for (const id of ROWS.concat("loan:L1", "loan:L2")) {
-          const r = await page.evaluate(
-            async ([s, id]) => {
-              const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-              window.__fontScale = s;
-              applyTextScale();
-              closeSheet();
-              let box;
-              if (id.startsWith("loan:")) {
-                loanOpen(id.slice(5));
-                await frame();
-                box = document.querySelector("#sheet .hero");
-              } else {
-                V.open = "";
-                openHistory();
-                const row = document.querySelector('#app .tx[data-v="' + id + '"]');
-                if (!row) return ["no row"];
-                row.scrollIntoView({ block: "center" });
-                rowToggle(row, id);
-                await frame();
-                box = document.querySelector('#app .txo[data-v="' + id + '"]');
-              }
-              if (!box) return ["not opened"];
-              const re =
-                  /[−\-+]?(?:[^\s\d]{1,4}[\u00a0\u202f]?)?\d[\d,.\u00a0\u202f]*[,.]\d+(?:[\u00a0\u202f][^\s\d]{1,4})?/g,
-                out = [],
-                walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
-              for (let n; (n = walk.nextNode());) {
-                if (!n.parentElement || !n.parentElement.getClientRects().length) continue;
-                for (const m of n.data.matchAll(re)) {
-                  const g = document.createRange();
-                  g.setStart(n, m.index);
-                  g.setEnd(n, m.index + m[0].length);
-                  const tops = new Set(
-                    [...g.getClientRects()].filter(q => q.width > 0).map(q => Math.round(q.top / 3))
-                  );
-                  if (tops.size > 1) out.push(m[0] + " in ." + n.parentElement.className);
+                let box;
+                if (id.startsWith("loan:")) {
+                  loanOpen(id.slice(5));
+                  await frame();
+                  box = document.querySelector("#sheet .hero");
+                } else {
+                  V.open = "";
+                  openHistory();
+                  const row = document.querySelector('#app .tx[data-v="' + id + '"]');
+                  if (!row) return ["no row"];
+                  row.scrollIntoView({ block: "center" });
+                  rowToggle(row, id);
+                  await frame();
+                  box = document.querySelector('#app .txo[data-v="' + id + '"]');
                 }
-              }
-              /* an account's dot stays on the line of its name's first letter (a transfer's "● Everyday → ● Cash") */
-              const row = box.previousElementSibling;
-              (row && row.classList.contains("tx") ? [row, box] : [box]).forEach(b =>
-                b.querySelectorAll(".adot").forEach(d => {
-                  const n = d.nextSibling,
-                    g = document.createRange();
-                  if (!n || !n.textContent) return;
-                  const tn = n.nodeType === 3 ? n : document.createTreeWalker(n, NodeFilter.SHOW_TEXT).nextNode();
-                  if (!tn) return;
-                  g.setStart(tn, 0);
-                  g.setEnd(tn, 1);
-                  const a = d.getClientRects()[0],
-                    c = g.getClientRects()[0];
-                  if (a && c && Math.abs(a.top + a.height / 2 - (c.top + c.height / 2)) > c.height / 2)
-                    out.push("dot apart from " + tn.data);
-                })
-              );
-              /* a figure set smaller still has to fit its box (never cut) */
-              box.querySelectorAll(FIGS).forEach(el => {
-                if (el.parentElement.scrollWidth > el.parentElement.clientWidth + 1)
-                  out.push(el.textContent + " cut in ." + el.parentElement.className);
-              });
-              return out;
-            },
-            [s, id]
-          );
-          if (r.length) {
-            broken[tag + " " + id] = r;
-            await page.screenshot({ path: OUT + "/figures-" + tag + "-" + id.replace(":", "-") + ".png" });
+                if (!box) return ["not opened"];
+                const re =
+                    /[−\-+]?(?:[^\s\d]{1,4}[\u00a0\u202f]?)?\d[\d,.\u00a0\u202f]*[,.]\d+(?:[\u00a0\u202f][^\s\d]{1,4})?/g,
+                  out = [],
+                  walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+                for (let n; (n = walk.nextNode());) {
+                  if (!n.parentElement || !n.parentElement.getClientRects().length) continue;
+                  for (const m of n.data.matchAll(re)) {
+                    const g = document.createRange();
+                    g.setStart(n, m.index);
+                    g.setEnd(n, m.index + m[0].length);
+                    const tops = new Set(
+                      [...g.getClientRects()].filter(q => q.width > 0).map(q => Math.round(q.top / 3))
+                    );
+                    if (tops.size > 1) out.push(m[0] + " in ." + n.parentElement.className);
+                  }
+                }
+                /* an account's dot stays on the line of its name's first letter (a transfer's "● Everyday → ● Cash") */
+                const row = box.previousElementSibling;
+                (row && row.classList.contains("tx") ? [row, box] : [box]).forEach(b =>
+                  b.querySelectorAll(".adot").forEach(d => {
+                    const n = d.nextSibling,
+                      g = document.createRange();
+                    if (!n || !n.textContent) return;
+                    const tn = n.nodeType === 3 ? n : document.createTreeWalker(n, NodeFilter.SHOW_TEXT).nextNode();
+                    if (!tn) return;
+                    g.setStart(tn, 0);
+                    g.setEnd(tn, 1);
+                    const a = d.getClientRects()[0],
+                      c = g.getClientRects()[0];
+                    if (a && c && Math.abs(a.top + a.height / 2 - (c.top + c.height / 2)) > c.height / 2)
+                      out.push("dot apart from " + tn.data);
+                  })
+                );
+                /* a figure set smaller still has to fit its box (never cut) */
+                box.querySelectorAll(FIGS).forEach(el => {
+                  if (el.parentElement.scrollWidth > el.parentElement.clientWidth + 1)
+                    out.push(el.textContent + " cut in ." + el.parentElement.className);
+                });
+                return out;
+              },
+              [s, id]
+            );
+            if (r.length) {
+              broken[tag + " " + id] = r;
+              await page.screenshot({ path: OUT + "/figures-" + tag + "-" + id.replace(":", "-") + ".png" });
+            }
           }
         }
-      }
-    ok(
-      !Object.keys(broken).length && !errors.length,
-      "opened rows and the loan sheet never break or cut a figure, nor part an account's dot from its name, at 320–412 px " +
-        "and 0.85–1.3× text " +
-        JSON.stringify({ broken, errors })
-    );
-    await ctx.close();
-  }
-  /* an upright phone with its keyboard open (a short window on a tall screen) keeps the upright layout */
-  {
-    const ctx = await browser.newContext({
-      viewport: { width: 360, height: 330 },
-      screen: { width: 360, height: 800 },
-      isMobile: true,
-    });
-    const page = await ctx.newPage();
-    await page.goto(appUrl);
-    const t = await page.evaluate(() => today());
-    await page.evaluate(
-      st => localStorage.setItem("tally:v1", JSON.stringify(st)),
-      Object.assign(sampleState(t, 12), { extraCats: undefined })
-    );
-    await page.reload();
-    const cls = await page.evaluate(() => [
-      document.body.classList.contains("land"),
-      document.body.classList.contains("rail"),
-    ]);
-    ok(!cls[0] && !cls[1], "an upright phone with the keyboard open stays upright: " + JSON.stringify(cls));
-    await ctx.close();
+      ok(
+        !Object.keys(broken).length && !errors.length,
+        "opened rows and the loan sheet never break or cut a figure, nor part an account's dot from its name, at 320–412 px " +
+          "and 0.85–1.3× text " +
+          JSON.stringify({ broken, errors })
+      );
+      await ctx.close();
+    }
+    /* an upright phone with its keyboard open (a short window on a tall screen) keeps the upright layout */
+    {
+      const ctx = await browser.newContext({
+        viewport: { width: 360, height: 330 },
+        screen: { width: 360, height: 800 },
+        isMobile: true,
+      });
+      const page = await ctx.newPage();
+      await page.goto(appUrl);
+      const t = await page.evaluate(() => today());
+      await page.evaluate(
+        st => localStorage.setItem("tally:v1", JSON.stringify(st)),
+        Object.assign(sampleState(t, 12), { extraCats: undefined })
+      );
+      await page.reload();
+      const cls = await page.evaluate(() => [
+        document.body.classList.contains("land"),
+        document.body.classList.contains("rail"),
+      ]);
+      ok(!cls[0] && !cls[1], "an upright phone with the keyboard open stays upright: " + JSON.stringify(cls));
+      await ctx.close();
+    }
   }
   console.log(
     "Charges label: " + JSON.stringify(Object.fromEntries(Object.entries(chgSeen).map(([k, v]) => [k, v.length])))
   );
-  if (!ONLY.length && !SIZES.length) {
+  ok(!chgSeen.none, "the Charges label is never left out " + JSON.stringify(chgSeen.none || []));
+  if (first && !ONLY.length && !SIZES.length) {
     ok(
       (chgSeen.up || []).some(x => x.startsWith("small-16x9@1.3")) &&
         (chgSeen.cut || []).some(x => x.startsWith("phone-landscape@1.3")) &&
-        (chgSeen.corner || []).length > 0 &&
-        !chgSeen.none,
+        (chgSeen.corner || []).length > 0,
       "the Charges label takes its own line where a tile reaches into its corner (sideways, with the ring a little " +
         "smaller where the room above it is short), and keeps its corner elsewhere " +
         JSON.stringify([chgSeen.up, chgSeen.cut])
@@ -2810,7 +2824,7 @@ function inspect() {
   }
   const keys = Object.keys(summary);
   for (const k of keys) console.log("  " + k + "\n    - " + summary[k].join("\n    - "));
-  ok(keys.length === 0, "no layout problems in " + runs.length + " sizes and languages");
+  ok(keys.length === 0, "no layout problems in " + mine.length + " sizes and languages");
   await browser.close();
   console.log(fails ? fails + " FAILED" : "ALL PASSED");
   process.exitCode = fails ? 1 : 0;

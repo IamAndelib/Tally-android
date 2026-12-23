@@ -348,7 +348,7 @@ function homeView() {
   });
   spent = rnd(spent);
   const got = gotIn(cur, ps, pe);
-  const ring = ringHTML(outCats(), { mode: "home", by, spent, got, cur });
+  const ring = ringHTML(homeCats("out"), { mode: "home", by, spent, got, cur });
 
   const n = histRows(periodTxns()).length; // a fee is part of its entry
   if (!atHomePeriod()) {
@@ -1721,7 +1721,7 @@ function settingsView() {
     '<p class="hint" style="margin:0 4px 8px">' +
     TH("settings.outCatsHint") +
     "</p>" +
-    ringHTML(outCats(), { mode: "edit" }) +
+    ringHTML(homeCats("out"), { mode: "edit" }) +
     '<div class="gap"></div><button class="btn tonal" data-act="cat-new" data-v="out">' +
     ic("add") +
     TH("settings.addOutCat") +
