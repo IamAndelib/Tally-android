@@ -28,7 +28,13 @@ const same = (a, b) => canon(a) === canon(b);
    (settings.otherIcon) */
 const asRead = o => ({
   ...o,
-  settings: { ...o.settings, hide: false, otherIcon: 1, hiddenUnits: [] }, // hiddenUnits: 1.5.8
+  settings: {
+    ...o.settings,
+    hide: false,
+    otherIcon: 1,
+    hiddenUnits: [], // 1.5.8
+    remind: { ...o.settings.remind, checkDays: [0, 1, 2, 3, 4, 5, 6] }, // 1.5.10
+  },
   ...(o.cats
     ? { cats: o.cats.map(c => (c.id === "otherin" && c.i === "add_circle" ? { ...c, i: "category" } : c)) }
     : {}),

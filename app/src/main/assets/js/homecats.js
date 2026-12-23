@@ -1,6 +1,7 @@
 /*
  * homecats.js — Which categories are on Home and which are under "More" (#69): the ring's More tile, which sums the
- * ones off Home, and the entry form's two pages, and the sheet that chooses what is on Home. What is stored, and the rules, are in state.js (homeCats).
+ * ones off Home, the entry form's two pages, and the sheet that chooses what is on Home (Settings and the first use).
+ * What is stored, and the rules, are in state.js (homeCats).
  */
 "use strict";
 

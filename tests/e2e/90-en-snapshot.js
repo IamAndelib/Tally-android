@@ -327,7 +327,7 @@ function sampleState(t) {
   );
   await shot("home-received-back", click('.ringsw [data-v="out"]'));
   await page.evaluate(() => {
-    ["study", "family"].forEach(id => (cat(id).home = false));
+    ["education", "family"].forEach(id => (cat(id).home = false));
     save();
   });
   await shot("home-more");
@@ -349,7 +349,7 @@ function sampleState(t) {
     ev(() => (checkSheet(), [2, 4].forEach(checkDay)))
   );
   await page.evaluate(() => {
-    ["study", "family"].forEach(id => delete cat(id).home);
+    ["education", "family"].forEach(id => delete cat(id).home);
     save();
   });
 
