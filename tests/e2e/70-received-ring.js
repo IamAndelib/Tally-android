@@ -309,6 +309,76 @@ const J = x => JSON.stringify(x);
     await ctx.close();
   }
 
+  // ---- another day: the Today chip is clear of the switch's track (4px inside its buttons) and of the ring above it
+  for (const [width, height, scale, side, ui] of [
+    [360, 700, 1, "out"],
+    [360, 760, 1.3, "out", "de"],
+    [412, 780, 1, "in"],
+    [412, 915, 1, "out"],
+    [412, 915, 1.3, "in", "el"],
+    [800, 1280, 1, "out"],
+  ]) {
+    const { ctx, page } = await open({ viewport: { width, height }, screen: { width, height } });
+    const r = await page.evaluate(
+      ([scale, side, ui]) => {
+        if (ui) LOC.ui = ui;
+        document.documentElement.style.fontSize = 16 * scale + "px";
+        seed({ settings: { home: "day" } });
+        V.ring = side;
+        V.anchor = addDays(today(), -1);
+        render();
+        const box = e => e.getBoundingClientRect(),
+          chip = box($(".todaychip")),
+          over = [...document.querySelectorAll("#ring .ci, #ring .cn, #ring .cp")].filter(e => {
+            const b = box(e);
+            return b.height && b.right > chip.left - 2 && b.left < chip.right && b.bottom > chip.top - 2;
+          });
+        return { gap: Math.round(box($(".ringsw")).top + 4 - chip.bottom), over: over.length };
+      },
+      [scale, side, ui]
+    );
+    ok(
+      r.gap >= 8 && !r.over,
+      [width, height, scale, side].join(" ") + ": Today clear of the switch and the ring " + J(r)
+    );
+    await ctx.close();
+  }
+
+  // ---- a touch lights up the half's own pill, not the button's square
+  {
+    const { ctx, page } = await open();
+    const r = await page.evaluate(() => {
+      seed();
+      return [...document.querySelectorAll(".ringsw button")].map(b => {
+        b.classList.add("pressed");
+        const [touch, pill] = ["::before", "::after"].map(x => {
+          const s = getComputedStyle(b, x);
+          return [s.top, s.right, s.bottom, s.left, s.borderTopLeftRadius].join(" ");
+        });
+        return touch === pill && parseFloat(getComputedStyle(b, "::before").opacity) > 0;
+      });
+    });
+    ok(J(r) === "[true,true]", "a touch fills the pill, both halves " + J(r));
+    /* the balance check's days the same: the light has the day's own shape, alone or joined to the next */
+    const days = await page.evaluate(() => {
+      checkSheet();
+      document.querySelectorAll("#sheet .wdays button")[1].click();
+      return [...document.querySelectorAll("#sheet .wdays button")].map(b => {
+        const s = getComputedStyle(b, "::before"),
+          c = getComputedStyle(b.firstElementChild),
+          p = getComputedStyle(b),
+          k = ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomLeftRadius", "borderBottomRightRadius"];
+        return (
+          k.every(x => s[x] === c[x]) &&
+          [s.top, s.right, s.bottom, s.left].join() ===
+            [p.paddingTop, p.paddingRight, p.paddingBottom, p.paddingLeft].join()
+        );
+      });
+    });
+    ok(days.length === 7 && days.every(Boolean), "and the day, each of the seven " + J(days));
+    await ctx.close();
+  }
+
   // ---- More looks and reads like no category beside it
   {
     const { ctx, page } = await open();

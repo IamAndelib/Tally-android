@@ -714,12 +714,15 @@ html[dir="rtl"] .strip.fade {
   font-weight: 600;
   color: var(--on-surface-variant);
 }
+.ringsw button::before,
+.ringsw button::after {
+  inset: 7px 3px; /* the raised half, and the light of a touch in the same shape */
+  border-radius: 17px;
+}
 .ringsw button::after {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 7px 3px;
-  border-radius: 17px;
 }
 .ringsw button[aria-pressed="true"] {
   color: var(--on-surface);
@@ -742,6 +745,9 @@ html[dir="rtl"] .strip.fade {
 /* a short phone (screens.js, render): the 40px the switch takes come from the gaps, and the ring (ringHTML) */
 .short .ringsw {
   margin-top: -4px;
+}
+.short .todayrow + .ringsw {
+  margin-top: 0;
 }
 .short .ringsw + .balbar {
   margin-top: 0;
@@ -3031,7 +3037,7 @@ body.hasnav .snack {
 .todayrow {
   display: flex;
   justify-content: flex-end;
-  margin: 10px 0 -4px;
+  margin: 2px 0 4px; /* with the 4px above the switch's track: 8px clear of it */
 }
 .todaychip {
   height: 32px;
@@ -3230,16 +3236,28 @@ body.hasnav .snack {
   background: var(--primary);
   color: var(--on-primary);
 }
+.wdays button::before {
+  inset: 2px; /* the light of a touch in the day's own shape */
+  border-radius: 24px;
+}
 .wdays .jl {
   padding-inline-start: 0;
 }
 .wdays .jr {
   padding-inline-end: 0;
 }
+.wdays .jl::before {
+  inset-inline-start: 0;
+}
+.wdays .jr::before {
+  inset-inline-end: 0;
+}
+.wdays .jl::before,
 .wdays .jl span {
   border-top-left-radius: 0; /* not border-start-…: web views before 89 don't know it */
   border-bottom-left-radius: 0;
 }
+.wdays .jr::before,
 .wdays .jr span {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
