@@ -31,6 +31,7 @@ const V = {
   rs: null,
   re: null,
   cur: null,
+  ring: "out", // what Home's ring shows: "out" (spent) or "in" (received); never saved, always back to "out"
   showArchived: false, // Assets' archived accounts shown
   showSold: false, // … and the assets sold out
   showArchCards: false, // Liabilities' archived cards shown

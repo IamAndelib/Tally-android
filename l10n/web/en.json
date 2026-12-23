@@ -410,7 +410,16 @@
     "summaryGot": "Spending summary: spent {{spent}}, received {{got}}",
     "summaryCharges": "Spending summary: spent {{spent}}, of which charges {{charges}}",
     "summaryChargesGot": "Spending summary: spent {{spent}}, of which charges {{charges}}, received {{got}}",
-    "switchCur": "Showing {{cur}}. Switch to {{next}}"
+    "switchCur": "Showing {{cur}}. Switch to {{next}}",
+    "addMore": "Add spending under More",
+    "addMoreShare": "Add spending under More, {{share}} of spending",
+    "addIn": "Add received: {{cat}}",
+    "addShareIn": "Add received: {{cat}}, {{share}} of what came in",
+    "addMoreIn": "Add received under More",
+    "addMoreShareIn": "Add received under More, {{share}} of what came in",
+    "extras": "Extras",
+    "summaryIn": "Summary: received {{got}}",
+    "summaryInExtras": "Summary: received {{got}}, of which extras {{extras}}"
   },
   "donut": {
     "label": "What the middle of the donut shows",
@@ -636,7 +645,15 @@
     "checkYesterday": "Yesterday you spent {{amount}}.",
     "fix": "Fix balance",
     "allMatch": "All match",
-    "checked": "Balances confirmed"
+    "checked": "Balances confirmed",
+    "more": "More",
+    "moreCount": "More · {{count}}",
+    "moreLabel_one": "More, {{count}} category",
+    "moreLabel_other": "More, {{count}} categories",
+    "everyday": "Everyday",
+    "spent": "Spent",
+    "received": "Received",
+    "ringShows": "What the ring shows"
   },
   "fix": {
     "title": "Balance fix",
@@ -700,7 +717,7 @@
     "searchArch": "Archived entries in search",
     "searchArchHint": "Search also finds entries you archived",
     "outCats": "Spending categories",
-    "outCatsHint": "Laid out exactly like your home screen. Tap to edit, hold and drag to move.",
+    "outCatsHint": "Tap to edit, hold to move",
     "addOutCat": "Add spending category",
     "inCats": "Received categories",
     "hiddenCats": "Hidden · tap to bring back",
@@ -714,7 +731,9 @@
     "version": "Version {{version}}",
     "by": "By {{name}}",
     "source": "Source on GitHub",
-    "language": "Language"
+    "language": "Language",
+    "chooseHome": "Choose for Home",
+    "moreCats": "More · in the entry form, not on Home"
   },
   "privacy": {
     "title": "Privacy",
@@ -742,7 +761,7 @@
   },
   "category": {
     "exampleOut": "e.g. Pets, Gym",
-    "exampleIn": "e.g. Freelance, Refunds",
+    "exampleIn": "e.g. Bonus, Tips",
     "add": "Add category",
     "edit": "Edit category",
     "newIn": "New received category",
@@ -775,7 +794,11 @@
     "move": "Move",
     "moved_one": "{{name}} deleted · {{count}} entry moved",
     "moved_other": "{{name}} deleted · {{count}} entries moved",
-    "addedMore": "{{name}} added under More"
+    "addedMore": "{{name}} added under More",
+    "showHome": "Show on Home",
+    "showHomeHint": "Off: still in the entry form",
+    "homeMax_one": "Home holds up to {{count}} category",
+    "homeMax_other": "Home holds up to {{count}} categories"
   },
   "summary": {
     "title": "Spending",
@@ -1036,12 +1059,15 @@
     "nudge": "Evening nudge",
     "nudgeHint": "If nothing was written that day",
     "check": "Balance check",
-    "checkHint": "Do your balances still match?",
     "dues": "Due days",
     "duesHint": "On the due day, or monthly when there is none",
     "nudgeAt": "Evening nudge at",
-    "checkAt": "Balance check at",
-    "duesAt": "Due days at"
+    "duesAt": "Due days at",
+    "everyDay": "Every day",
+    "onDays": "Every {{days}}",
+    "daysLbl": "On these days",
+    "timeLbl": "Time",
+    "pickDay": "Pick at least one day"
   },
   "restore": {
     "btn": "Restore from backup",
@@ -1126,7 +1152,19 @@
     "other": "Other",
     "income": "Income",
     "gift": "Gift",
-    "otherin": "Other"
+    "otherin": "Other",
+    "travel": "Travel",
+    "carrepair": "Car repair",
+    "vet": "Vet",
+    "insurance": "Insurance",
+    "taxes": "Taxes",
+    "haircut": "Haircut",
+    "furniture": "Furniture",
+    "charity": "Charity",
+    "freelance": "Freelance",
+    "interest": "Interest",
+    "refund": "Refund",
+    "sold": "Sold things"
   },
   "lang": {
     "name": "English"
@@ -1134,5 +1172,14 @@
   "suggest": {
     "removeName": "Remove “{{name}}” from suggestions",
     "removed": "Removed “{{name}}” from suggestions"
+  },
+  "first": {
+    "out": "Your everyday spending",
+    "in": "Your usual income",
+    "outHint": "Pick what you spend on most. The rest stay in the entry form.",
+    "inHint": "Pick where your money comes from. The rest stay in the entry form.",
+    "done": "Done · {{count}} on Home",
+    "step": "{{step}} of {{total}}",
+    "onHome": "on Home"
   }
 }

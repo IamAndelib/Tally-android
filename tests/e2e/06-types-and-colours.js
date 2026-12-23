@@ -58,6 +58,8 @@ const ok = (c, m) => {
 
   // ---- 1. motion: calm
   const pressed = async sel => {
+    /* clear of the bottom bar, which lies over what is further down */
+    await page.evaluate(s => document.querySelector(s).scrollIntoView({ block: "center" }), sel);
     const b = await box(sel);
     const x = b.x + b.width / 2,
       y = b.y + b.height / 2;

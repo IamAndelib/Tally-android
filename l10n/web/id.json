@@ -402,7 +402,16 @@
     "summaryGot": "Ringkasan pengeluaran: keluar {{spent}}, masuk {{got}}",
     "summaryCharges": "Ringkasan pengeluaran: keluar {{spent}}, termasuk biaya {{charges}}",
     "summaryChargesGot": "Ringkasan pengeluaran: keluar {{spent}}, termasuk biaya {{charges}}, masuk {{got}}",
-    "switchCur": "Menampilkan {{cur}}. Ganti ke {{next}}"
+    "switchCur": "Menampilkan {{cur}}. Ganti ke {{next}}",
+    "addMore": "Tambah pengeluaran di Lagi",
+    "addMoreShare": "Tambah pengeluaran di Lagi, {{share}} dari pengeluaran",
+    "addIn": "Tambah pemasukan: {{cat}}",
+    "addShareIn": "Tambah pemasukan: {{cat}}, {{share}} dari pemasukan",
+    "addMoreIn": "Tambah pemasukan di Lagi",
+    "addMoreShareIn": "Tambah pemasukan di Lagi, {{share}} dari pemasukan",
+    "extras": "Tambahan",
+    "summaryIn": "Ringkasan: masuk {{got}}",
+    "summaryInExtras": "Ringkasan: masuk {{got}}, termasuk tambahan {{extras}}"
   },
   "donut": {
     "label": "Yang ditampilkan di tengah donat",
@@ -621,7 +630,14 @@
     "checkYesterday": "Kemarin kamu mengeluarkan {{amount}}.",
     "fix": "Koreksi saldo",
     "allMatch": "Semua cocok",
-    "checked": "Saldo sudah dikonfirmasi"
+    "checked": "Saldo sudah dikonfirmasi",
+    "more": "Lagi",
+    "moreCount": "Lagi · {{count}}",
+    "moreLabel_other": "Lagi, {{count}} kategori",
+    "everyday": "Harian",
+    "spent": "Keluar",
+    "received": "Masuk",
+    "ringShows": "Yang ditampilkan donat"
   },
   "fix": {
     "title": "Koreksi saldo",
@@ -684,7 +700,7 @@
     "searchArch": "Transaksi yang diarsipkan di pencarian",
     "searchArchHint": "Pencarian juga menemukan transaksi yang kamu arsipkan",
     "outCats": "Kategori pengeluaran",
-    "outCatsHint": "Tata letaknya persis seperti layar utama. Ketuk untuk mengubah, tahan dan geser untuk memindahkan.",
+    "outCatsHint": "Ketuk untuk mengubah, tahan untuk memindahkan",
     "addOutCat": "Tambah kategori pengeluaran",
     "inCats": "Kategori pemasukan",
     "hiddenCats": "Disembunyikan · ketuk untuk memunculkan lagi",
@@ -698,7 +714,9 @@
     "version": "Versi {{version}}",
     "by": "Oleh {{name}}",
     "source": "Kode sumber di GitHub",
-    "language": "Bahasa"
+    "language": "Bahasa",
+    "chooseHome": "Pilih untuk Beranda",
+    "moreCats": "Lagi · di formulir, tidak di Beranda"
   },
   "privacy": {
     "title": "Privasi",
@@ -726,7 +744,7 @@
   },
   "category": {
     "exampleOut": "mis. Hewan peliharaan, Gym",
-    "exampleIn": "mis. Freelance, Pengembalian dana",
+    "exampleIn": "mis. Bonus, Tip",
     "add": "Tambah kategori",
     "edit": "Ubah kategori",
     "newIn": "Kategori pemasukan baru",
@@ -753,7 +771,10 @@
     "moveThen": "Lalu {{name}} dihapus.",
     "move": "Pindahkan",
     "moved_other": "{{name}} dihapus · {{count}} transaksi dipindahkan",
-    "addedMore": "{{name}} ditambahkan di Lagi"
+    "addedMore": "{{name}} ditambahkan di Lagi",
+    "showHome": "Tampilkan di Beranda",
+    "showHomeHint": "Jika mati, tetap ada di formulir",
+    "homeMax_other": "Beranda memuat maksimal {{count}} kategori"
   },
   "summary": {
     "title": "Pengeluaran",
@@ -1005,12 +1026,15 @@
     "nudge": "Pengingat malam",
     "nudgeHint": "Kalau belum ada yang dicatat hari itu",
     "check": "Cek saldo",
-    "checkHint": "Saldomu masih cocok?",
     "dues": "Jatuh tempo",
     "duesHint": "Pada hari jatuh tempo, atau tiap bulan jika tidak ada",
     "nudgeAt": "Pengingat malam pukul",
-    "checkAt": "Cek saldo pukul",
-    "duesAt": "Jatuh tempo pukul"
+    "duesAt": "Jatuh tempo pukul",
+    "everyDay": "Setiap hari",
+    "onDays": "Setiap {{days}}",
+    "daysLbl": "Pada hari ini",
+    "timeLbl": "Waktu",
+    "pickDay": "Pilih setidaknya satu hari"
   },
   "restore": {
     "btn": "Pulihkan dari cadangan",
@@ -1091,7 +1115,19 @@
     "other": "Lainnya",
     "income": "Pendapatan",
     "gift": "Hadiah",
-    "otherin": "Lainnya"
+    "otherin": "Lainnya",
+    "travel": "Liburan",
+    "carrepair": "Servis mobil",
+    "vet": "Dokter hewan",
+    "insurance": "Asuransi",
+    "taxes": "Pajak",
+    "haircut": "Potong rambut",
+    "furniture": "Perabot",
+    "charity": "Donasi",
+    "freelance": "Kerja lepas",
+    "interest": "Bunga",
+    "refund": "Refund",
+    "sold": "Hasil jual"
   },
   "lang": {
     "name": "Bahasa Indonesia"
@@ -1099,5 +1135,14 @@
   "suggest": {
     "removeName": "Hapus “{{name}}” dari saran",
     "removed": "“{{name}}” dihapus dari saran"
+  },
+  "first": {
+    "out": "Pengeluaran harianmu",
+    "in": "Pemasukan rutinmu",
+    "outHint": "Pilih yang paling sering. Sisanya tetap ada di formulir.",
+    "inHint": "Pilih asal uangmu. Sisanya tetap ada di formulir.",
+    "done": "Selesai · {{count}} di Beranda",
+    "step": "{{step}} dari {{total}}",
+    "onHome": "di Beranda"
   }
 }

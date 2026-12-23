@@ -317,6 +317,42 @@ function sampleState(t) {
     save();
   });
 
+  // the categories on Home, More, Received and the balance check's days (1.5.10)
+  await shot(
+    "home-received",
+    ev(() => {
+      V.ring = "in";
+      render();
+    })
+  );
+  await shot("home-received-back", click('.ringsw [data-v="out"]'));
+  await page.evaluate(() => {
+    ["study", "family"].forEach(id => (cat(id).home = false));
+    save();
+  });
+  await shot("home-more");
+  await shot("home-more-form", click('#app [data-act="add-more"]'));
+  await shot(
+    "home-choose",
+    ev(() => homeSheet("out"))
+  );
+  await shot(
+    "first-use-1",
+    ev(() => homeSheet("out", { step: 1 }))
+  );
+  await shot(
+    "first-use-2",
+    ev(() => homeSheet("in", { step: 2 }))
+  );
+  await shot(
+    "check-days",
+    ev(() => (checkSheet(), [2, 4].forEach(checkDay)))
+  );
+  await page.evaluate(() => {
+    ["study", "family"].forEach(id => delete cat(id).home);
+    save();
+  });
+
   // sheets
   await shot(
     "spend",

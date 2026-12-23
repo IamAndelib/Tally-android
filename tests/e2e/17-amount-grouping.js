@@ -1,5 +1,5 @@
 // Amounts get thousands commas as they are typed, in every amount field; saved numbers are unaffected.
-const { chromium, appUrl, launchOptions, outDir } = require("./harness");
+const { chromium, appUrl, launchOptions, outDir, skipFirstUse } = require("./harness");
 const OUT = outDir("17-amount-grouping");
 let fails = 0;
 const ok = (c, m) => {
@@ -74,6 +74,7 @@ const today = () => {
   await settle();
   let S = await state();
   ok(S.accounts[0] && S.accounts[0].opening === 123986, "saved opening balance is 123986");
+  await skipFirstUse(page);
 
   // ---- 3. quick add: grouping, the "," key as a decimal point, caret, backspace
   await page.click("#ring .cat");

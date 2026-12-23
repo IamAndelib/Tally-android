@@ -30,7 +30,15 @@ function blank() {
       hapticLevel: 3,
       donut: "both",
       hide: false, // Settings → Privacy → Hide balances (core.js, hidden())
-      remind: { daily: true, time: "21:00", dues: true, dueTime: "09:00", check: true, checkTime: "08:00" },
+      remind: {
+        daily: true,
+        time: "21:00",
+        dues: true,
+        dueTime: "09:00",
+        check: true,
+        checkTime: "08:00",
+        checkDays: ALL_DAYS.slice(),
+      },
       backup: { on: false, time: "23:00" },
       hiddenPeople: [], // folded names taken out of the people suggestions (Lend, Borrow)
       hiddenPayees: [], // … and out of the payee suggestions (Spending, Received)
@@ -43,7 +51,11 @@ function blank() {
     },
     accounts: [],
     types: [],
-    cats: /** @type {any[]} */ (CATS.filter(c => !c.retired).map(c => ({ ...catCopy(c), hidden: false }))),
+    cats: /** @type {any[]} */ (
+      CATS.filter(c => !c.retired)
+        .map(c => ({ ...catCopy(c), hidden: false }))
+        .concat(RARE_CATS.map(c => ({ ...catCopy(c), hidden: false, home: false })))
+    ),
     txns: [],
     loans: [],
     assets: [],
@@ -143,7 +155,7 @@ function migrate(o) {
   /* only the settings Tally knows, each checked below */
   Object.keys(s.settings)
     .concat(["backupAsk", "customCols", "dragTip", "hiddenCols", "hiddenTypes", "lastAcc", "lastAccIn"])
-    .concat(["chipOrder", "lastCheck", "savedBackup", "searchArch", "goneCats"])
+    .concat(["chipOrder", "lastCheck", "savedBackup", "searchArch", "goneCats", "homeAsked"])
     .forEach(k => {
       if (own(os, k)) s.settings[k] = os[k];
     });
@@ -168,6 +180,7 @@ function migrate(o) {
     dueTime: hm(r.dueTime, "09:00"),
     check: r.check !== false,
     checkTime: hm(r.checkTime, "08:00"),
+    checkDays: weekDays(r.checkDays),
   };
   s.settings.backup = { on: bk.on === true, time: hm(bk.time, "23:00") };
   /* when a backup was last saved here (ms) and when the auto-backup suggestion last showed (YYYY-MM-DD) */
@@ -177,6 +190,8 @@ function migrate(o) {
   if (s.settings.dragTip !== true) delete s.settings.dragTip;
   /* Settings → History → Archived entries in search (docs/specs/history-archive.md, C): on only when exactly true */
   if (s.settings.searchArch !== true) delete s.settings.searchArch;
+  /* the first use's two sheets were shown (firstUse), so they aren't again */
+  if (s.settings.homeAsked !== true) delete s.settings.homeAsked;
   s.settings.hide = s.settings.hide === true;
   s.settings.haptics = s.settings.haptics !== false;
   s.settings.hapticLevel = Math.min(5, Math.max(1, Math.round(num(s.settings.hapticLevel)) || 3));
@@ -744,16 +759,30 @@ function spendItems(cur) {
   });
   return out;
 }
-/* what was received in currency cur from day s to day e: money received (a tip on a payback included) and the extras
-   paid back (loanParts()); never a loan's own movement */
+/* The part of what came in that has no category: a tip on a payback and the extras paid back on lendings (loanParts());
+   like CHARGES, never a category's id. A tip's stored "otherin" is only for older versions and the CSV. */
+const EXTRAS = "_extras";
+/* what counts as received in currency cur, each as {date, amount, cat}: money received and the extras; never a loan's own
+   movement */
+function receivedItems(cur) {
+  const out = [];
+  S.txns.forEach(
+    t =>
+      t.type === "income" &&
+      inCur(t, cur) &&
+      out.push({ date: t.date, amount: t.amount, cat: isAddOn(t) ? EXTRAS : t.cat })
+  );
+  loanParts().forEach(
+    p => p.as === "income" && p.cur === cur && out.push({ date: p.date, amount: p.amount, cat: EXTRAS })
+  );
+  return out;
+}
+/* … and its sum from day s to day e */
 const gotIn = (cur, s, e) =>
   rnd(
-    S.txns
-      .filter(t => t.type === "income" && t.date >= s && t.date <= e && inCur(t, cur))
-      .reduce((q, t) => q + t.amount, 0) +
-      loanParts()
-        .filter(p => p.as === "income" && p.cur === cur && p.date >= s && p.date <= e)
-        .reduce((q, p) => q + p.amount, 0)
+    receivedItems(cur)
+      .filter(x => x.date >= s && x.date <= e)
+      .reduce((q, x) => q + x.amount, 0)
   );
 /* what was spent on day d in currency cur (the widget, the morning check), and the active accounts' total in it
    (b: balances()) */

@@ -76,7 +76,7 @@ const addTile = (act, v) =>
   '</span><span class="cn">' +
   TH("common.add") +
   "</span></button>";
-/* the categories of the entry form, the "Add" tile at the end */
+/* categories to pick from in the entry form (catPageHTML) */
 const catBtns = (list, sel) =>
   list
     .map(
@@ -91,7 +91,7 @@ const catBtns = (list, sel) =>
         esc(catName(c)) +
         "</span></button>"
     )
-    .join("") + addTile("f-cat-new", "");
+    .join("");
 const catChipInner = k => emblem(k, "ci") + esc(catName(k)) + ic("down");
 /* who was paid ("Paid to") or who paid ("Received from"), with earlier names offered under it as you type
    (payeeSuggest) */
@@ -252,15 +252,21 @@ function txSheet(id, type, catId, draft) {
     type,
     /* a new entry, spent or received, starts with its categories to pick from; a draft's category may have been
        deleted meanwhile */
-    cat: d ? (d.cat === FREE_CHARGE || S.cats.some(c => c.id === d.cat) ? d.cat : null) : t ? t.cat : catId || null,
+    cat: d
+      ? d.cat === FREE_CHARGE || S.cats.some(c => c.id === d.cat)
+        ? d.cat
+        : null
+      : t
+        ? t.cat
+        : (catId !== MORE && catId) || null,
     account: d ? d.account : t ? t.account : def,
   };
+  /* its categories: the page of the picked one, else the one asked for (Home's More tile) or left open (a draft) */
+  F.page = F.cat ? catPageOf(inc ? "in" : "out", F.cat) : catId === MORE || (d && d.page === "more") ? "more" : "home";
   if (d && d.fixOpt) F.fixOpt = d.fixOpt;
   const k = F.cat ? cat(F.cat) : null,
     a = acc(F.account),
     fee = inc ? null : addOnOf(t);
-  let list = shownCats(inc ? "in" : "out");
-  if (k && !list.includes(k)) list = list.concat([k]);
   const payee = (d ? d.payee : t ? t.payee : "") || "";
   let h = "";
   h +=
@@ -281,7 +287,7 @@ function txSheet(id, type, catId, draft) {
     '<div class="catgrid" id="f-catgrid" style="margin-top:8px"' +
     (k ? " hidden" : "") +
     ">" +
-    catBtns(list, F.cat) +
+    catPageHTML(inc ? "in" : "out", F.cat, F.page) +
     "</div>";
   h += amtField("f-amt", a ? a.currency : "", t ? amtPre(t.amount, a && a.currency) : "", { curId: "amt-cur" });
   h +=
@@ -469,6 +475,7 @@ function txDraft() {
     id: F.id,
     type: F.type,
     cat: F.cat,
+    page: F.page,
     account: F.account,
     amt: val("#f-amt"),
     note: val("#f-note"),
@@ -493,7 +500,7 @@ function txQuickAdd(what) {
   };
   BACKTO = { screen: V.screen, open: () => reopen() }; // closed without saving: ✕, Back, a tap outside
   sheetSwap = true;
-  if (what === "cat") catForm(null, inc ? "in" : "out", id => reopen({ cat: id }));
+  if (what === "cat") catForm(null, inc ? "in" : "out", id => reopen({ cat: id }), dr.page === "more");
   else accForm(null, id => reopen({ account: id }));
 }
 /* an entry row tapped in a list; from the entries sheet or the Summary, closing the entry goes back to it, the focus on
@@ -1328,13 +1335,16 @@ function saveAccount() {
       withUndo(T("common.saved"), () => Object.assign(acc(was), data));
       return;
     }
-    const first = !activeAccounts().length;
+    const first = !activeAccounts().length,
+      ask = !S.accounts.length && !then && !S.settings.homeAsked; // a new notebook: what goes on Home is asked next
     const nid = newId();
     S.accounts.push(Object.assign({ id: nid, archived: false }, data));
     if (first) S.settings.lastCheck = today(); // its balance was just typed: no "do they still match?" today
+    if (ask) S.settings.homeAsked = true;
     closeSheet();
     commit();
     if (first) scrollTo(0, 0); // the welcome page was scrolled: Home starts at its top
+    if (ask) return firstUse();
     snack(T("account.added", { name }));
     if (then) then(nid);
   };
@@ -1502,15 +1512,15 @@ function accMovePick(id) {
   );
   if (to.length === 1) pickMoveTo("acc-mv", to[0].id);
 }
-/* then: after a new one is saved, gets its id (the entry form's Add, txQuickAdd) */
-function catForm(id, kind, then) {
+/* then: after a new one is saved, gets its id (the entry form's Add, txQuickAdd); more: a new one goes under More */
+function catForm(id, kind, then, more) {
   const used = new Set(S.cats.map(x => String(x.c).toLowerCase())),
     free = PALETTE.find(x => !used.has(x)) || PALETTE[S.cats.length % PALETTE.length];
   const c = id
     ? S.cats.find(x => x.id === id)
     : { name: "", e: "🏷️", i: "label", c: free, kind: kind === "in" ? "in" : "out" };
   if (!c) return;
-  F = { kind: "catf", id, ck: c.kind, col: c.c, i: c.i || "", e: c.e, then };
+  F = { kind: "catf", id, ck: c.kind, col: c.c, i: c.i || "", e: c.e, then, more };
   let h = emblemEditor(c);
   h +=
     '<label class="field"><span>' +
@@ -1520,6 +1530,20 @@ function catForm(id, kind, then) {
     '" maxlength="16" placeholder="' +
     TH(c.kind === "in" ? "category.exampleIn" : "category.exampleOut") +
     '"></label>';
+  /* an edit: whether it is on Home, saved with the rest */
+  if (id && !c.hidden) {
+    F.home = c.home !== false;
+    h +=
+      '<div class="gap"></div><div class="list"><div class="setrow"><span class="mid"><div>' +
+      TH("category.showHome") +
+      '</div><div class="s" id="cat-home-s">' +
+      TH("category.showHomeHint") +
+      '</div></span><button class="sw" role="switch" data-act="cat-home" aria-describedby="cat-home-s" aria-checked="' +
+      F.home +
+      '" aria-label="' +
+      TH("category.showHome") +
+      '"></button></div></div>';
+  }
   /* an edit: ✓ Save changes, Hide (a hidden one is brought back from Settings' list instead), Delete */
   h +=
     '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="cat-save">' +
@@ -1543,16 +1567,20 @@ function saveCat() {
   if (F.id) {
     const id = F.id,
       c = S.cats.find(x => x.id === id),
-      d = CATS.find(x => x.id === id);
+      d = builtIn(id);
     /* a built-in name left as shown keeps its English default, so it goes on following Tally's language */
     const keep = d && c.name === d.name && name === catName(c),
-      col = F.col;
+      { col, home } = F;
     closeSheet();
-    withUndo(T("common.saved"), () => Object.assign(c, { name: keep ? c.name : name, e, i, c: col }));
+    withUndo(T("common.saved"), () => {
+      Object.assign(c, { name: keep ? c.name : name, e, i, c: col });
+      if (home) delete c.home;
+      else if (home === false) c.home = false;
+    });
     return;
   }
   const c = { id: "c" + newId(), name, e, i, c: F.col, kind: F.ck };
-  if (homeFull(F.ck)) c.home = false; // no room on Home: under More
+  if (F.more || homeFull(F.ck)) c.home = false; // under More: added there, or no room on Home
   const lastVis = S.cats.map(x => x.kind === F.ck && !x.hidden).lastIndexOf(true);
   S.cats.splice(lastVis + 1, 0, c);
   closeSheet();
@@ -1575,6 +1603,16 @@ function catEditable() {
     return null;
   }
   return c;
+}
+/* the form's Show on Home switch: the last one on Home stays, and past 24 there is no room */
+function catHomeToggle(el) {
+  const c = S.cats.find(x => x.id === F.id);
+  if (F.home ? lastHome(c) : c.home === false && homeFull(c.kind)) {
+    snack(F.home ? T("category.keepOne") : T("category.homeMax", { count: HOME_MAX }));
+    return;
+  }
+  F.home = !F.home;
+  el.setAttribute("aria-checked", String(F.home));
 }
 /* Hide: out of the ring and the pickers, into Settings' "Hidden · tap to bring back" under its kind; its entries keep
    it and still show its emblem */

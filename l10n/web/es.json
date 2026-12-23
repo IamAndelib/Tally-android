@@ -418,7 +418,16 @@
     "summaryGot": "Resumen de gastos: {{spent}} gastados, {{got}} recibidos",
     "summaryCharges": "Resumen de gastos: {{spent}} gastados, de los cuales {{charges}} en cargos",
     "summaryChargesGot": "Resumen de gastos: {{spent}} gastados, de los cuales {{charges}} en cargos, {{got}} recibidos",
-    "switchCur": "Mostrando {{cur}}. Cambiar a {{next}}"
+    "switchCur": "Mostrando {{cur}}. Cambiar a {{next}}",
+    "addMore": "Añadir gasto en Más",
+    "addMoreShare": "Añadir gasto en Más, {{share}} de lo gastado",
+    "addIn": "Añadir ingreso en {{cat}}",
+    "addShareIn": "Añadir ingreso en {{cat}}, {{share}} de lo recibido",
+    "addMoreIn": "Añadir ingreso en Más",
+    "addMoreShareIn": "Añadir ingreso en Más, {{share}} de lo recibido",
+    "extras": "Extras",
+    "summaryIn": "Resumen: {{got}} recibidos",
+    "summaryInExtras": "Resumen: {{got}} recibidos, de los cuales {{extras}} en extras"
   },
   "donut": {
     "label": "Qué muestra el centro del gráfico",
@@ -651,7 +660,16 @@
     "checkYesterday": "Ayer gastaste {{amount}}.",
     "fix": "Ajustar saldo",
     "allMatch": "Todo coincide",
-    "checked": "Saldos confirmados"
+    "checked": "Saldos confirmados",
+    "more": "Más",
+    "moreCount": "Más · {{count}}",
+    "moreLabel_one": "Más, {{count}} categoría",
+    "moreLabel_many": "Más, {{count}} categorías",
+    "moreLabel_other": "Más, {{count}} categorías",
+    "everyday": "Habituales",
+    "spent": "Gastado",
+    "received": "Recibido",
+    "ringShows": "Qué muestra el gráfico"
   },
   "fix": {
     "title": "Ajuste de saldo",
@@ -716,7 +734,7 @@
     "searchArch": "Movimientos archivados en la búsqueda",
     "searchArchHint": "La búsqueda también encuentra los movimientos que archivaste",
     "outCats": "Categorías de gasto",
-    "outCatsHint": "Colocadas igual que en tu pantalla de inicio. Toca para editar; mantén presionado y arrastra para mover.",
+    "outCatsHint": "Toca para editar, mantén presionado para mover",
     "addOutCat": "Añadir categoría de gasto",
     "inCats": "Categorías de ingreso",
     "hiddenCats": "Ocultas · toca para recuperarlas",
@@ -730,7 +748,9 @@
     "version": "Versión {{version}}",
     "by": "Por {{name}}",
     "source": "Código en GitHub",
-    "language": "Idioma"
+    "language": "Idioma",
+    "chooseHome": "Elegir para Inicio",
+    "moreCats": "Más · en el formulario, no en Inicio"
   },
   "privacy": {
     "title": "Privacidad",
@@ -758,7 +778,7 @@
   },
   "category": {
     "exampleOut": "p. ej., Mascotas, Gimnasio",
-    "exampleIn": "p. ej., Freelance, Reembolsos",
+    "exampleIn": "p. ej., Bonus, Propinas",
     "add": "Añadir categoría",
     "edit": "Editar categoría",
     "newIn": "Nueva categoría de ingreso",
@@ -797,7 +817,12 @@
     "moved_one": "Se eliminó {{name}} · {{count}} movimiento movido",
     "moved_many": "Se eliminó {{name}} · {{count}} movimientos movidos",
     "moved_other": "Se eliminó {{name}} · {{count}} movimientos movidos",
-    "addedMore": "Se añadió {{name}} en Más"
+    "addedMore": "Se añadió {{name}} en Más",
+    "showHome": "Mostrar en Inicio",
+    "showHomeHint": "Si no, sigue en el formulario",
+    "homeMax_one": "En Inicio cabe hasta {{count}} categoría",
+    "homeMax_many": "En Inicio caben hasta {{count}} categorías",
+    "homeMax_other": "En Inicio caben hasta {{count}} categorías"
   },
   "summary": {
     "title": "Gastos",
@@ -1067,12 +1092,15 @@
     "nudge": "Aviso de la noche",
     "nudgeHint": "Si no anotaste nada ese día",
     "check": "Revisión de saldos",
-    "checkHint": "¿Siguen coincidiendo tus saldos?",
     "dues": "Vencimientos",
     "duesHint": "El día del vencimiento, o cada mes si no hay",
     "nudgeAt": "Aviso de la noche a las",
-    "checkAt": "Revisión de saldos a las",
-    "duesAt": "Vencimientos a las"
+    "duesAt": "Vencimientos a las",
+    "everyDay": "Todos los días",
+    "onDays": "Cada {{days}}",
+    "daysLbl": "Estos días",
+    "timeLbl": "Hora",
+    "pickDay": "Elige al menos un día"
   },
   "restore": {
     "btn": "Restaurar desde copia",
@@ -1161,7 +1189,19 @@
     "other": "Otros",
     "income": "Sueldo",
     "gift": "Regalos",
-    "otherin": "Otros"
+    "otherin": "Otros",
+    "travel": "Viajes",
+    "carrepair": "Taller",
+    "vet": "Veterinario",
+    "insurance": "Seguros",
+    "taxes": "Impuestos",
+    "haircut": "Peluquería",
+    "furniture": "Muebles",
+    "charity": "Donaciones",
+    "freelance": "Freelance",
+    "interest": "Intereses",
+    "refund": "Reembolso",
+    "sold": "Ventas"
   },
   "lang": {
     "name": "Español"
@@ -1169,5 +1209,14 @@
   "suggest": {
     "removeName": "Quitar “{{name}}” de las sugerencias",
     "removed": "“{{name}}” quitado de las sugerencias"
+  },
+  "first": {
+    "out": "Tus gastos habituales",
+    "in": "Tus ingresos habituales",
+    "outHint": "Elige en qué gastas más. El resto sigue en el formulario.",
+    "inHint": "Elige de dónde viene tu dinero. El resto sigue en el formulario.",
+    "done": "Listo · {{count}} en Inicio",
+    "step": "{{step}} de {{total}}",
+    "onHome": "en Inicio"
   }
 }

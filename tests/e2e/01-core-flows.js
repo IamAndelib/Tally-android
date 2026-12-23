@@ -1,4 +1,4 @@
-const { chromium, appUrl, launchOptions, outDir } = require("./harness");
+const { chromium, appUrl, launchOptions, outDir, skipFirstUse } = require("./harness");
 const OUT = outDir("01-core-flows");
 const URL = appUrl;
 let fails = 0;
@@ -78,6 +78,7 @@ const ok = (c, m) => {
   ok((await page.textContent(".welcome .fieldbtn")).includes("CAD"), "welcome shows the chosen currency");
   await act("acc-form");
   await addAccount("Bank", "bank", null, 500);
+  await skipFirstUse(page);
   if (await page.$('[data-act="check-ok"]')) await act("check-ok"); // the balance card, once its time has come
   await page.click(".acc.add");
   await addAccount("Wallet", "cash", null, 40);
@@ -393,6 +394,11 @@ const ok = (c, m) => {
 
   // ---- settings: spending categories laid out like home
   await act("home");
+  /* with nothing under More (a new notebook's rarer ones), which Home shows as a tile of its own and Settings doesn't */
+  await page.evaluate(() => {
+    S.cats = S.cats.filter(c => c.home !== false);
+    commit();
+  });
   const homePos = await page.evaluate(() =>
     [...document.querySelectorAll("#ring .cat")].map(b => [b.dataset.v, b.style.left, b.style.top])
   );
@@ -563,7 +569,8 @@ const ok = (c, m) => {
       const q = g.t[(i + 1) % g.t.length];
       return Math.hypot(cen(r)[0] - cen(q)[0], cen(r)[1] - cen(q)[1]);
     });
-    const even = n < 3 || Math.max(...gaps) / Math.min(...gaps) < 1.12;
+    /* three sit in the top corners and at the bottom middle (ringLayout), so their gaps differ */
+    const even = n < 4 || Math.max(...gaps) / Math.min(...gaps) < 1.12;
     ok(
       g.t.length === n && inside && !iconHits && !labelHits && !g.cut && !onDonut && even && !g.over,
       `n=${n}: tiles=${g.t.length} inside=${inside} iconHits=${iconHits} labelHits=${labelHits} cut=${g.cut} names=${g.labels.length} onDonut=${onDonut} spacing=${(Math.max(...gaps) / Math.min(...gaps)).toFixed(2)} icon=${dia(g.ci[0]).toFixed(0)}px`

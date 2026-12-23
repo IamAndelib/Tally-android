@@ -409,11 +409,18 @@ function ringDragTo(L, x, y) {
   const id = L.el.dataset.v,
     cur = RE.order.indexOf(id),
     circ = d => d - Math.round(d / n) * n, // signed distance around the ring, in slots
-    f = ((Math.atan2(gy, gx) + TAU / 4) / TAU) * n + 0.5; // slot i sits at -90° + (i - 0.5)/n·360° (ringLayout)
-  if (Math.abs(circ(f - cur)) < 0.65) return;
-  const k = ((Math.round(f) % n) + n) % n,
-    d = circ(k - cur),
-    step = Math.sign(d);
+    a = Math.atan2(gy, gx) / TAU + 1 / 4, // the tile's angle, as a slot's `at` (ringLayout)
+    turn = d => d - Math.round(d), // the shorter way round, as a part of the circle
+    off = turn(a - lay.slots[cur].at),
+    side = Math.sign(off),
+    next = lay.slots[(cur + side + n) % n].at, // the slot on that side, and how far off it is
+    gap = ((((next - lay.slots[cur].at) * side) % 1) + 1) % 1;
+  if (!side || Math.abs(off) < 0.65 * gap) return;
+  let k = cur;
+  lay.slots.forEach((s, i) => {
+    if (circDist(a, s.at) < circDist(a, lay.slots[k].at)) k = i;
+  });
+  const step = Math.sign(circ(k - cur));
   if (!step) return;
   for (let i = cur; i !== k; i = (i + step + n) % n) RE.order[i] = RE.order[(i + step + n) % n];
   RE.order[k] = id;

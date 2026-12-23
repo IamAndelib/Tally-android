@@ -17,7 +17,7 @@ const J = x => JSON.stringify(x);
       page = await ctx.newPage();
     page.on("pageerror", e => errors.push(e.message));
     await page.goto(appUrl);
-    /* a notebook of its own: o.cats goes over the starting ones ({id: fields}), o.more adds that many spending (or
+    /* a notebook of its own, with nothing under More: o.cats goes over the starting ones ({id: fields}), o.more adds that many spending (or
        o.moreIn received) categories named X1, X2, … */
     await page.evaluate(() => {
       window.seed = (o = {}) => {
@@ -26,7 +26,7 @@ const J = x => JSON.stringify(x);
         closePop();
         hideSnack();
         const d = blank(),
-          cats = d.cats.map(c => ({ ...c, ...(o.cats || {})[c.id] }));
+          cats = d.cats.filter(c => c.home !== false).map(c => ({ ...c, ...(o.cats || {})[c.id] }));
         for (const [n, kind] of [
           [o.more || 0, "out"],
           [o.moreIn || 0, "in"],
@@ -75,7 +75,7 @@ const J = x => JSON.stringify(x);
     );
 
     r = await page.evaluate(() => {
-      const n = blank().cats.filter(c => c.kind === "out").length;
+      const n = blank().cats.filter(c => c.kind === "out" && c.home !== false).length;
       seed({ more: 30 - n });
       const all = ids(shownCats("out")),
         home = ids(homeCats("out")),
@@ -89,7 +89,7 @@ const J = x => JSON.stringify(x);
     });
     ok(J(r) === J({ n: 30, home: 24, more: 6, same: true }), "30 on Home at once: the first 24 stay, in order " + J(r));
     r = await page.evaluate(() => {
-      const n = blank().cats.filter(c => c.kind === "in").length;
+      const n = blank().cats.filter(c => c.kind === "in" && c.home !== false).length;
       seed({ moreIn: 26 - n });
       return [homeCats("in").length, moreCats("in").length, homeFull("in"), homeFull("out")];
     });
@@ -111,7 +111,7 @@ const J = x => JSON.stringify(x);
 
     // nothing about entries or balances depends on it, and an older version reads the save
     r = await page.evaluate(() => {
-      const n = blank().cats.filter(c => c.kind === "out").length;
+      const n = blank().cats.filter(c => c.kind === "out" && c.home !== false).length;
       seed({ more: 30 - n });
       const txns = S.cats.map((c, i) => ({
         type: c.kind === "in" ? "income" : "expense",
@@ -176,6 +176,604 @@ const J = x => JSON.stringify(x);
       "dragged ones take each other's places; More's and hidden ones keep theirs " + J(r)
     );
     await ctx.close();
+  }
+
+  // ---- 2. the ring: a More tile that sums the ones off Home, and where few circles go
+  {
+    const { ctx, page } = await open({ hasTouch: true, isMobile: true });
+    const vet = [
+        { cat: "vet", amount: 85 },
+        { cat: "carrepair", amount: 140 },
+        { cat: "housing", amount: 1384.3 },
+      ],
+      off = [
+        { id: "vet", name: "Vet", i: "pets", c: "#a646c9", kind: "out", home: false },
+        { id: "carrepair", name: "Car repair", i: "car_repair", c: "#b0671f", kind: "out", home: false },
+      ];
+    const ring = () =>
+      page.evaluate(() => ({
+        tiles: [...document.querySelectorAll("#ring .rt")].map(b => b.dataset.v),
+        more: (b =>
+          b && {
+            name: b.querySelector(".cn").textContent,
+            share: b.querySelector(".cp").textContent,
+            label: b.getAttribute("aria-label"),
+            act: b.dataset.act,
+          })($('#ring [data-v="__more"]')),
+        slices: [...document.querySelectorAll("#ring .donut g circle[stroke]")].map(c => c.getAttribute("stroke")),
+      }));
+    const put = (txns, cats, hide) =>
+      page.evaluate(
+        ([txns, cats, hide]) => {
+          seed({ txns });
+          S.cats = S.cats
+            .filter(c => !cats.some(x => x.id === c.id))
+            .concat(cats.map(c => ({ e: "", hidden: false, ...c })));
+          (hide || []).forEach(id => (S.cats.find(c => c.id === id).hidden = true));
+          S.txns.forEach((t, i) => (t.cat = txns[i].cat));
+          commit();
+        },
+        [txns, cats, hide]
+      );
+    await put(vet, off);
+    let r = await ring();
+    ok(
+      r.more &&
+        r.more.name === "More" &&
+        r.more.share === "14%" &&
+        r.more.label === "Add spending under More, 14% of spending" &&
+        r.tiles.at(-1) === "__more" &&
+        !r.tiles.includes("vet") &&
+        !r.tiles.includes("carrepair"),
+      "Vet and Car repair are one More tile, last, with their share " + J(r)
+    );
+    ok(
+      J(r.slices.slice().sort()) === J(["#5f7389", "#7c9a0d"]),
+      "one slice for both, in More's own colour " + J(r.slices)
+    );
+    await put(vet.slice(1), off);
+    ok((await ring()).more.share === "9%", "only one of them spent: More still says More");
+    await put([], off);
+    r = await ring();
+    ok(
+      r.more && r.more.share === "" && r.more.label === "Add spending under More",
+      "nothing spent there: no share " + J(r.more)
+    );
+    await put(vet, off, ["housing"]);
+    r = await ring();
+    ok(
+      J(r.slices.slice().sort()) === J(["#5f7389", "#7c9a0d"]) && !r.tiles.includes("housing"),
+      "a hidden category's spending is still a slice of its own " + J(r.slices)
+    );
+    await page.evaluate(() => {
+      seed();
+      setHome("out", ids(shownCats("out")));
+      S.cats = S.cats.filter(c => c.home !== false);
+      commit();
+    });
+    ok(!(await ring()).more, "nothing under More: no More tile");
+
+    /* a saved entry pops the tile that counts it */
+    r = await page.evaluate(() => {
+      seed();
+      setHome("out", ["food"]);
+      commit();
+      withUndo("x", () => {}, { cat: "fun" });
+      return [...document.querySelectorAll("#ring .rt.saved")].map(b => b.dataset.v);
+    });
+    ok(J(r) === '["__more"]', "saved in one under More: the More tile answers " + J(r));
+
+    /* where one to four circles go: the corners, and the third at the bottom middle */
+    r = await page.evaluate(() =>
+      [1, 2, 3, 4, 5].map(n => {
+        const L = ringLayout(n, 336);
+        return L.slots.map(s => {
+          const x = Math.round(s.x - L.cx),
+            y = Math.round(s.y - L.cy);
+          return (y < 0 ? "t" : y > 0 ? "b" : "m") + (x < 0 ? "l" : x > 0 ? "r" : "m");
+        });
+      })
+    );
+    ok(
+      J(r.slice(0, 4)) === J([["tl"], ["tl", "tr"], ["tl", "tr", "bm"], ["tl", "tr", "br", "bl"]]),
+      "one to four circles: the corners, the third at the bottom " + J(r)
+    );
+    /* 24 and More on the smallest phone: no circle touches another */
+    r = await page.evaluate(() => {
+      const L = ringLayout(25, 336),
+        d = L.slots.map((s, i) => {
+          const t = L.slots[(i + 1) % 25];
+          return Math.hypot(s.x - t.x, s.y - t.y);
+        });
+      return [L.u, Math.min(...d)];
+    });
+    ok(r[0] >= 36 && r[1] >= r[0] * 0.95, "25 circles on a 360px phone stay clear of each other " + J(r));
+
+    /* dragging: a circle reaches every place, whatever the gaps */
+    const cdp = await ctx.newCDPSession(page),
+      T = (type, x, y) =>
+        cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+    for (const n of [2, 3, 4, 11])
+      for (const k of n < 11 ? Array.from({ length: n - 1 }, (_, i) => i + 1) : [1, 5, 10]) {
+        await page.evaluate(n => {
+          seed({ screen: "settings" });
+          setHome("out", ids(shownCats("out")).slice(0, n));
+          commit();
+          document.querySelector(".ring.edit").scrollIntoView({ block: "center" });
+        }, n);
+        const p = await page.evaluate(k => {
+          const at = i => {
+            const b = document.querySelectorAll(".ring.edit .tile")[i].getBoundingClientRect();
+            return [b.left + b.width / 2, b.top + b.height / 2];
+          };
+          return { from: at(0), to: at(k), id: RE.order[0], order: RE.order.slice() };
+        }, k);
+        await T("touchStart", ...p.from);
+        await page.waitForTimeout(430);
+        const c = await page.evaluate(() => {
+          const b = document.querySelector(".ring.edit").getBoundingClientRect();
+          return [b.left + b.width / 2, b.top + b.height / 2];
+        });
+        /* round the circle, not across it */
+        const ang = q => Math.atan2(q[1] - c[1], q[0] - c[0]),
+          rad = Math.hypot(p.to[0] - c[0], p.to[1] - c[1]);
+        let d = ang(p.to) - ang(p.from);
+        while (d > Math.PI) d -= 2 * Math.PI;
+        while (d <= -Math.PI) d += 2 * Math.PI;
+        for (let i = 1; i <= 10; i++) {
+          const a = ang(p.from) + (d * i) / 10;
+          await T("touchMove", c[0] + rad * Math.cos(a), c[1] + rad * Math.sin(a));
+        }
+        await T("touchEnd");
+        await page.waitForTimeout(260);
+        const o = await page.evaluate(() => ids(homeCats("out")));
+        ok(
+          o.indexOf(p.id) === k && o.length === n && J(o.slice().sort()) === J(p.order.slice().sort()),
+          "of " + n + ", the first dragged to place " + (k + 1) + " " + J(o.slice(0, 4))
+        );
+      }
+    await ctx.close();
+  }
+
+  // ---- 3. the entry form: Home's categories first, the rest one tap away
+  {
+    const { ctx, page } = await open();
+    const off = ["fun", "family", "health"];
+    const form = () =>
+      page.evaluate(() => {
+        const g = $("#f-catgrid"),
+          b = [...g.querySelectorAll("button")];
+        return {
+          shown: !g.hidden,
+          cats: b.filter(x => x.dataset.act === "f-cat").map(x => x.dataset.v),
+          rest: b.filter(x => x.dataset.act !== "f-cat").map(x => x.querySelector(".cn").textContent),
+          labels: b.filter(x => x.dataset.act === "f-catpage").map(x => x.getAttribute("aria-label")),
+          pressed: b.filter(x => x.getAttribute("aria-pressed") === "true").map(x => x.dataset.v),
+          chip: $("#f-catrow").hidden ? "" : $("#f-catchip").textContent,
+          focus: (document.activeElement.dataset || {}).v,
+          title: $("#sheet h2").textContent,
+        };
+      });
+    const start = (o = {}) =>
+      page.evaluate(
+        ([off, o]) => {
+          seed(o);
+          if (!o.all)
+            setHome(
+              "out",
+              ids(shownCats("out")).filter(id => !off.includes(id))
+            );
+          commit();
+        },
+        [off, o]
+      );
+    await start();
+    await page.click('[data-act="add-out"]');
+    let f = await form();
+    ok(
+      f.cats.length === 8 && !f.cats.some(c => off.includes(c)) && J(f.rest) === '["More · 3","Add"]',
+      "from −: Home's categories, then More · 3, then Add " + J(f)
+    );
+    ok(J(f.labels) === '["More, 3 categories"]', "More says how many to TalkBack " + J(f.labels));
+    await page.click('#sheet [data-act="f-catpage"]');
+    f = await form();
+    ok(
+      J(f.cats) === J(["health", "fun", "family"]) && J(f.rest) === '["Everyday","Add"]' && f.focus === "health",
+      "More: the others in their order, then Everyday and Add; the focus on the first " + J(f)
+    );
+    await page.click('#sheet [data-act="f-catpage"]');
+    f = await form();
+    ok(f.cats.length === 8 && f.focus === "groceries", "Everyday goes back");
+    await page.click('#sheet [data-act="f-catpage"]');
+    await page.click('#sheet [data-v="fun"]');
+    f = await form();
+    ok(!f.shown && f.chip === "Fun", "a pick folds into the category button " + J(f.chip));
+    await page.click("#f-catchip");
+    f = await form();
+    ok(f.shown && f.cats.includes("fun") && J(f.pressed) === '["fun"]', "its button opens the page that holds it");
+    await page.click('#sheet [data-act="f-catpage"]');
+    await page.click("#f-catchip"); // folded on the other page
+    await page.click("#f-catchip");
+    f = await form();
+    ok(f.cats.includes("fun"), "… also after looking at the other page " + J(f.cats));
+    await page.evaluate(() => closeSheet());
+
+    // from Home's More tile, and back to Home once saved
+    await page.click('#ring [data-act="add-more"]');
+    f = await form();
+    ok(
+      f.title === "Spending" && f.shown && f.cats.length === 3 && !f.pressed.length && !f.chip,
+      "Home's More opens on them, nothing picked " + J(f)
+    );
+    await page.click('#sheet [data-v="health"]');
+    await page.fill("#f-amt", "12.5");
+    await page.click('#sheet [data-act="tx-save"]');
+    let r = await page.evaluate(() => S.txns.map(t => [t.cat, t.amount]));
+    ok(J(r) === '[["health",12.5]]', "saved under its own category " + J(r));
+
+    // an entry already there: the page of its category, hidden or gone ones listed too
+    r = await page.evaluate(() => S.txns[0].id);
+    await page.evaluate(id => txSheet(id), r);
+    f = await form();
+    ok(
+      f.chip === "Health" && f.cats.length === 3 && J(f.pressed) === '["health"]',
+      "Edit: on More, still picked " + J(f)
+    );
+    await page.evaluate(id => {
+      closeSheet();
+      S.cats.find(c => c.id === "health").hidden = true;
+      commit();
+      txSheet(id);
+    }, r);
+    f = await form();
+    ok(
+      f.cats.at(-1) === "health" && J(f.pressed) === '["health"]',
+      "a hidden one is listed for its own entry " + J(f.cats)
+    );
+
+    // Add on the More page
+    await start();
+    await page.click('#ring [data-act="add-more"]');
+    await page.fill("#f-amt", "30");
+    await page.click('#sheet [data-act="f-cat-new"]');
+    await page.fill("#f-cname", "Vet");
+    await page.click('#sheet [data-act="cat-save"]');
+    f = await form();
+    r = await page.evaluate(() => ({
+      home: S.cats.find(c => c.name === "Vet").home,
+      snack: $("#snack").textContent,
+      amt: $("#f-amt").value,
+    }));
+    ok(
+      J(r) === J({ home: false, snack: "Vet added under More", amt: "30" }) && f.chip === "Vet" && f.cats.length === 4,
+      "Add there: under More, picked, the amount kept " + J([r, f.chip, f.cats.length])
+    );
+    await page.click("#f-catchip");
+    await page.click('#sheet [data-act="f-catpage"]');
+    await page.click('#sheet [data-act="f-cat-new"]');
+    await page.click('#sheet [data-act="close"]');
+    await page.waitForSelector("#f-catgrid", { state: "attached" }); // back a moment after ✕
+    f = await form();
+    ok(f.chip === "Vet", "Add closed without saving: back with the pick " + J(f.chip));
+
+    // Received has the same two pages; without any under More, the form is as before
+    r = await page.evaluate(() => {
+      closeSheet();
+      setHome("in", ["income"]);
+      commit();
+      txSheet(null, "income");
+      const g = () => [...$("#f-catgrid").querySelectorAll(".cn")].map(e => e.textContent);
+      const a = g();
+      $('#sheet [data-act="f-catpage"]').click();
+      return [a, g()];
+    });
+    ok(
+      J(r) ===
+        J([
+          ["Income", "More · 2", "Add"],
+          ["Gift", "Other", "Everyday", "Add"],
+        ]),
+      "Received: the same " + J(r)
+    );
+    await start({ all: true });
+    await page.click('[data-act="add-out"]');
+    f = await form();
+    ok(f.cats.length === 11 && J(f.rest) === '["Add"]', "nothing under More: no More in the form " + J(f.rest));
+    // moving entries before a delete still offers all of them
+    r = await page.evaluate(() => {
+      closeSheet();
+      seed({ txns: [{ cat: "food", amount: 5 }] });
+      setHome("out", ["food", "bills"]);
+      commit();
+      catForm("food");
+      deleteCat();
+      $("#pop .cd-keep").click();
+      return document.querySelectorAll("#pop .mvgrid .cat").length;
+    });
+    ok(r === 10, "Move its entries to… lists the ones under More too " + r);
+    await ctx.close();
+  }
+
+  // ---- 4. Settings: a category's own switch, and Choose for Home
+  {
+    const { ctx, page } = await open();
+    const start = (off = [], o = {}) =>
+      page.evaluate(
+        ([off, o]) => {
+          seed({ screen: "settings", ...o });
+          if (off.length)
+            setHome(
+              "out",
+              ids(shownCats("out")).filter(id => !off.includes(id))
+            );
+          commit();
+        },
+        [off, o]
+      );
+    const snack = () => page.evaluate(() => $("#snack").textContent);
+    const home = (kind = "out") => page.evaluate(k => ids(homeCats(k)), kind);
+    const sw = () => page.evaluate(() => $('#sheet [data-act="cat-home"]').getAttribute("aria-checked"));
+    const parts = () =>
+      page.evaluate(() => ({
+        ring: document.querySelectorAll("#app .ring.edit .tile").length,
+        choose: [...document.querySelectorAll('#app [data-act="home-choose"]')].map(b => [b.dataset.v, b.textContent]),
+        grids: [...document.querySelectorAll("#app .cgrid")].map(g => [
+          g.dataset.kind,
+          [...g.querySelectorAll(".tile")].map(t => t.dataset.v),
+        ]),
+        hints: [...document.querySelectorAll("#app p.hint")].map(p => p.textContent),
+      }));
+
+    await start();
+    let p = await parts();
+    ok(
+      p.ring === 11 && !p.choose.length && J(p.grids) === J([["in", ["income", "gift", "otherin"]]]),
+      "nothing under More: Settings as before " + J(p)
+    );
+    ok(p.hints[0] === "Tap to edit, hold to move", "the ring's hint " + J(p.hints));
+    await page.click('#app [data-act="cat-edit"][data-v="fun"]');
+    let r = await page.evaluate(() => $("#sheet .setrow").textContent);
+    ok(r === "Show on HomeOff: still in the entry form" && (await sw()) === "true", "Edit: Show on Home, on " + J(r));
+    await page.click('#sheet [data-act="cat-home"]');
+    ok((await sw()) === "false" && (await home()).includes("fun"), "off, but nothing changes before Save changes");
+    await page.click('#sheet [data-act="close"]');
+    ok((await home()).includes("fun"), "✕ leaves it on Home");
+    await page.click('#app [data-act="cat-edit"][data-v="fun"]');
+    await page.click('#sheet [data-act="cat-home"]');
+    await page.click('#sheet [data-act="cat-save"]');
+    ok(!(await home()).includes("fun") && (await snack()) === "SavedUndo", "Save changes: under More, with Undo");
+    p = await parts();
+    ok(
+      p.ring === 10 &&
+        J(p.choose) === '[["out","Choose for Home"]]' &&
+        J(p.grids[0]) === '["out",["fun"]]' &&
+        p.hints.includes("More · in the entry form, not on Home"),
+      "Settings: the ring without it, Choose for Home, and More's own grid " + J(p)
+    );
+    await page.click('#snack [data-act="undo"]');
+    ok((await home()).includes("fun"), "Undo: on Home again");
+
+    // the switch refuses what can't be
+    await page.evaluate(() => {
+      setHome("in", ["income"]);
+      commit();
+      catForm("income");
+    });
+    await page.click('#sheet [data-act="cat-home"]');
+    ok(
+      (await sw()) === "true" && (await snack()) === "Keep at least one category on Home",
+      "the last one on Home can't go off " + J(await snack())
+    );
+    await start([], { more: 13 });
+    await page.evaluate(() => {
+      S.cats.push({ id: "z", name: "Z", e: "", i: "label", c: "#2a78d6", kind: "out", home: false });
+      commit();
+      catForm("z");
+    });
+    await page.click('#sheet [data-act="cat-home"]');
+    ok(
+      (await sw()) === "false" && (await snack()) === "Home holds up to 24 categories",
+      "with 24 on Home another can't go on " + J(await snack())
+    );
+    await page.evaluate(() => {
+      closeSheet();
+      S.cats.find(c => c.id === "z").hidden = true;
+      commit();
+      catForm("z");
+    });
+    ok(
+      !(await page.$('#sheet [data-act="cat-home"]')),
+      "a hidden one has no switch (it is brought back from the list)"
+    );
+    await page.evaluate(() => catForm(null, "out"));
+    ok(!(await page.$('#sheet [data-act="cat-home"]')), "nor a new one");
+
+    // Choose for Home
+    await start(["fun", "family"]);
+    const sheet = () =>
+      page.evaluate(() => ({
+        title: $("#sheet h2").textContent,
+        on: [...document.querySelectorAll('#sheet [data-act="home-pick"][aria-pressed="true"]')].map(b => b.dataset.v),
+        off: [...document.querySelectorAll('#sheet [data-act="home-pick"][aria-pressed="false"]')].map(
+          b => b.dataset.v
+        ),
+        ticks: document.querySelectorAll("#sheet .pickgrid .tk").length,
+        seen: [...document.querySelectorAll("#sheet .pickgrid .tk")].filter(e => getComputedStyle(e).display !== "none")
+          .length,
+        done: $('#sheet [data-act="home-done"]').textContent,
+      }));
+    await page.click('#app [data-act="home-choose"]');
+    let c = await sheet();
+    ok(
+      c.title === "Your everyday spending" &&
+        c.on.length === 9 &&
+        J(c.off) === '["fun","family"]' &&
+        c.seen === 9 &&
+        c.done === "Done · 9 on Home",
+      "the chooser: every category, Home's ticked, the count " + J(c)
+    );
+    await page.click('#sheet [data-act="home-pick"][data-v="fun"]');
+    await page.click('#sheet [data-act="home-pick"][data-v="food"]');
+    await page.click('#sheet [data-act="home-pick"][data-v="bills"]');
+    c = await sheet();
+    ok(c.done === "Done · 8 on Home" && c.on.includes("fun") && !c.on.includes("food"), "ticks and the count follow");
+    await page.click('#sheet [data-act="close"]');
+    ok((await home()).length === 9 && (await home()).includes("food"), "✕ changes nothing");
+    await page.click('#app [data-act="home-choose"]');
+    await page.click('#sheet [data-act="home-pick"][data-v="food"]');
+    await page.click('#sheet [data-act="home-new"]');
+    await page.fill("#f-cname", "Vet");
+    await page.click('#sheet [data-act="cat-save"]');
+    c = await sheet();
+    r = await page.evaluate(() => S.cats.find(c => c.name === "Vet").id);
+    ok(
+      c.on.includes(r) && !c.on.includes("food") && c.done === "Done · 9 on Home",
+      "Add: back with the ticks as they were and the new one ticked " + J(c)
+    );
+    await page.click('#sheet [data-act="home-new"]');
+    await page.click('#sheet [data-act="close"]');
+    await page.waitForSelector("#sheet .pickgrid");
+    ok((await sheet()).done === "Done · 9 on Home", "Add closed without saving: the ticks are still there");
+    await page.click('#sheet [data-act="home-done"]');
+    let h = await home();
+    ok(h.length === 9 && h.includes(r) && !h.includes("food"), "Done: exactly those on Home " + J(h));
+    await page.click('#snack [data-act="undo"]');
+    h = await home();
+    ok(h.includes("food"), "… with Undo");
+    // the first and the last tick
+    await start(["fun", "family"]);
+    await page.evaluate(() => {
+      homeSheet("out");
+      document.querySelectorAll('#sheet [data-act="home-pick"][aria-pressed="true"]').forEach(b => b.click());
+    });
+    c = await sheet();
+    ok(
+      c.on.length === 1 && (await snack()) === "Keep at least one category on Home",
+      "the last tick stays " + J([c.on, await snack()])
+    );
+    await start([], { more: 20 });
+    await page.evaluate(() => {
+      homeSheet("out");
+      $('#sheet [data-act="home-pick"][aria-pressed="false"]').click();
+    });
+    c = await sheet();
+    ok(
+      c.on.length === 24 && c.off.length === 7 && (await snack()) === "Home holds up to 24 categories",
+      "a 25th tick is refused " + J([c.on.length, c.off.length, await snack()])
+    );
+    await page.click('#sheet [data-act="home-new"]');
+    await page.fill("#f-cname", "Vet");
+    await page.click('#sheet [data-act="cat-save"]');
+    c = await sheet();
+    ok(c.on.length === 24 && c.off.length === 8, "one added while full isn't ticked " + J([c.on.length, c.off.length]));
+
+    // Received the same, under its own grid
+    await start();
+    await page.evaluate(() => {
+      setHome("in", ["income", "gift"]);
+      commit();
+    });
+    p = await parts();
+    ok(
+      J(p.choose) === '[["in","Choose for Home"]]' &&
+        J(p.grids) ===
+          J([
+            ["in", ["income", "gift"]],
+            ["in", ["otherin"]],
+          ]),
+      "Received: Home's grid, Choose for Home, More's grid " + J(p)
+    );
+    await page.click('#app [data-act="home-choose"][data-v="in"]');
+    c = await sheet();
+    ok(c.title === "Your usual income" && c.on.length === 2 && c.off.length === 1, "its chooser " + J(c));
+
+    // dragging inside More's grid reorders only those
+    await start(["fun", "family", "health"]);
+    r = await page.evaluate(() => {
+      document.querySelector('#app .cgrid[data-kind="out"]').scrollIntoView({ block: "center" });
+      const at = id => {
+        const b = document.querySelector('#app .cgrid[data-kind="out"] [data-v="' + id + '"]').getBoundingClientRect();
+        return [b.left + b.width / 2, b.top + 25];
+      };
+      return { a: at("health"), b: at("family"), home: ids(homeCats("out")) };
+    });
+    await page.mouse.move(...r.a);
+    await page.mouse.down();
+    await page.waitForTimeout(450);
+    await page.mouse.move(...r.b, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(250);
+    c = await page.evaluate(() => ({ more: ids(moreCats("out")), home: ids(homeCats("out")) }));
+    ok(
+      J(c.more) === '["fun","family","health"]' && J(c.home) === J(r.home),
+      "dragged inside More: its own order changes, Home's doesn't " + J(c)
+    );
+    await ctx.close();
+  }
+
+  // ---- 5. a new notebook starts with rarer categories under More; an older one never gets them
+  {
+    const RARE = ["travel", "carrepair", "vet", "insurance", "taxes", "haircut", "furniture", "charity"],
+      RARE_IN = ["freelance", "interest", "refund", "sold"];
+    const { ctx, page } = await open();
+    let r = await page.evaluate(() => {
+      S = blank();
+      const now = ["out", "in"].map(k => [ids(homeCats(k)).length, ids(moreCats(k))]);
+      const again = migrate(JSON.parse(JSON.stringify(blank())));
+      return {
+        now,
+        same: JSON.stringify(again.cats) === JSON.stringify(blank().cats),
+        marks: S.cats.every(c => ICONS[c.i] && c.c && !("retired" in c)),
+        extra: S.cats.filter(c => c.name === "Charges" || c.id.startsWith("_")).length,
+      };
+    });
+    ok(
+      J(r.now) ===
+        J([
+          [11, RARE],
+          [3, RARE_IN],
+        ]),
+      "new: 11 on Home and 8 under More, received 3 and 4 " + J(r.now)
+    );
+    ok(r.same && r.marks && !r.extra, "each with its emblem, kept as they are when read back, none called Charges");
+    r = await page.evaluate(
+      rare => {
+        const old = blank();
+        old.cats = old.cats.filter(c => c.home !== false);
+        const v1 = { settings: { cur: "USD" }, accounts: [], cats: [{ id: "food", name: "Food", e: "x" }], txns: [] };
+        const has = s => migrate(s).cats.filter(c => rare.includes(c.id)).length;
+        const less = blank();
+        less.cats = less.cats.filter(c => c.id !== "vet");
+        return [has(old), has(v1), has({ ...v1, v: 5 }), migrate(less).cats.some(c => c.id === "vet")];
+      },
+      [...RARE, ...RARE_IN]
+    );
+    ok(J(r) === "[0,0,0,false]", "saves from 1.5.9, version 1 and 5 get none; a deleted one stays deleted " + J(r));
+    await page.evaluate(() => {
+      S = blank();
+      S.settings.cur = "USD";
+      S.accounts = [{ id: "b", name: "Bank", type: "bank", currency: "USD", opening: 9 }];
+      S = migrate(S);
+      commit();
+      catForm("vet");
+    });
+    await page.click('#sheet [data-act="cat-save"]');
+    r = await page.evaluate(() => S.cats.find(c => c.id === "vet").name);
+    ok(r === "Vet", "saved untouched, it keeps its built-in name " + r);
+    await page.evaluate(() => catForm("vet"));
+    await page.click('#sheet [data-act="cat-del"]');
+    await page.reload();
+    r = await page.evaluate(() => [S.cats.some(c => c.id === "vet"), S.settings.goneCats]);
+    ok(r[0] === false && r[1] === undefined, "deleted: gone after a restart, with nothing to remember " + J(r));
+    await ctx.close();
+    const de = await open({ uiLang: "de" });
+    r = await de.page.evaluate(() => {
+      S = blank();
+      S.cats.find(c => c.id === "taxes").name = "Finanzamt";
+      return ["vet", "taxes", "refund"].map(id => catName(S.cats.find(c => c.id === id)));
+    });
+    ok(J(r) === '["Tierarzt","Finanzamt","Erstattung"]', "named in Tally's language, a renamed one as typed " + J(r));
+    await de.ctx.close();
   }
 
   ok(!errors.length, "no page errors " + J(errors));

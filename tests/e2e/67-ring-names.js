@@ -3,14 +3,23 @@
 // longest names, under many spreads of spending. The page itself is measured: every name inside its tile, whole unless
 // it is wider than the tile (then it ends in "…" and the tile's label still says it all), clear of the other tiles'
 // icons, names and %, and no leader line through a name or %.
+// SUITE_PART=<k>/<n> runs one part of n, so n processes side by side cover all of it.
 const { chromium, appUrl, launchOptions } = require("./harness");
 let fails = 0;
 const ok = (c, m) => {
   console.log((c ? "PASS " : "FAIL ") + m);
   if (!c) fails++;
 };
-/* the starting categories less two or one, as they are, and with one more: a short name, or one too long for any tile */
-const CASES = [{ hide: 2 }, { hide: 1 }, {}, { add: "Coffee" }, { add: "School fees and uniforms" }];
+/* the starting categories less two or one, as they are, and with one more: a short name, or one too long for any tile;
+   then with one under More, which gets a tile of its own, spending included */
+const CASES = [
+  { hide: 2 },
+  { hide: 1 },
+  {},
+  { add: "Coffee" },
+  { add: "School fees and uniforms" },
+  { add: "Vet", off: true },
+];
 /* English with every spread; the languages whose starting names are the longest with a few */
 const LANGS = [["en"], ["el", "id", "es", "de", "fr", "pt-BR"]];
 /* spreads of spending over the tiles: none, the steps that hid every name in 1.5.7, and seeded random ones */
@@ -23,10 +32,13 @@ const SPREADS = (() => {
   return out;
 })();
 (async () => {
-  const browser = await chromium.launch(launchOptions);
+  const browser = await chromium.launch(launchOptions),
+    [part, parts] = (process.env.SUITE_PART || "1/1").split("/").map(Number);
+  let turn = 0;
   for (const lang of LANGS.flat())
     for (const w of [360, 384, 393, 412])
       for (const s of [1, 1.15, 1.3]) {
+        if (turn++ % parts !== part - 1) continue;
         const ctx = await browser.newContext({
           uiLang: lang,
           viewport: { width: w, height: 800 },
@@ -78,7 +90,16 @@ const SPREADS = (() => {
                     .filter(c => c.kind === "out")
                     .slice(0, cs.hide)
                     .forEach(c => (c.hidden = true));
-                if (cs.add) n.cats.push({ id: "x", name: cs.add, e: "", c: PALETTE[3], i: "category", kind: "out" });
+                if (cs.add)
+                  n.cats.push({
+                    id: "x",
+                    name: cs.add,
+                    e: "",
+                    c: PALETTE[3],
+                    i: "category",
+                    kind: "out",
+                    ...(cs.off ? { home: false } : {}),
+                  });
                 n.txns = !amts
                   ? []
                   : n.cats
@@ -96,6 +117,7 @@ const SPREADS = (() => {
                     tiles.length +
                     " categories" +
                     (cs.add ? " with " + cs.add : "") +
+                    (cs.off ? " under More" : "") +
                     ", spending " +
                     (amts ? "spread " + k : "none"),
                   named = tiles.filter(t => t.querySelector(".cn:not([hidden])"));

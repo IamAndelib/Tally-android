@@ -36,8 +36,10 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
 
 **Everyday**
 
-- **One tap per expense.** Up to 24 spending categories sit around a donut of the day's spending. Tap a category, type
+- **One tap per expense.** Your everyday categories, up to 24, sit around a donut of the day's spending. Tap one, type
   the amount, save. New entries default to the day you're looking at.
+- **As many categories as you like.** The rarer ones wait under **More**, and a new notebook asks which are your everyday
+  ones. **Received** turns the same ring to your income.
 - **Paid to / Received from:** who you paid or who paid you, beside the category, with names you used before offered
   as you type. A new category or account can be added right from the entry form.
 - **Add a charge on spending**: VAT, a service charge or a card fee on top of the price. It comes off the same account,
@@ -89,8 +91,8 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
 
 **Around the phone**
 
-- **Reminders**, each at the time you pick: an evening nudge if nothing was written that day, a daily balance check,
-  and due-date reminders for loans that open the loan, with *Record payment*, *+1 day* and *+1 week* buttons. A due
+- **Reminders**, each at the time you pick: an evening nudge if nothing was written that day, a balance check on
+  the weekdays you choose, and due-date reminders for loans that open the loan, with *Record payment*, *+1 day* and *+1 week* buttons. A due
   reminder asks for what is due, with the whole tab beside it; one with no payback day reminds once a month, on the
   day the money was lent, with *Set a due date*. Reminders still showing update themselves when you
   write something down, and go away once they no longer apply.

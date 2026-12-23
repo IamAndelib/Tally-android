@@ -418,7 +418,16 @@
     "summaryGot": "Résumé des dépenses : {{spent}} dépensés, {{got}} reçus",
     "summaryCharges": "Résumé des dépenses : {{spent}} dépensés, dont {{charges}} de frais",
     "summaryChargesGot": "Résumé des dépenses : {{spent}} dépensés, dont {{charges}} de frais, {{got}} reçus",
-    "switchCur": "Affichage en {{cur}}. Passer en {{next}}"
+    "switchCur": "Affichage en {{cur}}. Passer en {{next}}",
+    "addMore": "Ajouter une dépense dans Plus",
+    "addMoreShare": "Ajouter une dépense dans Plus, {{share}} des dépenses",
+    "addIn": "Ajouter une rentrée : {{cat}}",
+    "addShareIn": "Ajouter une rentrée : {{cat}}, {{share}} des rentrées",
+    "addMoreIn": "Ajouter une rentrée dans Plus",
+    "addMoreShareIn": "Ajouter une rentrée dans Plus, {{share}} des rentrées",
+    "extras": "Suppléments",
+    "summaryIn": "Résumé : {{got}} reçus",
+    "summaryInExtras": "Résumé : {{got}} reçus, dont {{extras}} de suppléments"
   },
   "donut": {
     "label": "Ce qu’affiche le centre de l’anneau",
@@ -651,7 +660,16 @@
     "checkYesterday": "Hier, vous avez dépensé {{amount}}.",
     "fix": "Corriger le solde",
     "allMatch": "Tout correspond",
-    "checked": "Soldes confirmés"
+    "checked": "Soldes confirmés",
+    "more": "Plus",
+    "moreCount": "Plus · {{count}}",
+    "moreLabel_one": "Plus, {{count}} catégorie",
+    "moreLabel_many": "Plus, {{count}} de catégories",
+    "moreLabel_other": "Plus, {{count}} catégories",
+    "everyday": "Courantes",
+    "spent": "Dépensé",
+    "received": "Reçu",
+    "ringShows": "Ce qu’affiche l’anneau"
   },
   "fix": {
     "title": "Correction de solde",
@@ -716,7 +734,7 @@
     "searchArch": "Opérations archivées dans la recherche",
     "searchArchHint": "La recherche trouve aussi les opérations que vous avez archivées",
     "outCats": "Catégories de dépenses",
-    "outCatsHint": "Disposées comme sur votre écran d’accueil. Touchez pour modifier, maintenez et faites glisser pour déplacer.",
+    "outCatsHint": "Touchez pour modifier, maintenez pour déplacer",
     "addOutCat": "Ajouter une catégorie de dépenses",
     "inCats": "Catégories de rentrées",
     "hiddenCats": "Masquées · touchez pour les réafficher",
@@ -730,7 +748,9 @@
     "version": "Version {{version}}",
     "by": "Par {{name}}",
     "source": "Code source sur GitHub",
-    "language": "Langue"
+    "language": "Langue",
+    "chooseHome": "Choisir pour l’accueil",
+    "moreCats": "Plus · dans le formulaire, pas sur l’accueil"
   },
   "privacy": {
     "title": "Confidentialité",
@@ -758,7 +778,7 @@
   },
   "category": {
     "exampleOut": "Ex. : Animaux, Sport",
-    "exampleIn": "Ex. : Freelance, Remboursements",
+    "exampleIn": "Ex. : Prime, Pourboires",
     "add": "Ajouter la catégorie",
     "edit": "Modifier la catégorie",
     "newIn": "Nouvelle catégorie de rentrées",
@@ -797,7 +817,12 @@
     "moved_one": "{{name}} supprimée · {{count}} opération déplacée",
     "moved_many": "{{name}} supprimée · {{count}} d’opérations déplacées",
     "moved_other": "{{name}} supprimée · {{count}} opérations déplacées",
-    "addedMore": "Catégorie ajoutée sous Plus : {{name}}"
+    "addedMore": "Catégorie ajoutée sous Plus : {{name}}",
+    "showHome": "Afficher sur l’accueil",
+    "showHomeHint": "Sinon, elle reste dans le formulaire",
+    "homeMax_one": "L’accueil affiche jusqu’à {{count}} catégorie",
+    "homeMax_many": "L’accueil affiche jusqu’à {{count}} de catégories",
+    "homeMax_other": "L’accueil affiche jusqu’à {{count}} catégories"
   },
   "summary": {
     "title": "Dépenses",
@@ -1067,12 +1092,15 @@
     "nudge": "Rappel du soir",
     "nudgeHint": "Si rien n’a été noté dans la journée",
     "check": "Point sur les soldes",
-    "checkHint": "Vos soldes correspondent-ils toujours ?",
     "dues": "Échéances",
     "duesHint": "Le jour de l’échéance, ou chaque mois s’il n’y en a pas",
     "nudgeAt": "Rappel du soir à",
-    "checkAt": "Point sur les soldes à",
-    "duesAt": "Échéances à"
+    "duesAt": "Échéances à",
+    "everyDay": "Tous les jours",
+    "onDays": "Chaque {{days}}",
+    "daysLbl": "Ces jours-là",
+    "timeLbl": "Heure",
+    "pickDay": "Choisissez au moins un jour"
   },
   "restore": {
     "btn": "Restaurer une sauvegarde",
@@ -1161,7 +1189,19 @@
     "other": "Autre",
     "income": "Revenus",
     "gift": "Cadeau",
-    "otherin": "Autre"
+    "otherin": "Autre",
+    "travel": "Voyages",
+    "carrepair": "Garage",
+    "vet": "Vétérinaire",
+    "insurance": "Assurance",
+    "taxes": "Impôts",
+    "haircut": "Coiffeur",
+    "furniture": "Meubles",
+    "charity": "Dons",
+    "freelance": "Freelance",
+    "interest": "Intérêts",
+    "refund": "Remboursement",
+    "sold": "Ventes"
   },
   "lang": {
     "name": "Français"
@@ -1169,5 +1209,14 @@
   "suggest": {
     "removeName": "Retirer « {{name}} » des suggestions",
     "removed": "« {{name}} » retiré des suggestions"
+  },
+  "first": {
+    "out": "Vos dépenses courantes",
+    "in": "Vos rentrées habituelles",
+    "outHint": "Choisissez vos dépenses principales. Le reste est dans le formulaire.",
+    "inHint": "Choisissez d’où vient votre argent. Le reste est dans le formulaire.",
+    "done": "Terminé · {{count}} sur l’accueil",
+    "step": "{{step}} sur {{total}}",
+    "onHome": "sur l’accueil"
   }
 }

@@ -137,7 +137,7 @@ const ok = (c, m) => {
     }));
     ok(
       full.home === 24 &&
-        full.more.join() === "Pets" &&
+        full.more.at(-1) === "Pets" &&
         full.snack === "Pets added under More" &&
         full.picked === "Pets",
       "… it goes under More, says so, and is picked: " + JSON.stringify(full)
@@ -149,11 +149,11 @@ const ok = (c, m) => {
     });
     // money in opens on its categories, as spending does
     await page.click('#sheet .catgrid [data-act="f-cat-new"]');
-    ok((await page.getAttribute("#f-cname", "placeholder")) === "e.g. Freelance, Refunds", "money in: its own example");
-    await page.fill("#f-cname", "Freelance");
+    ok((await page.getAttribute("#f-cname", "placeholder")) === "e.g. Bonus, Tips", "money in: its own example");
+    await page.fill("#f-cname", "Tutoring");
     await page.click('#sheet [data-act="cat-save"]');
     const f = await form(page);
-    const c = await page.evaluate(() => S.cats.find(x => x.name === "Freelance"));
+    const c = await page.evaluate(() => S.cats.find(x => x.name === "Tutoring"));
     ok(c && c.kind === "in" && f.cat === c.id && f.amt === "50", "money in: a money-in category, picked");
     // Add account: picked, in its own currency
     await page.click('#sheet [data-act="f-acc-new"]');

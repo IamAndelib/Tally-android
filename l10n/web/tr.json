@@ -410,7 +410,16 @@
     "summaryGot": "Harcama özeti: {{spent}} harcandı, {{got}} geldi",
     "summaryCharges": "Harcama özeti: {{spent}} harcandı, bunun {{charges}} tutarı masraf",
     "summaryChargesGot": "Harcama özeti: {{spent}} harcandı, bunun {{charges}} tutarı masraf, {{got}} geldi",
-    "switchCur": "{{cur}} gösteriliyor. {{next}} para birimine geç"
+    "switchCur": "{{cur}} gösteriliyor. {{next}} para birimine geç",
+    "addMore": "Daha fazla altında harcama ekle",
+    "addMoreShare": "Daha fazla altında harcama ekle, harcamadaki payı {{share}}",
+    "addIn": "Gelir ekle: {{cat}}",
+    "addShareIn": "Gelir ekle: {{cat}}, gelirdeki payı {{share}}",
+    "addMoreIn": "Daha fazla altında gelir ekle",
+    "addMoreShareIn": "Daha fazla altında gelir ekle, gelirdeki payı {{share}}",
+    "extras": "Ekstralar",
+    "summaryIn": "Özet: {{got}} geldi",
+    "summaryInExtras": "Özet: {{got}} geldi, bunun {{extras}} tutarı ekstra"
   },
   "donut": {
     "label": "Halkanın ortasında ne görünsün",
@@ -636,7 +645,15 @@
     "checkYesterday": "Dün {{amount}} harcadın.",
     "fix": "Bakiyeyi düzelt",
     "allMatch": "Hepsi tutuyor",
-    "checked": "Bakiyeler onaylandı"
+    "checked": "Bakiyeler onaylandı",
+    "more": "Daha fazla",
+    "moreCount": "Daha · {{count}}",
+    "moreLabel_one": "Daha fazla, {{count}} kategori",
+    "moreLabel_other": "Daha fazla, {{count}} kategori",
+    "everyday": "Günlük",
+    "spent": "Harcanan",
+    "received": "Gelen",
+    "ringShows": "Halkanın gösterdiği"
   },
   "fix": {
     "title": "Bakiye düzeltmesi",
@@ -700,7 +717,7 @@
     "searchArch": "Aramada arşivdeki kayıtlar",
     "searchArchHint": "Arama, arşivlediğin kayıtları da bulur",
     "outCats": "Harcama kategorileri",
-    "outCatsHint": "Ana ekrandaki düzenin aynısı. Düzenlemek için dokun, taşımak için basılı tutup sürükle.",
+    "outCatsHint": "Düzenlemek için dokun, taşımak için basılı tut",
     "addOutCat": "Harcama kategorisi ekle",
     "inCats": "Gelir kategorileri",
     "hiddenCats": "Gizli · geri getirmek için dokun",
@@ -714,7 +731,9 @@
     "version": "Sürüm {{version}}",
     "by": "Geliştiren: {{name}}",
     "source": "GitHub’da kaynak kodu",
-    "language": "Dil"
+    "language": "Dil",
+    "chooseHome": "Ana sayfa için seç",
+    "moreCats": "Daha fazla · kayıt formunda, ana sayfada değil"
   },
   "privacy": {
     "title": "Gizlilik",
@@ -742,7 +761,7 @@
   },
   "category": {
     "exampleOut": "ör. Evcil hayvan, Spor salonu",
-    "exampleIn": "ör. Serbest iş, İadeler",
+    "exampleIn": "ör. Prim, Bahşiş",
     "add": "Kategori ekle",
     "edit": "Kategoriyi düzenle",
     "newIn": "Yeni gelir kategorisi",
@@ -775,7 +794,11 @@
     "move": "Taşı",
     "moved_one": "{{name}} silindi · {{count}} kayıt taşındı",
     "moved_other": "{{name}} silindi · {{count}} kayıt taşındı",
-    "addedMore": "{{name}}, Daha fazla altına eklendi"
+    "addedMore": "{{name}}, Daha fazla altına eklendi",
+    "showHome": "Ana sayfada göster",
+    "showHomeHint": "Kapalıyken de kayıt formunda kalır",
+    "homeMax_one": "Ana sayfaya en fazla {{count}} kategori sığar",
+    "homeMax_other": "Ana sayfaya en fazla {{count}} kategori sığar"
   },
   "summary": {
     "title": "Harcama",
@@ -1036,12 +1059,15 @@
     "nudge": "Akşam hatırlatması",
     "nudgeHint": "O gün hiçbir şey yazılmadıysa",
     "check": "Bakiye kontrolü",
-    "checkHint": "Bakiyelerin hâlâ tutuyor mu?",
     "dues": "Vadeler",
     "duesHint": "Vade gününde, vade yoksa her ay",
     "nudgeAt": "Akşam hatırlatması saati",
-    "checkAt": "Bakiye kontrolü saati",
-    "duesAt": "Vade hatırlatması saati"
+    "duesAt": "Vade hatırlatması saati",
+    "everyDay": "Her gün",
+    "onDays": "Her {{days}}",
+    "daysLbl": "Bu günlerde",
+    "timeLbl": "Saat",
+    "pickDay": "En az bir gün seç"
   },
   "restore": {
     "btn": "Yedekten geri yükle",
@@ -1126,7 +1152,19 @@
     "other": "Diğer",
     "income": "Gelir",
     "gift": "Hediye",
-    "otherin": "Diğer"
+    "otherin": "Diğer",
+    "travel": "Seyahat",
+    "carrepair": "Araba tamiri",
+    "vet": "Veteriner",
+    "insurance": "Sigorta",
+    "taxes": "Vergiler",
+    "haircut": "Kuaför",
+    "furniture": "Mobilya",
+    "charity": "Bağış",
+    "freelance": "Serbest iş",
+    "interest": "Faiz",
+    "refund": "İade",
+    "sold": "Satışlar"
   },
   "lang": {
     "name": "Türkçe"
@@ -1134,5 +1172,14 @@
   "suggest": {
     "removeName": "“{{name}}” adını önerilerden kaldır",
     "removed": "“{{name}}” önerilerden kaldırıldı"
+  },
+  "first": {
+    "out": "Günlük harcamaların",
+    "in": "Olağan gelirlerin",
+    "outHint": "En çok neye harcadığını seç. Kalanlar kayıt formunda.",
+    "inHint": "Paranın nereden geldiğini seç. Kalanlar kayıt formunda.",
+    "done": "Bitti · ana sayfada {{count}}",
+    "step": "{{step}} / {{total}}",
+    "onHome": "ana sayfada"
   }
 }

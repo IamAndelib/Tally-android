@@ -621,6 +621,14 @@ html[dir="rtl"] .strip.fade {
   isolation: isolate; /* keeps .dhole inside it, above the donut */
   transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1);
 }
+/* the first use's picture of Home (homeSheet): a span of each part */
+#pickring {
+  margin: 6px 0 12px;
+}
+#pickring .dcenter > .dmode,
+#pickring .dcenter > .hint {
+  display: block;
+}
 .ring.edit .dwrap.pressed .dcenter {
   transform: scale(1.08);
   transition-duration: 0.09s;
@@ -672,6 +680,62 @@ html[dir="rtl"] .strip.fade {
 /* "4 entries ›" on the left, the totals on the right (one currency: "Total in USD" over the figure; several: "Total", then
    a line each, the code in a column and the figures right-aligned in the other); the bar grows downward, and a block too
    wide for the line moves under the label, still on the right */
+/* Spent | Received under the ring: two equal halves in a sunk track, the chosen one raised, each with its coloured − or
+   +; 36px to see and 48px to tap (each button's clear bands, as .sw) */
+.ringsw {
+  position: relative;
+  isolation: isolate; /* keeps the raised half behind its words, over the track */
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto;
+}
+.ringsw::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 4px 0;
+  border-radius: 20px;
+  background: var(--surface-high);
+}
+.ringsw button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 48px;
+  padding: 7px 18px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+}
+.ringsw button::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 7px 3px;
+  border-radius: 17px;
+}
+.ringsw button[aria-pressed="true"] {
+  color: var(--on-surface);
+}
+.ringsw button[aria-pressed="true"]::after {
+  background: var(--raised);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+}
+.ringsw .ic {
+  width: 1.15rem;
+  height: 1.15rem;
+  color: var(--spent);
+}
+.ringsw [data-v="in"] .ic {
+  color: var(--got);
+}
+.ringsw + .balbar {
+  margin-top: 4px;
+}
 .balbar {
   display: flex;
   flex-wrap: wrap;
@@ -1810,6 +1874,34 @@ input {
   box-shadow:
     0 0 0 3px var(--surface-low),
     0 0 0 5px var(--primary);
+}
+/* the chooser of what is on Home (homeSheet): a ticked one has its ring and a ✓ on its corner, the others are faded */
+.pickgrid .cat {
+  position: relative;
+}
+.pickgrid .cat[aria-pressed="false"] .ci {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+.pickgrid .tk {
+  position: absolute;
+  top: 2px;
+  left: calc(50% + 13px);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 0 0 2px var(--surface-low);
+}
+.pickgrid .tk .ic {
+  width: 14px;
+  height: 14px;
+}
+.pickgrid [aria-pressed="false"] .tk {
+  display: none;
 }
 /* the Move picker (deleteCat): the same grid on a dialog's surface */
 .mvgrid {
@@ -3095,6 +3187,46 @@ body.hasnav .snack {
   gap: 6px;
   flex: none;
 }
+/* the balance check's weekdays: a circle each, three or more in a row joined into one bar (.jl, .jr: joined on that
+   side); the whole cell is the button */
+.wdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  max-width: 420px;
+  margin-inline: min(0px, calc((100% - 336px) / 2)); /* seven 48px cells, a little past the words on a 360px phone */
+}
+.wdays button {
+  display: flex;
+  min-height: 48px;
+  padding: 2px;
+  font-weight: 600;
+}
+.wdays span {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--outline);
+  border-radius: 24px;
+}
+.wdays [aria-pressed="true"] span {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.wdays .jl {
+  padding-inline-start: 0;
+}
+.wdays .jr {
+  padding-inline-end: 0;
+}
+.wdays .jl span {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+.wdays .jr span {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
 /* Settings → Reminders: permissions Android was denied, one row each with a small Allow button */
 .rhealth {
   margin: 0 0 10px;
@@ -4318,6 +4450,7 @@ body.land .hmon .hcol {
   font-size: 0.8rem;
   color: var(--on-surface-variant);
 }
+/* a sheet's buttons that stay in view while it scrolls (Filters, the chooser of what is on Home) */
 .hfs-foot {
   position: sticky;
   bottom: calc(-20px - env(safe-area-inset-bottom, 0px));
@@ -4328,6 +4461,7 @@ body.land .hmon .hcol {
   margin: 16px -20px calc(-20px - env(safe-area-inset-bottom, 0px));
   padding: 12px 20px calc(20px + env(safe-area-inset-bottom, 0px));
   background: var(--surface-low);
+  z-index: 2;
 }
 .hfs-foot .btn {
   flex: 1 1 8rem;

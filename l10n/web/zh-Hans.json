@@ -402,7 +402,16 @@
     "summaryGot": "支出概览：已花{{spent}}，收入{{got}}",
     "summaryCharges": "支出概览：已花{{spent}}，其中费用{{charges}}",
     "summaryChargesGot": "支出概览：已花{{spent}}，其中费用{{charges}}，收入{{got}}",
-    "switchCur": "当前显示{{cur}}。切换到{{next}}"
+    "switchCur": "当前显示{{cur}}。切换到{{next}}",
+    "addMore": "在“更多”里记支出",
+    "addMoreShare": "在“更多”里记支出，占支出的{{share}}",
+    "addIn": "记收入：{{cat}}",
+    "addShareIn": "记收入：{{cat}}，占收入的{{share}}",
+    "addMoreIn": "在“更多”里记收入",
+    "addMoreShareIn": "在“更多”里记收入，占收入的{{share}}",
+    "extras": "额外款",
+    "summaryIn": "概览：收入{{got}}",
+    "summaryInExtras": "概览：收入{{got}}，其中额外款{{extras}}"
   },
   "donut": {
     "label": "圆环中间显示的内容",
@@ -621,7 +630,14 @@
     "checkYesterday": "昨天你花了{{amount}}。",
     "fix": "校正余额",
     "allMatch": "全都对得上",
-    "checked": "余额已确认"
+    "checked": "余额已确认",
+    "more": "更多",
+    "moreCount": "更多 · {{count}}",
+    "moreLabel_other": "更多，{{count}}个分类",
+    "everyday": "常用",
+    "spent": "支出",
+    "received": "收入",
+    "ringShows": "圆环显示的内容"
   },
   "fix": {
     "title": "余额校正",
@@ -684,7 +700,7 @@
     "searchArch": "搜索包括已归档的记录",
     "searchArchHint": "搜索时也会找到你归档的记录",
     "outCats": "支出分类",
-    "outCatsHint": "排列方式和首页完全一样。点按可编辑，长按拖动可移动。",
+    "outCatsHint": "点按可编辑，长按可移动",
     "addOutCat": "添加支出分类",
     "inCats": "收入分类",
     "hiddenCats": "已隐藏 · 点按可恢复",
@@ -698,7 +714,9 @@
     "version": "版本 {{version}}",
     "by": "作者：{{name}}",
     "source": "GitHub 上的源代码",
-    "language": "语言"
+    "language": "语言",
+    "chooseHome": "选择首页分类",
+    "moreCats": "更多 · 记账时可选，不在首页"
   },
   "privacy": {
     "title": "隐私",
@@ -726,7 +744,7 @@
   },
   "category": {
     "exampleOut": "如：宠物、健身",
-    "exampleIn": "如：兼职、退款",
+    "exampleIn": "如：奖金、小费",
     "add": "添加分类",
     "edit": "编辑分类",
     "newIn": "新收入分类",
@@ -753,7 +771,10 @@
     "moveThen": "然后删除{{name}}。",
     "move": "移动",
     "moved_other": "已删除{{name}} · 已移动{{count}}条记录",
-    "addedMore": "已添加{{name}}，在“更多”里"
+    "addedMore": "已添加{{name}}，在“更多”里",
+    "showHome": "在首页显示",
+    "showHomeHint": "关闭后，记账时仍可选",
+    "homeMax_other": "首页最多显示{{count}}个分类"
   },
   "summary": {
     "title": "支出",
@@ -1005,12 +1026,15 @@
     "nudge": "晚间提醒",
     "nudgeHint": "当天什么都没记时",
     "check": "余额核对",
-    "checkHint": "你的余额还对得上吗？",
     "dues": "到期日",
     "duesHint": "到期当天提醒；没有到期日则每月提醒",
     "nudgeAt": "晚间提醒时间",
-    "checkAt": "余额核对时间",
-    "duesAt": "到期日提醒时间"
+    "duesAt": "到期日提醒时间",
+    "everyDay": "每天",
+    "onDays": "每{{days}}",
+    "daysLbl": "提醒日",
+    "timeLbl": "时间",
+    "pickDay": "至少选一天"
   },
   "restore": {
     "btn": "从备份恢复",
@@ -1091,7 +1115,19 @@
     "other": "其他",
     "income": "收入",
     "gift": "红包",
-    "otherin": "其他"
+    "otherin": "其他",
+    "travel": "旅行",
+    "carrepair": "修车",
+    "vet": "宠物医疗",
+    "insurance": "保险",
+    "taxes": "税费",
+    "haircut": "理发",
+    "furniture": "家具",
+    "charity": "捐款",
+    "freelance": "自由职业",
+    "interest": "利息",
+    "refund": "退款",
+    "sold": "卖东西"
   },
   "lang": {
     "name": "简体中文"
@@ -1099,5 +1135,14 @@
   "suggest": {
     "removeName": "从建议中移除“{{name}}”",
     "removed": "已从建议中移除“{{name}}”"
+  },
+  "first": {
+    "out": "你的日常支出",
+    "in": "你的常见收入",
+    "outHint": "选出最常花钱的地方，其余的记账时仍可选。",
+    "inHint": "选出钱从哪里来，其余的记账时仍可选。",
+    "done": "完成 · 首页{{count}}个",
+    "step": "第{{step}}步，共{{total}}步",
+    "onHome": "在首页"
   }
 }

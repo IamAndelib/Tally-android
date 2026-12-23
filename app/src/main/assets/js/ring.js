@@ -7,7 +7,9 @@
 
 /* Where n tiles go around the donut: evenly spaced on a circle that hugs the donut.
    More categories → smaller tiles, so the circle stays round and there is never an empty slot.
-   Slots come back clockwise, starting just left of 12 o'clock. */
+   Slots come back clockwise, starting just left of 12 o'clock, each with its angle (`at`, a fraction of the circle from
+   12 o'clock). One to four tiles sit in the corners instead, the third of three at the bottom middle. */
+const RING_FEW = [[], [-1 / 8], [-1 / 8, 1 / 8], [-1 / 8, 1 / 8, 1 / 2], [-1 / 8, 1 / 8, 3 / 8, 5 / 8]];
 /* distance from a tile centre to the donut edge, in tile sizes (smaller = bigger donut); checked against every n and width */
 const DONUT_GAP = 0.64;
 const TAU = 2 * Math.PI;
@@ -19,8 +21,9 @@ function ringLayout(n, W) {
     H = W,
     slots = [];
   for (let i = 0; i < n; i++) {
-    const th = -TAU / 4 + (n === 1 ? 0 : (i - 0.5) / n) * TAU;
-    slots.push({ x: W / 2 + r * Math.cos(th), y: H / 2 + r * Math.sin(th) });
+    const at = RING_FEW[n] ? RING_FEW[n][i] : (i - 0.5) / n,
+      th = (at - 1 / 4) * TAU;
+    slots.push({ x: W / 2 + r * Math.cos(th), y: H / 2 + r * Math.sin(th), at });
   }
   return { W, H, u, slots, cx: W / 2, cy: H / 2, D: Math.max(2 * (r - DONUT_GAP * u), 90) };
 }
@@ -35,8 +38,8 @@ function nearestInSlice(a, start, w) {
   if (rel >= e && rel <= w - e) return a;
   return circDist(a, start + e) < circDist(a, start + w - e) ? start + e : start + w - e;
 }
-/* a slice's colour: its category's, or the Charges part's grey */
-const sliceCol = id => (id === CHARGES ? CHARGES_C : cat(id).c);
+/* a slice's colour: its category's, More's, or the grey of the part without one (Charges, Extras) */
+const sliceCol = id => (id === CHARGES || id === EXTRAS ? CHARGES_C : id === MORE ? MORE_C : cat(id).c);
 let RE = null; /* the Settings preview's layout + order while it is on screen */
 let HOME_RING = null; /* what Home's ring was last drawn from, to draw it again smaller (fitChargeLabel) */
 /* what the middle of the Home donut shows (settings.donut, always one of these: migrate()); tapping the Settings
@@ -62,7 +65,7 @@ const ringNameW = (c, f, u) => Math.min(ringTextW(catName(c), f), u * 0.92);
 /* whether every tile's name fits (docs/decisions.md, 2026-12-18: on every tile or on none): it and the % under it
    (Home) clear of the next tile's icon, name and %, by a pixel across; a line that only reaches into a corner of the
    icon's box is clear of it too, as the icon is a circle. Laid out as .rt does it: the icon (d) 4px from the top, then
-   2px apart the name's line (1.3) and the %'s (1.1), each centred (ringLabels). */
+   2px apart the name's line (1.3) and the %'s (1.1), each centred (ringLabels). names false: the same for a ring of icons and their % alone. */
 function ringLabels(L, cats, d, f, share, names) {
   const { u, slots } = L,
     rect = (x, w, t, h) => ({ l: x - w / 2, r: x + w / 2, t, b: t + h });
@@ -75,9 +78,9 @@ function ringLabels(L, cats, d, f, share, names) {
     return { icon: rect(x, d, y - u / 2 + 4, d), lines };
   });
 }
-function ringNamesFit(L, cats, d, f, share) {
+function ringNamesFit(L, cats, d, f, share, names = true) {
   const n = cats.length,
-    tiles = ringLabels(L, cats, d, f, share, true);
+    tiles = ringLabels(L, cats, d, f, share, names);
   const meet = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > -1 && Math.min(a.b, b.b) > Math.max(a.t, b.t),
     /* the icon's box, and within a pixel of the circle in it: the line's nearest point to its centre */
     onIcon = (l, c) => {
@@ -90,9 +93,14 @@ function ringNamesFit(L, cats, d, f, share) {
     clear = (a, b) => a.lines.every(l => !onIcon(l, b.icon) && b.lines.every(m => !meet(l, m)));
   return n < 2 || tiles.every((a, i) => clear(a, tiles[(i + 1) % n]) && clear(tiles[(i + 1) % n], a));
 }
+/* o: mode "home" (the ring itself, with the period's sums by category in o.by and their total in o.sum) or "edit" (the
+   Settings preview), or "pick" (a picture of it, o.w wide, for the first use: nothing to tap, not read out); o.kind:
+   "out" (spending) or "in" */
 function ringHTML(cats, o) {
   const home = o.mode === "home",
-    W = Math.max(240, RINGW || $("#app").clientWidth - 24),
+    pick = o.mode === "pick",
+    inc = o.kind === "in",
+    W = Math.max(240, o.w || RINGW || $("#app").clientWidth - 24),
     L = ringLayout(Math.max(cats.length, 1), W);
   const { u, D, cx, cy, H } = L,
     rows = home ? 1.3 + 1.1 : 1.3, // line heights under the icon: the name, and on Home its % (see .rt .cn / .cp)
@@ -113,17 +121,18 @@ function ringHTML(cats, o) {
     /* and across: every name clear of the next tile, or no name on the whole ring */
     share = c => {
       const v = home ? o.by[c.id] || 0 : 0;
-      return v ? percent(Math.max(1, Math.round((v / o.spent) * 100))) : "";
+      return v ? percent(Math.max(1, Math.round((v / o.sum) * 100))) : "";
     },
     dmin = Math.ceil(u * 0.42);
   /* before the names are left out, the icons give up more room, a pixel at a time down to dmin, until every name and
      % is clear of its neighbours: a % touching the next icon by a pixel hid every name (issue #85) */
   let dn = room >= dfit - 1 ? dfit : 0;
   while (dn && !ringNamesFit(L, cats, dn, f, share)) dn = dn > dmin ? dn - 1 : 0;
-  const names = dn > 0,
-    /* no name: only the % on Home, which still has to fit, clear of the next icon on the diagonal too (a small
-       ring on a phone held sideways): the name's line less a little */
-    d = names ? dn : Math.round(Math.max(u * 0.42, Math.min(d0, room + (home ? 1 * f : f * rows))));
+  const names = dn > 0;
+  /* no name: only the % on Home, which still has to fit, clear of the next icon on the diagonal too (a small ring on a
+     phone held sideways): the name's line less a little, then a pixel or two off the icons where one still touches */
+  let d = names ? dn : Math.round(Math.max(u * 0.42, Math.min(d0, room + (home ? 1 * f : f * rows))));
+  while (home && !names && d > u * 0.36 && !ringNamesFit(L, cats, d, f, share, false)) d--;
   const pos = cats.map((c, i) => {
     const s = L.slots[i];
     return {
@@ -135,11 +144,15 @@ function ringHTML(cats, o) {
       ang: (((Math.atan2(s.y - cy, s.x - cx) / TAU + 0.25) % 1) + 1) % 1,
     };
   });
+  /* the tile an entry just saved counts in: its category's, or More */
+  const popped = FX.cat && moreCats(o.kind).some(c => c.id === FX.cat) ? MORE : FX.cat;
   const tile = p => {
-    const v = share(p.c);
+    const v = share(p.c),
+      more = p.c.id === MORE;
     return (
-      '<button class="cat rt' +
-      (home ? (FX.cat === p.c.id ? " saved" : "") : " tile") +
+      (pick ? "<span" : "<button") +
+      ' class="cat rt' +
+      (home ? (popped === p.c.id ? " saved" : "") : pick ? "" : " tile") +
       '" style="left:' +
       (p.x - u / 2).toFixed(1) +
       "px;top:" +
@@ -152,14 +165,19 @@ function ringHTML(cats, o) {
       d +
       "px;--f:" +
       f.toFixed(1) +
-      'px" data-act="' +
-      (home ? "add-cat" : "cat-edit") +
-      '" data-v="' +
-      esc(p.c.id) +
-      '"' +
+      'px"' +
+      (pick
+        ? ""
+        : ' data-act="' + (home ? (more ? "add-more" : "add-cat") : "cat-edit") + '" data-v="' + esc(p.c.id) + '"') +
       (home
         ? ' aria-label="' +
-          (v ? TH("ring.addShare", { cat: catName(p.c), share: v }) : TH("ring.add", { cat: catName(p.c) })) +
+          (more
+            ? v
+              ? TH(inc ? "ring.addMoreShareIn" : "ring.addMoreShare", { share: v })
+              : TH(inc ? "ring.addMoreIn" : "ring.addMore")
+            : v
+              ? TH(inc ? "ring.addShareIn" : "ring.addShare", { cat: catName(p.c), share: v })
+              : TH(inc ? "ring.addIn" : "ring.add", { cat: catName(p.c) })) +
           '"'
         : "") +
       ">" +
@@ -179,12 +197,13 @@ function ringHTML(cats, o) {
           esc(v) +
           "</span>"
         : "") +
-      "</button>"
+      (pick ? "</span>" : "</button>")
     );
   };
-  /* the period's charges outside purchases (docs/specs/charges.md, Home): a grey slice after the categories', true to
-     size, and a label in the ring's top right corner (or on a line of its own: fitChargeLabel) */
-  const chg = home && o.spent > 0 ? rnd(o.by[CHARGES] || 0) : 0;
+  /* the period's charges outside purchases (docs/specs/charges.md, Home), or on Received its extras: a grey slice after
+     the categories', true to size, and a label in the ring's top right corner (or on a line of its own: fitChargeLabel) */
+  const grey = inc ? EXTRAS : CHARGES,
+    chg = home && o.sum > 0 ? rnd(o.by[grey] || 0) : 0;
   if (home) HOME_RING = [cats, o];
   const R = 40,
     C = 2 * Math.PI * R,
@@ -192,14 +211,14 @@ function ringHTML(cats, o) {
   let segs = "",
     lines = "",
     rot = -90;
-  if (home && o.spent > 0) {
+  if (home && o.sum > 0) {
     /* slices follow the tiles clockwise (not size), so leader lines never cross */
     const posOf = id => pos.find(p => p.c.id === id);
     const ent = Object.entries(o.by)
       .filter(([, v]) => v > 0)
-      .map(([id, v]) => ({ id, v, w: v / o.spent, p: posOf(id), start: 0 }))
-      /* a hidden category (no tile) after the tiles' slices, and CHARGES last of all */
-      .sort((a, b) => (a.p ? a.p.ang : a.id === CHARGES ? 3 : 2) - (b.p ? b.p.ang : b.id === CHARGES ? 3 : 2));
+      .map(([id, v]) => ({ id, v, w: v / o.sum, p: posOf(id), start: 0 }))
+      /* a hidden category (no tile) after the tiles' slices, and the grey one last of all */
+      .sort((a, b) => (a.p ? a.p.ang : a.id === grey ? 3 : 2) - (b.p ? b.p.ang : b.id === grey ? 3 : 2));
     let off = 0;
     ent.forEach(s => {
       s.start = off;
@@ -297,7 +316,7 @@ function ringHTML(cats, o) {
       x2 = x1 + (x2 - x1) * k;
       y2 = y1 + (y2 - y1) * k;
       if (Math.hypot(x2 - x1, y2 - y1) < 4) return;
-      const col = cat(s.id).c;
+      const col = sliceCol(s.id);
       lines +=
         '<line x1="' +
         x1.toFixed(1) +
@@ -346,7 +365,8 @@ function ringHTML(cats, o) {
   if (home) {
     const cs = viewCurs(),
       mode = S.settings.donut;
-    /* what the middle shows (Settings: tap the donut): spent, received, both, or nothing; the ring itself never changes */
+    /* what the middle shows (Settings: tap the donut): spent, received, both, or nothing; the ring itself never changes.
+       On Received: what came in, unless it is nothing */
     const big = (n, cls, sign) =>
       '<div class="s' +
       (n ? cls : " zero") +
@@ -357,27 +377,34 @@ function ringHTML(cats, o) {
       esc(money(n, o.cur, true)) +
       "</div>";
     let mid = "";
-    if (mode === "out") mid = big(o.spent, "") + (!o.spent ? '<div class="hint">' + TH("ring.tapCat") + "</div>" : "");
+    const hint = '<div class="hint">' + TH("ring.tapCat") + "</div>";
+    if (inc) mid = mode === "none" ? "" : o.got ? big(o.got, " in", "+") : hint;
+    else if (mode === "out") mid = big(o.spent, "") + (!o.spent ? hint : "");
     else if (mode === "in") mid = big(o.got, " in", "+");
     else if (mode === "both")
       mid =
         (o.got ? '<div class="g">+' + esc(money(o.got, o.cur, true)) + "</div>" : "") +
         big(o.spent, "") +
-        (!o.spent && !o.got ? '<div class="hint">' + TH("ring.tapCat") + "</div>" : "");
+        (!o.spent && !o.got ? hint : "");
     center =
       '<button class="dwrap" data-act="summary" aria-label="' +
       TH(
-        chg > 0
-          ? o.got
-            ? "ring.summaryChargesGot"
-            : "ring.summaryCharges"
-          : o.got
-            ? "ring.summaryGot"
-            : "ring.summary",
+        inc
+          ? chg > 0
+            ? "ring.summaryInExtras"
+            : "ring.summaryIn"
+          : chg > 0
+            ? o.got
+              ? "ring.summaryChargesGot"
+              : "ring.summaryCharges"
+            : o.got
+              ? "ring.summaryGot"
+              : "ring.summary",
         {
           spent: money(o.spent, o.cur),
           got: money(o.got, o.cur),
           charges: money(chg, o.cur),
+          extras: money(chg, o.cur),
         }
       ) +
       '" style="' +
@@ -394,6 +421,17 @@ function ringHTML(cats, o) {
           TH("ring.switchCur", { cur: o.cur, next: cs[(cs.indexOf(o.cur) + 1) % cs.length] }) +
           "</button>"
         : "");
+  } else if (pick) {
+    center =
+      '<span class="dwrap" style="' +
+      box +
+      '">' +
+      donut +
+      '<span class="dcenter"><span class="dhole"></span><span class="dmode">' +
+      esc(countText(cats.length)) +
+      '</span><span class="hint">' +
+      TH("first.onHome") +
+      "</span></span></span>";
   } else {
     RE = { L, order: cats.map(c => c.id) };
     center =
@@ -415,6 +453,7 @@ function ringHTML(cats, o) {
     '"' +
     (home ? ' id="ring"' : "") +
     ' style="' +
+    (pick ? "width:" + W.toFixed(1) + "px;margin:0 auto;" : "") +
     // centred in its pane (sideways phone: vertically too, the pane being the window's height)
     (home && RINGW
       ? "width:" +
@@ -447,7 +486,7 @@ function ringHTML(cats, o) {
         'px"><i style="background:' +
         CHARGES_C +
         '"></i><span dir="auto">' +
-        TH("ring.charges") +
+        TH(inc ? "ring.extras" : "ring.charges") +
         "</span><b>" +
         esc(money(chg, o.cur, true)) +
         "</b></div>"

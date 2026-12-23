@@ -99,4 +99,12 @@ function outDir(name) {
   return dir;
 }
 
-module.exports = { chromium, appUrl, launchOptions, outDir };
+/** Past the two sheets that follow a new notebook's first account (71-first-use.js), leaving the usual categories. */
+async function skipFirstUse(page) {
+  await page.waitForSelector("#sheet .step");
+  await page.waitForTimeout(330); // sooner, a tap where the last one was is the second of a double tap
+  await page.click('#sheet [data-act="close"]');
+  await page.waitForTimeout(330);
+}
+
+module.exports = { chromium, appUrl, launchOptions, outDir, skipFirstUse };

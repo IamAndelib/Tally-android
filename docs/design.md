@@ -92,8 +92,13 @@ links that would need the internet.
   From 600 px: a side rail. From 840 px: two panes on Home, Assets and Liabilities, and sheets become centred dialogs.
   A phone held sideways gets the ring alone on the left at full height and everything else on the right.
 - **Home, top to bottom:** app bar (period, search, history, settings) → balance chips (swipe sideways) → the
-  category ring around the day's donut → the balance bar → − / Transfer / + → Borrow / Lend. The ring is
+  category ring around the day's donut → Spent | Received → the balance bar → − / Transfer / + → Borrow / Lend. The ring is
   the main input; it is as big as the pane allows (`RINGW`). The chip row fades at an edge where more chips wait.
+- **Spent | Received** turns the same ring to income and always starts on Spent. It is a sunk track in two equal halves,
+  the chosen one raised in a neutral tone, with a red − and a green + before the words (`.ringsw`).
+- **More on the ring:** Home holds up to 24 categories of each kind; the rest share one grey tile and slice, "More",
+  which opens the entry form with them on show. Which are on Home is picked in Settings (Choose for Home), in a
+  category's own form, and in a new notebook's first two steps; a tick is never the only sign of it.
 - **Charges on Home:** when the period has charges that are not part of a purchase, the ring gets one grey slice and a
   corner label (a grey dot, "Charges", its amount); the label moves above the ring when a tile would touch it.
 - **The balance bar is stacked:** "4 entries ›" on the left; on the right "Total in USD" over the figure, or, with
@@ -179,6 +184,8 @@ links that would need the internet.
     continue on the Filters line and wrap only when it is full, with Clear all as the last one;
   - *name suggestions* (people under Lend / Borrow, payees under Paid to / Received from): compact, each
     with its own ✕ that removes the name from the suggestions (its entries keep it) and offers Undo;
+  - *weekdays* (the balance check): seven circles in the week's order, picked ones filled, three or more in a row joined
+    into one bar, and always a line under them that says the days in words;
   - *dropdown chips* end in ▾ (category in the entry form, period chip, From/To).
 - **Buttons, by weight:** one filled button per sheet or dialog (Save, Transfer, Record payment, Show N entries);
   tonal for secondary actions that are still common (Archive, History, Allow); text buttons for light actions

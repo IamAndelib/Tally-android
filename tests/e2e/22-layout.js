@@ -7,7 +7,7 @@
 // LAYOUT_FULL=1 runs every size with every text scale (the default is a smaller matrix that still covers the edges);
 // LAYOUT_ONLY=<device ids> runs only those sizes. Then the languages with the longest words (German, Russian) and
 // Chinese run on the tightest sizes; LAYOUT_LANGS=<codes> picks others (en-XA: accented English a third longer).
-// LAYOUT_PART=<k>/<n> runs one part of n, so n processes side by side cover all of it: the last part is the checks after
+// SUITE_PART=<k>/<n> runs one part of n, so n processes side by side cover all of it: the last part is the checks after
 // the sizes, the others share the sizes (the ones the Charges label's check needs are all in the first).
 const { chromium, appUrl, launchOptions, outDir } = require("./harness");
 const OUT = outDir("22-layout");
@@ -516,7 +516,7 @@ function inspect() {
       if (a.contains(b) || b.contains(a)) continue;
       // the calculator keypad slides over the form on purpose (the form scrolls above it)
       if (!!a.closest(".calc") !== !!b.closest(".calc")) continue;
-      // and the Filters sheet's sticky foot over the chips that scroll up behind it
+      // and a sheet's sticky foot (Filters, the chooser of what is on Home) over what scrolls up behind it
       if (!!a.closest(".hfs-foot") !== !!b.closest(".hfs-foot")) continue;
       // so do the period arrows over the label's padding (on top of it, each keeping its 48px)
       if (a.closest(".pnav") && b.closest(".pnav")) continue;
@@ -559,7 +559,7 @@ function inspect() {
     const pad = [...document.querySelectorAll(".calc")].find(vis); // the open one (a form with a card has several)
     if (pad && cy > pad.getBoundingClientRect().top - 1) clipped = true; // (a middle on its edge: half under it)
     const foot = document.querySelector(".hfs-foot");
-    if (foot && vis(foot) && !e.closest(".hfs-foot") && cy > foot.getBoundingClientRect().top) clipped = true;
+    if (foot && vis(foot) && !e.closest(".hfs-foot") && cy > foot.getBoundingClientRect().top - 1) clipped = true;
     if (clipped) continue;
     const hit = document.elementFromPoint(cx, cy);
     // (the calculator's caret mirror, its blinking caret too, lies over the amount on purpose: a tap there places the
@@ -2441,6 +2441,129 @@ function inspect() {
     await charges("home-15");
     await seed(24);
     await shot("home-24", null);
+    /* categories under More: its tile beside 24 others, and in a usual ring */
+    const under = async (n, label) => {
+      await page.evaluate(n => {
+        const some = shownCats("out").slice(n);
+        some.forEach(c => (c.home = false));
+        if (!some.length)
+          S.cats.push({ id: "m1", name: "Car repair", i: "car_repair", e: "", c: "#b0671f", kind: "out", home: false });
+        S.txns.push({ id: "m1", ts: 1, date: today(), type: "expense", amount: 85, account: S.accounts[0].id });
+        S.txns.at(-1).cat = moreCats("out")[0].id;
+        S.txns.at(-1).note = "";
+        commit();
+      }, n);
+      await shot(label, null);
+      const got = await page.evaluate(() => [homeCats("out").length, !!$('#ring [data-act="add-more"]')]);
+      if (got[0] !== n || !got[1]) summary[tag + " " + label] = ["not " + n + " categories and More: " + got];
+    };
+    await under(24, "home-24-more");
+    await under(11, "home-11-more");
+    /* the entry form's two pages, Settings with More's grid, and the chooser: its button in view at the top and at the
+       end of the list */
+    await shot(
+      "entry-more-home",
+      ev(() => txSheet(null, "expense"))
+    );
+    await shot(
+      "entry-more-rest",
+      ev(() => txSheet(null, "expense", MORE))
+    );
+    await shot(
+      "category-home-switch",
+      ev(() => catForm(moreCats("out")[0].id))
+    );
+    await shot(
+      "settings-more",
+      ev(() => {
+        V.screen = "settings";
+        render();
+        document.querySelector('#app [data-act="home-choose"]').scrollIntoView({ block: "center" });
+      })
+    );
+    for (const end of [false, true])
+      await shot("home-choose" + (end ? "-end" : ""), async () => {
+        await page.evaluate(end => {
+          for (let i = shownCats("out").length; i < 30; i++)
+            S.cats.push({
+              id: "n" + i,
+              name: "Versicherung " + i,
+              i: "shield",
+              e: "",
+              c: "#4b5fd6",
+              kind: "out",
+              home: false,
+            });
+          homeSheet("out");
+          if (end) $("#sheet .p").scrollTop = 1e5;
+        }, end);
+        await page.waitForTimeout(80); // the sheet at rest
+        const gap = await page.evaluate(() => {
+          const b = $('#sheet [data-act="home-done"]').getBoundingClientRect();
+          return b.top < 0 || b.bottom > innerHeight ? Math.round(b.bottom - innerHeight) : null;
+        });
+        if (gap != null) summary[tag + " home-choose"] = ["Done is out of view by " + gap + "px"];
+        /* scrolled to its end, the grid is wholly above the button's foot */
+        const under = await page.evaluate(() =>
+          Math.round(
+            $("#sheet .pickgrid").getBoundingClientRect().bottom - $("#sheet .hfs-foot").getBoundingClientRect().top
+          )
+        );
+        if (end && under > 0) summary[tag + " home-choose-end"] = ["the last row is under Done by " + under + "px"];
+      });
+    /* the balance check's days: all in one bar, and one bar beside single days */
+    await shot(
+      "check-days",
+      ev(() => checkSheet())
+    );
+    await shot(
+      "check-days-some",
+      ev(() => (checkSheet(), [2, 6].forEach(checkDay)))
+    );
+    /* the first use's two steps, and Home's ring on Received: a usual few, with More, and 24 */
+    await shot(
+      "first-use-1",
+      ev(() => homeSheet("out", { step: 1 }))
+    );
+    await shot(
+      "first-use-2",
+      ev(() => homeSheet("in", { step: 2 }))
+    );
+    for (const n of [3, 24])
+      await shot("home-received-" + n, async () => {
+        await page.evaluate(n => {
+          for (let i = shownCats("in").length; i <= n; i++)
+            S.cats.push({ id: "r" + i, name: "Rückerstattung " + i, i: "receipt", e: "", c: "#a646c9", kind: "in" });
+          setHome(
+            "in",
+            shownCats("in")
+              .slice(0, n)
+              .map(c => c.id)
+          );
+          shownCats("in").forEach((c, i) =>
+            S.txns.push({
+              id: "ri" + n + i,
+              ts: 1,
+              date: today(),
+              type: "income",
+              amount: 90 + i,
+              account: S.accounts[0].id,
+            })
+          );
+          shownCats("in").forEach((c, i) => {
+            const t = S.txns.at(i - shownCats("in").length);
+            t.cat = c.id;
+            t.note = "";
+          });
+          V.ring = "in";
+          commit();
+        }, n);
+        const got = await page.evaluate(() => document.querySelectorAll("#ring .rt").length);
+        if (got !== n + 1) summary[tag + " home-received-" + n] = [got + " circles, not " + (n + 1)];
+      });
+    await page.evaluate(() => (V.ring = "out"));
+    await page.evaluate(() => (V.screen = "home"));
+    await seed(24);
     await shot(
       "settings-24",
       ev(() => {
@@ -2453,7 +2576,7 @@ function inspect() {
     console.log(tag + ": " + states.length + " states");
     await ctx.close();
   };
-  const [part, parts] = (process.env.LAYOUT_PART || "1/1").split("/").map(Number),
+  const [part, parts] = (process.env.SUITE_PART || "1/1").split("/").map(Number),
     label = d => d.lang === "en" && d.s === 1.3 && ["small-16x9", "phone-landscape"].includes(d.id),
     others = runs.filter(d => !label(d)),
     /* the first part's two come first in its share */
