@@ -2497,7 +2497,9 @@ function inspect() {
           homeSheet("out");
           if (end) $("#sheet .p").scrollTop = 1e5;
         }, end);
-        await page.waitForTimeout(80); // the sheet at rest
+        await page.waitForTimeout(80);
+        // the sheet at rest, however busy the machine is
+        await page.waitForFunction(() => !document.getAnimations().some(a => a.playState === "running"));
         const gap = await page.evaluate(() => {
           const b = $('#sheet [data-act="home-done"]').getBoundingClientRect();
           return b.top < 0 || b.bottom > innerHeight ? Math.round(b.bottom - innerHeight) : null;
