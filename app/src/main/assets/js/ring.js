@@ -461,7 +461,7 @@ function ringHTML(cats, o) {
         "px;margin:" +
         (document.body.classList.contains("land")
           ? "0 auto"
-          : document.body.classList.contains("short")
+          : document.body.classList.contains("short") && chg <= 0 // the Charges label keeps its room
             ? "-4px auto 0"
             : "4px auto 0") +
         ";"
