@@ -97,7 +97,7 @@ tools/gen_i18n.py         regenerates js/i18n/ from l10n/web/
 | `js/homecats.js` | which categories are on Home and which under "More": the ring's More tile, the entry form's two pages, the chooser |
 | `js/loans.js` | loans and lendings |
 | `js/sheets.js` | entry, transfer, balance-fix, account and category forms, the entries sheet, the charge and extra card, name suggestions |
-| `js/change.js` | an entry already written, used again or put right: its details copied as text (`entryText()`), the same entry again for today (`dupEntry()`) |
+| `js/change.js` | an entry already written, used again or put right: its details copied as text (`entryText()`), the same entry again for today (`dupEntry()`), several at once to one category or account (`changeMany()`), one person written two ways joined (`joinPeople()`) |
 | `js/assets.js` | other assets: the form, an asset's sheet (Update price / Update worth), a quantity × price (`qtyFig()`, `priceFig()`, `assetWorth()`), "Paid from" on a new one |
 | `js/trade.js` | buying and selling an asset: the entry it leaves, what it does to the asset (`tradeMove()`, `settle()`, `tradesGone()`), its form and its rows on the asset's sheet |
 | `js/summary.js` | the spending summary |
@@ -258,7 +258,7 @@ suites starting with 15). They run on a fixed date, 2026-06-17, so results don't
 go to `tests/e2e/output/`. Add or extend a suite for every fix and feature.
 
 The Android shell is tested with JUnit in `app/src/test/` (`./gradlew testDebugUnitTest`; CI runs it with every build).
-Its date rules live in plain-Java classes (no Android types, such as `MonthlyDue.java` and `CheckDays.java`); the backup, the shell's copy of
+Its date rules live in plain-Java classes (no Android types, such as `MonthlyDue.java`, `CheckDays.java` and `DueDays.java`); the backup, the shell's copy of
 the saved data and the reminders run against [Robolectric](https://robolectric.org)'s Android, on the oldest version
 Tally supports and the one it targets (`robolectric.properties`), with `FakeFolder` as a backup folder that can fail.
 

@@ -520,6 +520,8 @@ function inspect() {
       if (!!a.closest(".hfs-foot") !== !!b.closest(".hfs-foot")) continue;
       // so do the period arrows over the label's padding (on top of it, each keeping its 48px)
       if (a.closest(".pnav") && b.closest(".pnav")) continue;
+      // the selection's bar at the bottom over the rows that scroll behind it (3c: the last one can clear it)
+      if (!!a.closest(".selbar") !== !!b.closest(".selbar")) continue;
       // and History's pinned block over the entries that scroll under it
       if (pinned(a) !== pinned(b)) continue;
       const x = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left),
@@ -538,6 +540,10 @@ function inspect() {
     if (r.right > winW + 1 || r.left < -1)
       out.push("bar control off screen " + name(e) + " " + Math.round(r.left) + "–" + Math.round(r.right));
   }
+  // 3c. the selection's bar never hides the last rows for good: the page leaves room for all of it at its end
+  const selb = layer.id === "app" && layer.querySelector(".selbar");
+  if (selb && parseFloat(getComputedStyle(document.querySelector("main")).paddingBottom) < selb.offsetHeight)
+    out.push("no room to scroll the last row clear of the selection's bar");
   // 11. every control in view can be tapped: nothing lies on top of its middle (a bar, a scrim, another layer). One
   //     only partly in view (under the bottom bar, past its panel's edge, behind the keypad) is reached by scrolling.
   const nav = layer.id === "app" && document.querySelector("#nav"),
@@ -565,7 +571,7 @@ function inspect() {
     // (the calculator's caret mirror, its blinking caret too, lies over the amount on purpose: a tap there places the
     // caret)
     // (under the bottom bar: reached by scrolling)
-    if (hit && hit.closest("#nav")) continue;
+    if (hit && (hit.closest("#nav") || (hit.closest(".selbar") && !e.closest(".selbar")))) continue;
     // (under History's pinned block, scrolled: reached by scrolling back)
     if (scrollY > 0 && hit && pinned(hit) && !pinned(e)) continue;
     if (hit && hit !== e && !e.contains(hit) && !hit.closest('[data-act="calc-pos"]'))

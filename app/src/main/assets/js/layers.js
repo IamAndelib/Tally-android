@@ -154,7 +154,8 @@ function askDialog(title, text, okText, onOk, o) {
    `run` happens after the dialog has closed. With `confirm: {title, text, ok}` the button first asks again: a second
    step replaces this one in place, with Cancel and the button itself (named `ok`, else its label) side by side.
    o.row puts two buttons side by side, as that step does; o.pair the last two of a stack (Cancel | Archive), which stack
-   too, the way out last, where their words don't fit. o.html: more of the question, between its text and the answers (a
+   too, the way out last, where their words don't fit. o.x: two real answers side by side, the way out a cross in the
+   corner (no button for it). o.html: more of the question, between its text and the answers (a
    switch).
    Back, Escape and a tap outside close the whole dialog from any step: Back on a confirm step is the same as its Cancel
    (nothing was done, so there is nothing to step back to), so one Back always gets out of a dialog about data.
@@ -185,13 +186,22 @@ function choiceDialog(title, text, buttons, o) {
   $("#pop").innerHTML =
     '<div class="pop scrim" data-act="pop-bg"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="cd-t"' +
     (text ? ' aria-describedby="cd-x"' : "") +
-    '><h3 class="dlg-t" id="cd-t">' +
+    ">" +
+    (o && o.x ? '<div class="qh">' : "") +
+    '<h3 class="dlg-t" id="cd-t">' +
     esc(title) +
     "</h3>" +
+    (o && o.x
+      ? '<button class="icon qx" data-act="pd-close" aria-label="' +
+        TH("common.cancel") +
+        '">' +
+        ic("close") +
+        "</button></div>"
+      : "") +
     (text ? '<p class="dlg-x" id="cd-x">' + esc(text) + "</p>" : "") +
     ((o && o.html) || "") +
     '<div class="cd-btns' +
-    (o && o.row ? " cd-row" : "") +
+    (o && (o.row || o.x) ? " cd-row" : "") +
     '">' +
     btns.slice(0, pair).join("") +
     (pair < btns.length ? '<div class="cd-pair">' + btns.slice(pair).join("") + "</div>" : "") +

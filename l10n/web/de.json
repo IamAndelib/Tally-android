@@ -541,6 +541,19 @@
     "onlyBorrowPays_other": "Es ist der einzige Eintrag: Die Schuld und ihre {{count}} Zahlungen werden gelöscht.",
     "editEntry": "Eintrag bearbeiten",
     "rename": "Umbenennen",
+    "join": {
+      "sameAs": "Dieselbe Person wie",
+      "title": "{{a}} und {{b}} zusammenlegen?",
+      "lend": "{{who}} schuldet dir insgesamt {{amount}}",
+      "borrow": "Du schuldest {{who}} insgesamt {{amount}}",
+      "names": "{{from}} heißt überall {{to}}",
+      "extras": "Extras: {{before}} → {{after}}",
+      "charges": "Gebühren: {{before}} → {{after}}",
+      "extrasDays": "Extras wandern auf andere Tage",
+      "chargesDays": "Gebühren wandern auf andere Tage",
+      "keep": "Beide behalten",
+      "join": "Zusammenlegen"
+    },
     "dueBefore": "Das Datum liegt vor dem Leihdatum",
     "payBefore": "Eine Zahlung vom {{date}} liegt davor",
     "alreadyPaid": "Schon {{amount}} zurückgezahlt",
@@ -1047,6 +1060,21 @@
     "show_one": "{{count}} Eintrag zeigen",
     "show_other": "{{count}} Einträge zeigen",
     "savedGone": "Gespeichert · nicht mehr in dieser Liste"
+  },
+  "many": {
+    "bar": "Auswahl ändern",
+    "catTitle_one": "Kategorie für {{count}} Eintrag",
+    "catTitle_other": "Kategorie für {{count}} Einträge",
+    "accTitle_one": "Konto für {{count}} Eintrag",
+    "accTitle_other": "Konto für {{count}} Einträge",
+    "move_one": "{{count}} Eintrag nach {{account}} verschieben",
+    "move_other": "{{count}} Einträge nach {{account}} verschieben",
+    "changed_one": "{{count}} Eintrag geändert",
+    "changed_other": "{{count}} Einträge geändert",
+    "stay_one": "{{count}} Eintrag bleibt, wie er ist",
+    "stay_other": "{{count}} Einträge bleiben, wie sie sind",
+    "stayTransfer": "Die Umbuchung bleibt, wie sie ist",
+    "oneCur": "Wähle nur eine Währung"
   },
   "archive": {
     "title": "Archiviert",

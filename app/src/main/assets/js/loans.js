@@ -684,6 +684,25 @@ function loanRename() {
     '" value="' +
     esc(l.person || "") +
     '">';
+  const names = otherNames(l);
+  if (names.length)
+    h2.parentElement.insertAdjacentHTML(
+      "afterend",
+      '<div class="joinrow"><span class="lbl">' +
+        TH("loan.join.sameAs") +
+        "</span>" +
+        names
+          .map(
+            x =>
+              '<button class="chip" data-act="loan-join" data-v="' +
+              esc(x.id) +
+              '"><span class="chn" dir="auto">' +
+              esc(x.person) +
+              "</span></button>"
+          )
+          .join("") +
+        "</div>"
+    );
   const el = $("#l-person");
   el.focus();
   el.select();
@@ -702,13 +721,27 @@ function loanRenameDone(keep, blur) {
     keep = false;
   }
   el.id = ""; // answered: the field leaving with the title below is not a second answer (focusout)
+  const row = $("#sheet .joinrow");
+  if (row) row.remove();
   if (!keep || name === l.person) {
     loanTitle(l);
     if (!blur) $('#sheet [data-act="loan-rename"]').focus();
     return;
   }
+  const same = joinName(l, name);
+  if (same) {
+    loanTitle(l); // until it is answered (the cross: the name as it was)
+    if (!blur) $('#sheet [data-act="loan-rename"]').focus();
+    joinAsk(id, same);
+    return;
+  }
+  loanNamed(id, name);
+  if (!blur) $('#sheet [data-act="loan-rename"]').focus();
+}
+/* this loan under another name, with Undo */
+function loanNamed(id, name) {
   const back = loanBack(id);
-  showName("people", name, l.person);
+  showName("people", name, loan(id).person);
   withUndo(
     T("common.saved"),
     () => {
@@ -718,7 +751,6 @@ function loanRenameDone(keep, blur) {
     back
   );
   loanTitle(loan(id));
-  if (!blur) $('#sheet [data-act="loan-rename"]').focus();
 }
 /* the loan's note, left changed: saved with "Saved · Undo". A draw holding the note it was saved with (saveLoan writes
    it on both, and the sheet shows it once) keeps holding the loan's. */

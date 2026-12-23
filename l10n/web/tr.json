@@ -541,6 +541,19 @@
     "onlyBorrowPays_other": "Borcun tek kaydı bu: borç ve {{count}} ödemesi de silinir.",
     "editEntry": "Kaydı düzenle",
     "rename": "Yeniden adlandır",
+    "join": {
+      "sameAs": "Aynı kişi:",
+      "title": "{{a}} ve {{b}} birleştirilsin mi?",
+      "lend": "{{who}} sana toplam {{amount}} borçlu",
+      "borrow": "{{who}} için toplam borcun {{amount}}",
+      "names": "{{from}} her yerde {{to}} olur",
+      "extras": "Ekstralar: {{before}} → {{after}}",
+      "charges": "Masraflar: {{before}} → {{after}}",
+      "extrasDays": "Ekstralar başka günlere geçer",
+      "chargesDays": "Masraflar başka günlere geçer",
+      "keep": "İkisi de kalsın",
+      "join": "Birleştir"
+    },
     "dueBefore": "Bu tarih, paranın verildiği ya da alındığı günden önce",
     "payBefore": "{{date}} tarihli bir ödeme bundan önce geliyor",
     "alreadyPaid": "Zaten {{amount}} geri ödendi",
@@ -1047,6 +1060,21 @@
     "showNone": "Kayıt yok",
     "swap": "Nereden ile Nereyi değiştir",
     "savedGone": "Kaydedildi · artık bu listede değil"
+  },
+  "many": {
+    "bar": "Seçilenleri değiştir",
+    "catTitle_one": "{{count}} kaydın kategorisi",
+    "catTitle_other": "{{count}} kaydın kategorisi",
+    "accTitle_one": "{{count}} kaydın hesabı",
+    "accTitle_other": "{{count}} kaydın hesabı",
+    "move_one": "{{count}} kaydı taşı: {{account}}",
+    "move_other": "{{count}} kaydı taşı: {{account}}",
+    "changed_one": "{{count}} kayıt değişti",
+    "changed_other": "{{count}} kayıt değişti",
+    "stay_one": "{{count}} kayıt olduğu gibi kalır",
+    "stay_other": "{{count}} kayıt olduğu gibi kalır",
+    "stayTransfer": "Transfer olduğu gibi kalır",
+    "oneCur": "Tek para birimi seç"
   },
   "archive": {
     "title": "Arşiv",

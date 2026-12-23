@@ -1035,6 +1035,32 @@ function balancesAfter(change) {
     Object.assign(S, { txns, loans, accounts, assets });
   }
 }
+/* a balance below zero and lower than it was */
+const sinks = (n, o) => n < -0.0005 && n < o - 0.0005;
+/* the first day at whose end change() leaves an account (not a card) below zero and lower than it was, or "": for a
+   change to entries of several days, which can dip on any day in between. change() must leave every entry's day alone. */
+function firstDip(change) {
+  let after = [];
+  const ends = () => {
+      const b = openingBalances(),
+        out = [];
+      [...S.txns]
+        .sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0))
+        .forEach((t, i, all) => {
+          applyEntry(b, t);
+          if (!all[i + 1] || all[i + 1].date !== t.date) out.push({ date: t.date, b: { ...b } });
+        });
+      return out;
+    },
+    before = ends(),
+    own = S.accounts.filter(a => a.type !== "card");
+  balancesAfter(() => {
+    change();
+    after = ends();
+  });
+  const d = after.find((x, i) => own.some(a => sinks(x.b[a.id], before[i].b[a.id])));
+  return d ? d.date : "";
+}
 /* Money sources (not credit cards) shouldn't go below zero. Try the change on a copy first; if it would take an account
    below zero (now, or at the end of that day) and lower than it already was, ask before saving. */
 function guardOverdraw(mutate, date, proceed) {
@@ -1045,13 +1071,12 @@ function guardOverdraw(mutate, date, proceed) {
       mutate();
       d1 = balances(addDays(date, 1));
     });
-  const low = (n, o) => n < -0.0005 && n < o - 0.0005;
-  const bad = S.accounts.find(a => a.type !== "card" && (low(b1[a.id], b0[a.id]) || low(d1[a.id], d0[a.id])));
+  const bad = S.accounts.find(a => a.type !== "card" && (sinks(b1[a.id], b0[a.id]) || sinks(d1[a.id], d0[a.id])));
   if (!bad) {
     proceed();
     return;
   }
-  const now = low(b1[bad.id], b0[bad.id]),
+  const now = sinks(b1[bad.id], b0[bad.id]),
     had = now ? b0[bad.id] : d0[bad.id],
     will = now ? b1[bad.id] : d1[bad.id];
   const v = { account: bad.name, had: money(had, bad.currency), will: signed(will, bad.currency), day: dayLabel(date) },

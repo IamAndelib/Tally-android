@@ -185,11 +185,13 @@ function drawScreen() {
   } else app.innerHTML = homeView();
   dayWatch("#app"); // Home's pane: its period's rows past the first chunk
   fitFigures(app);
+  fitSelBar();
   histCenter(app);
   histPin();
   if (document.fonts.status === "loading")
     document.fonts.ready.then(() => {
       fitFigures(app);
+      fitSelBar();
       histCenter(app);
       histPinSet(); // the month headings' height in the web font
     });
@@ -1472,7 +1474,15 @@ function dayGroups(list, hist) {
   });
   return cur ? h + "</div>" : h;
 }
-/* a row ticked or unticked in History's selection: that row and the count change, not the whole (long) list */
+/* the selection's actions: two by two where a word doesn't fit; the list's end and the snackbar stay above them */
+function fitSelBar() {
+  const b = /** @type {HTMLElement} */ ($("#app .selbar"));
+  document.body.classList.toggle("selecting", !!b);
+  if (!b) return;
+  if ([...b.children].some(x => x.scrollWidth > x.clientWidth + 1)) b.classList.add("two");
+  document.body.style.setProperty("--selbar", b.offsetHeight + "px");
+}
+/* a row ticked or unticked in History's selection: that row, the count and the actions change, not the whole (long) list */
 function selSync(b) {
   const on = V.sel.has(b.dataset.v),
     n = V.sel.size;
@@ -1480,7 +1490,8 @@ function selSync(b) {
   b.setAttribute("aria-pressed", on);
   b.querySelector(".em.pick").innerHTML = ic(on ? "checked" : "unchecked");
   $("#app .appbar h1").outerHTML = selTitle(n);
-  $('#app [data-act="sel-del"]').disabled = $('#app [data-act="sel-arch"]').disabled = !n;
+  $("#app .selbar").outerHTML = selBar();
+  fitSelBar();
   const all = $('#app [data-act="sel-all"]'),
     every = histAllSelected();
   all.setAttribute("aria-label", T(every ? "history.clearSel" : "history.selAll"));

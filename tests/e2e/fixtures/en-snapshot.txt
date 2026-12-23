@@ -1851,8 +1851,6 @@ title "Tally"
 @aria-label="2 selected"
 "2"
 @aria-label="Select all"
-@aria-label="Archive selected"
-@aria-label="Delete selected"
 @aria-label="Pick a period: All time"
 "All time"
 "Filters"
@@ -2599,6 +2597,13 @@ title "Tally"
 "Groceries"
 "−⁠$46.20"
 "Everyday account"
+@aria-label="Change what is selected"
+"Category"
+"Account"
+@aria-label="Archive selected"
+"Archive"
+@aria-label="Delete selected"
+"Delete"
 title "Tally"
 === settings-backup-error
 #app
@@ -13201,6 +13206,6 @@ title "Tally"
 title "Tally"
 === native
 {
- "reminders": "{\"daily\":{\"on\":true,\"h\":21,\"m\":0},\"check\":{\"on\":true,\"h\":0,\"m\":0,\"days\":[0,1,2,3,4,5,6],\"text\":\"Everyday account $2,587.58 · Cash −⁠$4,630.00 · Credit card −⁠$350.00 · Savings abroad €14,500.00\",\"checked\":\"2026-06-17\"},\"duesAt\":{\"h\":9,\"m\":0},\"lastEntry\":\"2026-06-17\",\"dues\":[{\"id\":\"L1\",\"date\":\"2026-06-16\",\"kind\":\"lend\",\"who\":\"Alexandra Johnson-Smith\",\"amount\":\"$200.00\",\"total\":\"$1,200.00\",\"next\":{\"date\":\"2026-06-22\",\"amount\":\"$1,000.00\",\"total\":\"$1,200.00\",\"both\":\"$1,200.00\",\"bothTotal\":\"\"}},{\"id\":\"L2\",\"date\":\"2026-07-07\",\"kind\":\"borrow\",\"who\":\"Sam\",\"amount\":\"€2,500.00\",\"total\":\"\"}]}",
+ "reminders": "{\"daily\":{\"on\":true,\"h\":21,\"m\":0},\"check\":{\"on\":true,\"h\":0,\"m\":0,\"days\":[0,1,2,3,4,5,6],\"text\":\"Everyday account $2,587.58 · Cash −⁠$4,630.00 · Credit card −⁠$350.00 · Savings abroad €14,500.00\",\"checked\":\"2026-06-17\"},\"duesAt\":{\"h\":9,\"m\":0},\"lastEntry\":\"2026-06-17\",\"dues\":[{\"id\":\"L1\",\"date\":\"2026-06-16\",\"kind\":\"lend\",\"who\":\"Alexandra Johnson-Smith\",\"days\":[{\"date\":\"2026-06-16\",\"amount\":200},{\"date\":\"2026-06-22\",\"amount\":1000}],\"left\":1200,\"fmt\":{\"pre\":\"$\",\"suf\":\"\",\"dec\":\".\",\"grp\":\",\",\"g1\":3,\"g2\":3,\"min\":1,\"dp\":2,\"zero\":\"0\"}},{\"id\":\"L2\",\"date\":\"2026-07-07\",\"kind\":\"borrow\",\"who\":\"Sam\",\"days\":[{\"date\":\"2026-07-07\",\"amount\":2500}],\"left\":2500,\"fmt\":{\"pre\":\"€\",\"suf\":\"\",\"dec\":\".\",\"grp\":\",\",\"g1\":3,\"g2\":3,\"min\":1,\"dp\":2,\"zero\":\"0\"}}]}",
  "widget": "{\"date\":\"2026-06-17\",\"balance\":\"−⁠$2,392.42\",\"spent\":\"$178.60\",\"zero\":\"$0.00\"}"
 }

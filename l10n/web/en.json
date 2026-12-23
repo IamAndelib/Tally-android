@@ -541,6 +541,19 @@
     "onlyBorrowPays_other": "It’s its only entry: the loan and its {{count}} payments go.",
     "editEntry": "Edit entry",
     "rename": "Rename",
+    "join": {
+      "sameAs": "Same person as",
+      "title": "Join {{a}} and {{b}}?",
+      "lend": "{{who}} owes you {{amount}} in all",
+      "borrow": "You owe {{who}} {{amount}} in all",
+      "names": "{{from}} becomes {{to}} everywhere",
+      "extras": "Extras: {{before}} → {{after}}",
+      "charges": "Charges: {{before}} → {{after}}",
+      "extrasDays": "Extras move to other days",
+      "chargesDays": "Charges move to other days",
+      "keep": "Keep both",
+      "join": "Join"
+    },
     "dueBefore": "That date is before the money was lent or borrowed",
     "payBefore": "A payment on {{date}} comes before that",
     "alreadyPaid": "Already paid back {{amount}}",
@@ -1047,6 +1060,21 @@
     "showNone": "No entries",
     "swap": "Swap from and to",
     "savedGone": "Saved · no longer in this list"
+  },
+  "many": {
+    "bar": "Change what is selected",
+    "catTitle_one": "Category for {{count}} entry",
+    "catTitle_other": "Category for {{count}} entries",
+    "accTitle_one": "Account for {{count}} entry",
+    "accTitle_other": "Account for {{count}} entries",
+    "move_one": "Move {{count}} entry to {{account}}",
+    "move_other": "Move {{count}} entries to {{account}}",
+    "changed_one": "Changed {{count}} entry",
+    "changed_other": "Changed {{count}} entries",
+    "stay_one": "{{count}} entry stays as it is",
+    "stay_other": "{{count}} entries stay as they are",
+    "stayTransfer": "The transfer stays as it is",
+    "oneCur": "Pick one currency"
   },
   "archive": {
     "title": "Archived",

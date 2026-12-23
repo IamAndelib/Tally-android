@@ -728,7 +728,7 @@ const seed = () => ({
   /* History's or the Archived screen's top bar: each button's action and name */
   const bar = () =>
     page.evaluate(() =>
-      [...document.querySelectorAll("#app header.appbar button")].map(
+      [...document.querySelectorAll("#app header.appbar button, #app .selbar button")].map(
         b => b.dataset.act + ":" + (b.getAttribute("aria-label") || "") + (b.disabled ? ":off" : "")
       )
     );
@@ -1014,6 +1014,8 @@ const seed = () => ({
         J([
           "sel-cancel:Stop selecting",
           "sel-all:Select all",
+          "sel-cat::off",
+          "sel-acc::off",
           "sel-arch:Archive selected:off",
           "sel-del:Delete selected:off",
         ]),

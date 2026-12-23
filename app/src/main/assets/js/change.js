@@ -139,3 +139,274 @@ function dupEntry(id) {
 }
 /* the category entry t is filed under, if there still is one */
 const plainCat = t => S.cats.find(c => c.id === t.cat);
+
+/* ---- several entries at once: History's selection (selBar) ---- */
+/* what a change can do with entries ids: `list`, the spending and received ones it changes (never an add-on: it goes
+   with its entry); `stay`, the others, left as they are (transfers, loans, fixes, assets); `cur`, the list's
+   currencies; `to`, the open accounts it could move to */
+function selCan(ids) {
+  const all = ids.map(id => entry(id)).filter(Boolean),
+    can = t => (t.type === "expense" || t.type === "income") && !isAddOn(t),
+    list = all.filter(can),
+    cur = [...new Set(list.map(t => acc(t.account).currency))];
+  return {
+    list,
+    stay: all.filter(t => !can(t)),
+    cur,
+    to: activeAccounts().filter(a => a.currency === cur[0] && list.some(t => t.account !== a.id)),
+  };
+}
+/* Files entries ids under a category (those of its kind) or moves them to an account; what they have already isn't
+   touched. Each entry's add-on goes along (a purchase's charge has its purchase's category). Moving one gives its
+   balance fix back what it took: that fix is the old account's. Returns how many changed. */
+function changeMany(ids, to) {
+  const kind = to.cat && (cat(to.cat).kind === "in" ? "income" : "expense"),
+    list = selCan(ids).list.filter(t => (to.cat ? t.type === kind && t.cat !== to.cat : t.account !== to.account));
+  list.forEach(t => {
+    const a = addOnOf(t);
+    if (to.cat) {
+      t.cat = to.cat;
+      if (a && t.type === "expense") a.cat = to.cat;
+      return;
+    }
+    fixGiveBack(t);
+    t.account = to.account;
+    if (a) a.account = to.account;
+  });
+  return list.length;
+}
+/* "The transfer stays as it is", or how many entries do */
+const manyStay = stay =>
+  stay.length
+    ? "<div>" +
+      (stay.length === 1 && stay[0].type === "transfer"
+        ? TH("many.stayTransfer")
+        : TH("many.stay", { count: stay.length })) +
+      "</div>"
+    : "";
+/* the one value all of the list share, or "" */
+const shared = (list, k) => (list.length && list.every(t => t[k] === list[0][k]) ? list[0][k] : "");
+/* the change, with one Undo for all of it. The selection stays, for the next change, less what a filter no longer
+   lists; with nothing left it ends. The focus goes back to the button (act) it came from. */
+function manySave(ids, to, act) {
+  closeSheet();
+  let n = 0;
+  withUndo(
+    () => T("many.changed", { count: n }),
+    () => {
+      n = changeMany(ids, to);
+    }
+  );
+  if (V.sel && !V.sel.size) selEnd();
+  else landFocus(['[data-act="' + act + '"]']);
+}
+function manyCatSheet(ids, page) {
+  const { list, stay } = selCan(ids),
+    type = list.some(t => t.type === "expense") ? "expense" : "income",
+    mine = list.filter(t => t.type === type),
+    kind = type === "income" ? "in" : "out",
+    sel = shared(mine, "cat");
+  F = { kind: "many", ids, type, cat: sel, page: page || catPageOf(kind, sel) };
+  openSheet(
+    T("many.catTitle", { count: mine.length }),
+    '<div class="catgrid" id="f-catgrid">' +
+      catPageHTML(kind, sel, F.page) +
+      "</div>" +
+      (stay.length ? '<div class="chsum">' + manyStay(stay) + "</div>" : "")
+  );
+}
+/* a category is one tap; the one they all have already changes nothing */
+function manyCat(id) {
+  const { ids } = F;
+  if (id === F.cat) closeSheet();
+  else manySave(ids, { cat: id }, "sel-cat");
+}
+/* Add in the grid: the new category is used at once; closed without one, the choice comes back */
+function manyCatNew() {
+  const { ids, type, page } = F;
+  let saved = false;
+  BACKTO = { screen: V.screen, open: () => saved || manyCatSheet(ids, page) };
+  sheetSwap = true;
+  catForm(
+    null,
+    type === "income" ? "in" : "out",
+    id => {
+      saved = true;
+      manySave(ids, { cat: id }, "sel-cat");
+    },
+    page === "more"
+  );
+}
+function manyAccSheet(ids) {
+  const { list, cur } = selCan(ids);
+  F = { kind: "many", ids, account: shared(list, "account") };
+  openSheet(
+    T("many.accTitle", { count: list.length }),
+    accChips(
+      "f-acc",
+      F.account,
+      null,
+      activeAccounts().filter(a => a.currency === cur[0])
+    ) +
+      '<div id="many-sum"></div><div class="gap"></div><div class="gap"></div><button class="btn" data-act="many-move"></button>'
+  );
+  manyAcc(F.account);
+}
+/* the account picked: the balances it changes, before and after, and the button saying what it does */
+function manyAcc(id) {
+  F.account = id;
+  setPressed("f-acc", id);
+  const { list, stay } = selCan(F.ids),
+    n = id ? list.filter(t => t.account !== id).length : 0,
+    was = balances(),
+    then = n ? balancesAfter(() => changeMany(F.ids, { account: id })) : was,
+    fig = (b, a) => figHTML(money(b[a.id], a.currency)),
+    rows = S.accounts
+      .filter(a => a.id === id || (n && list.some(t => t.account === a.id)))
+      .filter(() => n)
+      .sort((a, b) => +(a.id === id) - +(b.id === id)) // where it goes comes last
+      .map(
+        a =>
+          '<div class="r"><span>' +
+          accTag(a) +
+          "</span><span>" +
+          fig(was, a) +
+          " → <b>" +
+          fig(then, a) +
+          "</b></span></div>"
+      )
+      .join(""),
+    go = /** @type {HTMLButtonElement} */ ($('#sheet [data-act="many-move"]'));
+  $("#many-sum").innerHTML = rows || stay.length ? '<div class="chsum">' + rows + manyStay(stay) + "</div>" : "";
+  go.disabled = !n;
+  go.innerHTML = n ? ic("check") + TH("many.move", { count: n, account: acc(id).name }) : TH("common.pickAccount");
+}
+function manyMove() {
+  const { ids, account } = F,
+    change = () => changeMany(ids, { account });
+  guardOverdraw(change, firstDip(change) || today(), () => manySave(ids, { account }, "sel-acc"));
+}
+
+/* ---- one person written two ways: the loan sheet's rename ---- */
+const nameKey = s => curFold(s || "").trim();
+/* one loan of each other person, the one with the newest entry first, six at most ("Same person as"); not the names
+   taken off the suggestions */
+function otherNames(l) {
+  const seen = new Set([nameKey(l.person), "", ...hiddenNames("people")]),
+    last = x => Math.max(0, ...loanEntries(x.id).map(t => t.ts || 0));
+  return S.loans
+    .map(x => ({ x, ts: last(x) }))
+    .sort((a, b) => b.ts - a.ts)
+    .filter(({ x }) => !seen.has(nameKey(x.person)) && seen.add(nameKey(x.person)))
+    .slice(0, 6)
+    .map(({ x }) => x);
+}
+/* What joining loan id's person to `name` does: `all`, the loans of the old name (each takes the new one), and `into`,
+   the open ones of either name that become one list, by direction and currency: [kept, those emptied into it]. The
+   loan on the sheet is the one kept. */
+function joinPlan(id, name) {
+  const old = nameKey(loan(id).person),
+    all = S.loans.filter(l => nameKey(l.person) === old),
+    by = new Map();
+  S.loans
+    .filter(l => all.includes(l) || nameKey(l.person) === nameKey(name))
+    .sort((a, b) => +(b.id === id) - +(a.id === id))
+    .forEach(l => {
+      const i = loanInfo(l),
+        k = l.kind + i.cur;
+      if (i.open) by.set(k, (by.get(k) || []).concat(l));
+    });
+  /* only lists the old name is part of: two of the other name alone stay as they are */
+  const into = [...by.values()].filter(g => g.length > 1 && g.some(l => all.includes(l)));
+  return { all, into: into.map(([keep, ...gone]) => ({ keep, gone })) };
+}
+/* the name as it is written already, when another person has it and joining would do more than rename this loan; "" else */
+function joinName(l, name) {
+  const key = nameKey(name),
+    other = key !== nameKey(l.person) && S.loans.find(x => nameKey(x.person) === key);
+  if (!other) return "";
+  const p = joinPlan(l.id, name);
+  return p.into.length || p.all.length > 1 ? other.person : "";
+}
+/* Joins them: no entry is changed but for the list it is in, so no balance moves and what is owed in all stays; the
+   lists' notes go one after the other. */
+function joinPeople(id, name) {
+  const { all, into } = joinPlan(id, name);
+  all.forEach(l => (l.person = name));
+  into.forEach(({ keep, gone }) => {
+    const ids = new Set(gone.map(l => l.id));
+    S.txns = S.txns.slice(); // a new list: each loan's entries are found anew (loanEntries)
+    S.txns.forEach(t => {
+      if (t.type === "loan" && ids.has(t.loan)) t.loan = keep.id;
+    });
+    keep.note = [...new Set([keep, ...gone].map(l => l.note).filter(Boolean))].join(" · ");
+    S.loans = S.loans.filter(l => !ids.has(l.id));
+    relinkLoan(keep.id);
+  });
+}
+/* What the question says, worked out on copies: `owed`, each joined list's total; `parts`, where the amounts on top
+   counted so far (Extras, charges) change, as payments then go to whichever draw is due first: their sums before and
+   after, equal when only the days change. */
+function joinSays(id, name) {
+  const kept = joinPlan(id, name).into.map(g => ({ id: g.keep.id, ids: [g.keep, ...g.gone].map(l => l.id) })),
+    count = ids => {
+      LPC = null;
+      const mine = loanParts().filter(p => ids.includes((entry(p.of) || {}).loan)),
+        days = {};
+      mine.forEach(p => (days[p.date] = rnd((days[p.date] || 0) + p.amount)));
+      return { sum: rnd(mine.reduce((s, p) => s + p.amount, 0)), days: JSON.stringify(Object.entries(days).sort()) };
+    },
+    before = kept.map(k => count(k.ids)),
+    owed = [],
+    parts = [];
+  tryChange(() => {
+    joinPeople(id, name);
+    kept.forEach((k, n) => {
+      const l = loan(k.id),
+        i = loanInfo(l),
+        now = count([k.id]);
+      owed.push({ kind: l.kind, left: i.left, cur: i.cur });
+      if (now.days !== before[n].days) parts.push({ kind: l.kind, cur: i.cur, was: before[n].sum, now: now.sum });
+    });
+  });
+  LPC = null;
+  return { owed, parts };
+}
+function joinAsk(id, name) {
+  const old = loan(id).person,
+    { owed, parts } = joinSays(id, name),
+    fig = (n, cur) => hideFig(money(n, cur), "loan:" + id),
+    lines = [
+      ...owed.map(o =>
+        T(o.kind === "lend" ? "loan.join.lend" : "loan.join.borrow", { who: name, amount: fig(o.left, o.cur) })
+      ),
+      ...(owed.length ? [] : [T("loan.join.names", { from: old, to: name })]),
+      ...parts.map(p => {
+        const lend = p.kind === "lend";
+        return p.was === p.now
+          ? T(lend ? "loan.join.extrasDays" : "loan.join.chargesDays")
+          : T(lend ? "loan.join.extras" : "loan.join.charges", {
+              before: money(p.was, p.cur),
+              after: money(p.now, p.cur),
+            });
+      }),
+    ];
+  choiceDialog(
+    T("loan.join.title", { a: old, b: name }),
+    lines.join("\n"),
+    [
+      { role: "out", label: T("loan.join.keep"), run: () => loanNamed(id, name) },
+      {
+        role: "main",
+        label: T("loan.join.join"),
+        run: () => {
+          const back = loanBack(id);
+          showName("people", name, old);
+          withUndo(T("common.saved"), () => joinPeople(id, name), { row: id }, back);
+          loanRedraw();
+        },
+      },
+    ],
+    { x: true }
+  );
+}

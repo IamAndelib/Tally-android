@@ -95,6 +95,10 @@ document.addEventListener(
       case "loan-open":
         loanOpen(v);
         break;
+      case "loan-join": // "Same person as": a name tapped
+        $("#l-person").value = (loan(v) || {}).person || "";
+        loanRenameDone(true);
+        break;
       case "loan-rename":
         loanRename();
         break;
@@ -447,19 +451,22 @@ document.addEventListener(
         break;
       }
       case "f-cat":
-        pickCat(v);
+        if (F.kind === "many") manyCat(v);
+        else pickCat(v);
         break;
       case "f-catpage":
         catPage(v, true);
         break;
       case "f-cat-new":
-        txQuickAdd("cat");
+        if (F.kind === "many") manyCatNew();
+        else txQuickAdd("cat");
         break;
       case "f-acc-new":
         txQuickAdd("acc");
         break;
       case "f-acc":
-        pickAccount(v);
+        if (F.kind === "many") manyAcc(v);
+        else pickAccount(v);
         break;
       case "tx-save":
         saveTx();
@@ -795,6 +802,16 @@ document.addEventListener(
         render();
         break;
       }
+      case "sel-cat":
+        manyCatSheet([...V.sel]);
+        break;
+      case "sel-acc":
+        if (el.getAttribute("aria-disabled")) snack(T("many.oneCur"));
+        else manyAccSheet([...V.sel]);
+        break;
+      case "many-move":
+        manyMove();
+        break;
       /* archiving asks nothing and is never refused (it changes no balance or loan): the selection goes, with Undo */
       case "sel-arch": {
         if (!V.sel || !V.sel.size) return;
@@ -1038,7 +1055,8 @@ document.addEventListener(
 );
 /* the loan sheet's name field left: the rename is done (loanRenameDone) */
 document.addEventListener("focusout", ev => {
-  if (/** @type {HTMLElement} */ (ev.target).id === "l-person") {
+  const in_ = e => !!e && !!e.closest && !!e.closest("#l-person, #sheet .joinrow"); // the names to pick are part of it
+  if (in_(ev.target) && !in_(ev.relatedTarget)) {
     loanRenameDone(true, true);
     snackLetThrough();
   }

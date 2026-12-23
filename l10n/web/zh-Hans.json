@@ -528,6 +528,19 @@
     "onlyBorrowPays_other": "这是它唯一的记录：这笔借入和它的{{count}}笔还款会一并删除。",
     "editEntry": "编辑记录",
     "rename": "重命名",
+    "join": {
+      "sameAs": "同一个人：",
+      "title": "合并{{a}}和{{b}}？",
+      "lend": "{{who}}共欠你{{amount}}",
+      "borrow": "你共欠{{who}}{{amount}}",
+      "names": "{{from}}全部改为{{to}}",
+      "extras": "额外款：{{before}} → {{after}}",
+      "charges": "费用：{{before}} → {{after}}",
+      "extrasDays": "额外款会移到其他日期",
+      "chargesDays": "费用会移到其他日期",
+      "keep": "保留两个",
+      "join": "合并"
+    },
     "dueBefore": "这个日期早于借出或借入的日期",
     "payBefore": "{{date}}有一笔还款早于这个日期",
     "alreadyPaid": "已还{{amount}}",
@@ -1014,6 +1027,16 @@
     "showNone": "没有记录",
     "swap": "交换转出和转入",
     "savedGone": "已保存 · 已不在此列表中"
+  },
+  "many": {
+    "bar": "更改所选",
+    "catTitle_other": "{{count}}条记录的分类",
+    "accTitle_other": "{{count}}条记录的账户",
+    "move_other": "把{{count}}条记录移到{{account}}",
+    "changed_other": "已更改{{count}}条记录",
+    "stay_other": "{{count}}条记录保持不变",
+    "stayTransfer": "这笔转账保持不变",
+    "oneCur": "请只选一种货币"
   },
   "archive": {
     "title": "已归档",

@@ -528,6 +528,19 @@
     "onlyBorrowPays_other": "Ini satu-satunya transaksinya: utang dan {{count}} pembayarannya ikut terhapus.",
     "editEntry": "Ubah transaksi",
     "rename": "Ganti nama",
+    "join": {
+      "sameAs": "Orang yang sama dengan",
+      "title": "Gabungkan {{a}} dan {{b}}?",
+      "lend": "{{who}} berutang total {{amount}} padamu",
+      "borrow": "Kamu berutang total {{amount}} kepada {{who}}",
+      "names": "{{from}} menjadi {{to}} di mana-mana",
+      "extras": "Tambahan: {{before}} → {{after}}",
+      "charges": "Biaya: {{before}} → {{after}}",
+      "extrasDays": "Tambahan pindah ke hari lain",
+      "chargesDays": "Biaya pindah ke hari lain",
+      "keep": "Simpan keduanya",
+      "join": "Gabungkan"
+    },
     "dueBefore": "Tanggal itu sebelum uangnya dipinjamkan atau dipinjam",
     "payBefore": "Ada pembayaran pada {{date}} sebelum itu",
     "alreadyPaid": "Sudah dibayar {{amount}}",
@@ -1014,6 +1027,16 @@
     "showNone": "Tidak ada transaksi",
     "swap": "Tukar asal dan tujuan",
     "savedGone": "Disimpan · tidak lagi ada di daftar ini"
+  },
+  "many": {
+    "bar": "Ubah yang dipilih",
+    "catTitle_other": "Kategori untuk {{count}} transaksi",
+    "accTitle_other": "Akun untuk {{count}} transaksi",
+    "move_other": "Pindahkan {{count}} transaksi ke {{account}}",
+    "changed_other": "{{count}} transaksi diubah",
+    "stay_other": "{{count}} transaksi tetap seperti semula",
+    "stayTransfer": "Transfer tetap seperti semula",
+    "oneCur": "Pilih satu mata uang saja"
   },
   "archive": {
     "title": "Arsip",
