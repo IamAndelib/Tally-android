@@ -5,6 +5,22 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.10]
+
+### Added
+
+- Any number of categories. Home holds up to 24 of a kind; the rest share a "More" circle on the ring, which adds up what
+  was spent under it, and open in the entry form with a tap on More. "Choose for Home" in Settings picks which is
+  where, and so does "Show on Home" in a category's own form.
+- Home's ring shows your income too: tap Received under it. It always opens on Spent.
+- A new notebook asks for your everyday categories and your usual income in two short steps, with rarer ones (travel,
+  vet, insurance, taxes and more) ready under More. A notebook you already have stays as it is.
+- The balance check comes on the weekdays you pick, any or all of them, at the time you pick.
+
+### Changed
+
+- Settings shows categories off Home, and hidden ones, below the ring, ready to edit or bring back.
+
 ## [1.5.9] — 2026-12-22
 
 ### Added

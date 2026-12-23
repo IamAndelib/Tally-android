@@ -245,6 +245,25 @@ const J = x => JSON.stringify(x);
     await ctx.close();
   }
 
+  // ---- a phone held sideways: there are categories to tick in view, not only the picture of the ring
+  {
+    const { ctx, page } = await open({ viewport: { width: 740, height: 360 }, screen: { width: 740, height: 360 } });
+    const r = await page.evaluate(() => {
+      const d = blank();
+      d.settings.cur = "USD";
+      d.accounts = [{ id: "b", name: "Bank", type: "bank", currency: "USD", opening: 1 }];
+      S = migrate(d);
+      commit();
+      firstUse();
+      const foot = $("#sheet .hfs-foot").getBoundingClientRect().top;
+      return [...document.querySelectorAll('#sheet [data-act="home-pick"]')].filter(
+        b => b.getBoundingClientRect().bottom <= foot
+      ).length;
+    });
+    ok(r >= 4, "sideways: a row of categories is in view " + r);
+    await ctx.close();
+  }
+
   ok(!errors.length, "no page errors " + J(errors));
   await browser.close();
   console.log(fails ? fails + " FAILED" : "ALL PASSED");

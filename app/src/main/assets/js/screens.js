@@ -165,6 +165,12 @@ function drawScreen() {
       ? Math.max(240, Math.min(pw, innerHeight - 12))
       : Math.max(300, Math.min(pw, ((screen && screen.availHeight) || innerHeight) - 440));
   }
+  /* a short upright phone: the ring gives up a little (and css/app.css the gaps around it), so the switch under it
+     doesn't push − and + off the screen */
+  const high = Math.max(innerHeight, ((screen && screen.availHeight) || 0) - 80), // not the keyboard's shorter window
+    short = !twoPane() && innerWidth < RAIL_AT && high < 800;
+  document.body.classList.toggle("short", short);
+  if (short && V.screen === "home") RINGW = app.clientWidth - 40;
   if (V.screen === "history") {
     app.innerHTML = historyView();
     histWatch();
@@ -437,10 +443,11 @@ let checkAsked = "";
 function checkDue() {
   const r = S.settings.remind;
   if (S.settings.lastCheck === today()) return false;
+  if (!r.check) return false;
   if (checkAsked === today()) return true;
   const d = new Date(),
     [h, m] = r.checkTime.split(":").map(Number);
-  if (!r.check || !r.checkDays.includes(d.getDay())) return false;
+  if (!r.checkDays.includes(d.getDay())) return false;
   return d.getHours() * 60 + d.getMinutes() >= h * 60 + m;
 }
 function checkCard(b, cur) {
@@ -1739,7 +1746,9 @@ function settingsView() {
       '</div><div class="s">' +
       esc(sub) +
       '</div></span><button class="fieldbtn tbtn" ' +
-      (k === "check" ? 'data-act="check-form"' : 'data-act="pick-time" data-v="' + k + '"') +
+      (k === "check"
+        ? 'data-act="check-form" aria-label="' + esc([title, sub, timeLabel(time)].join(", ")) + '"'
+        : 'data-act="pick-time" data-v="' + k + '"') +
       (on ? "" : " disabled") +
       "><span>" +
       esc(timeLabel(time)) +

@@ -228,7 +228,7 @@ const J = x => JSON.stringify(x);
       "Vet and Car repair are one More tile, last, with their share " + J(r)
     );
     ok(
-      J(r.slices.slice().sort()) === J(["#5f7389", "#7c9a0d"]),
+      J(r.slices.slice().sort()) === J(["#706050", "#7c9a0d"]),
       "one slice for both, in More's own colour " + J(r.slices)
     );
     await put(vet.slice(1), off);
@@ -242,7 +242,7 @@ const J = x => JSON.stringify(x);
     await put(vet, off, ["housing"]);
     r = await ring();
     ok(
-      J(r.slices.slice().sort()) === J(["#5f7389", "#7c9a0d"]) && !r.tiles.includes("housing"),
+      J(r.slices.slice().sort()) === J(["#706050", "#7c9a0d"]) && !r.tiles.includes("housing"),
       "a hidden category's spending is still a slice of its own " + J(r.slices)
     );
     await page.evaluate(() => {

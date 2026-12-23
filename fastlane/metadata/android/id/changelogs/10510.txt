@@ -1,0 +1,4 @@
+- Kategori sebanyak yang kamu mau: hingga 24 di Beranda, sisanya di “Lagi”.
+- Cincin di Beranda juga menampilkan pemasukanmu: ketuk “Masuk”.
+- Buku catatan baru menanyakan kategori harianmu dalam dua langkah singkat.
+- Cek saldo muncul pada hari yang kamu pilih.

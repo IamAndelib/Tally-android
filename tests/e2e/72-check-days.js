@@ -147,6 +147,11 @@ const J = x => JSON.stringify(x);
   ok(J(r) === '["09:30","07:30"]', "the time picked shows in the sheet and is saved only with Save " + J(r));
   await page.click('#sheet [data-act="close"]');
 
+  ok(
+    (await page.getAttribute('#app [data-act="check-form"]', "aria-label")) === "Balance check, Mon, Wed, Fri, 07:30",
+    "a screen reader hears what the button opens"
+  );
+
   // ---- 3. how the days are said
   const say = (list, week) =>
     page.evaluate(
@@ -191,6 +196,13 @@ const J = x => JSON.stringify(x);
   await card({ checkDays: other, checkTime: "00:00" });
   await page.evaluate(() => window.tallyOpen("check"));
   ok(await page.$("#app .check"), "… and on a day not picked");
+
+  await page.evaluate(() => {
+    S.settings.remind.check = false;
+    commit();
+  });
+  ok(!(await page.$("#app .check")), "switched off after that: the card goes too");
+  await page.evaluate(() => (S.settings.remind.check = true));
 
   // ---- 5. what keeps them
   r = await page.evaluate(() => {

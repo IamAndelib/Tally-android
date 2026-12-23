@@ -625,6 +625,9 @@ html[dir="rtl"] .strip.fade {
 #pickring {
   margin: 6px 0 12px;
 }
+.land #pickring {
+  display: none; /* a phone held sideways: the height is for the categories to tick */
+}
 #pickring .dcenter > .dmode,
 #pickring .dcenter > .hint {
   display: block;
@@ -735,6 +738,16 @@ html[dir="rtl"] .strip.fade {
 }
 .ringsw + .balbar {
   margin-top: 4px;
+}
+/* a short phone (screens.js, render): the 40px the switch takes come from the gaps, and the ring (ringHTML) */
+.short .ringsw {
+  margin-top: -4px;
+}
+.short .ringsw + .balbar {
+  margin-top: 0;
+}
+.short .balbar + .fabs {
+  margin-top: 10px;
 }
 .balbar {
   display: flex;
@@ -3193,7 +3206,11 @@ body.hasnav .snack {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   max-width: 420px;
-  margin-inline: min(0px, calc((100% - 336px) / 2)); /* seven 48px cells, a little past the words on a 360px phone */
+  margin-inline: clamp(
+    -8px,
+    calc((100% - 336px) / 2),
+    0px
+  ); /* seven 48px cells, a little past the words on a 360px phone */
 }
 .wdays button {
   display: flex;
@@ -3220,12 +3237,12 @@ body.hasnav .snack {
   padding-inline-end: 0;
 }
 .wdays .jl span {
-  border-start-start-radius: 0;
-  border-end-start-radius: 0;
+  border-top-left-radius: 0; /* not border-start-…: web views before 89 don't know it */
+  border-bottom-left-radius: 0;
 }
 .wdays .jr span {
-  border-start-end-radius: 0;
-  border-end-end-radius: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
 }
 /* Settings → Reminders: permissions Android was denied, one row each with a small Allow button */
 .rhealth {

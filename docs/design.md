@@ -95,8 +95,9 @@ links that would need the internet.
   category ring around the day's donut → Spent | Received → the balance bar → − / Transfer / + → Borrow / Lend. The ring is
   the main input; it is as big as the pane allows (`RINGW`). The chip row fades at an edge where more chips wait.
 - **Spent | Received** turns the same ring to income and always starts on Spent. It is a sunk track in two equal halves,
-  the chosen one raised in a neutral tone, with a red − and a green + before the words (`.ringsw`).
-- **More on the ring:** Home holds up to 24 categories of each kind; the rest share one grey tile and slice, "More",
+  the chosen one raised in a neutral tone, with a red − and a green + before the words (`.ringsw`). On a phone under
+  800 px high its room comes from the gaps and a slightly smaller ring (`.short`), never from − and +.
+- **More on the ring:** Home holds up to 24 categories of each kind; the rest share one stone-grey tile and slice, "More",
   which opens the entry form with them on show. Which are on Home is picked in Settings (Choose for Home), in a
   category's own form, and in a new notebook's first two steps; a tick is never the only sign of it.
 - **Charges on Home:** when the period has charges that are not part of a purchase, the ring gets one grey slice and a

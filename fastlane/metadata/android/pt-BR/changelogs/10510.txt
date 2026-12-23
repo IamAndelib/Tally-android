@@ -1,0 +1,4 @@
+- Quantas categorias quiser: até 24 no Início, as demais em “Mais”.
+- O anel também mostra suas receitas: toque em “Recebido”.
+- Um caderno novo pergunta suas categorias do dia a dia em dois passos curtos.
+- A conferência de saldos vem nos dias da semana que você escolher.

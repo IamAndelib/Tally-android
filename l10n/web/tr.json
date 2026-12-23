@@ -647,7 +647,7 @@
     "allMatch": "Hepsi tutuyor",
     "checked": "Bakiyeler onaylandı",
     "more": "Daha fazla",
-    "moreCount": "Daha · {{count}}",
+    "moreCount": "Daha fazla · {{count}}",
     "moreLabel_one": "Daha fazla, {{count}} kategori",
     "moreLabel_other": "Daha fazla, {{count}} kategori",
     "everyday": "Günlük",

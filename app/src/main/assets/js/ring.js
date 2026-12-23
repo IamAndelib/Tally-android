@@ -459,7 +459,11 @@ function ringHTML(cats, o) {
       ? "width:" +
         W.toFixed(1) +
         "px;margin:" +
-        (document.body.classList.contains("land") ? "0 auto" : "4px auto 0") +
+        (document.body.classList.contains("land")
+          ? "0 auto"
+          : document.body.classList.contains("short")
+            ? "-4px auto 0"
+            : "4px auto 0") +
         ";"
       : "") +
     "height:" +

@@ -648,6 +648,7 @@ function openFromNative(s) {
   }
   if (k !== "loan" || !loan(id)) return;
   applyNativeActions();
+  V.ring = "out";
   keepPermsUp();
   closeSheet();
   loanOpen(id, pay === "pay");

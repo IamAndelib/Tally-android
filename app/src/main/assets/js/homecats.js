@@ -7,7 +7,7 @@
 
 /* the More tile's id: never a category's, as ids hold no underscore (migrate()'s sid) */
 const MORE = "__more",
-  MORE_C = "#5f7389";
+  MORE_C = "#706050"; // a stone grey no category starts with, apart from the charges' grey beside it too
 const moreTile = kind => ({ id: MORE, name: T("home.more"), e: "", i: "more_horiz", c: MORE_C, kind });
 /* what Home's ring of one kind shows, from the period's sums by category: Home's categories, then More when there is
    any under it, its categories' sums added up in it (a hidden category's stays a slice of its own) */

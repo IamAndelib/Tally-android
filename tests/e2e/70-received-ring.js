@@ -280,6 +280,52 @@ const J = x => JSON.stringify(x);
   );
   await ctx.close();
 
+  // ---- the switch doesn't push − and + off a short phone's screen, and the names still show
+  for (const [width, height, seen] of [
+    [360, 680, 30],
+    [360, 700, 50],
+    [360, 760, 84],
+    [393, 760, 78],
+    [412, 780, 78],
+  ]) {
+    const { ctx, page } = await open({ viewport: { width, height } });
+    const r = await page.evaluate(() => {
+      seed({ plain: true });
+      S.accounts = S.accounts.filter(a => a.id === "b"); // one currency: the usual one-line total
+      commit();
+      const m = $('#app [data-act="add-out"]').getBoundingClientRect(),
+        low = Math.max(
+          ...[...document.querySelectorAll("#ring .cn, #ring .cp")].map(e => e.getBoundingClientRect().bottom)
+        );
+      return {
+        seen: Math.round(Math.min(m.bottom, $("#nav").getBoundingClientRect().top) - m.top),
+        names: document.querySelectorAll("#ring .cn").length,
+        clear: low <= $(".ringsw button").getBoundingClientRect().top + 4,
+      };
+    });
+    ok(r.seen >= seen && r.names > 10 && r.clear, width + "×" + height + ": − in view, every name there " + J(r));
+    await ctx.close();
+  }
+
+  // ---- More looks and reads like no category beside it
+  {
+    const { ctx, page } = await open();
+    const same = await page.evaluate(() => [CHARGES_C].concat(CATS.map(c => c.c)).filter(c => c === MORE_C));
+    ok(!same.length, "More's colour is no built-in category's and not the charges' " + J(same));
+    await ctx.close();
+    const fs = require("fs"),
+      dir = require("path").join(__dirname, "../../l10n/web");
+    const twice = fs.readdirSync(dir).filter(f => {
+      const t = JSON.parse(fs.readFileSync(dir + "/" + f, "utf8")),
+        stem = s => s.toLowerCase().slice(0, 3);
+      return (
+        [t.cat.other, t.cat.otherin].some(o => stem(o) === stem(t.home.more)) ||
+        !t.home.moreCount.startsWith(t.home.more)
+      );
+    });
+    ok(!twice.length, "in every language More isn't the word for Other, and says the same with its count " + J(twice));
+  }
+
   ok(!errors.length, "no page errors " + J(errors));
   await browser.close();
   console.log(fails ? fails + " FAILED" : "ALL PASSED");
