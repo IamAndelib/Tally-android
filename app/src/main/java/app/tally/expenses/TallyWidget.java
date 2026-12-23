@@ -1,5 +1,6 @@
 package app.tally.expenses;
 
+import android.appwidget.AppWidgetManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -10,7 +11,8 @@ import org.json.JSONObject;
 
 /**
  * The balance widget: one picked account's balance or the total, what was spent today and a + that opens
- * {@link QuickAddActivity}. The name opens the list to pick from, the rest opens Tally. Never rename or move this class:
+ * {@link QuickAddActivity}. The name opens the list to pick from, the rest opens Tally. One cell wide it is the + alone;
+ * {@link PlusWidget} is the same widget, starting there. Never rename or move this class:
  * Android would take the widgets people have placed off their home screens.
  */
 public class TallyWidget extends SizedWidget {
@@ -35,8 +37,29 @@ public class TallyWidget extends SizedWidget {
         Widgets.moveAccounts(ctx, from, to);
     }
 
+    /** Whether it is the + alone where the home screen doesn't say its size. */
+    boolean startsAsPlus() {
+        return false;
+    }
+
+    /** With the screen on its side one cell is wider: its upright width, the smaller one, decides, so it stays what it is. */
+    private boolean oneCell(Context ctx, int id, float w) {
+        int up = AppWidgetManager.getInstance(ctx).getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
+        if (up <= 0 && w <= 0) return startsAsPlus();
+        return WidgetFit.oneCell(up > 0 ? up : w, ctx.getResources().getConfiguration().smallestScreenWidthDp);
+    }
+
+    /** It needs nothing of the notebook. */
+    private static RemoteViews plus(Context ctx) {
+        RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_plus);
+        v.setContentDescription(R.id.w_root, ctx.getString(R.string.w_add));
+        v.setOnClickPendingIntent(R.id.w_root, Widgets.add(ctx));
+        return v;
+    }
+
     @Override
     RemoteViews at(Context ctx, int id, float w, float h, Widgets.Pics pics) {
+        if (oneCell(ctx, id, w)) return plus(ctx);
         JSONObject d = Widgets.data(ctx);
         if (!d.has("balance")) return openTally(ctx);
         JSONObject acc = Widgets.account(ctx, d, id);

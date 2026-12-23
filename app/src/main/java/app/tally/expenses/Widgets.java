@@ -3,6 +3,7 @@ package app.tally.expenses;
 import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProviderInfo;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -38,7 +39,7 @@ import java.util.Set;
  */
 final class Widgets {
     /** The data (as sent), and what was chosen on each widget: its account's id, and "ring:id" → "in" or "out". */
-    private static final String PREFS = "tally_widget", CHOICE = "tally_widget_choice", RING = "ring:";
+    private static final String PREFS = "tally_widget", CHOICE = "tally_widget_choice", RING = "ring:", PLUS = "plus:";
     static final Class<?>[] ALL = { TallyWidget.class, QuickAddWidget.class, RingWidget.class, AccountsWidget.class, PlusWidget.class };
 
     private Widgets() { }
@@ -93,13 +94,19 @@ final class Widgets {
         return ctx.getSharedPreferences(CHOICE, Context.MODE_PRIVATE);
     }
 
+    /** Where a widget's account is kept: a +'s apart from the balance widgets', which a restored home screen moves on their own. */
+    private static String key(Context ctx, int id) {
+        AppWidgetProviderInfo i = AppWidgetManager.getInstance(ctx).getAppWidgetInfo(id);
+        return i != null && i.provider != null && PlusWidget.class.getName().equals(i.provider.getClassName()) ? PLUS + id : String.valueOf(id);
+    }
+
     /** The account picked for a widget, or null for the total. Kept while the account is archived or gone: it may be back. */
     static String chosen(Context ctx, int id) {
-        return choices(ctx).getString(String.valueOf(id), null);
+        return choices(ctx).getString(key(ctx, id), null);
     }
 
     static void choose(Context ctx, int id, String account) {
-        choices(ctx).edit().putString(String.valueOf(id), account).apply(); // null removes it
+        choices(ctx).edit().putString(key(ctx, id), account).apply(); // null removes it
     }
 
     /** The picked account's data, or null: none picked, or it isn't among the open ones. */
@@ -120,12 +127,16 @@ final class Widgets {
 
     static void forget(Context ctx, int[] ids) {
         SharedPreferences.Editor e = choices(ctx).edit();
-        for (int id : ids) e.remove(String.valueOf(id)).remove(RING + id);
+        for (int id : ids) e.remove(String.valueOf(id)).remove(PLUS + id).remove(RING + id);
         e.apply();
     }
 
     static void moveAccounts(Context ctx, int[] from, int[] to) {
         move(ctx, "", from, to);
+    }
+
+    static void movePlus(Context ctx, int[] from, int[] to) {
+        move(ctx, PLUS, from, to);
     }
 
     static void moveSides(Context ctx, int[] from, int[] to) {

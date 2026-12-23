@@ -341,6 +341,99 @@ public class WidgetsTest {
         }
     }
 
+    // ---- the balance widget and the + are one widget, each starting at its own size
+
+    private static boolean plus(Shown s) {
+        return s.texts().isEmpty() && Shown.tap(s.root).getComponent().getClassName().endsWith(".QuickAddActivity");
+    }
+
+    private Shown of(TallyWidget kind, int id, float w, float h) {
+        return new Shown(kind.at(ctx, id, w, h, new Widgets.Pics(ctx)), w, h);
+    }
+
+    private int placed(Class<? extends TallyWidget> kind) {
+        int id = shadowOf(AppWidgetManager.getInstance(ctx)).createWidget(kind, R.layout.widget_plus);
+        android.appwidget.AppWidgetProviderInfo i = new android.appwidget.AppWidgetProviderInfo();
+        i.provider = new android.content.ComponentName(ctx, kind);
+        shadowOf(AppWidgetManager.getInstance(ctx)).addBoundWidget(id, i);
+        return id;
+    }
+
+    @Test
+    public void oneCellIsThePlusAndWiderIsTheBalance() {
+        keep(data("2026-06-17", BANK, CASH));
+        for (TallyWidget kind : new TallyWidget[] { new TallyWidget(), new PlusWidget() }) {
+            for (float[] z : new float[][] { { 57, 44 }, { 57, 57 }, { 78, 92 }, { 102, 118 }, { 78, 196 } }) assertTrue(z[0] + "x" + z[1], plus(of(kind, 5, z[0], z[1])));
+            for (float[] z : new float[][] { { 110, 60 }, { 176, 92 }, { 364, 92 }, { 176, 196 } }) {
+                Shown s = of(kind, 5, z[0], z[1]);
+                assertEquals(z[0] + "x" + z[1], new Shown(new TallyWidget().at(ctx, 6, z[0], z[1], new Widgets.Pics(ctx)), z[0], z[1]).texts(), s.texts());
+                assertTrue(s.at(R.id.w_balance) != null);
+            }
+            assertEquals(View.VISIBLE, of(kind, 5, 364, 92).at(R.id.w_add).getVisibility());
+        }
+    }
+
+    @Test
+    public void onePlusNeedsNoDataAndASizeNotSaidIsTheWidgetsOwn() {
+        assertTrue(plus(of(new PlusWidget(), 5, 57, 57)));
+        assertTrue(plus(of(new TallyWidget(), 5, 57, 57)));
+        keep(data("2026-06-17", BANK, CASH));
+        assertTrue(plus(new Shown(new PlusWidget().at(ctx, 5, 0, 0, new Widgets.Pics(ctx)), 70, 80)));
+        assertTrue(new Shown(new TallyWidget().at(ctx, 5, 0, 0, new Widgets.Pics(ctx)), 364, 92).at(R.id.w_balance) != null);
+    }
+
+    @Test
+    public void oneCellStaysThePlusWithTheScreenOnItsSide() {
+        keep(data("2026-06-17", BANK, CASH));
+        android.os.Bundle o = new android.os.Bundle();
+        o.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 78);
+        o.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 142);
+        for (TallyWidget kind : new TallyWidget[] { new TallyWidget(), new PlusWidget() }) {
+            int id = placed(kind.getClass());
+            AppWidgetManager.getInstance(ctx).updateAppWidgetOptions(id, o);
+            assertTrue(plus(of(kind, id, 142, 56)));
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "sw800dp")
+    public void aTabletsOneCellIsWiderAndStillThePlus() {
+        keep(data("2026-06-17", BANK, CASH));
+        assertTrue(plus(of(new PlusWidget(), 5, 135, 130)));
+        assertTrue(of(new PlusWidget(), 5, 280, 130).at(R.id.w_balance) != null);
+    }
+
+    @Test
+    public void aPlusMadeWiderKeepsItsOwnAccountThroughARestore() {
+        int tally = placed(TallyWidget.class), wide = placed(PlusWidget.class);
+        for (boolean plusFirst : new boolean[] { false, true }) {
+            Widgets.forget(ctx, new int[] { tally, wide, 77 });
+            Widgets.choose(ctx, wide, "c");
+            assertEquals("c", Widgets.chosen(ctx, wide));
+            Widgets.choose(ctx, 77, "b"); // a balance widget's number on the old phone
+            int next = placed(PlusWidget.class);
+            /* the balance's new number is the +'s old one */
+            if (plusFirst) new PlusWidget().onRestored(ctx, new int[] { wide }, new int[] { next });
+            new TallyWidget().onRestored(ctx, new int[] { 77 }, new int[] { wide });
+            if (!plusFirst) new PlusWidget().onRestored(ctx, new int[] { wide }, new int[] { next });
+            assertEquals("c", Widgets.chosen(ctx, next));
+            assertNull(Widgets.chosen(ctx, wide)); // the number is a +'s here: the balance's choice isn't taken for its own
+            new PlusWidget().onDeleted(ctx, new int[] { next });
+            assertNull(Widgets.chosen(ctx, next));
+        }
+    }
+
+    @Test
+    public void bothCanBeMadeAsSmallAsTheOther() throws Exception {
+        for (int xml : new int[] { R.xml.tally_widget_info, R.xml.plus_widget_info }) {
+            android.content.res.XmlResourceParser p = ctx.getResources().getXml(xml);
+            while (p.next() != org.xmlpull.v1.XmlPullParser.START_TAG);
+            String ns = "http://schemas.android.com/apk/res/android";
+            assertEquals("40.0dip", p.getAttributeValue(ns, "minResizeWidth"));
+            assertEquals("40.0dip", p.getAttributeValue(ns, "minResizeHeight"));
+        }
+    }
+
     @Test
     @Config(qualifiers = "w240dp-h320dp-mdpi")
     public void allIconsFitTheSmallestScreensLimit() {

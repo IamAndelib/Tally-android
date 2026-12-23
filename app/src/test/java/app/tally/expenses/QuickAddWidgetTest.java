@@ -76,6 +76,13 @@ public class QuickAddWidgetTest {
     }
 
     @Test
+    public void twoCellsOfATightHomeScreenShowTwoSideBySide() {
+        cats(12);
+        assertEquals(2, cells(shown(130, 80).root).size());
+        assertEquals(4, cells(shown(130, 170).root).size());
+    }
+
+    @Test
     public void eachOpensTheFormWithItsOwnCategory() {
         cats(12);
         List<View> c = cells(shown(364, 196).root);

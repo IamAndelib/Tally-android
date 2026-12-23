@@ -372,7 +372,8 @@ links that would need the internet.
 ## 14. Home-screen widgets
 
 - **Five, each for one glance or one tap:** the balance (one account or the total, picked in the widget by its name),
-  quick add, this month's ring, the accounts, and a +. The same emblems, colours and words as inside Tally.
+  quick add, this month's ring, the accounts, and a +. The same emblems, colours and words as inside Tally. The + and the
+  balance are one widget: made one cell wide the balance is its + alone, made wider the + shows the balance.
 - **The size decides what is shown.** Something gives way before words get smaller than 85% of their normal size; in very
   large text a name steps down to the normal size before it is cut. In one row "Spent today" gives way
   before a picked account's name, and the total's heading before "Spent today"; quick add shows names on all its

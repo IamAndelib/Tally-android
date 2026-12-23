@@ -45,7 +45,7 @@ app/src/main/
     SizedWidget.java      a widget drawn anew for every size; WidgetFit.java what fits a size, Ring.java the ring's slices
     TallyWidget.java      the balance;               WidgetPickActivity.java the list to pick its account from
     QuickAddWidget.java   the first categories;      RingWidget.java this month;  AccountsWidget.java the account list
-    PlusWidget.java       a + alone;                 QuickAddActivity.java the dialog every + opens
+    PlusWidget.java       the balance starting as its +; QuickAddActivity.java the dialog every + opens
     OpenActivity.java     opens the app from a widget tap
     SavedCopy.java        a copy of every save, on disk at once (WebView stores its own seconds later)
     Lang.java             the texts' language and the phone's number and date format

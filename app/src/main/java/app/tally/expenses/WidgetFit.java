@@ -23,6 +23,14 @@ final class WidgetFit {
         return room <= 0 || width <= room ? want : want * room / width;
     }
 
+    /** Two cells side by side are never narrower on a phone; one cell of a large tablet (from 720 dp) can be wider. */
+    private static final int TWO_CELLS = 110, TWO_CELLS_TABLET = 150;
+
+    /** One cell wide: no room for a figure, the balance widget is its + alone. */
+    static boolean oneCell(float w, int smallestScreen) {
+        return w < (smallestScreen >= 720 ? TWO_CELLS_TABLET : TWO_CELLS);
+    }
+
     // ---- the balance widget
 
     static final class Balance {
@@ -105,7 +113,7 @@ final class WidgetFit {
         Grid g = new Grid();
         float in = w - 2 * GRID_PAD;
         g.rows = h < 2 * (TAP + GRID_PAD) + 2 ? 1 : h < 230 ? 2 : (int) (h / 96);
-        if (w < WIDE) g.cols = Math.max(1, (int) (in / 62));
+        if (w < WIDE) g.cols = Math.max(w < TWO_CELLS ? 1 : 2, (int) (in / 62));
         else if (g.rows == 1) g.cols = Math.max(5, (int) (in / 70)); // five on a home screen of four cells, or of five
         else g.cols = Math.max(4, (int) (in / 84));
         g.cols = Math.max(1, Math.min(g.cols, (int) (in / TAP)));
