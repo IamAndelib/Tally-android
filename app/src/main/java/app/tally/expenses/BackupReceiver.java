@@ -542,7 +542,7 @@ public class BackupReceiver extends BroadcastReceiver {
             if ("com.android.externalstorage.documents".equals(tree.getAuthority()) && colon >= 0) {
                 String path = id.substring(colon + 1);
                 if (id.startsWith("primary:")) return path.isEmpty() ? ctx.getString(R.string.bk_folder_phone) : path;
-                // Android 7-10's "Documents" root in the picker (phone storage too)
+                // Android 10's "Documents" root in the picker (phone storage too)
                 if (id.startsWith("home:"))
                     return path.isEmpty() ? ctx.getString(R.string.bk_folder_docs) : ctx.getString(R.string.bk_folder_docs_path, path);
                 return path.isEmpty() ? ctx.getString(R.string.bk_folder_sd) : ctx.getString(R.string.bk_folder_sd_path, path);

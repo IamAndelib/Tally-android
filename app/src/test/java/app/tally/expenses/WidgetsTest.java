@@ -34,7 +34,7 @@ import java.util.List;
 
 /** What the widgets share (the kept data, choices, pictures, midnight), and the balance widget. */
 @RunWith(RobolectricTestRunner.class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE) // text measured as a phone does (from Android 8 on; before, a stand-in)
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // text measured as a phone does
 public class WidgetsTest {
     private Context ctx;
 
@@ -223,7 +223,6 @@ public class WidgetsTest {
     }
 
     @Test
-    @Config(sdk = 35) // line heights are real only from Android 8 on
     public void theTextsStandInTheMiddleWithALineLeftOut() {
         keep(data(ReminderReceiver.today(), BANK));
         Widgets.choose(ctx, 7, "b");

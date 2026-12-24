@@ -33,7 +33,7 @@ import java.util.Locale;
 
 /** The month's ring: spent or received, small or with the switch and the biggest parts. */
 @RunWith(RobolectricTestRunner.class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE) // text measured as a phone does (from Android 8 on; before, a stand-in)
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // text measured as a phone does
 public class RingWidgetTest {
     private Context ctx;
     private final String month = new SimpleDateFormat("LLLL", Locale.US).format(new Date());

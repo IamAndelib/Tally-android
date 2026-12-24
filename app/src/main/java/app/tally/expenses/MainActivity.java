@@ -73,7 +73,7 @@ public class MainActivity extends Activity {
     private static final int PICK_FOLDER = 4;
     private static final int PICK_RESTORE = 5;
     private static final int NOTIF_REQ = 3;
-    /** Android 7-10's "confirm your screen lock" screen (App lock), answered in onActivityResult. */
+    /** Android 10's "confirm your screen lock" screen (App lock), answered in onActivityResult. */
     private static final int CONFIRM_REQ = 6;
     /** Set while the activity is in the background (the WebView pauses once the page has saved what it must). */
     private boolean paused;
@@ -202,7 +202,7 @@ public class MainActivity extends Activity {
         setContentView(root);
         secureWindow();
         if (!tripExcused()) checkLock(); // a recreate while one of Tally's own screens is open (a language change)
-        // launch screen: the window background (Android 7-11) or the system splash (12+) shows the logo until the
+        // launch screen: the window background (Android 10-11) or the system splash (12+) shows the logo until the
         // page has drawn; the WebView is hidden until then and never shows its default white
         web.setBackgroundColor(getColor(R.color.surface));
         web.setVisibility(View.INVISIBLE);
@@ -256,7 +256,6 @@ public class MainActivity extends Activity {
              * time within a minute it stays down with a message: a page that stops as it loads would restart forever.
              */
             @Override
-            @TargetApi(26)
             public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
                 if (view != web) return true;
                 root.removeView(web);
@@ -352,11 +351,13 @@ public class MainActivity extends Activity {
         paused = true;
         if (web == null) return;
         web.evaluateJavascript("window.tallyPause&&window.tallyPause()", v -> {
-            if (Build.VERSION.SDK_INT >= 29) sleep();
+            if (paused && !isDestroyed() && web != null) {
+                web.onPause();
+                web.pauseTimers();
+            }
         });
     }
 
-    /** Before Android 10 a visible app in split screen is paused too: there it only sleeps once out of sight. */
     @Override
     protected void onStart() {
         super.onStart();
@@ -379,17 +380,9 @@ public class MainActivity extends Activity {
         started = false;
         if (!isChangingConfigurations() && !locked) { // a rotation isn't leaving Tally
             leftAt = SystemClock.elapsedRealtime();
-            // the Lock Tally switch's prompt took the screen (Android 7-10's confirm screen): a trip of Tally's own,
+            // the Lock Tally switch's prompt took the screen (Android 10's confirm screen): a trip of Tally's own,
             // so a quick one doesn't lock, but leaving it waiting for an hour does (authDone)
             if (authing) ownTrip = true;
-        }
-        if (Build.VERSION.SDK_INT < 29) sleep();
-    }
-
-    private void sleep() {
-        if (paused && !isDestroyed() && web != null) {
-            web.onPause();
-            web.pauseTimers();
         }
     }
 
@@ -438,9 +431,7 @@ public class MainActivity extends Activity {
 
     private void openNotifSettings() {
         Uri pkg = Uri.parse("package:" + getPackageName());
-        Intent i = Build.VERSION.SDK_INT >= 26
-                ? new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())
-                : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg);
+        Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
         try { startActivity(i); }
         catch (ActivityNotFoundException e) {
             try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)); }
@@ -452,8 +443,8 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        // before Android 9 this comes before onStart when Tally was in the background: lock first, so the form it
-        // asks for waits behind the lock (open) instead of opening in the hidden page
+        // should this ever come before onStart, lock first: the form it asks for waits behind the lock (open) instead
+        // of opening in the hidden page
         if (!started && !tripExcused()) checkLock();
         open(openExtra(intent));
     }
@@ -839,7 +830,7 @@ public class MainActivity extends Activity {
         scroll.setBackgroundColor(pageColor != null ? pageColor : getColor(R.color.surface));
         scroll.setClickable(true); // nothing reaches the page underneath
         // no grey film over the screen after key input: Android draws the focus highlight in the phone's theme
-        if (Build.VERSION.SDK_INT >= 26) scroll.setDefaultFocusHighlightEnabled(false);
+        scroll.setDefaultFocusHighlightEnabled(false);
         scroll.addView(box, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT));
         lockTitle = title;
@@ -885,12 +876,12 @@ public class MainActivity extends Activity {
 
     /**
      * Android's own check of the person: fingerprint, face or the screen lock (Android 11+'s prompt), or the screen
-     * lock's own screen (Android 7-10: Android 10's prompt can't open the screen lock on a phone without a fingerprint
+     * lock's own screen (Android 10, whose prompt can't open the screen lock on a phone without a fingerprint
      * or face sensor, so androidx.biometric uses this screen there too). Answers in authDone. Without a screen lock
      * there is nothing to check: unlocking goes through (the lock is off then anyway), switching the lock on or off
      * doesn't.
      */
-    @SuppressWarnings("deprecation") // the confirm screen (7-10)
+    @SuppressWarnings("deprecation") // the confirm screen (Android 10)
     private void confirm(int what) {
         if (authing) return;
         if (!AppLock.secure(this)) {
@@ -917,7 +908,7 @@ public class MainActivity extends Activity {
                     public void onAuthenticationError(int code, CharSequence msg) {
                         // Android cancelled it because Tally left the screen: it opens by itself again on return. A
                         // person's own cancel (or too many tries, which Android says itself) leaves the lock screen,
-                        // whose Unlock opens it again. Never on a restart alone: on Android 7-10 the confirm screen
+                        // whose Unlock opens it again. Never on a restart alone: on Android 10 the confirm screen
                         // stops Tally, and reopening it there made Back loop.
                         if (code == BiometricPrompt.BIOMETRIC_ERROR_CANCELED && what == UNLOCK) autoPrompt = true;
                         authDone(what, false);
@@ -1020,7 +1011,6 @@ public class MainActivity extends Activity {
      * rising scale where the hardware has it (crisp and phone-tuned), otherwise a pulse; 4–5 are always longer
      * pulses, which even a basic vibration motor makes clearly felt (and a full click, ~10 ms, is lighter than them).
      */
-    @TargetApi(26)
     private VibrationEffect effect(Vibrator v, int n) {
         if (n <= 3 && crisp(v)) return click(CLICK_SCALE[n - 1]);
         int amp = v.hasAmplitudeControl() ? PULSE_AMP[n - 1] : VibrationEffect.DEFAULT_AMPLITUDE;
@@ -1038,7 +1028,6 @@ public class MainActivity extends Activity {
      * phone's own touch-vibration setting scales down or silences (often off), so taps were barely felt. The app has
      * its own on/off switch and strength instead.
      */
-    @TargetApi(26)
     @SuppressWarnings("deprecation")
     private static void play(Vibrator v, VibrationEffect e) {
         if (Build.VERSION.SDK_INT >= 33) {
@@ -1061,8 +1050,7 @@ public class MainActivity extends Activity {
             if (v == null || !v.hasVibrator()) return;
             int n = Math.max(1, Math.min(5, level + ("long".equals(kind) ? 1 : 0)));
             try {
-                if (Build.VERSION.SDK_INT >= 26) play(v, effect(v, n));
-                else v.vibrate(PULSE_MS[n - 1]);
+                play(v, effect(v, n));
             } catch (RuntimeException ignored) { } // a vibrator that refuses must never break the page
         }
 
@@ -1420,8 +1408,7 @@ public class MainActivity extends Activity {
                 try { c = Color.parseColor(color); } catch (Exception e) { return; }
                 Window w = getWindow();
                 w.setStatusBarColor(c);
-                // before Android 8 the navigation bar's buttons are always white: keep it dark under a light page
-                w.setNavigationBarColor(Build.VERSION.SDK_INT >= 26 || dark ? c : Color.BLACK);
+                w.setNavigationBarColor(c);
                 if (web != null) web.setBackgroundColor(c);
                 // root shows behind the (transparent) system bars on Android 15+; it is coloured only once the page
                 // shows, so until then the logo in the window background stays visible
@@ -1432,8 +1419,7 @@ public class MainActivity extends Activity {
                 paintLock(); // its texts and button follow the page's theme, not the phone's
                 View decor = w.getDecorView();
                 int flags = decor.getSystemUiVisibility();
-                int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                if (Build.VERSION.SDK_INT >= 26) light |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
                 decor.setSystemUiVisibility(dark ? (flags & ~light) : (flags | light));
             });
         }

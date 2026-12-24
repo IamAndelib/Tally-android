@@ -439,7 +439,6 @@ public class ReminderReceiver extends BroadcastReceiver {
      * Android's settings.
      */
     static void channels(Context ctx) {
-        if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
         int imp = NotificationManager.IMPORTANCE_DEFAULT;
@@ -466,20 +465,15 @@ public class ReminderReceiver extends BroadcastReceiver {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
         channels(ctx);
-        Notification.Builder b = builder(ctx, channel);
+        Notification.Builder b = new Notification.Builder(ctx, channel);
         b.setSmallIcon(R.drawable.ic_notif).setContentTitle(title).setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(big == null ? text : big))
                 .setAutoCancel(true).setContentIntent(tap).setOnlyAlertOnce(quiet)
                 // on a lock screen that hides sensitive content: which kind of reminder, never names or amounts
-                .setPublicVersion(builder(ctx, channel).setSmallIcon(R.drawable.ic_notif).setContentTitle("Tally")
+                .setPublicVersion(new Notification.Builder(ctx, channel).setSmallIcon(R.drawable.ic_notif).setContentTitle("Tally")
                         .setContentText(publicText(ctx, channel)).build());
         if (actions != null) for (Notification.Action a : actions) b.addAction(a);
         try { nm.notify(nid, b.build()); } catch (SecurityException ignored) { } // notifications not allowed
-    }
-
-    @SuppressWarnings("deprecation")
-    private static Notification.Builder builder(Context ctx, String channel) {
-        return Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(ctx, channel) : new Notification.Builder(ctx);
     }
 
     private static String publicText(Context ctx, String channel) {

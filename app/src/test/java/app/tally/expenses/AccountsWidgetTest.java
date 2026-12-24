@@ -5,7 +5,6 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
-import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -25,7 +24,7 @@ import java.util.List;
 
 /** The account list: a row each with its balance, the total under them, and how many more there are. */
 @RunWith(RobolectricTestRunner.class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE) // text measured as a phone does (from Android 8 on; before, a stand-in)
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // text measured as a phone does
 public class AccountsWidgetTest {
     private Context ctx;
     private static final String[] NAMES = { "Bank", "Cash", "Savings", "Travel card", "Mobile wallet", "Euros" };
@@ -80,7 +79,7 @@ public class AccountsWidgetTest {
         for (int i = 0; i < r.size(); i++) {
             assertEquals("acc:a" + i, Shown.tap(r.get(i)).getStringExtra("open"));
             assertEquals(NAMES[i] + ", $" + (i + 1) + ",000.00", r.get(i).getContentDescription().toString());
-            if (Build.VERSION.SDK_INT >= 26) assertTrue(i + ": " + s.high(r.get(i)), s.high(r.get(i)) >= 47.5);
+            assertTrue(i + ": " + s.high(r.get(i)), s.high(r.get(i)) >= 47.5);
         }
         assertNull(Shown.tap(s.text("+ 3 more")).getStringExtra("open"));
         assertNull(Shown.tap(s.text("Total")).getStringExtra("open"));
@@ -109,7 +108,7 @@ public class AccountsWidgetTest {
     }
 
     @Test
-    @Config(sdk = 35, fontScale = 2f) // measured text: not on the oldest one's stand-in
+    @Config(fontScale = 2f)
     public void inVeryLargeTextTheBalanceGoesUnderTheName() {
         String a = WidgetsTest.acc("a0", "Mobile wallet", "$12,345,678.90", "$0.00");
         Widgets.save(ctx, WidgetsTest.data("2026-06-17", a));

@@ -19,6 +19,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 - A widget's + opens Tally's own three buttons: −, transfer and +.
 - Widgets are up to date right after the phone restarts, and begin the new day and month while Tally is closed.
+- Tally now needs Android 10 or newer. 1.5.11 is the last version for Android 7, 8 and 9: it keeps working there with
+  your data, without further updates.
 
 ## [1.5.11] — 2026-12-26
 

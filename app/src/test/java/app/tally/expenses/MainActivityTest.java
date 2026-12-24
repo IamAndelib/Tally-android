@@ -80,7 +80,7 @@ public class MainActivityTest {
     }
 
     @Test
-    @Config(sdk = 24)
+    @Config(sdk = 29)
     public void copyPutsTheTextOnTheClipboard() throws Exception {
         assertEquals(1, copy("Amount: $4.50")); // the page says "Copied"
         assertEquals("Amount: $4.50", clipped());

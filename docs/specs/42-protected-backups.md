@@ -23,6 +23,6 @@ To settle in the spec: cipher and key derivation (Web Crypto in the page vs. Jav
 password prompt, changing / turning off the password, test vectors, backups from a newer version (`newer` in
 `restoreText()`).
 
-App lock (maintainer's reply on #42): fingerprint / screen lock to open Tally. Research first: Android 7+ without new
+App lock (maintainer's reply on #42): fingerprint / screen lock to open Tally. Research first: Android 10+ without new
 dependencies (the phone's own lock-screen confirmation); behaviour of the widget, quick add and notifications while
 locked.

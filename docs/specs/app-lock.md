@@ -44,7 +44,7 @@ at the screen. So they stay two switches in Privacy, Lock Tally first with Lock 
   install, never asked, and it gives Tally nothing of the fingerprint or face (Android only answers "it's them").
   Platform APIs only:
   - Android 11+: `BiometricPrompt` with `BIOMETRIC_WEAK | DEVICE_CREDENTIAL` (weak includes strong);
-  - Android 7–10: `KeyguardManager.createConfirmDeviceCredentialIntent()` (the phone's PIN, pattern or password; its
+  - Android 10: `KeyguardManager.createConfirmDeviceCredentialIntent()` (the phone's PIN, pattern or password; its
     fingerprint where the phone's own screen offers it). Android 10's prompt with `setDeviceCredentialAllowed` fails
     to open the screen lock on a phone without a fingerprint or face sensor, so androidx uses this screen there too.
   This is the split androidx.biometric makes (Apache-2.0); the idea is taken, the code is our own.
@@ -70,5 +70,5 @@ at the screen. So they stay two switches in Privacy, Lock Tally first with Lock 
 
 - JUnit for the timing rule (when a return locks), with a fake clock.
 - The page's Settings rows in the e2e suites, with the `Android` stub answering `lockState()`.
-- On a phone: Android 7, 10 and 14, with and without a fingerprint; quick add, the widget and a notification while
+- On a phone: Android 10 and 14, with and without a fingerprint; quick add, the widget and a notification while
   locked; rotation and Restore don't lock.

@@ -30,7 +30,7 @@ import java.util.List;
 
 /** The widget of categories, the + widget, and the three buttons it opens. */
 @RunWith(RobolectricTestRunner.class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE) // text measured as a phone does (from Android 8 on; before, a stand-in)
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // text measured as a phone does
 public class QuickAddWidgetTest {
     private Context ctx;
     private static final String[] NAMES = { "Groceries", "Eating out", "Transport", "Shopping", "Bills", "Fun", "Health", "Family", "Rent", "Gifts", "Pets", "Travel" };

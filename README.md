@@ -16,7 +16,7 @@
 <p align="center">
   <a href="https://github.com/IamAndelib/Tally-android/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/IamAndelib/Tally-android?label=release"></a>
   <a href="https://github.com/IamAndelib/Tally-android/actions/workflows/build-apk.yml"><img alt="Build" src="https://github.com/IamAndelib/Tally-android/actions/workflows/build-apk.yml/badge.svg"></a>
-  <img alt="Android 7.0+" src="https://img.shields.io/badge/Android-7.0%2B-3ddc84?logo=android&logoColor=white">
+  <img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-3ddc84?logo=android&logoColor=white">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </p>
 
@@ -129,7 +129,7 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
 
 | | |
 | --- | --- |
-| **Android** | 7.0 (API 24) or newer |
+| **Android** | 10 (API 29) or newer; Tally 1.5.11 is the last version for Android 7 to 9 |
 | **Android System WebView** | version 87 or newer — kept up to date through Google Play on almost every phone |
 | **Storage** | about 2 MB for the app, plus your data |
 | **Internet** | not needed (Tally doesn't even ask for the permission) |
