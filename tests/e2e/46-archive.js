@@ -130,7 +130,7 @@ const seed = () => ({
       lastWidget = "";
       syncWidget();
       Android.setWidget = sw;
-      out.widget = w;
+      out.widget = JSON.stringify(JSON.parse(w), (k, v) => (k === "last" ? undefined : v)); // its latest entries are rows
       let csv = "";
       const so = saveOut;
       saveOut = (n, m, t) => (csv = t);

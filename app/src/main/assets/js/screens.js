@@ -980,6 +980,42 @@ function txTitle(t) {
       .join(" \u00b7 ");
   return hl(catName(cat(t.cat)));
 }
+/* what an entry's row shows of it besides its words: em, its emblem; fig, the money that moved (a purchase: with its
+   charge); cls, the figure's colour ("spent", "got", "xfer" or none). The widgets show the same (widgets.js) */
+function txLook(t) {
+  const a = acc(t.account),
+    cur = a ? a.currency : S.settings.cur;
+  if (t.type === "transfer") return { em: XFER_EMB, fig: money(t.amount, cur), cls: "xfer" };
+  if (isMoved(t)) return { em: XFER_EMB, fig: signed(t.came, cur), cls: "xfer" };
+  if (isTrade(t)) return { em: assetBy(t.asset) || ASSET_EMB, fig: money(Math.abs(t.amount), cur), cls: "xfer" };
+  if (t.type === "adjust")
+    return {
+      em: { i: "balance", c: "#7a8190" },
+      fig: signed(t.amount, cur),
+      /* every bit of it taken out by entries, or undone by a later save that day (fixes.js): it stays, dim, at 0 */
+      cls: fixExplained(t) ? "" : t.amount < 0 ? "spent" : "got",
+    };
+  if (t.type === "loan")
+    return {
+      em: LOAN_EMB[(loan(t.loan) || {}).kind === "lend" ? "lend" : "borrow"],
+      fig: signed(t.dir === "in" ? t.amount : -t.amount, cur),
+      cls: t.dir === "in" ? "got" : "spent",
+    };
+  if (t.feeOf) {
+    /* a fee whose transfer or payment is gone (or one met outside History): its own row, never a category's spending */
+    const host = entry(t.feeOf) || {},
+      l = host.type === "loan" && loan(host.loan);
+    return {
+      em: l ? LOAN_EMB[l.kind === "lend" ? "lend" : "borrow"] : XFER_EMB,
+      fig: signed(-t.amount, cur),
+      cls: "xfer",
+    };
+  }
+  const f = addOnOf(t),
+    out = t.type === "expense",
+    sum = out && f && f.type === "expense" ? rnd(t.amount + f.amount) : t.amount; // a purchase with its charge
+  return { em: cat(t.cat), fig: signed(out ? -sum : sum, cur), cls: out ? "spent" : "got" };
+}
 /* An entry's row: two lines. What it was | how much, the money that moved (a purchase: with its charge), with small
    lines under it naming what is inside it or on top of it (docs/specs/charges.md, "History rows": "incl. $150.00
    charge", "+ $10.00 transfer charge", "incl. $150.00 extra" in green; a transfer between currencies: what arrived),
@@ -1004,61 +1040,24 @@ function txLine(t, o = {}) {
     : lr
       ? TH("loan.row." + (t.principal ? (lk ? "lent" : "borrowed") : lk ? "gotBack" : "paidBack"))
       : txTitle(t);
-  let em,
-    amt,
-    cls = "",
-    sub = lr ? esc(dayLabel(t.date)) + " \u00b7 " + accTag(a) : accTag(a),
+  const { em, fig, cls } = txLook(t),
+    amt = isMoved(t) ? figHTML(fig) : esc(fig); // a moved account's is a whole balance, so it hides with them
+  let sub = lr ? esc(dayLabel(t.date)) + " \u00b7 " + accTag(a) : accTag(a),
     small = "";
   if (t.type === "transfer") {
     const to = acc(t.to);
-    em = XFER_EMB;
-    cls = "xfer";
-    amt = esc(money(t.amount, cur));
     sub += ' <span class="ar">\u2192</span> ' + accTag(to);
     if (to && arrivedOwn(t)) small += "<small>\u2192 " + esc(money(t.toAmount, to.currency)) + "</small>";
   } else if (isMoved(t)) {
-    em = XFER_EMB;
-    cls = "xfer";
-    amt = figHTML(signed(t.came, cur)); // a whole balance, so it hides with them
     sub += " \u00b7 " + TH("tx.moved", { count: t.moved });
   } else if (isTrade(t)) {
     const what = "<bdi>" + hl(tradeName(t)) + "</bdi>",
       ar1 = ' <span class="ar">\u2192</span> ';
-    em = assetBy(t.asset) || ASSET_EMB;
-    cls = "xfer";
-    amt = esc(money(Math.abs(t.amount), cur));
     if (!ar) sub = t.amount < 0 ? sub + ar1 + what : what + ar1 + sub;
   } else if (t.type === "adjust") {
-    em = { i: "balance", c: "#7a8190" };
-    amt = esc(signed(t.amount, cur));
-    cls = t.amount < 0 ? "spent" : "got";
-    /* every bit of it taken out by entries, or undone by a later save that day (fixes.js): it stays, dim, at 0,
-       saying so */
-    if (fixExplained(t)) {
-      cls = "";
-      sub += " \u00b7 " + TH("fix.explained");
-    }
-  } else if (t.type === "loan") {
-    const lend = (loan(t.loan) || {}).kind === "lend";
-    em = LOAN_EMB[lend ? "lend" : "borrow"];
-    amt = esc(signed(t.dir === "in" ? t.amount : -t.amount, cur));
-    cls = t.dir === "in" ? "got" : "spent";
-  } else if (t.feeOf) {
-    /* a fee whose transfer or payment is gone (or one met outside History): its own row, never a category's spending */
-    const host = entry(t.feeOf) || {},
-      l = host.type === "loan" && loan(host.loan);
-    cls = "xfer";
-    amt = esc(signed(-t.amount, cur));
-    em = l ? LOAN_EMB[l.kind === "lend" ? "lend" : "borrow"] : XFER_EMB;
-  } else {
-    const k = cat(t.cat),
-      out = t.type === "expense";
-    em = k;
-    if (t.payee || t.note) sub = "<bdi>" + hl(catName(k)) + "</bdi> \u00b7 " + sub;
-    const sum = out && f && f.type === "expense" ? rnd(t.amount + f.amount) : t.amount; // a purchase with its charge
-    amt = esc(signed(out ? -sum : sum, cur));
-    cls = out ? "spent" : "got";
-  }
+    if (fixExplained(t)) sub += " \u00b7 " + TH("fix.explained");
+  } else if (t.type !== "loan" && !t.feeOf && (t.payee || t.note))
+    sub = "<bdi>" + hl(catName(cat(t.cat))) + "</bdi> \u00b7 " + sub;
   /* what is inside the amount, then what is on top of it (amtNotes); money received on top in green */
   const fcur = (f && (acc(f.account) || a || {}).currency) || cur;
   amtNotes(t, f).forEach(([key, n]) => {

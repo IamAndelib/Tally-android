@@ -7,9 +7,12 @@
 
 /* The data sent. date, balance, spent, zero, said: the total in the main currency (the same number as Home's banner;
    dots while privateOut(), whatever the eye shows in Tally) and today's spending. From v 2 on also accs, each open
-   account in Home's order; cats, the first spending categories on Home; out and in, this month's two rings. */
+   account in Home's order; cats, the first spending categories on Home; out and in, this month's two rings; last (also
+   each account's), the latest entries, none while privateOut(): they say where the money went; and words for the two
+   days the shell names itself, as they change at midnight. */
 const WIDGET_CATS = 12, // as many as the widest quick add widget holds
-  WIDGET_PARTS = 25;
+  WIDGET_PARTS = 25,
+  WIDGET_LAST = 8; // as many as a balance widget of six rows shows
 /* the currency of the total, and of the rings */
 const widgetCur = () => (currencies().includes(S.settings.cur) ? S.settings.cur : currencies()[0] || S.settings.cur);
 function widgetData() {
@@ -24,6 +27,7 @@ function widgetData() {
   eachSpend(S.txns, x => {
     if (x.date === t) spent[x.acc] = rnd((spent[x.acc] || 0) + x.amount);
   });
+  const rows = hide ? [] : histRows(S.txns).sort(byNewest);
   return {
     date: t,
     ...(act.length
@@ -44,13 +48,41 @@ function widgetData() {
       zero: money(0, a.currency),
       icon: widgetIcon(accEmb(a)),
       c: accEmb(a).c,
+      last: widgetLast(rows, a.id),
     })),
+    last: widgetLast(rows),
+    words: { today: T("day.today"), yesterday: T("day.yesterday") },
     cats: homeCats("out")
       .slice(0, WIDGET_CATS)
       .map(c => ({ id: c.id, name: catName(c), icon: widgetIcon(c), c: c.c })),
     out: widgetRing("out", cur),
     in: widgetRing("in", cur),
   };
+}
+/* The latest of the rows History shows, all or one account's: what each was, how much (k: its colour) and its day. A
+   transfer into the account from another currency: what arrived. */
+function widgetLast(rows, id) {
+  const el = document.createElement("div"),
+    marks = HLW;
+  HLW = null; // no search marks in a title
+  const out = [];
+  for (const t of rows) {
+    if (out.length === WIDGET_LAST) break;
+    if (id && t.account !== id && t.to !== id) continue;
+    const { em, fig, cls } = txLook(t);
+    el.innerHTML = txTitle(t);
+    out.push({
+      id: t.id,
+      name: el.textContent,
+      fig: id && t.to === id && arrivedOwn(t) ? money(t.toAmount, acc(id).currency) : fig,
+      k: cls === "spent" ? "out" : cls === "got" ? "in" : "",
+      date: t.date,
+      day: dayLabel(t.date),
+      icon: widgetIcon(em),
+    });
+  }
+  HLW = marks;
+  return out;
 }
 /* This month's ring of one kind: the parts of Home's (the categories under More together, the Charges or Extras on
    their own), the biggest first; past WIDGET_PARTS the smallest are added up in More. */
@@ -150,7 +182,7 @@ function syncWidget() {
   try {
     Android.setWidget(j);
     /* it has dropped the pictures this data doesn't name: one that comes back (Undo) is sent again */
-    const named = new Set([...d.accs, ...d.cats].map(x => x.icon));
+    const named = new Set([...d.accs, ...d.cats, ...d.last, ...d.accs.flatMap(a => a.last)].map(x => x.icon));
     if (WIDGET_ICONS) WIDGET_ICONS.forEach(k => named.has(k) || WIDGET_ICONS.delete(k));
   } catch (e) {}
 }

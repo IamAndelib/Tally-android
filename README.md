@@ -102,8 +102,9 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
   write something down, and go away once they no longer apply.
   On first open Tally asks for the two things they need (notifications and unrestricted battery), each with its own
   Allow; whatever you leave off stays in Settings with a button.
-- **Home-screen widgets:** the balance of one account or all, with today's spending and a +; quick add with your first
-  categories; this month as a ring, spent or received; your accounts; and a small + alone.
+- **Home-screen widgets:** the balance of one account or all, with today's spending and a +, and, made
+  taller, your first categories and latest entries; quick add with your first categories; this month as a ring, spent or
+  received; your accounts; and a small + alone.
 - **Material You:** follows your wallpaper colours on Android 12+, light and dark themes, and an emblem and colour for
   every category, account and asset. Pick what the middle of the donut shows.
 - **Phones, foldables and tablets:** the layout adapts from small phones to tablets (a side rail and two panes on

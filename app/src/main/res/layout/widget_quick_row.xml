@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- a row of categories; its weight: WidgetFit.ADD_ROW (the balance widget has rows of entries, of weight 1, under it) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/wq_row"
     android:layout_width="match_parent"
     android:layout_height="0dp"
-    android:layout_weight="1"
+    android:layout_weight="1.2"
     android:orientation="horizontal" />

@@ -12,7 +12,8 @@ import org.json.JSONObject;
 
 /**
  * The balance widget: one picked account's balance or the total, what was spent today and a + that opens
- * {@link QuickAddActivity}. The name opens the list to pick from, the rest opens Tally. Too small for both it is the + alone;
+ * {@link QuickAddActivity}. The name opens the list to pick from, the rest opens Tally. Made taller it has the first
+ * categories to add to, then the latest entries (the picked account's). Too small for both it is the + alone;
  * {@link PlusWidget} is the same widget, starting there. Never rename or move this class:
  * Android would take the widgets people have placed off their home screens.
  */
@@ -23,6 +24,9 @@ public class TallyWidget extends SizedWidget {
     private static final int EDGES = 30, PLUS = 64;
     /** The name's tap at least, and its arrow with the space before it. */
     private static final int NAME = 72, ARROW = 18;
+    /** An entry's texts (sp), and the room beside them (dp): the edges, the emblem and the space after it. */
+    private static final float T_ENTRY = 14.5f, T_DAY = 12;
+    private static final int ENTRY_EDGES = 36, ENTRY_ICON = 46;
 
     @Override
     public void onReceive(Context ctx, Intent in) {
@@ -114,9 +118,51 @@ public class TallyWidget extends SizedWidget {
         v.setInt(R.id.w_spent_label, "setMaxLines", f.wrap ? 2 : 1);
         size(v, R.id.w_spent, WidgetFit.line(ss, Widgets.width(spent, ss, true), f.tall && w > 0 ? room - PLUS : room));
 
+        more(ctx, v, d, acc, w, w <= 0 || h <= 0 ? 0 : WidgetFit.under(f, h, title, bal, sp),
+                WidgetFit.head(title, bal, sp), f.tall, pics);
+
         v.setContentDescription(R.id.w_add, ctx.getString(R.string.w_add));
         v.setOnClickPendingIntent(R.id.w_add, Widgets.add(ctx));
         v.setOnClickPendingIntent(R.id.w_root, Widgets.open(ctx, null));
+        return v;
+    }
+
+    /** The rows a taller one has in room (dp), under a head this high. */
+    private static void more(Context ctx, RemoteViews v, JSONObject d, JSONObject acc, float w, float room, float head, boolean narrow, Widgets.Pics pics) {
+        JSONObject[] cats = Widgets.list(d, "cats", 12), last = Widgets.list(acc != null ? acc : d, "last", 8);
+        float text = Widgets.dp(ctx, T_ENTRY), day = Widgets.dp(ctx, T_DAY);
+        WidgetFit.More m = WidgetFit.more(w, room, QuickAddWidget.nameSize(ctx), WidgetFit.LINE * (text + day) + 6, cats.length, last.length);
+        boolean any = m.adds + m.entries > 0;
+        /* the head doesn't count its lines in its own height (they fill it): this says it */
+        if (!narrow) v.setViewPadding(R.id.w_strut, 0, any ? Math.round(head * ctx.getResources().getDisplayMetrics().density) : 0, 0, 0);
+        v.setViewVisibility(R.id.w_more, any ? View.VISIBLE : View.GONE);
+        v.removeAllViews(R.id.w_more);
+        if (!any) return;
+        String of = acc != null ? ":" + acc.optString("id") : "";
+        QuickAddWidget.rows(ctx, v, R.id.w_more, cats, m.adds, m.cols, m.names, w, of, pics);
+        for (int i = 0; i < m.entries; i++) v.addView(R.id.w_more, entry(ctx, d, last[i], w, narrow, text, day, of, pics));
+    }
+
+    private static RemoteViews entry(Context ctx, JSONObject d, JSONObject e, float w, boolean narrow, float text, float day, String of, Widgets.Pics pics) {
+        RemoteViews v = new RemoteViews(ctx.getPackageName(), narrow ? R.layout.widget_entry_stacked : R.layout.widget_entry);
+        String name = e.optString("name"), fig = e.optString("fig"), when = Widgets.day(d, e), k = e.optString("k");
+        Bitmap icon = pics.icon(e.optString("icon"));
+        if (icon != null) v.setImageViewBitmap(R.id.we_icon, icon);
+        else v.setImageViewResource(R.id.we_icon, R.drawable.ic_w_total);
+        v.setTextViewText(R.id.we_name, name);
+        size(v, R.id.we_name, narrow ? day : text);
+        if (!narrow) {
+            v.setTextViewText(R.id.we_day, when);
+            size(v, R.id.we_day, day);
+        }
+        /* one view for each colour, so they follow light and dark by themselves; the name keeps half the room beside a figure */
+        float room = w - ENTRY_EDGES - ENTRY_ICON;
+        int shown = "out".equals(k) ? R.id.we_out : "in".equals(k) ? R.id.we_in : R.id.we_fig;
+        for (int id : new int[] { R.id.we_out, R.id.we_in, R.id.we_fig }) v.setViewVisibility(id, id == shown ? View.VISIBLE : View.GONE);
+        v.setTextViewText(shown, fig);
+        size(v, shown, WidgetFit.line(text, Widgets.width(fig, text, true), narrow ? room : room / 2));
+        v.setContentDescription(R.id.we_row, name + ", " + fig + ", " + when);
+        v.setOnClickPendingIntent(R.id.we_row, Widgets.open(ctx, "tx:" + e.optString("id") + of));
         return v;
     }
 }

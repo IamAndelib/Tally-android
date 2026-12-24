@@ -25,7 +25,11 @@ const J = x => JSON.stringify(x);
           window.__w.push(j);
           /* the shell drops the pictures the data no longer names */
           const d = JSON.parse(j),
-            named = new Set([...(d.accs || []), ...(d.cats || [])].map(x => x.icon));
+            named = new Set(
+              [...(d.accs || []), ...(d.cats || []), ...(d.last || []), ...(d.accs || []).flatMap(a => a.last)].map(
+                x => x.icon
+              )
+            );
           window.__kept = window.__kept.filter(k => named.has(k));
         },
         setReminders() {},
@@ -410,7 +414,76 @@ const J = x => JSON.stringify(x);
     await two.ctx.close();
   }
 
-  // ---- 6. what a tap opens
+  // ---- 6. the latest entries, for a taller balance widget
+  {
+    const { ctx, page } = await open();
+    let r = await page.evaluate(() => {
+      const y = addDays(today(), -1),
+        old = addDays(today(), -9);
+      seed({
+        txns: [
+          { amount: 7, account: "e", cat: "bills", date: old },
+          { amount: 12.5, payee: "Corner shop", note: "milk & <b>eggs</b>", date: y },
+          { type: "income", amount: 300, cat: "income" },
+          { type: "transfer", amount: 100, to: "e", toAmount: 90, cat: "", account: "c" },
+          { type: "adjust", amount: -2, cat: "", account: "c" },
+          { amount: 5, archived: true },
+        ],
+      });
+      return {
+        w: w(),
+        old,
+        y,
+        oldDay: dayLabel(old),
+        t: today(),
+        lack: w().last.filter(x => !window.__kept.includes(x.icon)),
+      };
+    });
+    ok(
+      J(r.w.last.map(x => [x.id, x.name, x.fig.replace(/\u2060/g, ""), x.k])) ===
+        J([
+          ["t4", "Balance fix", "−$2.00", "out"],
+          ["t3", "Transfer", "$100.00", ""],
+          ["t2", "Income", "+$300.00", "in"],
+          ["t1", "Corner shop · milk & <b>eggs</b>", "−$12.50", "out"],
+          ["t0", "Bills", "−€7.00", "out"],
+        ]),
+      "newest first, as History's rows say them, without the archived " + J(r.w.last)
+    );
+    ok(
+      r.w.last[4].date === r.old && r.w.last[4].day === r.oldDay && r.w.last[3].date === r.y,
+      "each with its day " + J(r.w.last[4])
+    );
+    ok(J(r.w.words) === J({ today: "Today", yesterday: "Yesterday" }), "and the words for the shell's two days");
+    ok(!r.lack.length, "and its picture " + J(r.lack));
+    ok(
+      J(r.w.accs.map(a => a.last.map(x => x.id + " " + x.fig.replace(/\u2060/g, "")))) ===
+        J([
+          ["t2 +$300.00", "t1 −$12.50"],
+          ["t4 −$2.00", "t3 $100.00"],
+          ["t3 €90.00", "t0 −€7.00"],
+        ]),
+      "each account's own, a transfer by what arrived in it " + J(r.w.accs.map(a => a.last))
+    );
+    r = await page.evaluate(() => {
+      seed({ txns: Array.from({ length: 20 }, (_, i) => ({ amount: i + 1 })) });
+      const n = w().last.length;
+      S.settings.hide = true;
+      commit();
+      return [n, w().last.length, w().accs.reduce((q, a) => q + a.last.length, 0), w().cats.length > 0];
+    });
+    ok(J(r) === "[8,0,0,true]", "eight at most, none while balances are hidden; the categories stay " + J(r));
+    await ctx.close();
+    const lock = await open({ shell: "locked" });
+    r = await lock.page.evaluate(() => {
+      seed({ txns: [{ amount: 3 }] });
+      return [w().last.length, w().accs[0].last.length];
+    });
+    ok(J(r) === "[0,0]", "… nor while Tally is locked " + J(r));
+    await lock.ctx.close();
+  }
+
+  // ---- 7. what a tap opens
   {
     const { ctx, page } = await open();
     const at = (word, before = "") =>
@@ -479,6 +552,61 @@ const J = x => JSON.stringify(x);
     ok(r.cat === "bills", "one moved to More meanwhile: still picked");
     r = await at("add:out:income");
     ok(r.type === "expense" && !r.cat, "never a received category on a spending form");
+    r = await page.evaluate(() => {
+      const out = [],
+        from = word => {
+          openFromNative(word);
+          out.push(F && F.account);
+        };
+      seed();
+      S.settings.lastAcc = "b";
+      from("add:out:bills:e");
+      from("add:out:bills:gone");
+      from("add:out:bills");
+      acc("e").archived = true;
+      from("add:out:bills:e");
+      return out;
+    });
+    ok(J(r) === '["e","b","b","b"]', "from one account's widget the form starts with it, while it is open " + J(r));
+    /* an entry on the balance widget: History, with its row opened */
+    for (const [name, before] of Object.entries(places)) {
+      r = await page.evaluate(
+        ([before]) => {
+          seed({
+            txns: [
+              { amount: 9, account: "c", date: addDays(today(), -40) },
+              ...Array.from({ length: 150 }, (_, i) => ({ amount: i + 1 })),
+            ],
+          });
+          (0, eval)(before);
+          const look = word => {
+            openFromNative(word);
+            const row = $('#app [aria-expanded="true"][data-act="row-open"]'),
+              b = row && row.getBoundingClientRect();
+            return [
+              V.screen,
+              V.open,
+              row && row.dataset.v,
+              HF.acc,
+              !!b && b.top >= 0 && b.bottom <= innerHeight,
+              !!$("#sheet").innerHTML,
+              !!$("#pop").innerHTML,
+            ];
+          };
+          return [look("tx:t150"), look("tx:t0:c"), look("tx:gone"), look("tx:t0:gone")];
+        },
+        [before]
+      );
+      ok(
+        J(r[0]) === J(["history", "t150", "t150", "", true, false, false]),
+        name + ": an entry opens in History, in sight " + J(r[0])
+      );
+      ok(
+        J(r[1]) === J(["history", "t0", "t0", "c", true, false, false]),
+        name + ": from one account's widget, in that account's History " + J(r[1])
+      );
+      ok(r[2][0] === "history" && !r[2][1] && !r[2][2] && !r[2][3], name + ": a deleted one: just History " + J(r[2]));
+    }
     r = await at("add:out");
     ok(r.sheet && r.type === "expense" && !r.cat, "the plain word still opens the plain form");
     r = await at("acc:gone", 'V.screen="history";render()');

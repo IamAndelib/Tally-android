@@ -100,6 +100,69 @@ final class WidgetFit {
         return f;
     }
 
+    // ---- what a taller balance widget shows under its lines: categories to add to first, then the latest entries
+
+    static final class More {
+        /** Rows of categories, and how many are in one. */
+        int adds, cols;
+        /** Rows of entries. */
+        int entries;
+        boolean names;
+    }
+
+    /** A row of categories is this much higher than an entry's (the layouts' weights): it has a circle and a name. */
+    static final float ADD_ROW = 1.2f;
+    /** The one-row layout as the head of a taller one: the room above and under its lines together, and its +. */
+    private static final int HEAD_PAD = 14, HEAD_ADD = 52;
+    /** Under the last row (the layout's 4 dp), and 6 dp to spare. */
+    private static final int SPARE = 10;
+
+    /** The height left under (or, two cells wide, between) the balance widget's own lines; f: what balance() gave for them. */
+    static float under(Balance f, float h, float name, float balance, float spent) {
+        if (!f.spent || f.scale < 1) return 0;
+        if (f.tall) return h - TALL_PAD - Math.max(EMBLEM, LINE * name * 14 / 12) - LINE * balance - Math.max(TAP, (f.wrap ? 3 : 2) * LINE * spent);
+        return h - SPARE - head(name, balance, spent);
+    }
+
+    /** How high the one-row layout is as a head. */
+    static float head(float name, float balance, float spent) {
+        return HEAD_PAD + Math.max(HEAD_ADD, LINE * (name + balance + spent));
+    }
+
+    /**
+     * What fits in that height: one row of categories (two in the narrow one, which has two or three in a row), then as
+     * many entries as there are and fit; what they leave goes to more categories.
+     *
+     * @param nameSize a category's name
+     * @param entry    an entry's two lines
+     */
+    static More more(float w, float room, float nameSize, float entry, int cats, int last) {
+        More m = new More();
+        boolean wide = w >= WIDE;
+        float named = 40 + 3 + LINE * nameSize;
+        if (cats == 0 && last == 0 || room < TAP) return m;
+        m.names = room >= named;
+        /* one entry's row where there are both */
+        float unit = Math.max(Math.max(TAP, entry), named / ADD_ROW), units = room / unit;
+        int most = 0;
+        if (cats > 0) {
+            m.adds = 1;
+            most = (Math.min(cats, GRID_MAX) + cols(w, 2) - 1) / cols(w, 2);
+            if (!wide && most > 1 && units >= 2 * ADD_ROW) m.adds = 2;
+        }
+        m.entries = Math.max(0, Math.min(last, (int) (units - m.adds * ADD_ROW)));
+        while (m.adds > 0 && m.adds < most && (m.adds + 1) * ADD_ROW + m.entries <= units) m.adds++;
+        if (m.adds > 0) m.cols = Math.min(cats, cols(w, m.adds));
+        return m;
+    }
+
+    /** How many categories stand in a row. */
+    private static int cols(float w, int rows) {
+        float in = w - 2 * GRID_PAD;
+        int n = w < WIDE ? Math.max(2, (int) (in / 62)) : rows == 1 ? Math.max(5, (int) (in / 70)) : Math.max(4, (int) (in / 84));
+        return Math.max(1, Math.min(n, (int) (in / TAP)));
+    }
+
     // ---- quick add
 
     static final class Grid {

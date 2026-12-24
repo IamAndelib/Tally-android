@@ -83,6 +83,15 @@ final class Widgets {
         return o.optString(ReminderReceiver.today().equals(d.optString("date")) ? "spent" : "zero");
     }
 
+    /** An entry's day: Today or Yesterday, worked out here so it is right after midnight, else as the page wrote it. */
+    static String day(JSONObject d, JSONObject entry) {
+        JSONObject words = d.optJSONObject("words");
+        String day = entry.optString("date"), word = "";
+        if (words != null && day.equals(ReminderReceiver.today())) word = words.optString("today");
+        else if (words != null && day.equals(ReminderReceiver.fmt().format(ReminderReceiver.dayAt(-1, 0, 0).getTime()))) word = words.optString("yesterday");
+        return word.isEmpty() ? entry.optString("day") : word;
+    }
+
     /** What a screen reader says for a balance: the words for hidden dots, or null for the figure itself. */
     static String said(JSONObject o) {
         return o.has("said") ? o.optString("said") : null;
@@ -204,8 +213,11 @@ final class Widgets {
     private static void dropIcons(Context ctx, JSONObject d) {
         if (!ready(d)) return;
         Set<String> used = new HashSet<>();
-        for (String k : new String[] { "accs", "cats" })
-            for (JSONObject o : list(d, k, Integer.MAX_VALUE)) used.add(o.optString("icon") + ".png");
+        for (String k : new String[] { "accs", "cats", "last" })
+            for (JSONObject o : list(d, k, Integer.MAX_VALUE)) {
+                used.add(o.optString("icon") + ".png");
+                for (JSONObject e : list(o, "last", Integer.MAX_VALUE)) used.add(e.optString("icon") + ".png");
+            }
         File[] files = iconDir(ctx).listFiles();
         if (files != null) for (File f : files) if (!used.contains(f.getName())) f.delete();
     }

@@ -314,11 +314,11 @@ public class WidgetsTest {
 
     /** Every text shown is whole, also where the home screen gives less height than it says (Android 15's: 5 dp less). */
     private void nothingIsCutInLessHeight() {
-        keep(data(ReminderReceiver.today(), BANK));
+        full();
         StringBuilder cut = new StringBuilder();
         for (String who : new String[] { "", "b" })
             for (float w : new float[] { 176, 180, 266, 364 })
-                for (float h = w < 179 ? 136 : 62; h <= 220; h += 3) {
+                for (float h = w < 179 ? 136 : 62; h <= 480; h += h < 220 ? 3 : 7) {
                     Widgets.choose(ctx, 7, who);
                     Shown s = new Shown(new TallyWidget().at(ctx, 7, w, h, new Widgets.Pics(ctx)), w, h - 5);
                     cut.append(cut(s, s.root));
@@ -524,6 +524,161 @@ public class WidgetsTest {
         Widgets.saveIcon(ctx, "b-2a78d6", png());
         assertTrue(new Widgets.Pics(ctx).icon("b-2a78d6").getByteCount() * 12 + 600 * 600 < 6 * 240 * 320 + 600 * 600);
         assertEquals(54, new Widgets.Pics(ctx).icon("b-2a78d6").getWidth());
+    }
+
+    // ---- made taller: categories, then the latest entries
+
+    private static String day(int ago) {
+        return ReminderReceiver.fmt().format(ReminderReceiver.dayAt(-ago, 0, 0).getTime());
+    }
+
+    private static String entry(String id, String name, String fig, String k, int ago) {
+        return "{\"id\":\"" + id + "\",\"name\":\"" + name + "\",\"fig\":\"" + fig + "\",\"k\":\"" + k + "\",\"date\":\"" + day(ago)
+                + "\",\"day\":\"day " + ago + "\",\"icon\":\"" + id + "-2a78d6\"}";
+    }
+
+    /** The data with cats categories and the first entries of eight; Bank has the last two of them. */
+    private void full(int cats, int entries) {
+        String[] all = { entry("e0", "Groceries", "−$36.00", "out", 0), entry("e1", "Transport", "−$4.50", "out", 1),
+                entry("e2", "Freelance", "+$520.00", "in", 2), entry("e3", "Transfer", "$50.00", "", 3), entry("e4", "Bills", "−$42.00", "out", 4),
+                entry("e5", "Rent", "−$1,700.00", "out", 5), entry("e6", "Gifts", "−$20.00", "out", 6), entry("e7", "Pets", "−$9.90", "out", 7) };
+        StringBuilder c = new StringBuilder();
+        for (int i = 0; i < cats; i++) c.append(i > 0 ? "," : "").append("{\"id\":\"c" + i + "\",\"name\":\"Cat " + i + "\",\"icon\":\"c" + i + "-2a78d6\"}");
+        String last = "\"last\":[" + String.join(",", java.util.Arrays.copyOf(all, entries)) + "]";
+        String bank = BANK.substring(0, BANK.length() - 1) + ",\"last\":[" + (entries < 8 ? "" : all[6] + "," + all[7]) + "]}";
+        String d = data(ReminderReceiver.today(), bank, CASH).replace("\"cats\":[]", "\"cats\":[" + c + "]");
+        keep(d.substring(0, d.length() - 1) + "," + last + ",\"words\":{\"today\":\"Today\",\"yesterday\":\"Yesterday\"}}");
+    }
+
+    private void full() {
+        full(12, 8);
+    }
+
+    private static List<View> all(View v, int id) {
+        List<View> out = new java.util.ArrayList<>();
+        if (v.getVisibility() != View.VISIBLE) return out;
+        if (v.getId() == id) out.add(v);
+        else if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) out.addAll(all(((ViewGroup) v).getChildAt(i), id));
+        return out;
+    }
+
+    private String rows(int id, float w, float h) {
+        Shown s = shown(id, w, h);
+        return all(s.root, R.id.wq_cell).size() + "+" + all(s.root, R.id.we_row).size();
+    }
+
+    @Test
+    @Config(sdk = 35)
+    public void tallerItHasCategoriesThenTheLatestEntries() {
+        full();
+        assertEquals("0+0", rows(7, 334, 80)); // a Galaxy M35's sizes
+        assertEquals("5+0", rows(7, 334, 177));
+        assertEquals("5+2", rows(7, 334, 276));
+        assertEquals("5+4", rows(7, 334, 375));
+        assertEquals("0+0", rows(7, 156, 177));
+        assertEquals("4+0", rows(7, 156, 276));
+        assertEquals("4+2", rows(7, 156, 375));
+        assertEquals("6+0", rows(7, 245, 276)); // three cells wide
+        assertEquals("0+0", rows(7, 0, 0)); // a size not said
+        Shown s = shown(7, 334, 276);
+        assertEquals(list("Total", "$5,297.70", "Spent today", "$36.00", "Cat 0", "Cat 1", "Cat 2", "Cat 3", "Cat 4",
+                "Groceries", "Today", "−$36.00", "Transport", "Yesterday", "−$4.50"), s.texts());
+        assertEquals(list("Groceries", "−$36.00"), shown(7, 156, 375).texts().subList(6, 8)); // no room for its day
+        assertEquals("Groceries, −$36.00, Today", all(s.root, R.id.we_row).get(0).getContentDescription().toString());
+        assertEquals("day 2", shown(7, 334, 375).texts().get(16));
+        assertEquals(1, all(shown(7, 334, 375).root, R.id.we_in).size());
+        assertEquals(1, all(shown(7, 334, 375).root, R.id.we_fig).size());
+    }
+
+    @Test
+    @Config(sdk = 35)
+    public void anAccountPickedHasItsOwnEntriesAndItsFormToAdd() {
+        full();
+        Shown s = shown(7, 334, 375);
+        assertEquals("add:out:c1", Shown.tap(all(s.root, R.id.wq_cell).get(1)).getStringExtra("open"));
+        assertEquals("tx:e1", Shown.tap(all(s.root, R.id.we_row).get(1)).getStringExtra("open"));
+        Widgets.choose(ctx, 7, "b");
+        s = shown(7, 334, 375);
+        assertEquals("add:out:c1:b", Shown.tap(all(s.root, R.id.wq_cell).get(1)).getStringExtra("open"));
+        assertEquals("tx:e7:b", Shown.tap(all(s.root, R.id.we_row).get(1)).getStringExtra("open"));
+        Widgets.choose(ctx, 7, "c");
+        assertEquals("12+0", rows(7, 334, 375)); // nothing written there yet: more categories instead
+    }
+
+    @Test
+    @Config(sdk = 35)
+    public void withoutEntriesThereAreMoreCategories() {
+        full(12, 0); // as while balances are hidden
+        assertEquals("5+0", rows(7, 334, 177));
+        assertEquals("12+0", rows(7, 334, 276));
+        assertEquals("12+0", rows(7, 334, 375));
+        full(3, 0);
+        assertEquals("3+0", rows(7, 334, 375));
+        full(12, 1);
+        assertEquals("12+1", rows(7, 334, 375));
+        keep(data(ReminderReceiver.today(), BANK)); // data without either
+        assertEquals("0+0", rows(7, 334, 375));
+    }
+
+    private void everyPlaceIsLargeEnough() {
+        full();
+        for (float w : new float[] { 156, 176, 245, 250, 334, 420, 640 })
+            for (float h = 130; h <= 560; h += 3.7f) {
+                Shown s = new Shown(new TallyWidget().at(ctx, 7, w, h, new Widgets.Pics(ctx)), w, h - 5);
+                List<View> v = all(s.root, R.id.wq_cell);
+                v.addAll(all(s.root, R.id.we_row));
+                v.add(s.at(R.id.w_add));
+                for (View x : v) {
+                    assertTrue(w + "x" + h + ": " + s.wide(x) + "x" + s.high(x), s.wide(x) >= 47 && s.high(x) >= 47);
+                    Rect r = new Rect(0, 0, x.getWidth(), x.getHeight());
+                    ((ViewGroup) s.root).offsetDescendantRectToMyCoords(x, r);
+                    assertTrue(w + "x" + h + ": " + r, r.left >= 0 && r.right <= s.root.getWidth() && r.top >= 0 && r.bottom <= s.root.getHeight());
+                }
+            }
+    }
+
+    @Test
+    @Config(sdk = 35)
+    public void everyRowIsLargeEnoughToTap() {
+        everyPlaceIsLargeEnough();
+    }
+
+    @Test
+    @Config(sdk = 35, fontScale = 2f)
+    public void everyRowIsLargeEnoughToTapInVeryLargeText() {
+        everyPlaceIsLargeEnough();
+    }
+
+    @Test
+    public void theHeadKeepsItsEdges() {
+        full();
+        for (float h : new float[] { 80, 276 }) {
+            Shown s = shown(7, 334, h);
+            Rect r = new Rect();
+            ((ViewGroup) s.root).offsetDescendantRectToMyCoords(s.at(R.id.w_balance), r);
+            float d = ctx.getResources().getDisplayMetrics().density;
+            assertEquals(18, r.left / d, 1);
+            r.set(0, 0, s.at(R.id.w_add).getWidth(), 0);
+            ((ViewGroup) s.root).offsetDescendantRectToMyCoords(s.at(R.id.w_add), r);
+            assertEquals(334 - 12, r.right / d, 1);
+        }
+    }
+
+    @Test
+    @Config(sdk = 35)
+    public void theNarrowOnesRowsReachIntoItsEdgesUncut() {
+        full();
+        ViewGroup root = (ViewGroup) shown(7, 156, 375).root;
+        assertTrue(root.findViewById(R.id.w_more).getLeft() < root.getPaddingLeft());
+        assertFalse(root.getClipToPadding());
+    }
+
+    @Test
+    public void anEntrysPictureIsKept() {
+        for (String k : new String[] { "e0-2a78d6", "e7-2a78d6", "x-2a78d6" }) Widgets.saveIcon(ctx, k, png());
+        full();
+        String kept = Widgets.icons(ctx);
+        assertTrue(kept, kept.contains("e0-") && kept.contains("e7-") && !kept.contains("x-"));
     }
 
     // ---- the pictures

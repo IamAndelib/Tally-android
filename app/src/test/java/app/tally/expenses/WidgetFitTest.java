@@ -94,6 +94,28 @@ public class WidgetFitTest {
         assertEquals(1, f.scale, 0);
     }
 
+    // ---- a taller balance widget
+
+    private static String more(float w, float room, float k, int cats, int last) {
+        WidgetFit.More m = WidgetFit.more(w, room, 11.5f * k, WidgetFit.LINE * 26.5f * k + 6, cats, last);
+        return m.adds + "x" + m.cols + (m.names ? " names " : " ") + m.entries;
+    }
+
+    @Test
+    public void categoriesFirstThenEntriesThenMoreCategories() {
+        assertEquals("0x0 0", more(334, 40, 1, 12, 8));
+        assertEquals("1x5 0", more(334, 50, 1, 12, 8)); // the circles alone
+        assertEquals("1x5 names 0", more(334, 90, 1, 12, 8));
+        assertEquals("1x5 names 2", more(334, 193, 1, 12, 8));
+        assertEquals("2x4 names 1", more(334, 193, 1, 12, 1));
+        assertEquals("3x4 names 0", more(334, 193, 1, 12, 0));
+        assertEquals("1x3 names 0", more(334, 193, 1, 3, 0));
+        assertEquals("1x2 names 0", more(156, 90, 1, 12, 8)); // two cells wide: a second row before the entries
+        assertEquals("2x2 names 0", more(156, 128, 1, 12, 8));
+        assertEquals("2x2 names 2", more(156, 227, 1, 12, 8));
+        assertEquals("1x5 names 1", more(334, 230, 2, 12, 8)); // very large text: fewer rows
+    }
+
     // ---- quick add
 
     private static String add(float w, float h, float k, int n) {

@@ -209,8 +209,9 @@ function pickPayee(name) {
 }
 /* draft: the form as it was before Add category / Add account (txQuickAdd), filled back in over everything else.
    Spending has "+ Add a charge" and its card under the account chips (docs/specs/charges.md, "The buttons"), open from
-   the start for a purchase that has one; Received has none. */
-function txSheet(id, type, catId, draft) {
+   the start for a purchase that has one; Received has none. from: the account a new entry starts with (a widget's),
+   else the one used last. */
+function txSheet(id, type, catId, draft, from) {
   if (!id && !activeAccounts().length) {
     snack(T("account.addFirst"));
     accForm(null, () => txSheet(id, type, catId));
@@ -248,7 +249,7 @@ function txSheet(id, type, catId, draft) {
   type = t && !as ? t.type : type;
   const inc = type === "income";
   const last = inc ? S.settings.lastAccIn : S.settings.lastAcc;
-  const def = acc(last) && !acc(last).archived ? last : (activeAccounts()[0] || {}).id;
+  const def = [from, last].find(x => acc(x) && !acc(x).archived) || (activeAccounts()[0] || {}).id;
   const d = draft;
   F = {
     kind: "tx",

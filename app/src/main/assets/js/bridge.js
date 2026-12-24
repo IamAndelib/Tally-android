@@ -623,19 +623,30 @@ function homeFromNative(period, ring = "out") {
   V.anchor = today();
   render();
 }
-/* "add:out|in|tr" from the widget's quick add ("add:out:<category>" with it picked), "sum:out|in" from the month's
-   ring, "acc:<id>" from the account list, "loan:<id>[:pay|:due]" from a reminder, "check" from the balance check,
+/* "add:out|in|tr" from the widget's quick add ("add:out:<category>[:<account>]" with them picked), "tx:<id>[:<account>]"
+   from the balance widget's entries, "sum:out|in" from the month's ring, "acc:<id>" from the account list, "loan:<id>[:pay|:due]" from a reminder, "check" from the balance check,
    "backup" from a failed auto backup (window.tallyOpen) */
 function openFromNative(s) {
-  const [k, id, pay] = String(s || "").split(":");
+  const [k, id, pay, from] = String(s || "").split(":");
   if (k === "add") {
     homeFromNative("day");
     /* the category tapped, unless it was archived or deleted since the widget was drawn: then nothing is picked
        (cat() would make it Other).
        Every account archived (or none yet): the form says "Add an account first" and opens New account, as in the app */
-    if (id === "out") txSheet(null, "expense", shownCats("out").some(c => c.id === pay) ? pay : undefined);
+    if (id === "out")
+      txSheet(null, "expense", shownCats("out").some(c => c.id === pay) ? pay : undefined, undefined, from);
     else if (id === "in") txSheet(null, "income");
     else if (id === "tr") trSheet();
+    return;
+  }
+  if (k === "tx") {
+    /* an entry on the balance widget, or on one account's: History, that account's, with its row opened */
+    homeFromNative("day");
+    openHistory(acc(pay) ? { acc: pay } : {});
+    const row = drawThrough($("#app"), id || "");
+    if (!row) return; // deleted or archived since the widget was drawn
+    rowToggle(row, id);
+    row.scrollIntoView({ block: "center" });
     return;
   }
   if (k === "sum") {

@@ -618,7 +618,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         catch (JSONException e) { return new JSONObject(); }
     }
 
-    private static SimpleDateFormat fmt() { return new SimpleDateFormat("yyyy-MM-dd", Locale.US); }
+    static SimpleDateFormat fmt() { return new SimpleDateFormat("yyyy-MM-dd", Locale.US); }
 
     static String today() { return fmt().format(new Date()); }
 
