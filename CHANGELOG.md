@@ -5,7 +5,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [1.5.10]
+## [1.5.10] — 2026-12-26
 
 ### Added
 
@@ -35,8 +35,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Edit balance fix no longer shows the balance after you leave Tally and come back with Hide balances on.
 - A payment can be edited to exactly the amount shown as owed when that amount was rounded.
 - A due day put off from the reminder stays put off when that loan's form was open meanwhile.
-- After saved data that couldn't be opened, a new notebook is backed up at once, and Delete all data doesn't bring the
-  old message back.
+- After saved data that couldn't be opened, auto backup stays on and follows the new notebook, and Delete all data
+  doesn't bring the old message back.
 - "Nothing written today" and "couldn't back up" leave the notification shade when you switch them off.
 - History's Charges counts a charge left on its own in its day and month totals.
 - A second finger on the screen while you drag a row no longer leaves a copy of the row behind.
