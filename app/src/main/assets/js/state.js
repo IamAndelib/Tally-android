@@ -557,6 +557,12 @@ function loadState() {
   unreadable = texts[0];
   unreadableKept = keepAside(texts[0]);
 }
+/* a real notebook in place of the stand-in: auto backup follows it from here, on if the shell still runs it (the blank
+   stand-in's "off" was never the user's) */
+function realAgain() {
+  if (unreadable && (backupStatus() || {}).on) S.settings.backup.on = true;
+  unreadable = null;
+}
 /* a save that fails (the phone's storage for Tally is full or blocked) is said in a dialog, which the change's own
    message can't cover, every time: the change may be lost when Tally closes unless it's saved as a file */
 function save() {
@@ -564,7 +570,7 @@ function save() {
      the next start asks again (Undo of a restore leads back here too), until something is added: a new notebook */
   const standIn = unreadable && !S.accounts.length && !S.txns.length && !S.loans.length && !S.assets.length;
   if (unreadable && !standIn) {
-    unreadable = null; // a real notebook again: auto backup follows it from here
+    realAgain();
     syncBackup();
   }
   savedJson = standIn ? unreadable : JSON.stringify(S);

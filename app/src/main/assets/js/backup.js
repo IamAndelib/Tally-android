@@ -375,8 +375,8 @@ function wipeNow() {
   };
   if (S.settings.searchArch === true) keep.searchArch = true;
   S = blank();
-  unreadable = null; // asked for: text that couldn't be read goes too, instead of coming back at the next start
   Object.assign(S.settings, keep);
+  realAgain(); // asked for: text that couldn't be read goes too, instead of coming back at the next start
   recentSave([]); // the recent searches live in the shell, not in S
   commit();
   snack(T("wipe.done"));

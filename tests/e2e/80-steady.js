@@ -93,6 +93,38 @@ const J = x => JSON.stringify(x);
       return localStorage.getItem(LS);
     });
     ok(!w.includes("broken"), "… nor when nothing had been added yet");
+    /* the shell still runs an auto backup, which the blank stand-in knows nothing of */
+    const on = await page.evaluate(() => {
+      const last = () => JSON.parse(SENT.filter(x => x[0] === "set").pop()[1]).on,
+        begin = () => {
+          unreadable = "{broken";
+          S = blank();
+          SENT.length = 0;
+        };
+      begin();
+      S.accounts.push({ id: "n", name: "New", type: "cash", currency: "USD", opening: 5 });
+      commit();
+      mirrorNow();
+      const added = [last(), S.settings.backup.on, SENT.some(x => x[0] === "data" && x[1].includes('"New"'))];
+      begin();
+      wipeNow();
+      syncBackup();
+      const wiped = [last(), S.settings.backup.on];
+      const was = Android.backupStatus;
+      Android.backupStatus = () => J2({ on: false });
+      begin();
+      S.accounts.push({ id: "n", name: "New", type: "cash", currency: "USD", opening: 5 });
+      commit();
+      const off = [last(), S.settings.backup.on];
+      Android.backupStatus = was;
+      return { added, wiped, off };
+    });
+    ok(
+      on.added.every(Boolean),
+      "auto backup that was on stays on for the new notebook, which it follows: " + J(on.added)
+    );
+    ok(on.wiped.every(Boolean), "… and after Delete all data: " + J(on.wiped));
+    ok(!on.off.some(Boolean), "one that was off stays off: " + J(on.off));
   });
 
   await part("hidden fix", async page => {
