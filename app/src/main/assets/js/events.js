@@ -305,6 +305,10 @@ document.addEventListener(
         if (f) f();
         break;
       }
+      case "ring-side":
+        V.ring = v;
+        render();
+        break;
       case "go-today":
         homePeriod();
         render();
@@ -392,8 +396,11 @@ document.addEventListener(
       case "add-in":
         txSheet(null, "income");
         break;
+      case "add-more": // the ring's More tile: the ones under it, nothing picked yet
+        txSheet(null, V.ring === "in" ? "income" : "expense", MORE);
+        break;
       case "add-cat":
-        txSheet(null, "expense", v);
+        txSheet(null, cat(v).kind === "in" ? "income" : "expense", v);
         break;
       case "tx-open":
         openEntry(v);
@@ -428,12 +435,16 @@ document.addEventListener(
         break;
       case "f-showcats": {
         const g = $("#f-catgrid");
+        if (g.hidden) catPage(catPageOf(F.type === "income" ? "in" : "out", F.cat)); // the page the pick is on
         g.hidden = !g.hidden;
         el.setAttribute("aria-expanded", String(!g.hidden));
         break;
       }
       case "f-cat":
         pickCat(v);
+        break;
+      case "f-catpage":
+        catPage(v, true);
         break;
       case "f-cat-new":
         txQuickAdd("cat");
@@ -605,6 +616,18 @@ document.addEventListener(
       case "dp-day":
       case "dp-set":
         dpSet(v);
+        break;
+      case "check-form":
+        checkSheet();
+        break;
+      case "check-day":
+        checkDay(+v);
+        break;
+      case "check-time":
+        checkTime();
+        break;
+      case "check-save":
+        checkSave();
         break;
       case "pick-time":
         pickTime(v);
@@ -838,13 +861,33 @@ document.addEventListener(
         render();
         break;
       case "cat-edit":
-        catForm(v);
+        if (v === MORE) moreSheet(el.closest('[data-kind="in"]') ? "in" : "out");
+        else if (F && F.kind === "moref") moreEditCat(v);
+        else catForm(v);
         break;
       case "cat-new":
-        if (!catsFull(v)) catForm(null, v);
+        catForm(null, v);
         break;
-      case "cat-back":
-        restoreCat(v);
+      case "cat-home":
+        catHomeToggle(el);
+        break;
+      case "home-choose":
+        homeSheet(v);
+        break;
+      case "home-pick":
+        homePick(v, el);
+        break;
+      case "home-new":
+        homeNew();
+        break;
+      case "home-done":
+        homeDone();
+        break;
+      case "more-edit":
+        moreEdit(!F.edit);
+        break;
+      case "more-pick":
+        morePick(v, el);
         break;
       case "f-col":
         F.col = v;
@@ -881,9 +924,6 @@ document.addEventListener(
       }
       case "cat-save":
         saveCat();
-        break;
-      case "cat-hide":
-        hideCat();
         break;
       case "cat-del":
         deleteCat();
@@ -1185,6 +1225,12 @@ function hideAgain() {
   else formPreview();
 }
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) hideAgain();
-  else catchUpToday();
+  if (document.hidden) {
+    /* Home's ring is back on Spent, also under an open sheet: the next look never shows income by surprise */
+    if (V.ring === "in") {
+      V.ring = "out";
+      if (V.screen === "home") render();
+    }
+    hideAgain();
+  } else catchUpToday();
 });

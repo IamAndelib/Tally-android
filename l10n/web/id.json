@@ -402,7 +402,16 @@
     "summaryGot": "Ringkasan pengeluaran: keluar {{spent}}, masuk {{got}}",
     "summaryCharges": "Ringkasan pengeluaran: keluar {{spent}}, termasuk biaya {{charges}}",
     "summaryChargesGot": "Ringkasan pengeluaran: keluar {{spent}}, termasuk biaya {{charges}}, masuk {{got}}",
-    "switchCur": "Menampilkan {{cur}}. Ganti ke {{next}}"
+    "switchCur": "Menampilkan {{cur}}. Ganti ke {{next}}",
+    "addMore": "Tambah pengeluaran di Lagi",
+    "addMoreShare": "Tambah pengeluaran di Lagi, {{share}} dari pengeluaran",
+    "addIn": "Tambah pemasukan: {{cat}}",
+    "addShareIn": "Tambah pemasukan: {{cat}}, {{share}} dari pemasukan",
+    "addMoreIn": "Tambah pemasukan di Lagi",
+    "addMoreShareIn": "Tambah pemasukan di Lagi, {{share}} dari pemasukan",
+    "extras": "Tambahan",
+    "summaryIn": "Ringkasan: masuk {{got}}",
+    "summaryInExtras": "Ringkasan: masuk {{got}}, termasuk tambahan {{extras}}"
   },
   "donut": {
     "label": "Yang ditampilkan di tengah donat",
@@ -621,7 +630,13 @@
     "checkYesterday": "Kemarin kamu mengeluarkan {{amount}}.",
     "fix": "Koreksi saldo",
     "allMatch": "Semua cocok",
-    "checked": "Saldo sudah dikonfirmasi"
+    "checked": "Saldo sudah dikonfirmasi",
+    "more": "Lagi",
+    "moreCount": "Lagi · {{count}}",
+    "moreLabel_other": "Lagi, {{count}} kategori",
+    "spent": "Keluar",
+    "received": "Masuk",
+    "ringShows": "Yang ditampilkan donat"
   },
   "fix": {
     "title": "Koreksi saldo",
@@ -684,10 +699,10 @@
     "searchArch": "Transaksi yang diarsipkan di pencarian",
     "searchArchHint": "Pencarian juga menemukan transaksi yang kamu arsipkan",
     "outCats": "Kategori pengeluaran",
-    "outCatsHint": "Tata letaknya persis seperti layar utama. Ketuk untuk mengubah, tahan dan geser untuk memindahkan.",
+    "outCatsHint": "Ketuk untuk mengubah, tahan untuk memindahkan",
     "addOutCat": "Tambah kategori pengeluaran",
+    "addInCat": "Tambah kategori pemasukan",
     "inCats": "Kategori pemasukan",
-    "hiddenCats": "Disembunyikan · ketuk untuk memunculkan lagi",
     "data": "Datamu",
     "dataAuto": "Semuanya tetap di ponsel ini, dengan salinan harian di folder cadanganmu",
     "dataLocal": "Semuanya tetap di ponsel ini. Menghapus aplikasi juga menghapus datanya, jadi simpan cadangan.",
@@ -698,7 +713,11 @@
     "version": "Versi {{version}}",
     "by": "Oleh {{name}}",
     "source": "Kode sumber di GitHub",
-    "language": "Bahasa"
+    "language": "Bahasa",
+    "forHome": "Untuk Beranda",
+    "addNew": "Tambah",
+    "moreRing": "Ketuk “Lagi” di donat untuk memilih atau mengubah kategori lain",
+    "moreAbove": "Ketuk “Lagi” di atas untuk memilih atau mengubah kategori lain"
   },
   "privacy": {
     "title": "Privasi",
@@ -726,16 +745,13 @@
   },
   "category": {
     "exampleOut": "mis. Hewan peliharaan, Gym",
-    "exampleIn": "mis. Freelance, Pengembalian dana",
+    "exampleIn": "mis. Bonus, Tip",
     "add": "Tambah kategori",
     "edit": "Ubah kategori",
     "newIn": "Kategori pemasukan baru",
     "newOut": "Kategori pengeluaran baru",
-    "back": "{{name}} kembali",
-    "keepOne": "Sisakan setidaknya satu kategori",
+    "keepOne": "Sisakan setidaknya satu kategori di Beranda",
     "added": "{{name}} ditambahkan",
-    "hide": "Sembunyikan",
-    "hidden": "{{name}} disembunyikan",
     "deleteQ": "Hapus {{name}}?",
     "uses_other": "{{count}} transaksi memakainya (total {{amount}}).",
     "usesNoSum_other": "{{count}} transaksi memakainya.",
@@ -753,7 +769,10 @@
     "moveThen": "Lalu {{name}} dihapus.",
     "move": "Pindahkan",
     "moved_other": "{{name}} dihapus · {{count}} transaksi dipindahkan",
-    "max_other": "Maksimal {{count}} kategori pengeluaran"
+    "addedMore": "{{name}} ditambahkan di Lagi",
+    "showHome": "Tampilkan di Beranda",
+    "showHomeOff": "Mati: masuk ke Lagi",
+    "homeMax_other": "Beranda memuat maksimal {{count}} kategori"
   },
   "summary": {
     "title": "Pengeluaran",
@@ -1005,12 +1024,15 @@
     "nudge": "Pengingat malam",
     "nudgeHint": "Kalau belum ada yang dicatat hari itu",
     "check": "Cek saldo",
-    "checkHint": "Saldomu masih cocok?",
     "dues": "Jatuh tempo",
     "duesHint": "Pada hari jatuh tempo, atau tiap bulan jika tidak ada",
     "nudgeAt": "Pengingat malam pukul",
-    "checkAt": "Cek saldo pukul",
-    "duesAt": "Jatuh tempo pukul"
+    "duesAt": "Jatuh tempo pukul",
+    "everyDay": "Setiap hari",
+    "onDays": "Setiap {{days}}",
+    "daysLbl": "Pada hari ini",
+    "timeLbl": "Waktu",
+    "pickDay": "Pilih setidaknya satu hari"
   },
   "restore": {
     "btn": "Pulihkan dari cadangan",
@@ -1091,7 +1113,19 @@
     "other": "Lainnya",
     "income": "Pendapatan",
     "gift": "Hadiah",
-    "otherin": "Lainnya"
+    "otherin": "Lainnya",
+    "travel": "Liburan",
+    "carrepair": "Servis mobil",
+    "vet": "Dokter hewan",
+    "insurance": "Asuransi",
+    "taxes": "Pajak",
+    "haircut": "Potong rambut",
+    "furniture": "Perabot",
+    "charity": "Donasi",
+    "freelance": "Kerja lepas",
+    "interest": "Bunga",
+    "refund": "Refund",
+    "sold": "Hasil jual"
   },
   "lang": {
     "name": "Bahasa Indonesia"
@@ -1099,5 +1133,20 @@
   "suggest": {
     "removeName": "Hapus “{{name}}” dari saran",
     "removed": "“{{name}}” dihapus dari saran"
+  },
+  "first": {
+    "out": "Pengeluaran harianmu",
+    "in": "Pemasukan rutinmu",
+    "outHint": "Pilih yang paling sering. Sisanya tetap ada di formulir.",
+    "inHint": "Pilih asal uangmu. Sisanya tetap ada di formulir.",
+    "done": "Selesai · {{count}} di Beranda",
+    "step": "{{step}} dari {{total}}",
+    "onHome": "di Beranda"
+  },
+  "inMore": {
+    "title": "Isi Lagi",
+    "hint": "Yang dicentang ada di Lagi. Yang abu-abu tidak tampil di mana pun, tetapi transaksinya tetap ada.",
+    "onHome": "Di Beranda · centang untuk pindah ke Lagi",
+    "done": "Selesai · {{count}} di Lagi"
   }
 }

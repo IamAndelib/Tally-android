@@ -167,12 +167,122 @@ public class ReminderReceiverTest {
         assertNull(shown(CHECK));
     }
 
+    // ---------- the balance check on picked weekdays ----------
+
+    /** The weekday (0 = Sunday), {@code days} from today. */
+    private static int dow(int days) {
+        return ReminderReceiver.dayAt(days, 12, 0).get(java.util.Calendar.DAY_OF_WEEK) - 1;
+    }
+
+    private static String checkOn(int h, String checked, int... dows) {
+        StringBuilder d = new StringBuilder();
+        for (int x : dows) d.append(d.length() == 0 ? "" : ",").append(x);
+        return check(h, checked).replace("\"on\":true", "\"on\":true,\"days\":[" + d + "]");
+    }
+
+    @Test
+    public void theCheckIsArmedForTheNextPickedDay() {
+        sync(checkOn(8, day(-1), dow(3), dow(5)));
+        assertArmed(at(3, 8), ReminderReceiver.A_CHECK, null);
+        sync(checkOn(20, day(-1), dow(0), dow(5)));
+        assertArmed(at(0, 20), ReminderReceiver.A_CHECK, null); // today, its time still ahead
+        sync(checkOn(8, day(-1), dow(0)));
+        assertArmed(at(7, 8), ReminderReceiver.A_CHECK, null); // today, its time gone: in a week
+    }
+
+    @Test
+    public void withoutDaysTheCheckIsDaily() {
+        sync(check(8, day(-1)));
+        assertArmed(at(1, 8), ReminderReceiver.A_CHECK, null);
+        sync(check(20, day(-1)));
+        assertArmed(at(0, 20), ReminderReceiver.A_CHECK, null);
+    }
+
+    /** Held back past midnight (an inexact alarm, a battery saver): not about a day that wasn't picked. */
+    @Test
+    public void aCheckArrivingOnADayNotPickedShowsNothingAndArmsTheNext() {
+        sync(checkOn(8, day(-1), dow(-1), dow(2)));
+        fire(ReminderReceiver.A_CHECK, null);
+        assertNull(shown(CHECK));
+        assertArmed(at(2, 8), ReminderReceiver.A_CHECK, null);
+    }
+
+    private void missedAt(long when) {
+        ctx.getSharedPreferences("tally_reminders", Context.MODE_PRIVATE).edit().putLong("due:check", when).commit();
+        new BootReceiver().onReceive(ctx, new Intent(Intent.ACTION_BOOT_COMPLETED));
+    }
+
+    @Test
+    public void aCheckMissedTodayComesInAMinute() {
+        sync(checkOn(11, day(-1), dow(0)));
+        missedAt(at(0, 11));
+        assertArmedInAMinute(ReminderReceiver.A_CHECK, null);
+    }
+
+    @Test
+    public void aCheckMissedYesterdayWaitsForTheNextPickedDay() {
+        sync(checkOn(11, day(-2), dow(-1)));
+        missedAt(at(-1, 11));
+        assertArmed(at(6, 11), ReminderReceiver.A_CHECK, null);
+    }
+
+    @Test
+    public void aCheckOnScreenGoesOnceItsDayIsNoLongerPicked() {
+        sync(checkOn(8, day(-1), dow(0), dow(3)));
+        fire(ReminderReceiver.A_CHECK, null);
+        assertNotNull(shown(CHECK));
+        sync(checkOn(9, day(-1), dow(0), dow(3))); // another time, the same days
+        assertNotNull(shown(CHECK));
+        sync(checkOn(9, day(-1), dow(3)));
+        assertNull(shown(CHECK));
+    }
+
+    /** Shown yesterday and still there: today isn't picked, but yesterday was. */
+    @Test
+    public void aCheckLeftOnScreenStaysTheDayAfter() {
+        sync(checkOn(8, day(-2), dow(-1), dow(0)));
+        fire(ReminderReceiver.A_CHECK, null);
+        ctx.getSharedPreferences("tally_reminders", Context.MODE_PRIVATE).edit().putString("shown:check", day(-1)).commit();
+        sync(checkOn(8, day(-2), dow(-1)));
+        assertNotNull(shown(CHECK));
+        sync(checkOn(8, day(-2), dow(2)));
+        assertNull(shown(CHECK));
+    }
+
+    /** The night the clock goes forward or back lies between: still at the set time of the picked day. */
+    @Test
+    public void theCheckKeepsItsTimeAcrossAClockChange() {
+        java.util.TimeZone was = java.util.TimeZone.getDefault();
+        try {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Europe/Berlin"));
+            for (String change : new String[] {"2027-03-26T12:00:00Z", "2026-10-23T12:00:00Z"}) { // Fridays before one
+                java.util.Calendar c = java.util.Calendar.getInstance();
+                c.setTimeInMillis(java.time.Instant.parse(change).toEpochMilli());
+                c.add(java.util.Calendar.DAY_OF_MONTH, 2);
+                c.set(java.util.Calendar.HOUR_OF_DAY, 8);
+                assertEquals(c.getTimeInMillis(),
+                        ReminderReceiver.nextAt(java.time.Instant.parse(change).toEpochMilli(), 8, 0, new int[] {0}));
+            }
+        } finally {
+            java.util.TimeZone.setDefault(was);
+        }
+    }
+
     @Test
     public void switchedOffMeansNoAlarm() {
         sync(daily(21, day(-1)));
         assertEquals(1, alarms(ReminderReceiver.A_DAILY, null).size());
         sync("{\"daily\":{\"on\":false}}");
         assertTrue(alarms(ReminderReceiver.A_DAILY, null).isEmpty());
+    }
+
+    @Test
+    public void switchedOffTakesTheEveningNoticeAway() {
+        sync(daily(9, day(-1)));
+        fire(ReminderReceiver.A_DAILY, null);
+        assertEquals(1, nm.getActiveNotifications().length);
+        sync("{\"daily\":{\"on\":false},\"lastEntry\":\"" + day(-1) + "\"}");
+        assertEquals(0, nm.getActiveNotifications().length);
     }
 
     // ---------- loans ----------

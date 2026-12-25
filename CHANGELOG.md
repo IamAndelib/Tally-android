@@ -5,6 +5,42 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.10] — 2026-12-26
+
+### Added
+
+- Any number of categories. Home holds up to 24 of a kind; the rest share a "More" circle on the ring, which adds up what
+  was spent under it, and open in the entry form with a tap on More, each with its share of that. "For Home" in
+  Settings picks which is where, and "Show on Home" does for a new one. Hold More in Settings to move it
+  around the ring.
+- Inside More, a tap on More in Settings: tick the categories to keep under it. One you untick shows nowhere, and its
+  entries stay. Its pencil edits, moves or deletes them. It offers the rarer categories below to a notebook you already
+  have, too.
+- Home's ring shows your income too: tap Received under it. It always opens on Spent.
+- A new notebook asks for your everyday categories and your usual income in two short steps, with rarer ones (travel,
+  vet, insurance, taxes and more) ready under More. A notebook you already have stays as it is.
+- The balance check comes on the weekdays you pick, any or all of them, at the time you pick.
+
+### Changed
+
+- Spending and received categories have the same two buttons in Settings, "For Home" and "Add new".
+- Inside More takes the place of Hide in a category's form and of "Hidden · tap to bring back": the ones you had hidden
+  stay hidden, unticked there.
+
+### Fixed
+
+- A line on Home's ring no longer runs under the donut to a slice on its far side, as if it belonged to another one: it
+  follows the edge to its own.
+- An asset whose worth you had typed yourself no longer goes when you delete its buy and its sale together.
+- Edit balance fix no longer shows the balance after you leave Tally and come back with Hide balances on.
+- A payment can be edited to exactly the amount shown as owed when that amount was rounded.
+- A due day put off from the reminder stays put off when that loan's form was open meanwhile.
+- After saved data that couldn't be opened, auto backup stays on and follows the new notebook, and Delete all data
+  doesn't bring the old message back.
+- "Nothing written today" and "couldn't back up" leave the notification shade when you switch them off.
+- History's Charges counts a charge left on its own in its day and month totals.
+- A second finger on the screen while you drag a row no longer leaves a copy of the row behind.
+
 ## [1.5.9] — 2026-12-22
 
 ### Added

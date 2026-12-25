@@ -1,0 +1,4 @@
+- İstediğin kadar kategori: 24’e kadarı Ana sayfada, kalanı “Daha fazla” altında.
+- Halka gelirini de gösterir: “Gelen”e dokun.
+- Yeni bir defter, günlük kategorilerini iki kısa adımda sorar.
+- Bakiye kontrolü seçtiğin günlerde gelir.

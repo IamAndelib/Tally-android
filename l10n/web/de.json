@@ -410,7 +410,16 @@
     "summaryGot": "Ausgabenübersicht: {{spent}} ausgegeben, {{got}} erhalten",
     "summaryCharges": "Ausgabenübersicht: {{spent}} ausgegeben, davon Gebühren {{charges}}",
     "summaryChargesGot": "Ausgabenübersicht: {{spent}} ausgegeben, davon Gebühren {{charges}}, {{got}} erhalten",
-    "switchCur": "Zeigt {{cur}}. Zu {{next}} wechseln"
+    "switchCur": "Zeigt {{cur}}. Zu {{next}} wechseln",
+    "addMore": "Ausgabe unter „Mehr“ hinzufügen",
+    "addMoreShare": "Ausgabe unter „Mehr“ hinzufügen, {{share}} der Ausgaben",
+    "addIn": "Einnahme hinzufügen: {{cat}}",
+    "addShareIn": "Einnahme hinzufügen: {{cat}}, {{share}} der Einnahmen",
+    "addMoreIn": "Einnahme unter „Mehr“ hinzufügen",
+    "addMoreShareIn": "Einnahme unter „Mehr“ hinzufügen, {{share}} der Einnahmen",
+    "extras": "Extras",
+    "summaryIn": "Übersicht: {{got}} erhalten",
+    "summaryInExtras": "Übersicht: {{got}} erhalten, davon Extras {{extras}}"
   },
   "donut": {
     "label": "Was die Mitte des Rings zeigt",
@@ -636,7 +645,14 @@
     "checkYesterday": "Gestern hast du {{amount}} ausgegeben.",
     "fix": "Stand korrigieren",
     "allMatch": "Alles stimmt",
-    "checked": "Kontostände bestätigt"
+    "checked": "Kontostände bestätigt",
+    "more": "Mehr",
+    "moreCount": "Mehr · {{count}}",
+    "moreLabel_one": "Mehr, {{count}} Kategorie",
+    "moreLabel_other": "Mehr, {{count}} Kategorien",
+    "spent": "Ausgegeben",
+    "received": "Erhalten",
+    "ringShows": "Was der Ring zeigt"
   },
   "fix": {
     "title": "Korrektur",
@@ -700,10 +716,10 @@
     "searchArch": "Archivierte Einträge in der Suche",
     "searchArchHint": "Die Suche findet auch Einträge, die du archiviert hast",
     "outCats": "Ausgabenkategorien",
-    "outCatsHint": "Genau wie auf deiner Startseite angeordnet. Tippen zum Bearbeiten, halten und ziehen zum Verschieben.",
+    "outCatsHint": "Tippen zum Bearbeiten, halten zum Verschieben",
     "addOutCat": "Ausgabenkategorie hinzufügen",
+    "addInCat": "Einnahmekategorie hinzufügen",
     "inCats": "Einnahmekategorien",
-    "hiddenCats": "Ausgeblendet · zum Zurückholen tippen",
     "data": "Deine Daten",
     "dataAuto": "Alles bleibt auf diesem Handy, mit einer täglichen Kopie in deinem Backup-Ordner",
     "dataLocal": "Alles bleibt auf diesem Handy. Beim Deinstallieren wird es gelöscht, also mach ein Backup.",
@@ -714,7 +730,11 @@
     "version": "Version {{version}}",
     "by": "Von {{name}}",
     "source": "Quellcode auf GitHub",
-    "language": "Sprache"
+    "language": "Sprache",
+    "forHome": "Startseite",
+    "addNew": "Hinzufügen",
+    "moreRing": "Tippe im Ring auf „Mehr“, um weitere Kategorien zu wählen oder zu bearbeiten",
+    "moreAbove": "Tippe oben auf „Mehr“, um weitere Kategorien zu wählen oder zu bearbeiten"
   },
   "privacy": {
     "title": "Datenschutz",
@@ -742,16 +762,13 @@
   },
   "category": {
     "exampleOut": "z. B. Haustiere, Fitness",
-    "exampleIn": "z. B. Nebenjob, Erstattungen",
+    "exampleIn": "z. B. Bonus, Trinkgeld",
     "add": "Kategorie hinzufügen",
     "edit": "Kategorie bearbeiten",
     "newIn": "Neue Einnahmekategorie",
     "newOut": "Neue Ausgabenkategorie",
-    "back": "{{name}} ist zurück",
-    "keepOne": "Behalte mindestens eine Kategorie",
+    "keepOne": "Mindestens eine Kategorie bleibt auf der Startseite",
     "added": "{{name}} hinzugefügt",
-    "hide": "Ausblenden",
-    "hidden": "{{name}} ausgeblendet",
     "deleteQ": "{{name}} löschen?",
     "uses_one": "{{count}} Eintrag nutzt sie ({{amount}}).",
     "uses_other": "{{count}} Einträge nutzen sie (insgesamt {{amount}}).",
@@ -775,8 +792,11 @@
     "move": "Verschieben",
     "moved_one": "{{name}} gelöscht · {{count}} Eintrag verschoben",
     "moved_other": "{{name}} gelöscht · {{count}} Einträge verschoben",
-    "max_one": "Höchstens {{count}} Ausgabenkategorie",
-    "max_other": "Höchstens {{count}} Ausgabenkategorien"
+    "addedMore": "{{name}} unter „Mehr“ hinzugefügt",
+    "showHome": "Auf der Startseite zeigen",
+    "showHomeOff": "Aus: kommt unter „Mehr“",
+    "homeMax_one": "Die Startseite fasst höchstens {{count}} Kategorie",
+    "homeMax_other": "Die Startseite fasst höchstens {{count}} Kategorien"
   },
   "summary": {
     "title": "Ausgaben",
@@ -1037,12 +1057,15 @@
     "nudge": "Abend-Erinnerung",
     "nudgeHint": "Wenn an dem Tag nichts notiert wurde",
     "check": "Kontostand-Check",
-    "checkHint": "Stimmen deine Kontostände noch?",
     "dues": "Fälligkeiten",
     "duesHint": "Am Fälligkeitstag, ohne Fälligkeitstag monatlich",
     "nudgeAt": "Abend-Erinnerung um",
-    "checkAt": "Kontostand-Check um",
-    "duesAt": "Fälligkeiten um"
+    "duesAt": "Fälligkeiten um",
+    "everyDay": "Jeden Tag",
+    "onDays": "Jeden {{days}}",
+    "daysLbl": "An diesen Tagen",
+    "timeLbl": "Uhrzeit",
+    "pickDay": "Wähle mindestens einen Tag"
   },
   "restore": {
     "btn": "Aus Backup wiederherstellen",
@@ -1127,7 +1150,19 @@
     "other": "Sonstiges",
     "income": "Einkommen",
     "gift": "Geschenk",
-    "otherin": "Sonstiges"
+    "otherin": "Sonstiges",
+    "travel": "Reisen",
+    "carrepair": "Werkstatt",
+    "vet": "Tierarzt",
+    "insurance": "Versicherung",
+    "taxes": "Steuern",
+    "haircut": "Friseur",
+    "furniture": "Möbel",
+    "charity": "Spenden",
+    "freelance": "Freiberuflich",
+    "interest": "Zinsen",
+    "refund": "Erstattung",
+    "sold": "Verkauftes"
   },
   "lang": {
     "name": "Deutsch"
@@ -1135,5 +1170,20 @@
   "suggest": {
     "removeName": "„{{name}}“ aus den Vorschlägen entfernen",
     "removed": "„{{name}}“ aus den Vorschlägen entfernt"
+  },
+  "first": {
+    "out": "Deine alltäglichen Ausgaben",
+    "in": "Deine üblichen Einnahmen",
+    "outHint": "Wähle, wofür du am meisten ausgibst. Der Rest bleibt im Eintragsformular.",
+    "inHint": "Wähle, woher dein Geld kommt. Der Rest bleibt im Eintragsformular.",
+    "done": "Fertig · {{count}} auf der Startseite",
+    "step": "{{step}} von {{total}}",
+    "onHome": "auf Start"
+  },
+  "inMore": {
+    "title": "Unter „Mehr“",
+    "hint": "Mit Häkchen: unter „Mehr“. Graue erscheinen nirgends, ihre Einträge bleiben.",
+    "onHome": "Auf der Startseite · Häkchen verschiebt zu „Mehr“",
+    "done": "Fertig · {{count}} unter „Mehr“"
   }
 }

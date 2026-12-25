@@ -459,6 +459,12 @@ const ok = (c, m) => {
     ["the icons", () => iconPicker("food", "#2a78d6", () => {})],
     ["the currencies", () => curPicker("USD", () => {}, "Currency")],
     ["the time wheel", () => timePicker("Time", "21:00", () => {})],
+    ["the balance check's days", () => checkSheet()],
+    ["the balance check's days, some off", () => (checkSheet(), [1, 3, 4].forEach(checkDay))],
+    ["the categories on Home", () => homeSheet("out")],
+    ["the categories inside More", () => moreSheet("out")],
+    ["the first use, step 1", () => homeSheet("out", { step: 1 })],
+    ["the first use, step 2", () => homeSheet("in", { step: 2 })],
     ["the summary", () => summarySheet()],
     ["History, Filters", () => (openHistory(), filtersSheet())],
     ["History, Filters, Transfers", () => (openHistory({ kind: "xfer" }), filtersSheet())],
@@ -1554,7 +1560,7 @@ const ok = (c, m) => {
       });
     /* keyboard: Shift+Tab back to the nudge's switch, scrolled under the pinned part */
     await sp.evaluate(() => {
-      $('#app [data-act="pick-time"][data-v="check"]').focus({ preventScroll: true });
+      $('#app [data-act="check-form"]').focus({ preventScroll: true });
       const s = $('#app [data-act="rem-daily"]').getBoundingClientRect();
       scrollBy(0, s.top - $("#app .appbar").getBoundingClientRect().bottom - 2);
     });

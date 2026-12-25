@@ -28,7 +28,13 @@ const same = (a, b) => canon(a) === canon(b);
    (settings.otherIcon) */
 const asRead = o => ({
   ...o,
-  settings: { ...o.settings, hide: false, otherIcon: 1, hiddenUnits: [] }, // hiddenUnits: 1.5.8
+  settings: {
+    ...o.settings,
+    hide: false,
+    otherIcon: 1,
+    hiddenUnits: [], // 1.5.8
+    remind: { ...o.settings.remind, checkDays: [0, 1, 2, 3, 4, 5, 6] }, // 1.5.10
+  },
   ...(o.cats
     ? { cats: o.cats.map(c => (c.id === "otherin" && c.i === "add_circle" ? { ...c, i: "category" } : c)) }
     : {}),
@@ -599,14 +605,14 @@ function variedV7() {
     const removed = await page.evaluate(o => {
       const keep = S;
       S = migrate(o);
-      F = { id: "fees" };
-      hideCat();
+      cat("fees").home = false;
+      setMore("out", []); // unticked in Inside More
       const f = S.cats.find(c => c.id === "fees");
       S = keep;
       save();
       return f;
     }, copy(v7));
-    ok(removed && removed.hidden === true, "Hide on the retired Fees hides it, as any built-in");
+    ok(removed && removed.hidden === true, "the retired Fees can be hidden, as any built-in");
   }
 
   // ---- 3. a v8 save with every add-on round-trips unchanged

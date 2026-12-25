@@ -138,6 +138,7 @@ function drawThrough(root, id) {
 function drawScreen() {
   const app = $("#app");
   RBC = LPC = null;
+  if (V.screen !== "home") V.ring = "out"; // Home comes back on Spent
   if (V.screen !== drawnScreen || V.sel || (V.open && !entry(V.open))) V.open = ""; // an opened row: that screen, that entry
   if (!histLike()) {
     V.sel = null;
@@ -159,11 +160,17 @@ function drawScreen() {
       '<div class="panes' + (land ? " home" : "") + '"><div class="pane"></div><div class="pane"></div></div>';
     const pw = app.querySelector(".pane").clientWidth;
     /* sideways phone: the ring alone fills the height under the app bar. Tablet: short enough that the buttons below
-       it stay on screen (screen height, not the window's: the keyboard of a sheet just saved must not shrink it) */
+       it (the switch, the balances, − and +) stay on screen (screen height, not the window's: the keyboard of a sheet just saved must not shrink it) */
     RINGW = land
       ? Math.max(240, Math.min(pw, innerHeight - 12))
-      : Math.max(300, Math.min(pw, ((screen && screen.availHeight) || innerHeight) - 400));
+      : Math.max(300, Math.min(pw, ((screen && screen.availHeight) || innerHeight) - 440));
   }
+  /* a short upright phone: the ring gives up a little (and css/app.css the gaps around it), so the switch under it
+     doesn't push − and + off the screen */
+  const high = Math.max(innerHeight, ((screen && screen.availHeight) || 0) - 80), // not the keyboard's shorter window
+    short = !twoPane() && innerWidth < RAIL_AT && high < 850;
+  document.body.classList.toggle("short", short);
+  if (short && V.screen === "home") RINGW = app.clientWidth - 40;
   if (V.screen === "history") {
     app.innerHTML = historyView();
     histWatch();
@@ -337,18 +344,21 @@ function homeView() {
   const top = h;
   h = "";
 
-  /* the period's spending by part (a category, or CHARGES) and what was received, by the counting rule */
-  const [ps, pe] = range();
-  let spent = 0;
-  const by = {};
-  spendItems(cur).forEach(x => {
-    if (x.date < ps || x.date > pe) return;
-    spent += x.amount;
-    by[x.cat] = (by[x.cat] || 0) + x.amount;
-  });
-  spent = rnd(spent);
-  const got = gotIn(cur, ps, pe);
-  const ring = ringHTML(outCats(), { mode: "home", by, spent, got, cur });
+  /* the period's spending by part (a category, or CHARGES) and what was received (… or EXTRAS), by the counting rule;
+     the ring draws the side the switch under it says */
+  const out = periodSums("out", cur),
+    inn = periodSums("in", cur),
+    side0 = V.ring === "in" ? inn : out;
+  const parts = ringParts(V.ring, side0.by),
+    ring = ringHTML(parts.cats, {
+      mode: "home",
+      kind: V.ring,
+      by: parts.by,
+      sum: side0.sum,
+      spent: out.sum,
+      got: inn.sum,
+      cur,
+    });
 
   const n = histRows(periodTxns()).length; // a fee is part of its entry
   if (!atHomePeriod()) {
@@ -361,7 +371,7 @@ function homeView() {
       esc(back) +
       "</button></div>";
   }
-  h += balBar(b, n);
+  h += ringSwitch() + balBar(b, n);
   h +=
     '<div class="fabs"><button class="fab minus" data-act="add-out" aria-label="' +
     TH("home.addOut") +
@@ -393,16 +403,40 @@ function homeView() {
   if (!wide) return top + ring + h;
   return document.body.classList.contains("land") ? panes(ring, top + h + side, "home") : top + panes(ring + h, side);
 }
-/* the Home balance card: from the Balance check time on, while that reminder is on, until confirmed today; opened from
-   its notification (checkAsked = that day), it shows whatever the time */
+/* under the ring: what it shows, spent or received (V.ring); its marks have the colours of the figures they stand for */
+const ringSwitch = () =>
+  '<div class="ringsw" role="group" aria-label="' +
+  TH("home.ringShows") +
+  '">' +
+  [
+    ["out", "remove", "home.spent"],
+    ["in", "add", "home.received"],
+  ]
+    .map(
+      ([k, icon, name]) =>
+        '<button data-act="ring-side" data-v="' +
+        k +
+        '" aria-pressed="' +
+        (V.ring === k) +
+        '">' +
+        ic(icon) +
+        "<span>" +
+        TH(name) +
+        "</span></button>"
+    )
+    .join("") +
+  "</div>";
+/* the Home balance card: on the Balance check's weekdays from its time on, while that reminder is on, until confirmed
+   today; opened from its notification (checkAsked = that day), it shows whatever the day and time */
 let checkAsked = "";
 function checkDue() {
   const r = S.settings.remind;
   if (S.settings.lastCheck === today()) return false;
-  if (checkAsked === today()) return true;
   if (!r.check) return false;
+  if (checkAsked === today()) return true;
   const d = new Date(),
     [h, m] = r.checkTime.split(":").map(Number);
+  if (!r.checkDays.includes(d.getDay())) return false;
   return d.getHours() * 60 + d.getMinutes() >= h * 60 + m;
 }
 function checkCard(b, cur) {
@@ -1449,44 +1483,40 @@ function selSync(b) {
   all.setAttribute("aria-label", T(every ? "history.clearSel" : "history.selAll"));
   all.innerHTML = every ? icDeselect() : ic("selectall");
 }
-/* a kind's hidden categories under its own list in Settings, each a chip that brings it back */
-function hiddenCats(kind) {
-  const hid = S.cats.filter(c => c.kind === kind && c.hidden);
-  if (!hid.length) return "";
-  return (
-    '<p class="hint" style="margin:14px 4px 8px">' +
-    TH("settings.hiddenCats") +
-    '</p><div class="chips">' +
-    hid
-      .map(
-        c =>
-          '<button class="chip" data-act="cat-back" data-v="' +
-          esc(c.id) +
-          '">' +
-          emblem(c, "sm") +
-          '<span class="chn" dir="auto">' +
-          esc(catName(c)) +
-          "</span></button>"
-      )
-      .join("") +
-    "</div>"
-  );
-}
-function catGrid(kind) {
+/* under Settings' ring or grid of one kind: For Home and Add new, side by side, and the way to the ones under More */
+const catBar = kind =>
+  '<div class="catbar"><button class="btn tonal" data-act="home-choose" data-v="' +
+  kind +
+  '">' +
+  ic("edit") +
+  TH("settings.forHome") +
+  '</button><button class="btn tonal" data-act="cat-new" data-v="' +
+  kind +
+  '" aria-label="' +
+  TH(kind === "in" ? "settings.addInCat" : "settings.addOutCat") +
+  '">' +
+  ic("add") +
+  TH("settings.addNew") +
+  '</button></div><p class="hint" style="margin:12px 4px 8px">' +
+  TH(kind === "in" ? "settings.moreAbove" : "settings.moreRing") +
+  "</p>";
+/* the More tile in Settings, to TalkBack: how many it holds */
+const moreSays = kind => ' aria-label="' + TH("home.moreLabel", { count: moreCats(kind).length }) + '"';
+function catGrid(kind, list, add) {
   let h = '<div class="cgrid" data-kind="' + kind + '">';
-  S.cats
-    .filter(c => c.kind === kind && !c.hidden)
-    .forEach(c => {
-      h +=
-        '<button class="cat tile" data-act="cat-edit" data-v="' +
-        esc(c.id) +
-        '">' +
-        emblem(c, "ci") +
-        '<span class="cn" dir="auto">' +
-        esc(catName(c)) +
-        "</span></button>";
-    });
-  return h + addTile("cat-new", kind) + "</div>";
+  list.forEach(c => {
+    h +=
+      '<button class="cat tile" data-act="cat-edit" data-v="' +
+      esc(c.id) +
+      '"' +
+      (c.id === MORE ? moreSays(kind) : "") +
+      ">" +
+      emblem(c, "ci") +
+      '<span class="cn" dir="auto">' +
+      esc(catName(c)) +
+      "</span></button>";
+  });
+  return h + add + "</div>";
 }
 /* the vibration-strength slider (Material 3 discrete slider): 5 stops, a bar handle that reaches both ends, the
    active track left of it and the inactive one right, stop dots on both; dragged in gestures.js */
@@ -1689,9 +1719,10 @@ function settingsView() {
       esc(title) +
       '</div><div class="s">' +
       esc(sub) +
-      '</div></span><button class="fieldbtn tbtn" data-act="pick-time" data-v="' +
-      k +
-      '"' +
+      '</div></span><button class="fieldbtn tbtn" ' +
+      (k === "check"
+        ? 'data-act="check-form" aria-label="' + esc([title, sub, timeLabel(time)].join(", ")) + '"'
+        : 'data-act="pick-time" data-v="' + k + '"') +
       (on ? "" : " disabled") +
       "><span>" +
       esc(timeLabel(time)) +
@@ -1709,7 +1740,7 @@ function settingsView() {
     healthCard() +
     '<div class="list">' +
     remRow("nudge", "rem-daily", T("remind.nudge"), T("remind.nudgeHint"), r.daily, r.time) +
-    remRow("check", "rem-check", T("remind.check"), T("remind.checkHint"), r.check, r.checkTime) +
+    remRow("check", "rem-check", T("remind.check"), checkDaysText(r.checkDays, "short"), r.check, r.checkTime) +
     remRow("due", "rem-dues", T("remind.dues"), T("remind.duesHint"), r.dues, r.dueTime) +
     "</div>";
   /* whether search finds archived entries too (docs/specs/history-archive.md, C) */
@@ -1721,13 +1752,9 @@ function settingsView() {
     '<p class="hint" style="margin:0 4px 8px">' +
     TH("settings.outCatsHint") +
     "</p>" +
-    ringHTML(outCats(), { mode: "edit" }) +
-    '<div class="gap"></div><button class="btn tonal" data-act="cat-new" data-v="out">' +
-    ic("add") +
-    TH("settings.addOutCat") +
-    "</button>" +
-    hiddenCats("out");
-  h += sec(TH("settings.inCats")) + catGrid("in") + hiddenCats("in");
+    ringHTML(ringCats("out", true), { mode: "edit", kind: "out" }) +
+    catBar("out");
+  h += sec(TH("settings.inCats")) + catGrid("in", ringCats("in", true), "") + catBar("in");
   /* an empty notebook has nothing to save, export or delete: those buttons are off */
   const off = !S.accounts.length && !S.txns.length && !S.loans.length && !S.assets.length ? " disabled" : "";
   /* with auto backup on, Back up now replaces Save backup */

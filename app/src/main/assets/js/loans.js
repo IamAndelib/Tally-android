@@ -492,6 +492,7 @@ function loanOpen(id, focusPay, redraw) {
     editTxn: was ? was.editTxn : null, // an entry's form over it (loanDrawEdit)
     editAcc: was ? was.editAcc : null,
     edLayer: was ? was.edLayer : null,
+    edDue: was ? was.edDue : "",
   };
   /* one draw: where and when the money went ("Lent from ● Bank on Wed, Jun 17"); more: how many times since when */
   const heroLine =
@@ -896,7 +897,7 @@ function saveLoanDraw() {
     snack(T(refused || "charge.notNumber"));
     return;
   }
-  if (after.paid - after.total > Math.max(0, i.paid - i.total) + 0.0005) {
+  if (keptAmt(rnd(after.paid - after.total - Math.max(0, i.paid - i.total)), i.cur) > 0) {
     snack(
       t0.principal
         ? T("loan.alreadyPaid", { amount: hideFig(money(i.paid, i.cur), "loan:" + l.id) })

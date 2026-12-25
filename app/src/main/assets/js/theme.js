@@ -75,6 +75,7 @@ function roles(p, dark) {
         "surface-container": n1(12),
         "surface-high": n1(17),
         "surface-highest": n1(22),
+        raised: n1(30), // the chosen half of a switch, over its track
         "on-surface": n1(90),
         "on-surface-variant": n2(80),
         outline: n2(60),
@@ -94,6 +95,7 @@ function roles(p, dark) {
         "surface-container": n1(94),
         "surface-high": n1(92),
         "surface-highest": n1(90),
+        raised: n1(100), // the chosen half of a switch, over its track
         "on-surface": n1(10),
         "on-surface-variant": n2(30),
         outline: n2(50),

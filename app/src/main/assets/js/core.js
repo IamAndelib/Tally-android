@@ -25,6 +25,24 @@ const CATS = [
      one over) */
   { id: "otherin", name: "Other", e: "➕", c: "#5f7389", i: "category", kind: "in" },
 ];
+/* rarer ones a new notebook starts with under More (blank()), off Home. A list of their own: an older notebook never gets
+   them (migrate() gives back only CATS), and a deleted one stays deleted */
+const RARE_CATS = [
+  { id: "travel", name: "Travel", e: "✈️", c: "#00897b", i: "flight", kind: "out" },
+  { id: "carrepair", name: "Car repair", e: "🔧", c: "#a1887f", i: "car_repair", kind: "out" },
+  { id: "vet", name: "Vet", e: "🐾", c: "#689f38", i: "pets", kind: "out" },
+  { id: "insurance", name: "Insurance", e: "🛡️", c: "#0288d1", i: "shield", kind: "out" },
+  { id: "taxes", name: "Taxes", e: "🏛️", c: "#7c9a0d", i: "account_balance", kind: "out" },
+  { id: "haircut", name: "Haircut", e: "💇", c: "#c2185b", i: "content_cut", kind: "out" },
+  { id: "furniture", name: "Furniture", e: "🪑", c: "#6a3fb5", i: "chair", kind: "out" },
+  { id: "charity", name: "Charity", e: "🤝", c: "#e0504f", i: "volunteer_activism", kind: "out" },
+  { id: "freelance", name: "Freelance", e: "💻", c: "#2a78d6", i: "laptop_windows", kind: "in" },
+  { id: "interest", name: "Interest", e: "🏦", c: "#c98500", i: "savings", kind: "in" },
+  { id: "refund", name: "Refund", e: "↩️", c: "#a646c9", i: "receipt", kind: "in" },
+  { id: "sold", name: "Sold things", e: "🏷️", c: "#df5f2b", i: "sell", kind: "in" },
+];
+/* the built-in category with that id, from either list */
+const builtIn = id => CATS.find(d => d.id === id) || RARE_CATS.find(d => d.id === id);
 /* a built-in category as a notebook stores it (CATS' marks, like retired, are never saved) */
 const catCopy = d => ({ id: d.id, name: d.name, e: d.e, c: d.c, i: d.i, kind: d.kind });
 /* colours the built-in categories had before emblems (v<4), to upgrade only untouched ones */
@@ -66,7 +84,7 @@ const ICONS = window.TALLY_ICONS || {};
    one the user named shows as typed. The stored name stays the English default, so a backup reads the same in every
    version and language. */
 const catName = c => {
-  const d = CATS.find(x => x.id === c.id);
+  const d = builtIn(c.id);
   return d && c.name === d.name ? T("cat." + c.id) : c.name;
 };
 const TYPES = { bank: "Bank", wallet: "Mobile wallet", cash: "Cash", card: "Credit card", savings: "Savings" };
@@ -158,6 +176,12 @@ const monthDays = m => new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate();
 const monthEnd = m => m + "-" + pad(monthDays(m));
 /* a weekday's name in the phone's language, 0 = Sunday (2024-01-07 was one); style "narrow" (M) or "long" (Monday) */
 const weekdayName = (d, style) => parseISO(addDays("2024-01-07", d)).toLocaleDateString(DATE_LOC, { weekday: style });
+/* the balance check's weekdays, 0 (Sunday) to 6: what was stored, sorted, without any that can't be; none is every day */
+const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+function weekDays(v) {
+  const on = ALL_DAYS.filter(d => Array.isArray(v) && v.includes(d));
+  return on.length ? on : ALL_DAYS.slice();
+}
 /* amounts are kept to 3 decimals, the most any currency uses (dinars); "+ 0" turns −0 into 0 */
 const rnd = n => Math.round(n * 1000) / 1000 + 0;
 /* a number as plain text ("0.00000001", "1234.5"), never with an exponent as String(1e-8) has: at most dp decimals, and

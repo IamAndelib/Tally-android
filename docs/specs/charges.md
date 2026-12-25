@@ -106,8 +106,9 @@ The rule, in code terms:
   - History's headings (`histLines()`): charges and worked-out spending inside "spent", extras inside "received";
   - Summary (spending only): every tab's bars, totals, comparisons, averages, category list and pie;
   - search: the headings and counts follow History.
-- Extras are never on Home's donut or in Summary, which show spending only; Home's received figure (the "+" in the
-  hole) counts them, as History does.
+- Extras are never on Home's donut on Spent or in Summary, which show spending only; Home's received figure (the "+" in
+  the hole) counts them, as History does. On Received (1.5.10) those with no category of their own are one grey part of
+  the ring, as charges are on Spent.
 
 Totals then agree everywhere: Home's figures = Summary's = History's default heading = the widget, for the same period
 and currency.

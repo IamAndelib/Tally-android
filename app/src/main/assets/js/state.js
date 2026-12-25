@@ -30,7 +30,15 @@ function blank() {
       hapticLevel: 3,
       donut: "both",
       hide: false, // Settings → Privacy → Hide balances (core.js, hidden())
-      remind: { daily: true, time: "21:00", dues: true, dueTime: "09:00", check: true, checkTime: "08:00" },
+      remind: {
+        daily: true,
+        time: "21:00",
+        dues: true,
+        dueTime: "09:00",
+        check: true,
+        checkTime: "08:00",
+        checkDays: ALL_DAYS.slice(),
+      },
       backup: { on: false, time: "23:00" },
       hiddenPeople: [], // folded names taken out of the people suggestions (Lend, Borrow)
       hiddenPayees: [], // … and out of the payee suggestions (Spending, Received)
@@ -43,7 +51,11 @@ function blank() {
     },
     accounts: [],
     types: [],
-    cats: /** @type {any[]} */ (CATS.filter(c => !c.retired).map(c => ({ ...catCopy(c), hidden: false }))),
+    cats: /** @type {any[]} */ (
+      CATS.filter(c => !c.retired)
+        .map(c => ({ ...catCopy(c), hidden: false }))
+        .concat(RARE_CATS.map(c => ({ ...catCopy(c), hidden: false, home: false })))
+    ),
     txns: [],
     loans: [],
     assets: [],
@@ -143,7 +155,7 @@ function migrate(o) {
   /* only the settings Tally knows, each checked below */
   Object.keys(s.settings)
     .concat(["backupAsk", "customCols", "dragTip", "hiddenCols", "hiddenTypes", "lastAcc", "lastAccIn"])
-    .concat(["chipOrder", "lastCheck", "savedBackup", "searchArch", "goneCats"])
+    .concat(["chipOrder", "lastCheck", "savedBackup", "searchArch", "goneCats", "homeAsked", "moreAt"])
     .forEach(k => {
       if (own(os, k)) s.settings[k] = os[k];
     });
@@ -168,6 +180,7 @@ function migrate(o) {
     dueTime: hm(r.dueTime, "09:00"),
     check: r.check !== false,
     checkTime: hm(r.checkTime, "08:00"),
+    checkDays: weekDays(r.checkDays),
   };
   s.settings.backup = { on: bk.on === true, time: hm(bk.time, "23:00") };
   /* when a backup was last saved here (ms) and when the auto-backup suggestion last showed (YYYY-MM-DD) */
@@ -177,6 +190,13 @@ function migrate(o) {
   if (s.settings.dragTip !== true) delete s.settings.dragTip;
   /* Settings → History → Archived entries in search (docs/specs/history-archive.md, C): on only when exactly true */
   if (s.settings.searchArch !== true) delete s.settings.searchArch;
+  /* the first use's two sheets were shown (firstUse), so they aren't again */
+  if (s.settings.homeAsked !== true) delete s.settings.homeAsked;
+  /* More's place in each ring, once it was moved (ringCats) */
+  const at = s.settings.moreAt || {},
+    good = ["out", "in"].filter(k => own(at, k) && Number.isInteger(at[k]) && at[k] >= 0);
+  if (good.length) s.settings.moreAt = Object.fromEntries(good.map(k => [k, at[k]]));
+  else delete s.settings.moreAt;
   s.settings.hide = s.settings.hide === true;
   s.settings.haptics = s.settings.haptics !== false;
   s.settings.hapticLevel = Math.min(5, Math.max(1, Math.round(num(s.settings.hapticLevel)) || 3));
@@ -219,7 +239,7 @@ function migrate(o) {
       };
     });
   /* the built-in categories deleted (settings.goneCats): built-in ids only, each once */
-  const gone = [...new Set((Array.isArray(os.goneCats) ? os.goneCats : []).filter(id => CATS.some(d => d.id === id)))];
+  const gone = [...new Set((Array.isArray(os.goneCats) ? os.goneCats : []).filter(id => builtIn(id)))];
   /* the built-in Fees is retired from version 8 on: older saves keep it, as every older version gave it back (a 1.0
      save, with no list of its own, too) */
   if (!(ver >= 8)) s.cats = CATS.map(c => ({ ...catCopy(c), hidden: false }));
@@ -234,6 +254,7 @@ function migrate(o) {
         i: own(ICONS, c.i) ? c.i : "",
         kind: c.kind === "in" ? "in" : "out",
         hidden: !!c.hidden,
+        ...(c.home === false ? { home: false } : {}), // off Home, under More (homeCats)
       }));
       if (!(ver >= 4))
         s.cats.forEach(c => {
@@ -269,6 +290,7 @@ function migrate(o) {
     });
   s.settings.otherIcon = 1;
   uniq(s.cats);
+  homeSettle(s.cats);
   /* a deleted built-in that is back in the list (Undo, or a hand-made file) is no longer gone */
   const goneNow = gone.filter(id => !s.cats.some(c => c.id === id));
   if (goneNow.length) s.settings.goneCats = goneNow;
@@ -535,12 +557,22 @@ function loadState() {
   unreadable = texts[0];
   unreadableKept = keepAside(texts[0]);
 }
+/* a real notebook in place of the stand-in: auto backup follows it from here, on if the shell still runs it (the blank
+   stand-in's "off" was never the user's) */
+function realAgain() {
+  if (unreadable && (backupStatus() || {}).on) S.settings.backup.on = true;
+  unreadable = null;
+}
 /* a save that fails (the phone's storage for Tally is full or blocked) is said in a dialog, which the change's own
    message can't cover, every time: the change may be lost when Tally closes unless it's saved as a file */
 function save() {
   /* while the saved data can't be read, the blank stand-in isn't stored over it: the text found stays as it was, so
      the next start asks again (Undo of a restore leads back here too), until something is added: a new notebook */
   const standIn = unreadable && !S.accounts.length && !S.txns.length && !S.loans.length && !S.assets.length;
+  if (unreadable && !standIn) {
+    realAgain();
+    syncBackup();
+  }
   savedJson = standIn ? unreadable : JSON.stringify(S);
   saveSeq++;
   const shell = !!(window.Android && Android.keepState);
@@ -742,16 +774,30 @@ function spendItems(cur) {
   });
   return out;
 }
-/* what was received in currency cur from day s to day e: money received (a tip on a payback included) and the extras
-   paid back (loanParts()); never a loan's own movement */
+/* The part of what came in that has no category: a tip on a payback and the extras paid back on lendings (loanParts());
+   like CHARGES, never a category's id. A tip's stored "otherin" is only for older versions and the CSV. */
+const EXTRAS = "_extras";
+/* what counts as received in currency cur, each as {date, amount, cat}: money received and the extras; never a loan's own
+   movement */
+function receivedItems(cur) {
+  const out = [];
+  S.txns.forEach(
+    t =>
+      t.type === "income" &&
+      inCur(t, cur) &&
+      out.push({ date: t.date, amount: t.amount, cat: isAddOn(t) ? EXTRAS : t.cat })
+  );
+  loanParts().forEach(
+    p => p.as === "income" && p.cur === cur && out.push({ date: p.date, amount: p.amount, cat: EXTRAS })
+  );
+  return out;
+}
+/* … and its sum from day s to day e */
 const gotIn = (cur, s, e) =>
   rnd(
-    S.txns
-      .filter(t => t.type === "income" && t.date >= s && t.date <= e && inCur(t, cur))
-      .reduce((q, t) => q + t.amount, 0) +
-      loanParts()
-        .filter(p => p.as === "income" && p.cur === cur && p.date >= s && p.date <= e)
-        .reduce((q, p) => q + p.amount, 0)
+    receivedItems(cur)
+      .filter(x => x.date >= s && x.date <= e)
+      .reduce((q, x) => q + x.amount, 0)
   );
 /* what was spent on day d in currency cur (the widget, the morning check), and the active accounts' total in it
    (b: balances()) */
@@ -767,15 +813,31 @@ const balanceIn = (cur, b) =>
       .filter(a => a.currency === cur)
       .reduce((q, a) => q + b[a.id], 0)
   );
-const outCats = () => S.cats.filter(c => c.kind === "out" && !c.hidden);
-/* the ring has room for 24 spending categories: true (and said) when one more of that kind wouldn't fit */
-const MAX_OUT_CATS = 24;
-function catsFull(kind) {
-  if (kind !== "out" || outCats().length < MAX_OUT_CATS) return false;
-  snack(T("category.max", { count: MAX_OUT_CATS }));
-  return true;
+/* The categories to pick from, of one kind ("out" or "in"), in order: the hidden ones take no new entries. Up to 24 of
+   each kind are on Home; the rest (`home: false`, stored only on them) are under "More", on the ring and in the entry
+   form (homecats.js). Only where they are picked differs: totals, History, search and the CSV don't know about More. */
+const shownCats = kind => S.cats.filter(c => c.kind === kind && !c.hidden);
+const HOME_MAX = 24;
+const homeCats = kind => shownCats(kind).filter(c => c.home !== false);
+const moreCats = kind => shownCats(kind).filter(c => c.home === false);
+const homeFull = kind => homeCats(kind).length >= HOME_MAX;
+/* exactly these categories of a kind on Home, each in its own place in the order */
+function setHome(kind, ids) {
+  shownCats(kind).forEach(c => {
+    if (ids.includes(c.id)) delete c.home;
+    else c.home = false;
+  });
+  homeSettle(S.cats);
 }
-const inCats = () => S.cats.filter(c => c.kind === "in" && !c.hidden);
+/* between 1 and 24 of each kind on Home: past 24 the first ones stay, and with none the first one comes back */
+function homeSettle(cats) {
+  ["out", "in"].forEach(kind => {
+    const list = cats.filter(c => c.kind === kind && !c.hidden),
+      home = list.filter(c => c.home !== false);
+    home.slice(HOME_MAX).forEach(c => (c.home = false));
+    if (!home.length && list.length) delete list[0].home;
+  });
+}
 /* balance of each account right after each entry (date, then time order) and, for a loan's entries, what was still
    owed after it (r.left: every draw so far with its transfer charge and amount on top, less every payment so far).
    Cached until the next render. */

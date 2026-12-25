@@ -328,8 +328,13 @@ function dragMove(x, y) {
      and section heading: the room scroll-padding-top keeps, histPinSet), so a ring hidden under it scrolls too */
   const rb = L.ring && L.ring.getBoundingClientRect(),
     pinned = parseFloat(document.documentElement.style.scrollPaddingTop) || 0,
-    low = innerHeight - (document.body.classList.contains("hasnav") ? 150 : 70);
-  if (y < pinned + 70 && (!rb || rb.top < pinned)) scrollBy(0, -10);
+    low = innerHeight - (document.body.classList.contains("hasnav") ? 150 : 70),
+    sheet = L.grid && L.grid.closest(".p"); // Inside More's grid: the sheet scrolls, not the page behind it
+  if (sheet) {
+    const r = sheet.getBoundingClientRect();
+    if (y < r.top + 70) sheet.scrollTop -= 10;
+    else if (y > r.bottom - 70) sheet.scrollTop += 10;
+  } else if (y < pinned + 70 && (!rb || rb.top < pinned)) scrollBy(0, -10);
   else if (y > low && (!rb || rb.bottom > low)) scrollBy(0, 10);
   if (L.kind === "chip") {
     /* Home's balance chips: sideways, the strip scrolling along near its ends */
@@ -409,11 +414,18 @@ function ringDragTo(L, x, y) {
   const id = L.el.dataset.v,
     cur = RE.order.indexOf(id),
     circ = d => d - Math.round(d / n) * n, // signed distance around the ring, in slots
-    f = ((Math.atan2(gy, gx) + TAU / 4) / TAU) * n + 0.5; // slot i sits at -90° + (i - 0.5)/n·360° (ringLayout)
-  if (Math.abs(circ(f - cur)) < 0.65) return;
-  const k = ((Math.round(f) % n) + n) % n,
-    d = circ(k - cur),
-    step = Math.sign(d);
+    a = Math.atan2(gy, gx) / TAU + 1 / 4, // the tile's angle, as a slot's `at` (ringLayout)
+    turn = d => d - Math.round(d), // the shorter way round, as a part of the circle
+    off = turn(a - lay.slots[cur].at),
+    side = Math.sign(off),
+    next = lay.slots[(cur + side + n) % n].at, // the slot on that side, and how far off it is
+    gap = ((((next - lay.slots[cur].at) * side) % 1) + 1) % 1;
+  if (!side || Math.abs(off) < 0.65 * gap) return;
+  let k = cur;
+  lay.slots.forEach((s, i) => {
+    if (circDist(a, s.at) < circDist(a, lay.slots[k].at)) k = i;
+  });
+  const step = Math.sign(circ(k - cur));
   if (!step) return;
   for (let i = cur; i !== k; i = (i + step + n) % n) RE.order[i] = RE.order[(i + step + n) % n];
   RE.order[k] = id;
@@ -424,22 +436,11 @@ function ringDragTo(L, x, y) {
   });
   buzz("tick");
 }
-/* a new category order (ids of one kind, in order) into S.cats; hidden ones keep their place at the end */
-function setCatOrder(kind, order) {
-  const pick = k =>
-    k === kind
-      ? order
-          .map(id => S.cats.find(c => c.id === id))
-          .filter(Boolean)
-          .concat(S.cats.filter(c => c.kind === k && c.hidden))
-      : S.cats.filter(c => c.kind === k);
-  S.cats = pick("out").concat(pick("in"));
-}
 function dragEnd() {
   const L = LP;
   if (L.ring) {
     /* saved at once; the lifted tile glides into its slot, then the page redraws */
-    setCatOrder("out", RE.order.slice());
+    keepTiles("out", RE.order);
     save();
     const lay = RE.L,
       rr = L.ring.getBoundingClientRect(),
@@ -458,7 +459,7 @@ function dragEnd() {
   }
   L.ghost.remove();
   L.el.classList.remove("placeholder");
-  setCatOrder(
+  keepTiles(
     L.grid.dataset.kind,
     [...L.grid.querySelectorAll(".tile")].map(b => b.dataset.v)
   );
@@ -620,7 +621,9 @@ document.addEventListener(
       sheetDragEnd(true);
       sw = null;
       smSw = null;
-      if (LP) {
+      if (LP && LP.ghost)
+        pressEnd(null, null); // a row in the air lands where it is
+      else if (LP) {
         clearTimeout(LP.timer);
         stopRepeat();
         LP = null;

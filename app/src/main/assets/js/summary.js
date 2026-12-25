@@ -104,7 +104,7 @@ function catSplit(list) {
   list.forEach(x => (m[x.cat] = (m[x.cat] || 0) + x.amount));
   return Object.entries(m)
     .map(([k, v]) => /** @type {[string, number]} */ ([k, rnd(v)]))
-    .filter(([k, v]) => k !== CHARGES || v > 0)
+    .filter(([, v]) => v > 0)
     .sort((p, q) => +(p[0] === CHARGES) - +(q[0] === CHARGES) || q[1] - p[1]);
 }
 /* a part's name: a category's, or the word Charges (no category: no emblem, never renamed) */

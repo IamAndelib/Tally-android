@@ -169,6 +169,7 @@ function syncReminders() {
       JSON.stringify({
         daily: Object.assign({ on: r.daily && activeAccounts().length > 0 }, hmObj(r.time)), // nothing to write in yet
         check: Object.assign({ on: r.check && activeAccounts().length > 0 }, hmObj(r.checkTime), {
+          days: r.checkDays,
           text: checkText(),
           checked: S.settings.lastCheck || "",
         }),
@@ -212,7 +213,6 @@ function pickTime(k) {
     b = S.settings.backup,
     c = {
       nudge: [T("remind.nudgeAt"), r.time, v => (r.time = v)],
-      check: [T("remind.checkAt"), r.checkTime, v => (r.checkTime = v)],
       due: [T("remind.duesAt"), r.dueTime, v => (r.dueTime = v)],
       backup: [T("backup.at"), b.time, v => (b.time = v)],
     }[k];
@@ -224,6 +224,98 @@ function pickTime(k) {
     syncBackup();
     render();
   });
+}
+/* The balance check's days in words, in the week's own order: "Every Monday and Friday" (short: "Mon, Fri"). Three or
+   more in a row are a range, "Mon – Fri", which never runs past the week's last day. */
+function checkDaysText(days, style) {
+  if (days.length > 6) return T("remind.everyDay");
+  const order = weekOrder().filter(d => days.includes(d)),
+    short = d => weekdayName(d, "short"),
+    runs = dayRuns(days);
+  if (runs.some(r => r.length > 2))
+    return runs
+      .map(r => (r.length > 2 ? short(r[0]) + " – " + short(r[r.length - 1]) : r.map(short).join(", ")))
+      .join(", ");
+  if (style === "short" && order.length > 1) return order.map(short).join(", ");
+  const names = order.map(d => weekdayName(d, "long"));
+  return T("remind.onDays", { days: new Intl.ListFormat(DATE_LOC, { type: "conjunction" }).format(names) });
+}
+/* the seven weekdays from the first day of the week on, and the picked ones among them that follow each other */
+const weekOrder = () => ALL_DAYS.map(i => (S.settings.week + i) % 7);
+function dayRuns(days) {
+  const runs = [];
+  let before = false;
+  weekOrder().forEach(d => {
+    const on = days.includes(d);
+    if (on && before) runs[runs.length - 1].push(d);
+    else if (on) runs.push([d]);
+    before = on;
+  });
+  return runs;
+}
+/* Settings → Reminders → Balance check: its days and its time, kept with Save */
+function checkSheet() {
+  const r = S.settings.remind;
+  F = { kind: "checkf", days: r.checkDays.slice(), time: r.checkTime };
+  openSheet(
+    T("remind.check"),
+    '<div class="lbl" id="check-lbl" style="margin-top:0">' +
+      TH("remind.daysLbl") +
+      '</div><div class="wdays" role="group" aria-labelledby="check-lbl">' +
+      weekOrder()
+        .map(
+          d =>
+            '<button data-act="check-day" data-v="' +
+            d +
+            '" aria-label="' +
+            esc(weekdayName(d, "long")) +
+            '"><span>' +
+            esc(weekdayName(d, "narrow")) +
+            "</span></button>"
+        )
+        .join("") +
+      '</div><p class="hint" id="check-says" aria-live="polite"></p><div class="lbl" id="check-tlbl">' +
+      TH("remind.timeLbl") +
+      '</div><button class="fieldbtn" data-act="check-time" aria-labelledby="check-tlbl check-tval"><span id="check-tval"></span>' +
+      ic("schedule") +
+      '</button><div class="gap"></div><div class="gap"></div><button class="btn" data-act="check-save">' +
+      ic("check") +
+      TH("common.save") +
+      "</button>"
+  );
+  checkSheetSync();
+}
+function checkSheetSync() {
+  const runs = dayRuns(F.days).filter(r => r.length > 2);
+  document.querySelectorAll("#sheet .wdays button").forEach((/** @type {HTMLElement} */ b) => {
+    const d = +b.dataset.v,
+      run = runs.find(r => r.includes(d));
+    b.setAttribute("aria-pressed", String(F.days.includes(d)));
+    b.classList.toggle("jl", !!run && run[0] !== d);
+    b.classList.toggle("jr", !!run && run[run.length - 1] !== d);
+  });
+  $("#check-says").textContent = F.days.length ? checkDaysText(F.days, "long") : T("remind.pickDay");
+  $("#check-tval").textContent = timeLabel(F.time);
+}
+function checkDay(d) {
+  F.days = F.days.includes(d) ? F.days.filter(x => x !== d) : F.days.concat(d).sort();
+  checkSheetSync();
+}
+function checkTime() {
+  timePicker(T("remind.check"), F.time, v => {
+    F.time = v;
+    checkSheetSync();
+  });
+}
+function checkSave() {
+  if (!F.days.length) {
+    snack(T("remind.pickDay"));
+    return;
+  }
+  Object.assign(S.settings.remind, { checkDays: F.days, checkTime: F.time });
+  closeSheet();
+  commit();
+  syncReminders();
 }
 /* a reminder was switched on (or a due date set): Android's notification prompt, which the shell shows only while
    the permission is missing and Android still lets it ask. On first open, permsIntro() lists the permissions. */
@@ -527,6 +619,7 @@ function openFromNative(s) {
     BACKTO = null;
     closeSheet();
     V.screen = "home";
+    V.ring = "out";
     V.period = "day";
     V.anchor = today();
     render();
@@ -544,6 +637,7 @@ function openFromNative(s) {
     if (k === "check") {
       checkAsked = today(); // the notification was tapped: the card shows even before the check time
       V.screen = "home";
+      V.ring = "out";
       V.period = "day";
       V.anchor = today();
     } else V.screen = "settings";
@@ -554,6 +648,7 @@ function openFromNative(s) {
   }
   if (k !== "loan" || !loan(id)) return;
   applyNativeActions();
+  V.ring = "out";
   keepPermsUp();
   closeSheet();
   loanOpen(id, pay === "pay");
@@ -607,7 +702,7 @@ function goBack() {
     return true;
   }
   if ($("#sheet").innerHTML) {
-    closeSheet();
+    if (!catPageBack() && !moreEditBack()) closeSheet();
     return true;
   }
   if (V.sel) {
@@ -649,7 +744,8 @@ function backupNudge() {
     bs = canBackup() && s.backup.on ? backupStatus() : null,
     lost = !!bs && !bs.usable; // on, but the folder isn't reachable (moved to a new phone, reinstalled)
   if (!canBackup() || (s.backup.on && !lost) || (!lost && S.txns.length < 3)) return;
-  if ($("#pop").innerHTML || $("#sheet").innerHTML || (s.backupAsk && s.backupAsk > addDays(today(), -7))) return;
+  if ($("#pop").innerHTML || $("#sheet").innerHTML || (s.backupAsk > addDays(today(), -7) && s.backupAsk <= today()))
+    return;
   s.backupAsk = today();
   save();
   if (lost)

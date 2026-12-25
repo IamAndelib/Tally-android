@@ -1,0 +1,4 @@
+- Any number of categories: up to 24 on Home, the rest under “More”.
+- Home’s ring shows your income too: tap Received.
+- A new notebook asks for your everyday categories in two short steps.
+- The balance check comes on the weekdays you pick.

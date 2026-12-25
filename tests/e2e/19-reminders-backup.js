@@ -232,7 +232,8 @@ const stub = () => {
   await seed(base());
   await act("go", "settings");
   await settle();
-  await act("pick-time", "check");
+  await act("check-form");
+  await act("check-time");
   await settle(300);
   ok(
     (await page.$$("#pop .wcol")).length === 2 && (await selText("h")) === "08" && (await selText("m")) === "00",
@@ -252,17 +253,15 @@ const stub = () => {
   await settle(300);
   ok((await selText("m")) === "45", "minutes in one-minute steps");
   await act("tp-ok");
+  await act("check-save"); // the check's time is one of its sheet's two choices (72-check-days.js)
   await settle();
   let S = await state();
   rem = await page.evaluate(() => window.__rem);
   ok(
     S.settings.remind.checkTime === "09:45" && rem.check.h === 9 && rem.check.m === 45,
-    "OK saves 09:45 and re-arms the check"
+    "OK, then Save: 09:45, and re-arms the check"
   );
-  ok(
-    (await page.textContent('[data-act="pick-time"][data-v="check"]')).includes("09:45"),
-    "the Settings button shows 09:45"
-  );
+  ok((await page.textContent('[data-act="check-form"]')).includes("09:45"), "the Settings button shows 09:45");
   // wrapping: from 23 one row further is 00, and the wheel quietly recentres
   await act("pick-time", "nudge");
   await settle(300);
@@ -614,7 +613,8 @@ const stub = () => {
   await act("go", "settings");
   await settle();
   ok(/9:00 a\.m\.|9:00 AM/i.test(await page.textContent('[data-act="pick-time"][data-v="due"]')), "12-hour labels");
-  await act("pick-time", "check");
+  await act("check-form");
+  await act("check-time");
   await settle(300);
   ok(
     (await page.$$("#pop .wcol")).length === 3 && /^(AM|a\.m\.)$/.test(await selText("ap")),
@@ -626,14 +626,17 @@ const stub = () => {
   await setWheel("ap", "PM");
   await settle(300);
   await act("tp-ok");
+  await act("check-save");
   S = await state();
   ok(S.settings.remind.checkTime === "19:45", "7:45 PM saves as 19:45");
-  await act("pick-time", "check");
+  await act("check-form");
+  await act("check-time");
   await settle(300);
   await setWheel("h", 12);
   await setWheel("ap", "AM");
   await settle(300);
   await act("tp-ok");
+  await act("check-save");
   ok((await state()).settings.remind.checkTime === "00:45", "12:45 AM saves as 00:45");
 
   // ---- 7. Restore reads the file through the shell; with auto backup on, its file comes first

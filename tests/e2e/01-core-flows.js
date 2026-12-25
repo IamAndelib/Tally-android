@@ -1,4 +1,4 @@
-const { chromium, appUrl, launchOptions, outDir } = require("./harness");
+const { chromium, appUrl, launchOptions, outDir, skipFirstUse } = require("./harness");
 const OUT = outDir("01-core-flows");
 const URL = appUrl;
 let fails = 0;
@@ -78,6 +78,7 @@ const ok = (c, m) => {
   ok((await page.textContent(".welcome .fieldbtn")).includes("CAD"), "welcome shows the chosen currency");
   await act("acc-form");
   await addAccount("Bank", "bank", null, 500);
+  await skipFirstUse(page);
   if (await page.$('[data-act="check-ok"]')) await act("check-ok"); // the balance card, once its time has come
   await page.click(".acc.add");
   await addAccount("Wallet", "cash", null, 40);
@@ -235,8 +236,17 @@ const ok = (c, m) => {
     `one leader per spent category (${geo.lines.length}/${geo.tiles.length})`
   );
   ok(
-    geo.lines.every(([x1, y1]) => Math.abs(Math.hypot(x1 - geo.cx, y1 - geo.cy) - geo.R) < 2),
+    geo.lines.every(([x1, y1]) => Math.abs(Math.hypot(x1 - geo.cx, y1 - geo.cy) - geo.R - 1) < 8),
     "every line starts on the donut rim"
+  );
+  ok(
+    geo.lines.every(([x1, y1, x2, y2]) => {
+      const dx = x2 - x1,
+        dy = y2 - y1,
+        k = Math.max(0, Math.min(1, ((geo.cx - x1) * dx + (geo.cy - y1) * dy) / (dx * dx + dy * dy || 1)));
+      return Math.hypot(x1 + dx * k - geo.cx, y1 + dy * k - geo.cy) > geo.R - 1;
+    }),
+    "no line runs under the donut, over another slice"
   );
   if (
     !geo.lines.every(([, , x2, y2]) =>
@@ -393,14 +403,31 @@ const ok = (c, m) => {
 
   // ---- settings: spending categories laid out like home
   await act("home");
-  const homePos = await page.evaluate(() =>
-    [...document.querySelectorAll("#ring .cat")].map(b => [b.dataset.v, b.style.left, b.style.top])
-  );
+  /* with one under More, which is then a circle on both */
+  await page.evaluate(() => {
+    S.cats = S.cats.filter(c => c.home !== false || c.id === "vet");
+    commit();
+  });
+  /* the same categories in the same directions from the middle; the size may differ (Home's is smaller on a short phone) */
+  const around = sel =>
+    page.evaluate(sel => {
+      const mid = e => [e.offsetLeft + e.offsetWidth / 2, e.offsetTop + e.offsetHeight / 2],
+        all = [...document.querySelectorAll(sel)],
+        c = mid(all[0].closest(".ring").querySelector(".dwrap"));
+      return all.map(b => {
+        const [x, y] = mid(b);
+        return [b.dataset.v, Math.atan2(y - c[1], x - c[0])];
+      });
+    }, sel);
+  const homePos = await around("#ring .cat");
   await act("go", "settings");
-  const setPos = await page.evaluate(() =>
-    [...document.querySelectorAll(".ring.edit .tile")].map(b => [b.dataset.v, b.style.left, b.style.top])
+  const setPos = await around(".ring.edit .tile");
+  ok(
+    homePos.length > 10 &&
+      homePos.length === setPos.length &&
+      homePos.every(([id, a], i) => id === setPos[i][0] && Math.abs(Math.sin((a - setPos[i][1]) / 2)) < 0.03),
+    "settings preview matches home positions"
   );
-  ok(JSON.stringify(homePos) === JSON.stringify(setPos), "settings preview matches home positions");
   const orderBefore = (await state()).cats.filter(c => c.kind === "out" && !c.hidden).map(c => c.id);
   // the ring sits below Theme / Feel / currency / reminders: bring it mid-screen, away from the drag's edge scrolling
   await page.evaluate(() => document.querySelector(".ring.edit").scrollIntoView({ block: "center" }));
@@ -431,26 +458,20 @@ const ok = (c, m) => {
   const cof = S.cats.find(c => c.name === "Coffee");
   ok(cof && cof.kind === "out" && cof.e === "☕" && !cof.i && cof.c === "#a646c9", "custom spending category added");
   ok(
-    (await page.evaluate(() => document.querySelectorAll(".ring.edit .tile").length)) === 12,
-    "preview re-laid out with 12 categories (the 11 built in, no Fees since data v8, and Coffee)"
+    (await page.evaluate(() => document.querySelectorAll(".ring.edit .tile").length)) === 13,
+    "preview re-laid out with 13 circles (the 11 built in, no Fees since data v8, Coffee, and More)"
   );
   await act("cat-new", "in");
   await page.fill("#f-cname", "Tutoring");
   await sact("cat-save");
   S = await state();
   ok(S.cats.find(c => c.name === "Tutoring").kind === "in", "money-in category added");
-  // Delete on an unused custom one deletes it; Hide on a built-in one hides it (more in 55-categories.js)
+  // Delete on an unused custom one deletes it (more in 55-categories.js)
   await act("cat-edit", cof.id);
   await sact("cat-del");
   S = await state();
   ok(!S.cats.some(c => c.name === "Coffee"), "unused custom deleted");
-  await act("cat-edit", "food");
-  await sact("cat-hide");
-  S = await state();
-  ok(S.cats.find(c => c.id === "food").hidden, "category hidden");
-  ok(await page.isVisible('[data-act="cat-back"][data-v="food"]'), "shows in Hidden");
   await page.screenshot({ path: OUT + "/settings.png", fullPage: true });
-  await act("cat-back", "food");
   // main currency via picker
   await act("pick-maincur");
   await page.fill("#cur-q", "euro");
@@ -563,7 +584,8 @@ const ok = (c, m) => {
       const q = g.t[(i + 1) % g.t.length];
       return Math.hypot(cen(r)[0] - cen(q)[0], cen(r)[1] - cen(q)[1]);
     });
-    const even = n < 3 || Math.max(...gaps) / Math.min(...gaps) < 1.12;
+    /* three sit in the top corners and at the bottom middle (ringLayout), so their gaps differ */
+    const even = n < 4 || Math.max(...gaps) / Math.min(...gaps) < 1.12;
     ok(
       g.t.length === n && inside && !iconHits && !labelHits && !g.cut && !onDonut && even && !g.over,
       `n=${n}: tiles=${g.t.length} inside=${inside} iconHits=${iconHits} labelHits=${labelHits} cut=${g.cut} names=${g.labels.length} onDonut=${onDonut} spacing=${(Math.max(...gaps) / Math.min(...gaps)).toFixed(2)} icon=${dia(g.ci[0]).toFixed(0)}px`

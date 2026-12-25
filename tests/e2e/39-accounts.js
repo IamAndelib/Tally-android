@@ -4,7 +4,7 @@
 // either way, other assets) and Home's balance chips; Home keeps an order of its own (settings.chipOrder, new accounts
 // last), Assets the accounts' order, other kinds keep their places among them, and a drop onto a section's box still
 // archives instead of reordering.
-const { chromium, appUrl, launchOptions } = require("./harness");
+const { chromium, appUrl, launchOptions, skipFirstUse } = require("./harness");
 let fails = 0;
 const ok = (c, m) => {
   console.log((c ? "PASS " : "FAIL ") + m);
@@ -538,6 +538,7 @@ const ok = (c, m) => {
       lastCheck: S.settings.lastCheck,
     }));
     const tag = fresh ? "first account" : "new account";
+    if (fresh) await skipFirstUse(page);
     ok(r.n === before + 1 && r.a && r.a.opening === 0, tag + ": empty balance saves as 0 " + JSON.stringify(r.a));
     ok(!r.dialog, tag + ": no question for an empty balance");
     if (fresh) ok(r.lastCheck === (await page.evaluate(() => today())), "first account: lastCheck set");

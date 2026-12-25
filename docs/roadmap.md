@@ -54,6 +54,12 @@ demo.
   - a new asset paid from an account; an asset's panel lists what was bought and sold, and sold ones move behind
     "Show sold";
   - Restore's "Pick another file" keeps auto backup on.
+- **1.5.10** · Categories, first use and income (#69, #88, part of #71) (2026-12-26)
+  - any number of categories: up to 24 on Home, the rest under **More**, on the ring and in the entry form, picked in
+    Settings with For Home and Inside More;
+  - income on the same ring, one tap from Spent;
+  - a new notebook picks its everyday categories in two steps, with rarer ones ready under More;
+  - the balance check comes on the weekdays you pick.
 
 ## How releases are cut
 
@@ -65,7 +71,7 @@ people ask for once they use it, and small additions that fit it.
 
 ## Next, in order
 
-1. **1.5.10 · Change what you already wrote** (#82) · patch, from a long-use review
+1. **1.5.11 · Change what you already wrote** (#82) · patch, from a long-use review
    - several entries re-filed at once (category, account);
    - an entry changed to another kind (spending to received, a transfer or a loan);
    - the same person written two ways joined;
@@ -74,10 +80,9 @@ people ask for once they use it, and small additions that fit it.
      closed for days (it knows two today, and "+1 day" moves them all);
    - an opened entry gets **Copy**, its amount, category, payee and date as text to paste in a chat or a note (#82), and
      **Duplicate**, the same entry again for today.
-   - **Off the ring** (#69): a category can leave Home's ring and still be picked in the entry form, for
-     rarer spending that deserves its own name. Today a hidden category takes no new entries. It also makes room on a
-     ring that holds at most 24. Mocks first: a third choice beside Hide, or Hide keeping the category in the form.
-2. **1.6.0 · Plan: what's coming** (#26, #44, #56, #57, #63, #64, #68, #88) · minor: a new tab, data v9, a new habit · spec §4.1–4.7, §5.2, §12
+2. **1.5.12 · Widgets** · patch: quick add with your first Home categories, one account or the total (#72's comment), the
+   month's ring, the account list, and a small + button.
+3. **1.6.0 · Plan: what's coming** (#26, #44, #56, #57, #63, #64, #68) · minor: a new tab, data v9, a new habit · spec §4.1–4.7, §5.2, §12
    - First, under the hood:
      - the file splits (`rows.js`, `addons.js`, `settings.js`), the near-copies merged, shared test scaffolding in
        `harness.js`;
@@ -97,14 +102,13 @@ people ask for once they use it, and small additions that fit it.
    - **Reminders** for planned items (#57, #68):
      - one a day for everything due, private on the lock screen, gone once ticked off;
      - Remind me: on the day, or the day before (maintainer, 2026-12-05, for #68's subscriptions);
-     - a reminder missed while the phone was off comes when it's back on (JUnit);
-     - the Balance check repeats every day, every few days or once a week (#88), with the plan form's repeat choices.
+     - a reminder missed while the phone was off comes when it's back on (JUnit).
    - CONTRIBUTING's "no budgets" line is rewritten.
-3. **1.6.1 · A livelier look** · patch: the whole interface restyled, nothing moves
+4. **1.6.1 · A new look** · patch: the whole interface restyled, nothing moves
    - **Depth, in both themes:** buttons, cards and banners look raised and touchable instead of flat, and a pressed button
-     sinks in.
+     sinks in; Flat stays as a choice.
    - **A milder light theme:** buttons in pale colours with dark words, dark grey text, gentler red and green.
-4. **1.6.x · Plan, polished** · patches
+5. **1.6.x · Plan, polished** · patches
    - 1.6.2, **suggestions from your entries** (spec §4.8): "Oak Street Rentals · −$1,200 · every month · Add"; one
      at a time, never added by itself.
    - **Lend again** (a user's request): a cleared loan's or lending's sheet gets a button that adds new money to it, so
@@ -118,7 +122,7 @@ people ask for once they use it, and small additions that fit it.
        already in Tally left out, and one Undo for the whole import;
      - no change to the saved data: imported entries are ordinary ones. Its own design round first.
    - Then fixes and what people ask for once they use Plan.
-5. **1.7.0 · Budgeting: limits** (#58, #24) · minor: new things to keep (data v10) · spec §5.1
+6. **1.7.0 · Budgeting: limits** (#58, #24) · minor: new things to keep (data v10) · spec §5.1
    - **Limits** on a category or an account, by week, month or year:
      - rows with "left", a pace mark and On track / A bit fast / Over;
      - a one-screen start pre-filled from past spending;
@@ -126,12 +130,12 @@ people ask for once they use it, and small additions that fit it.
      - dated changes ("June and after").
    - Limits follow the month start that came with 1.6.0. The "last 30 days" Range shortcut (#41's open part).
    - **Free to spend** subtracts what's kept for limits.
-6. **1.7.x · Budgeting, polished** · patches
+7. **1.7.x · Budgeting, polished** · patches
    - an account filter in the Summary (#33);
-   - Received in the Summary (#71): where money comes from, by category, as a pie like Spent's;
+   - Received in the Summary (the rest of #71): where money comes from, by category, as a pie like Spent's;
    - weekly or fortnightly pay periods;
    - fixes and feedback.
-7. **1.8.0 · Credit cards** (#52) · minor: new card settings (data v11), bills, instalments · spec §7, checked
+8. **1.8.0 · Credit cards** (#52) · minor: new card settings (data v11), bills, instalments · spec §7, checked
    against the credit-card research first
    - Optional setup: limit, closing and due days, "Not sure? 1st and 21st".
    - The card's sheet: what you owe, the limit, the bill to pay, the next bills.
@@ -143,8 +147,8 @@ people ask for once they use it, and small additions that fit it.
      account that pays them, the card goes back to zero on its due day. A question for the maintainer before the demo,
      since Tally never writes money by itself (spec §2): a filled-in payment to tick off on Plan, or something more
      automatic. Today a balance fix each month does it by hand.
-8. **1.8.x · Cards, polished** · patches: fixes, and what card users ask for.
-9. **1.9.0 · Privacy and backups** (#42) · minor: a new backup format · docs/specs/42-protected-backups.md
+9. **1.8.x · Cards, polished** · patches: fixes, and what card users ask for.
+10. **1.9.0 · Privacy and backups** (#42) · minor: a new backup format · docs/specs/42-protected-backups.md
     - Password-protected backups.
     - **A daily copy in your own cloud** (a user's request: Google Drive, OneDrive), off until turned on:
       - Tally writes the file through Android's file picker and the cloud's own app sends it, so Tally still has no
@@ -153,10 +157,9 @@ people ask for once they use it, and small additions that fit it.
       - offered together with the password, as the file leaves the phone;
       - a short "Moving to a new phone" guide: save, install, restore.
     - A security review before release.
-10. **1.9.x · Small additions** · patches
+11. **1.9.x · Small additions** · patches
     - **Export what you see** (a user's request): the CSV export takes a period and History's filters; the same list as
       a PDF, with Android's Share; and one person's loans as a statement to send them. Made on the phone, no network;
-    - the widget shows the total or one chosen account (#72's comment);
     - "I paid for the group" (one entry that writes the spending and the lendings).
 
 ## Later (each needs its own design round first)
