@@ -125,6 +125,43 @@ public class ReminderReceiverTest {
         assertArmed(at(0, 21), ReminderReceiver.A_DAILY, null);
     }
 
+    /** The phone's clock moves to a zone {@code hours} further east; {@link Noon#reset} puts the old one back. */
+    private void flyEast(int hours) {
+        int off = java.util.TimeZone.getDefault().getRawOffset() + hours * 3600_000;
+        java.util.TimeZone.setDefault(new java.util.SimpleTimeZone(off, "East"));
+        new BootReceiver().onReceive(ctx, new Intent(Intent.ACTION_TIMEZONE_CHANGED));
+    }
+
+    /** 15:00 was ahead at noon; five hours east it is 17:00, while the moment it was armed for still lies ahead. */
+    @Test
+    public void aNudgePassedByFlyingEastStillComesToday() {
+        sync(daily(15, day(-1)));
+        flyEast(5);
+        assertArmedInAMinute(ReminderReceiver.A_DAILY, null);
+        List<ScheduledAlarm> a = alarms(ReminderReceiver.A_DAILY, null);
+        new BootReceiver().onReceive(ctx, new Intent(Intent.ACTION_TIME_CHANGED)); // the catch-up keeps its moment
+        assertArmed(a.get(0).getTriggerAtMs(), ReminderReceiver.A_DAILY, null);
+        fire(ReminderReceiver.A_DAILY, null);
+        assertNotNull(shown(NUDGE));
+        assertArmed(at(1, 15), ReminderReceiver.A_DAILY, null);
+    }
+
+    /** Far enough east, the moment it was armed for is tomorrow already. */
+    @Test
+    public void aCheckPassedByFlyingFarEastStillComesOnItsDay() {
+        sync(checkOn(21, day(-1), dow(0)));
+        flyEast(11);
+        assertArmedInAMinute(ReminderReceiver.A_CHECK, null);
+    }
+
+    /** Set to an earlier time of today: that time was never armed, so it starts tomorrow. */
+    @Test
+    public void aNudgeSetToATimeAlreadyPastWaitsForTomorrow() {
+        sync(daily(15, day(-1)));
+        sync(daily(11, day(-1)));
+        assertArmed(at(1, 11), ReminderReceiver.A_DAILY, null);
+    }
+
     @Test
     public void nudgesOnceWhenNothingIsWrittenToday() {
         sync(daily(11, day(-1)));

@@ -12,6 +12,7 @@ import android.content.UriPermission;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
 import android.provider.DocumentsContract;
 
 import org.json.JSONArray;
@@ -73,6 +74,12 @@ public class BackupReceiver extends BroadcastReceiver {
     private static final Object RUN = new Object();
     /** bumped by every setData that changed the snapshot: a save during a backup's write stays "not backed up" */
     private static int gen;
+    /** a daily backup is under way in this process: the "began" mark is its own (see schedule) */
+    private static volatile boolean running;
+    /** the thread a daily backup runs on */
+    static final String THREAD = "backup";
+    /** ms between two looks into a folder whose app is still loading its list */
+    static long loadWait = 1000;
     /** What snapshot.json holds, once read or written (under DATA): compared in memory, not re-read at every save. */
     private static String held;
 
@@ -84,21 +91,27 @@ public class BackupReceiver extends BroadcastReceiver {
         new Thread(() -> {
             try {
                 // the next one first: if Android ends this process mid-write, tomorrow's backup is still armed
-                prefs(app).edit().putLong("ran", System.currentTimeMillis()).apply();
+                running = true;
+                prefs(app).edit().putLong("ran", System.currentTimeMillis()).putBoolean("began", true).apply();
                 schedule(app);
                 String err = run(app, false);
-                if (err != null) {
-                    // a lost folder needs a new pick; otherwise (e.g. kept in the temp file) Settings says what happened
-                    boolean folder = FOLDER_ERRORS.contains(err);
-                    ReminderReceiver.show(app, ReminderReceiver.CH_BACKUP, NOTE_ID, app.getString(R.string.bk_failed),
-                            errorText(app, err) + " " + app.getString(folder ? R.string.bk_tap_folder : R.string.bk_tap_settings),
-                            ReminderReceiver.openApp(app, "backup", NOTE_ID), null);
-                }
-            } catch (Throwable ignored) { // out of memory on a small phone: never a crash; tomorrow's is armed
+                if (err != null) failed(app, err);
+            } catch (Throwable e) { // out of memory on a small phone: never a crash; tomorrow's is armed
+                prefs(app).edit().putString("error", E_WRITE).apply();
+                failed(app, E_WRITE);
             } finally {
+                prefs(app).edit().remove("began").apply();
+                running = false;
                 pr.finish();
             }
-        }).start();
+        }, THREAD).start();
+    }
+
+    /** "Tally couldn't back up": a lost folder needs a new pick; otherwise Settings says what happened. */
+    private static void failed(Context ctx, String err) {
+        ReminderReceiver.show(ctx, ReminderReceiver.CH_BACKUP, NOTE_ID, ctx.getString(R.string.bk_failed),
+                errorText(ctx, err) + " " + ctx.getString(FOLDER_ERRORS.contains(err) ? R.string.bk_tap_folder : R.string.bk_tap_settings),
+                ReminderReceiver.openApp(ctx, "backup", NOTE_ID), null);
     }
 
     // ---------- called from the page (MainActivity bridge) ----------
@@ -194,6 +207,10 @@ public class BackupReceiver extends BroadcastReceiver {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         SharedPreferences p = prefs(ctx);
+        // the last one was cut short: Android ended the process. Settings says so, and it counts as not run (see below)
+        if (!running && p.getBoolean("began", false)) {
+            p.edit().remove("began").putLong("ran", 0).putString("error", E_WRITE).apply();
+        }
         Intent i = new Intent(ctx, BackupReceiver.class).setAction(A_BACKUP);
         PendingIntent pi = PendingIntent.getBroadcast(ctx, REQ, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         if (p.getBoolean("on", false) && p.getString("tree", null) != null) {
@@ -374,6 +391,7 @@ public class BackupReceiver extends BroadcastReceiver {
      * The auto backup file's text for Settings → Restore and a newly picked folder, read straight from the folder:
      * {text, when (ms, the last backup)} or {error}, with none: true when the folder holds no backup file. Either way
      * days: the days with a file of their own, newest first, when the folder can be listed (readDay reads one).
+     * With NAME missing or broken, TEMP is read if it is whole: the copy write() leaves when NAME couldn't be written.
      */
     static String readAuto(Context ctx) {
         synchronized (RUN) { // never half-way through a backup's rewrite of the file
@@ -391,12 +409,13 @@ public class BackupReceiver extends BroadcastReceiver {
                 List<String> days = new ArrayList<>(days(ctx.getContentResolver(), Uri.parse(tree)).keySet());
                 Collections.reverse(days);
                 o.put("days", new JSONArray(days));
-                Uri doc = find(ctx.getContentResolver(), Uri.parse(tree), NAME);
-                if (doc == null) {
-                    return o.put("none", true).put("error", E_NO_FILE).toString();
+                String text = text(ctx, tree, NAME);
+                if (text == null || !worthKeeping(text)) {
+                    String copy = text(ctx, tree, TEMP);
+                    if (copy != null && worthKeeping(copy)) text = copy;
                 }
-                byte[] b = readDoc(ctx.getContentResolver(), doc, MAX);
-                return o.put("text", new String(b, StandardCharsets.UTF_8)).put("when", p.getLong("last", 0)).toString();
+                if (text == null) return o.put("none", true).put("error", E_NO_FILE).toString();
+                return o.put("text", text).put("when", p.getLong("last", 0)).toString();
             } catch (SecurityException e) {
                 return o.put("error", E_NO_ACCESS).toString();
             } catch (Exception e) {
@@ -405,6 +424,12 @@ public class BackupReceiver extends BroadcastReceiver {
         } catch (JSONException e) {
             return "{}";
         }
+    }
+
+    /** The text of a file in the picked folder, or null when there is none of that name. */
+    private static String text(Context ctx, String tree, String name) throws IOException {
+        Uri doc = find(ctx.getContentResolver(), Uri.parse(tree), name);
+        return doc == null ? null : new String(readDoc(ctx.getContentResolver(), doc, MAX), StandardCharsets.UTF_8);
     }
 
     /** The backup of {@code day} ("2026-12-14", one readAuto listed): {text, day} or {error}. */
@@ -416,10 +441,9 @@ public class BackupReceiver extends BroadcastReceiver {
                 if (tree == null) return o.put("error", E_NO_FOLDER).toString();
                 if (dayOf(name) == null) return o.put("error", E_NO_FILE).toString(); // not a day: nothing is looked up
                 synchronized (RUN) {
-                    Uri doc = find(ctx.getContentResolver(), Uri.parse(tree), name);
-                    if (doc == null) return o.put("error", E_NO_FILE).toString();
-                    byte[] b = readDoc(ctx.getContentResolver(), doc, MAX);
-                    return o.put("text", new String(b, StandardCharsets.UTF_8)).put("day", day).toString();
+                    String text = text(ctx, tree, name);
+                    if (text == null) return o.put("error", E_NO_FILE).toString();
+                    return o.put("text", text).put("day", day).toString();
                 }
             } catch (SecurityException e) {
                 return o.put("error", E_NO_ACCESS).toString();
@@ -431,26 +455,33 @@ public class BackupReceiver extends BroadcastReceiver {
         }
     }
 
-    /** A file directly in the picked folder, by its exact name. */
+    /** A file directly in the picked folder, by its exact name. A cloud folder may still be loading its list: up to ten looks. */
     private static Uri find(ContentResolver cr, Uri tree, String name) {
         Uri[] found = {null};
-        list(cr, tree, (n, doc) -> {
-            if (name.equals(n)) found[0] = doc;
-            return found[0] != null;
-        });
+        for (int i = 0; i < 10; i++) {
+            boolean loading = list(cr, tree, (n, doc) -> {
+                if (name.equals(n)) found[0] = doc;
+                return found[0] != null;
+            });
+            if (found[0] != null || !loading) break;
+            SystemClock.sleep(loadWait);
+        }
         return found[0];
     }
 
     /** Handed each file of a folder; true ends the listing. */
     private interface Each { boolean file(String name, Uri doc); }
 
-    private static void list(ContentResolver cr, Uri tree, Each each) {
+    /** Whether the folder's app is still loading: more files may be there than it handed out. */
+    private static boolean list(ContentResolver cr, Uri tree, Each each) {
         Uri kids = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
         String[] cols = {DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME};
         try (Cursor c = cr.query(kids, cols, null, null, null)) {
-            while (c != null && c.moveToNext()) {
-                if (each.file(c.getString(1), DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(0)))) return;
+            if (c == null) throw new IllegalStateException("no answer"); // not the same as an empty folder
+            while (c.moveToNext()) {
+                if (each.file(c.getString(1), DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(0)))) return false;
             }
+            return c.getExtras().getBoolean(DocumentsContract.EXTRA_LOADING);
         }
     }
 

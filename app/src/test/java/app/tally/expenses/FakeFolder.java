@@ -31,6 +31,10 @@ public class FakeFolder extends ContentProvider {
     RuntimeException broken;
     /** No room for a new file, as Android's own folders answer it. */
     boolean full;
+    /** How many times it still answers "loading", without its files, as a cloud folder just picked does. */
+    int loading;
+    /** Its app gives no answer at all. */
+    boolean silent;
     /** Run once, when a file is next opened for writing. */
     Runnable onWrite;
     /** The files opened for writing, in order. */
@@ -67,7 +71,15 @@ public class FakeFolder extends ContentProvider {
     @Override
     public Cursor query(Uri uri, String[] cols, String sel, String[] args, String sort) {
         if (broken != null) throw broken;
+        if (silent) return null;
         MatrixCursor c = new MatrixCursor(cols);
+        if (loading > 0) {
+            loading--;
+            Bundle extras = new Bundle();
+            extras.putBoolean(DocumentsContract.EXTRA_LOADING, true);
+            c.setExtras(extras);
+            return c;
+        }
         for (String n : dir.list()) c.addRow(new Object[]{n, n}); // a document's id here is its name
         return c;
     }

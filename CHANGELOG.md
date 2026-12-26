@@ -32,6 +32,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - An account deleted just before Tally closes no longer stays behind in an older saved copy (#93).
 - Selecting entries inside a search shows what can be done with them; before, nothing could be deleted or archived there.
 - A note changed on an entry with a very small charge no longer drops a charge its currency shows as 0.
+- A reminder whose time is jumped over by travelling east comes that same day, not the day after or, for a balance check
+  on one weekday, a week later.
+- An auto backup that is cut short, by Android or for lack of memory, is said and tried again.
+- Restore finds the newest copy also when the backup file itself is missing or broken, and waits for a cloud folder that
+  is still loading its files.
 
 ## [1.5.10] — 2026-12-26
 

@@ -275,10 +275,10 @@ public class ReminderReceiver extends BroadcastReceiver {
 
     /**
      * A once-a-day notice (the nudge, the balance check): armed at its h:m on the next of its weekdays while on,
-     * cancelled when off. Its time passing today without the alarm (the phone was off, or re-arming replaced an
-     * inexact one still waiting) brings it a minute later, while it still applies (applies: nothing written today /
-     * today picked and the balances not confirmed today) and hasn't shown today; switching it on after its time
-     * doesn't (only a time it was armed for counts).
+     * cancelled when off. Its time passing today without the alarm (the phone was off, re-arming replaced an inexact
+     * one still waiting, or the clock moved to a zone further east) brings it a minute later, while it still applies
+     * (applies: nothing written today / today picked and the balances not confirmed today) and hasn't shown today;
+     * switching it on after its time doesn't (only a time it was armed for counts).
      */
     private static void armDaily(Context ctx, AlarmManager am, JSONObject o, String action, int req, int defH,
                                  String kind, int[] days, boolean applies) {
@@ -286,19 +286,23 @@ public class ReminderReceiver extends BroadcastReceiver {
         SharedPreferences p = prefs(ctx);
         if (o == null || !o.optBoolean("on")) {
             am.cancel(pi);
-            p.edit().remove("due:" + kind).remove("late:" + kind).apply();
+            p.edit().remove("due:" + kind).remove("late:" + kind).remove("for:" + kind).apply();
             return;
         }
         long now = System.currentTimeMillis(), was = p.getLong("due:" + kind, 0);
-        String t = today();
-        boolean owed = was > 0 && t.equals(fmt().format(new Date(was))) && applies
-                && !t.equals(p.getString("shown:" + kind, ""));
-        // reached: a clock or zone change can put the time ahead again, and onReceive shows nothing before it
-        boolean late = owed && reached(o, defH)
-                && (was <= now || p.getBoolean("late:" + kind, false)); // missed, or its catch-up waiting
-        long at = !late ? nextAt(now, o.optInt("h", defH), o.optInt("m", 0), days) : was <= now ? now + 60_000 : was;
+        int h = o.optInt("h", defH), m = o.optInt("m", 0);
+        String t = today(), time = " " + h + ":" + m;
+        boolean waiting = p.getBoolean("late:" + kind, false); // its catch-up is armed
+        // the moment it was armed for has gone by; reached: a clock or zone change can put the time ahead again, and
+        // onReceive shows nothing before it
+        boolean missed = was > 0 && t.equals(fmt().format(new Date(was))) && (was <= now || waiting) && reached(o, defH);
+        // or its time today has, while that moment lies ahead: the clock is in a zone further east now
+        boolean jumped = (t + time).equals(p.getString("for:" + kind, "")) && dayAt(now, 0, h, m).getTimeInMillis() <= now;
+        boolean late = applies && !t.equals(p.getString("shown:" + kind, "")) && (missed || jumped);
+        long at = !late ? nextAt(now, h, m, days) : waiting && was > now && was <= now + 60_000 ? was : now + 60_000;
         arm(am, at, pi);
-        p.edit().putLong("due:" + kind, at).putBoolean("late:" + kind, late).apply();
+        p.edit().putLong("due:" + kind, at).putBoolean("late:" + kind, late)
+                .putString("for:" + kind, (late ? t : fmt().format(new Date(at))) + time).apply();
     }
 
     // ---------- notifications ----------
