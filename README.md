@@ -52,7 +52,7 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
   transfer in History and counts as spending, in Charges.
 - **Balance fixes.** When an account doesn't match reality, type what it really holds and Tally records the difference.
   Missed a few days? Fix the balance today and add the receipts as you find them.
-- **Hide balances.** Settings → Privacy shows dots instead of balances and totals; the eye shows them until you leave.
+- **Hide balances.** Settings → Privacy shows dots instead of balances and totals; the eye, on Home and in History too, shows them until you leave.
 - **Built-in calculator** on amount fields (`12+4.50`, `3×2.75`), grouping numbers as you type, with a cursor you can
   move.
 - **Overdraw warning.** Accounts other than credit cards warn before a save takes them below zero.
@@ -90,7 +90,7 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
   History → Archived entries in search** is on.
 - **Spending summary:** tap the donut for a day or a month as a pie of its categories, the last 8 weeks, or a year's 12
   months, compared with the period before; the bars show whole amounts. A category's row opens to its newest entries, each
-  opening as in History, then "Show in History".
+  opening as in History, then "Show in History". From Home's **Received** it shows what came in instead.
 
 **Around the phone**
 

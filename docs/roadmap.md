@@ -129,7 +129,6 @@ people ask for once they use it, and small additions that fit it.
    - **Free to spend** subtracts what's kept for limits.
 6. **1.7.x · Budgeting, polished** · patches
    - an account filter in the Summary (#33);
-   - Received in the Summary (the rest of #71): where money comes from, by category, as a pie like Spent's;
    - weekly or fortnightly pay periods;
    - fixes and feedback.
 7. **1.8.0 · Credit cards** (#52) · minor: new card settings (data v11), bills, instalments · spec §7, checked

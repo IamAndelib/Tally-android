@@ -889,6 +889,12 @@
       "m": "No gastaste nada en {{month}}",
       "y": "No gastaste nada en {{year}}"
     },
+    "noneIn": {
+      "d": "No recibiste nada ese día",
+      "w": "No recibiste nada esa semana",
+      "m": "No recibiste nada en {{month}}",
+      "y": "No recibiste nada en {{year}}"
+    },
     "open": {
       "d": "Abrir este día en Inicio",
       "w": "Abrir esta semana en Inicio",

@@ -344,6 +344,54 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   );
   const left = s.find(b => / after this$/.test(b[0]));
   ok(!!left && !/\d/.test(left[1]), "an opened entry hides the balance it left " + J(s));
+  /* the eye in History (#92): shows and hides that balance in place; the same choice everywhere */
+  const histBarActs = () =>
+    page.evaluate(() => [...document.querySelectorAll("#app .appbar button")].map(b => b.dataset.act));
+  ok(
+    J(await histBarActs()) === J(["home", "eye", "search-open", "sel-start"]),
+    "History's bar has the eye " + J(await histBarActs())
+  );
+  const leftNow = () =>
+    page.evaluate(() => {
+      const b = [...document.querySelectorAll("#app .txo .fbox")].find(x =>
+        / after this$/.test(x.querySelector(".bcap").textContent)
+      );
+      return b ? b.textContent : "";
+    });
+  await page.evaluate(() => window.scrollTo(0, 60));
+  /* a tap where the eye is: page.click() would scroll the pinned bar's page first */
+  const tapEye = async () => {
+    const r = await page.evaluate(() => $('#app .appbar [data-act="eye"]').getBoundingClientRect().toJSON());
+    await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
+    await page.waitForTimeout(250);
+  };
+  const rowY = () => page.evaluate(() => Math.round($("#app .txo").getBoundingClientRect().top)),
+    y0 = await rowY();
+  await tapEye();
+  ok(/\d/.test(await leftNow()), "a tap shows it, the entry still open " + (await leftNow()));
+  ok(Math.abs((await rowY()) - y0) <= 1, "and it stays where it was on screen " + [y0, await rowY()]);
+  ok(
+    await page.evaluate(() => document.activeElement === $('#app .appbar [data-act="eye"]')),
+    "the focus stays on the eye"
+  );
+  await tapEye();
+  ok((await leftNow()) !== "" && !/\d/.test(await leftNow()), "a second tap hides it");
+  await page.evaluate(() => {
+    archOpen();
+  });
+  await page.waitForTimeout(200);
+  ok(J(await histBarActs()) === J(["arch-back", "eye"]), "the archive has the eye too " + J(await histBarActs()));
+  await page.evaluate(() => {
+    S.settings.hide = false;
+    openHistory();
+  });
+  await page.waitForTimeout(200);
+  ok(!(await histBarActs()).includes("eye"), "no eye while Hide balances is off");
+  await page.evaluate(() => {
+    S.settings.hide = true;
+    openHistory();
+  });
+  await page.waitForTimeout(200);
 
   // 7. the balance check's notification and the loan reminders say no figures
   ok(await page.evaluate(() => checkText() === T("privacy.checkHidden")), "the balance check's text has no figures");

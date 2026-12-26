@@ -863,6 +863,12 @@
       "m": "Im {{month}} nichts ausgegeben",
       "y": "{{year}} nichts ausgegeben"
     },
+    "noneIn": {
+      "d": "An diesem Tag nichts erhalten",
+      "w": "In dieser Woche nichts erhalten",
+      "m": "Im {{month}} nichts erhalten",
+      "y": "{{year}} nichts erhalten"
+    },
     "open": {
       "d": "Diesen Tag auf Start öffnen",
       "w": "Diese Woche auf Start öffnen",

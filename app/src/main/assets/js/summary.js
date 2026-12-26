@@ -1,7 +1,7 @@
 /*
- * summary.js — The spending summary opened by tapping the donut: one day's or one month's categories as a pie,
+ * summary.js — The Summary opened by tapping the donut, of what was spent or, from Home's Received, came in: one day's or one month's categories as a pie,
  * 8 weeks as rows or a year's months as bars, with a comparison to the period before; under it the parts (categories,
- * then Charges), each a row that opens in place to its newest entries, History's rows that open in place too, and
+ * then Charges or Extras), each a row that opens in place to its newest entries, History's rows that open in place too, and
  * "Show in History"; where the Summary goes back to after an entry's form or an Undo (smKeep, smBack).
  */
 "use strict";
@@ -25,17 +25,29 @@ const compact = n => {
 };
 /* weeks start on the day chosen in Settings → Region */
 const weekStart = d => addDays(d, -((parseISO(d).getDay() - S.settings.week + 7) % 7));
-/* the Summary, on Home's period; keep: as it was (smBack) */
+/* what the Summary adds up: spending, or what was received (SM.kind, the side Home's ring showed) */
+const smItems = cur => (SM.kind === "in" ? receivedItems(cur) : spendItems(cur));
+/* the part without a category, always last: CHARGES or EXTRAS */
+const smGrey = k => k === CHARGES || k === EXTRAS;
+/* the Summary, on Home's period and the side its ring shows; keep: as it was (smBack) */
 function summarySheet(keep) {
   const [, e] = range(),
     t = today();
   /* open: the part whose row shows its entries (smToggle), one at a time; span: the days on screen (drawSm) */
   SM = keep
     ? { ...keep }
-    : { mode: { month: "m", year: "y" }[V.period] || "d", end: e > t ? t : e, sel: null, cur: viewCur(), open: null };
+    : {
+        kind: V.ring === "in" ? "in" : "out",
+        mode: { month: "m", year: "y" }[V.period] || "d",
+        end: e > t ? t : e,
+        sel: null,
+        cur: viewCur(),
+        open: null,
+      };
   rowsClose($("#app")); // one open row at a time: not the page's behind the Summary (rowToggle)
   openSheet(
-    T("summary.title") + (new Set([...viewCurs(), SM.cur]).size > 1 ? " · " + SM.cur : ""),
+    T(SM.kind === "in" ? "history.kind.in" : "summary.title") +
+      (new Set([...viewCurs(), SM.cur]).size > 1 ? " · " + SM.cur : ""),
     '<div class="seg">' +
       ["d", "w", "m", "y"]
         .map(
@@ -49,7 +61,9 @@ function summarySheet(keep) {
             "</button>"
         )
         .join("") +
-      '</div><div id="sm"></div>'
+      '</div><div id="sm"' +
+      (SM.kind === "in" ? ' class="smin"' : "") +
+      "></div>"
   );
   smRender();
 }
@@ -88,7 +102,7 @@ function smBuckets() {
       });
     }
   }
-  const sp = spendItems(SM.cur);
+  const sp = smItems(SM.cur);
   out.forEach(b => {
     b.list = sp.filter(x => x.date >= b.s && x.date <= b.e);
     b.v = rnd(b.list.reduce((q, x) => q + x.amount, 0));
@@ -97,19 +111,19 @@ function smBuckets() {
   });
   return out;
 }
-/* the parts of a set of spending (spendItems()) as [id, amount]: its categories, biggest first, then CHARGES (the
-   charges outside purchases), whatever its size (docs/specs/charges.md, Summary) */
+/* the parts of a set of items (smItems()) as [id, amount]: its categories, biggest first, then CHARGES (the charges
+   outside purchases) or EXTRAS, whatever its size (docs/specs/charges.md, Summary) */
 function catSplit(list) {
   const m = {};
   list.forEach(x => (m[x.cat] = (m[x.cat] || 0) + x.amount));
   return Object.entries(m)
     .map(([k, v]) => /** @type {[string, number]} */ ([k, rnd(v)]))
     .filter(([, v]) => v > 0)
-    .sort((p, q) => +(p[0] === CHARGES) - +(q[0] === CHARGES) || q[1] - p[1]);
+    .sort((p, q) => +smGrey(p[0]) - +smGrey(q[0]) || q[1] - p[1]);
 }
-/* a part's name: a category's, or the word Charges (no category: no emblem, never renamed) */
-const partName = k => (k === CHARGES ? T("summary.charges") : catName(cat(k)));
-/* one line of Summary's list: the emblem (for Charges, a grey dot in its place), the name, its share on Days, Months
+/* a part's name: a category's, or the word Charges or Extras (no category: no emblem, never renamed) */
+const partName = k => (k === CHARGES ? T("summary.charges") : k === EXTRAS ? T("ring.extras") : catName(cat(k)));
+/* one line of Summary's list: the emblem (for Charges and Extras, a grey dot in its place), the name, its share on Days, Months
    and Year ("<1%"), a bar in the part's colour (sliceCol), the amount and a chevron. A button: a tap shows that part's
    entries under it (smToggle, smEntries), the chevron turned up. TalkBack hears the whole line as one sentence,
    "Charges, ৳158.00, less than 1%", and whether it is expanded. */
@@ -132,7 +146,7 @@ function smRow([k, v], total, share) {
         : T("summary.say", { name, amount })
     ) +
     '"><span class="smi">' +
-    (k === CHARGES ? '<i class="chdot" style="background:' + CHARGES_C + '"></i>' : emblem(cat(k), "em")) +
+    (smGrey(k) ? '<i class="chdot" style="background:' + CHARGES_C + '"></i>' : emblem(cat(k), "em")) +
     '</span><span class="mid"><span class="d" dir="auto">' +
     esc(name) +
     (share ? ' <span class="muted small">' + esc((small ? "<" : "") + pct) + "</span>" : "") +
@@ -148,14 +162,14 @@ function smRow([k, v], total, share) {
     (open ? smEntries(k) : "")
   );
 }
-/* The entries behind part k on screen (SM.span), from the very items Summary adds up (spendItems()), one row per entry,
+/* The entries behind part k on screen (SM.span), from the very items Summary adds up (smItems()), one row per entry,
    newest first: a purchase with its charge as one row with both (its whole amount in its category); on Charges, the
    entry a charge was paid with (a transfer, a loan payment) with that charge, or the loan entry a charge is worked out on
    (loanParts()): a charge covered by credit, on the later draw it is dated on (at), as History lists it. Only the Summary's currency; an archived entry is not listed, as in History, though it counts. */
 function smPartRows(k) {
   const [s, e] = SM.span,
     by = new Map();
-  spendItems(SM.cur).forEach(x => {
+  smItems(SM.cur).forEach(x => {
     const t = x.cat === k && x.date >= s && x.date <= e && entry(/** @type {any} */ (x).at || x.of);
     if (!t) return;
     const r = histHost(t) || t,
@@ -169,11 +183,11 @@ function smPartRows(k) {
     .map(g => ({ ...g, amount: rnd(g.amount) }))
     .sort((a, b) => cmpDay(b.date, a.date) || (b.t.ts || 0) - (a.t.ts || 0));
 }
-/* History's filters and period for part k on screen: the category on Spending, or the Charges kind (which also lists the
-   purchases with a charge, counted here in their categories); the day, the week (a date range), the month or the year */
+/* History's filters and period for part k on screen: the category on Spending or Received, the Charges kind (which also
+   lists the purchases with a charge, counted here in their categories) or the Extras kind; the day, the week (a date range), the month or the year */
 function smHist(k) {
   const [s, e] = SM.span,
-    f = k === CHARGES ? { kind: "charges" } : { kind: "out", cat: k },
+    f = k === CHARGES ? { kind: "charges" } : k === EXTRAS ? { kind: "extras" } : { kind: SM.kind, cat: k },
     p =
       SM.mode === "w"
         ? { period: "range", anchor: s, rs: s, re: e }
@@ -188,7 +202,7 @@ function smHistCount(k) {
   return histRows(S.txns.filter(t => t.date >= s && t.date <= e && histMatch(t, hf))).length;
 }
 /* An opened part (docs/specs/charges.md, Summary): its 5 newest entries, each as History's two lines without the
-   category (the row above names it): what it was | the amount it counts here (no sign: it is all spending), then the day
+   category (the row above names it): what it was | the amount it counts here (no sign: it is all spending, or all received), then the day
    it counts on (Days: the time it was written down, with its date when that was another day) and the account. Each is
    a button that opens in place as History's rows do (rowToggle, txOpenView: its boxes, Edit and Delete, which work as
    in History, Undo included); then "Show in History", or past 5 "Show all 8 in History". A part whose every entry is
@@ -398,22 +412,26 @@ function drawSm() {
       "</div>";
   else if (!none) h += '<div class="smchart">' + smPie(split, b.v) + "</div>";
   /* details for the chosen day, week or month */
-  /* a week or month that isn't over yet is compared by its daily average, not its (still growing) total */
+  /* a week or month that isn't over yet is compared by its daily average, not its (still growing) total.
+     What came in has neither: pay comes once, so an average a day, one day or week against
+     another, or a part of a month against a whole one say nothing; only a month or a year that is over is compared */
   const len = x => daysBetween(x.s, x.e) + 1,
-    part = SM.mode !== "d" && b.days < len(b);
+    part = SM.mode !== "d" && b.days < len(b),
+    inc = SM.kind === "in";
   let cmp = "";
-  if (prev && prev.v > 0 && b.days > 0) {
+  if (prev && prev.v > 0 && b.days > 0 && !(inc && (!M || b.e >= t))) {
     const p = Math.round(part ? (b.v / b.days / (prev.v / len(prev)) - 1) * 100 : ((b.v - prev.v) / prev.v) * 100);
     cmp = T("summary." + (p === 0 ? "same" : p > 0 ? "up" : "down") + "." + SM.mode, { pct: percent(Math.abs(p)) });
   }
-  const avg = SM.mode !== "d" && b.days > 0 && b.v ? T("summary.avg", { amount: money(rnd(b.v / b.days), cur) }) : "";
-  /* Weeks: the three top categories, then Charges; Days and Months: all of them, then Charges */
+  const avg =
+    !inc && SM.mode !== "d" && b.days > 0 && b.v ? T("summary.avg", { amount: money(rnd(b.v / b.days), cur) }) : "";
+  /* Weeks: the three top categories, then Charges or Extras; Days and Months: all of them, then that */
   const top = ONE
     ? split
     : split
-        .filter(p => p[0] !== CHARGES)
+        .filter(p => !smGrey(p[0]))
         .slice(0, 3)
-        .concat(split.filter(p => p[0] === CHARGES));
+        .concat(split.filter(p => smGrey(p[0])));
   h +=
     '<div class="smd">' +
     (ONE ? "" : '<div class="muted small">' + esc(b.full) + "</div>") +
@@ -429,7 +447,7 @@ function drawSm() {
   else
     h +=
       '<div class="empty" style="padding:16px">' +
-      TH("summary.none." + SM.mode, { month: monthLabel(b.s.slice(0, 7)) }) +
+      TH((inc ? "summary.noneIn." : "summary.none.") + SM.mode, { month: monthLabel(b.s.slice(0, 7)) }) +
       "</div>";
   h +=
     '<div class="gap"></div><button class="btn tonal" data-act="sm-open">' +
@@ -477,14 +495,14 @@ function fitSmRows() {
     document.fonts.ready.then(fitSmRows);
   }
 }
-/* the Year tab: a year's 12 months as bars that swipe sideways (opening on this month), the year's spending against the
+/* the Year tab: a year's 12 months as bars that swipe sideways (opening on this month), the year's total against the
    year before (this year: against the same days of last year), and its categories. The bars are for looking only. */
 function drawSmYear(el) {
   const t = today(),
     y = +SM.end.slice(0, 4),
     cur = SM.cur,
     part = y === +t.slice(0, 4),
-    sp = spendItems(cur),
+    sp = smItems(cur),
     sum = list => rnd(list.reduce((q, x) => q + x.amount, 0)),
     months = Array.from({ length: 12 }, (_, i) => y + "-" + pad(i + 1)),
     vals = months.map(m => sum(sp.filter(x => x.date.startsWith(m)))),
@@ -494,7 +512,7 @@ function drawSmYear(el) {
     was = sum(sp.filter(x => x.date >= y - 1 + "-01-01" && x.date <= y - 1 + (part ? t.slice(4) : "-12-31")));
   SM.span = [y + "-01-01", y + "-12-31"];
   let cmp = "";
-  if (was > 0 && tot > 0) {
+  if (was > 0 && tot > 0 && !(part && SM.kind === "in")) {
     const p = Math.round(((tot - was) / was) * 100);
     cmp = T("summary." + (p === 0 ? "same" : p > 0 ? "up" : "down") + "." + (part ? "yp" : "y"), {
       pct: percent(Math.abs(p)),
@@ -547,7 +565,9 @@ function drawSmYear(el) {
   const split = catSplit(list);
   h += split.length
     ? '<div class="list smtop">' + split.map(x => smRow(x, tot, true)).join("") + "</div>"
-    : '<div class="empty" style="padding:16px">' + TH("summary.none.y", { year: y }) + "</div>";
+    : '<div class="empty" style="padding:16px">' +
+      TH(SM.kind === "in" ? "summary.noneIn.y" : "summary.none.y", { year: y }) +
+      "</div>";
   h += '<div class="gap"></div><button class="btn tonal" data-act="sm-open">' + TH("summary.open.y") + "</button>";
   el.innerHTML = h;
   smFitOpen(el);

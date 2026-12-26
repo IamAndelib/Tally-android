@@ -837,6 +837,12 @@
       "m": "Tidak ada pengeluaran di {{month}}",
       "y": "Tidak ada pengeluaran di {{year}}"
     },
+    "noneIn": {
+      "d": "Tidak ada pemasukan hari itu",
+      "w": "Tidak ada pemasukan minggu itu",
+      "m": "Tidak ada pemasukan di {{month}}",
+      "y": "Tidak ada pemasukan di {{year}}"
+    },
     "open": {
       "d": "Buka hari tersebut di Beranda",
       "w": "Buka minggu tersebut di Beranda",

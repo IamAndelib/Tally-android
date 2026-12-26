@@ -1005,6 +1005,7 @@ function historyView() {
       "</button><h1>" +
       TH("common.history") +
       "</h1>" +
+      eyeBtn() +
       searchBtn() +
       (selRows(HLIST).length
         ? '<button class="icon" data-act="sel-start" aria-label="' +
@@ -1165,7 +1166,9 @@ function archiveView() {
     ic("back") +
     "</button><h1>" +
     TH("archive.title") +
-    "</h1></header></div>" +
+    "</h1>" +
+    eyeBtn() +
+    "</header></div>" +
     body
   );
 }

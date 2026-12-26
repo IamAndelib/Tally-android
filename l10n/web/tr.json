@@ -863,6 +863,12 @@
       "m": "{{month}}: hiç harcama yok",
       "y": "{{year}}: hiç harcama yok"
     },
+    "noneIn": {
+      "d": "O gün hiç gelir yok",
+      "w": "O hafta hiç gelir yok",
+      "m": "{{month}}: hiç gelir yok",
+      "y": "{{year}}: hiç gelir yok"
+    },
     "open": {
       "d": "Bu günü Ana sayfada aç",
       "w": "Bu haftayı Ana sayfada aç",

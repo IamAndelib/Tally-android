@@ -1248,6 +1248,10 @@ html[dir="rtl"] .strip.fade {
   height: 100%;
   display: block;
 }
+/* what came in: the same Summary in green */
+.smin {
+  --spent: var(--got);
+}
 .smd {
   text-align: center;
   padding: 14px 0 6px;

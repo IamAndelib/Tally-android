@@ -889,6 +889,12 @@
       "m": "Rien dépensé en {{month}}",
       "y": "Rien dépensé en {{year}}"
     },
+    "noneIn": {
+      "d": "Rien reçu ce jour-là",
+      "w": "Rien reçu cette semaine-là",
+      "m": "Rien reçu en {{month}}",
+      "y": "Rien reçu en {{year}}"
+    },
     "open": {
       "d": "Ouvrir ce jour dans Accueil",
       "w": "Ouvrir cette semaine dans Accueil",

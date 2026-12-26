@@ -445,6 +445,118 @@ const ok = (c, m) => {
   await settle();
   await page.screenshot({ path: OUT + "/entries.png" });
 
+  // ---- Received behind the ring: what came in, while Home shows Received
+  await ev(() => {
+    closeSheet();
+    const t = today(),
+      e = (id, date, amount, c, o = {}) => ({
+        id,
+        ts: 1,
+        date,
+        type: "income",
+        amount,
+        account: "c",
+        cat: c,
+        note: "",
+        ...o,
+      }),
+      m0 = t.slice(0, 7) + "-01",
+      last = shiftMonth(t.slice(0, 7), -1) + "-05",
+      before = shiftMonth(t.slice(0, 7), -2) + "-05";
+    S.loans.push({ id: "L", kind: "lend", person: "Ann", account: "c" });
+    S.txns = [
+      e("i1", t, 2000, "income"),
+      e("i2", t, 150, "gift"),
+      e("i3", last, 1000, "income"),
+      e("i4", before, 800, "income"),
+      { ...e("x1", t, 40, "food"), type: "expense" },
+      { ...e("d", m0, 100, ""), type: "loan", loan: "L", dir: "out", principal: true },
+      { ...e("p", t, 100, ""), type: "loan", loan: "L", dir: "in" },
+    ];
+    S = migrate(JSON.parse(JSON.stringify(S)));
+    setAddOn(entry("p"), "extra", 10);
+    commit();
+    V.screen = "home";
+    V.period = "month";
+    V.anchor = m0;
+    V.ring = "in";
+    render();
+  });
+  await settle();
+  const sm = () =>
+    ev(() => ({
+      title: $("#sheet h2").textContent,
+      rows: [...document.querySelectorAll("#sm .smx")].map(r => r.dataset.v + " " + r.querySelector(".a").textContent),
+      big: $("#sm .big") && $("#sm .big").textContent,
+      green:
+        !!$("#sm .big") &&
+        getComputedStyle($("#sm .big")).color ===
+          getComputedStyle(Object.assign(document.body.appendChild(document.createElement("i")), { className: "got" }))
+            .color,
+      small: [...document.querySelectorAll("#sm .smd .small")].map(x => x.textContent),
+      none: $("#sm .empty") && $("#sm .empty").textContent,
+      got: gotIn("USD", ...range()),
+    }));
+  await tap('#app [data-act="summary"]', 400);
+  let r = await sm();
+  ok(r.title.startsWith("Received"), "on Received the ring's middle opens Received " + J(r.title));
+  ok(
+    J(r.rows) === J(["income $2,000.00", "gift $150.00", "_extras $10.00"]) && r.big === "$2,160.00" && r.got === 2160,
+    "what came in by category, the extras last, as Home counts " + J(r)
+  );
+  ok(r.green, "in Home's green");
+  ok(!r.small.length, "a running month: no average a day, no comparison " + J(r.small));
+  await page.screenshot({ path: OUT + "/received.png" });
+  await tap('#sm .smx[data-v="_extras"]');
+  ok(
+    (await ev(() => [...document.querySelectorAll("#sm .smo .tx.en")].map(x => x.dataset.v).join())) === "p",
+    "Extras opens to the payback it came with"
+  );
+  await tap('#sm .smx[data-v="income"]');
+  ok(
+    (await ev(() => [...document.querySelectorAll("#sm .smo .tx.en")].map(x => x.dataset.v).join())) === "i1",
+    "a category opens to its entries"
+  );
+  await tap('#sm [data-act="sm-all"]', 300);
+  ok(
+    await ev(() => V.screen === "history" && HF.kind === "in" && HF.cat === "income"),
+    "Show in History: Received, that category"
+  );
+  await ev(() => {
+    V.screen = "home";
+    V.period = "month";
+    V.anchor = today();
+    V.ring = "in";
+    render();
+    summarySheet();
+  });
+  await settle();
+  await tap('#sm [data-act="sm-nav"][data-v="-1"]');
+  r = await sm();
+  ok(
+    r.big === "$1,000.00" && J(r.small) === J(["↑ 25% vs last month"]),
+    "a month that is over is compared, still without an average " + J(r)
+  );
+  for (const m of ["w", "y", "d"]) {
+    await tap('#sheet [data-act="sm-mode"][data-v="' + m + '"]');
+    r = await sm();
+    ok(
+      r.title.startsWith("Received") && !r.small.some(x => /Avg|↑|↓/.test(x)),
+      m + ": still Received, no average, not compared " + J(r)
+    );
+  }
+  ok(r.none === "Nothing received that day", "a day without any says so " + J(r.none));
+  await ev(() => {
+    closeSheet();
+    V.ring = "out";
+    V.anchor = today();
+    render();
+  });
+  await settle();
+  await tap('#app [data-act="summary"]', 400);
+  r = await sm();
+  ok(r.title.startsWith("Spending") && r.big === "$40.00" && !r.green, "on Spent it opens Spending, as before " + J(r));
+
   ok(errors.length === 0, "no page errors " + J(errors));
   await browser.close();
   console.log(fails ? fails + " FAILED" : "ALL PASSED");

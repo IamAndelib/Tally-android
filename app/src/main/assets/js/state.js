@@ -785,18 +785,21 @@ function spendItems(cur) {
 /* The part of what came in that has no category: a tip on a payback and the extras paid back on lendings (loanParts());
    like CHARGES, never a category's id. A tip's stored "otherin" is only for older versions and the CSV. */
 const EXTRAS = "_extras";
-/* what counts as received in currency cur, each as {date, amount, cat}: money received and the extras; never a loan's own
-   movement */
+/* what counts as received in currency cur, each as {date, amount, cat, of, at} (as spendItems()): money received and the
+   extras; never a loan's own movement */
 function receivedItems(cur) {
   const out = [];
   S.txns.forEach(
     t =>
       t.type === "income" &&
       inCur(t, cur) &&
-      out.push({ date: t.date, amount: t.amount, cat: isAddOn(t) ? EXTRAS : t.cat })
+      out.push({ date: t.date, amount: t.amount, cat: isAddOn(t) ? EXTRAS : t.cat, of: t.id })
   );
   loanParts().forEach(
-    p => p.as === "income" && p.cur === cur && out.push({ date: p.date, amount: p.amount, cat: EXTRAS })
+    p =>
+      p.as === "income" &&
+      p.cur === cur &&
+      out.push({ date: p.date, amount: p.amount, cat: EXTRAS, of: p.of, ...(p.at ? { at: p.at } : {}) })
   );
   return out;
 }

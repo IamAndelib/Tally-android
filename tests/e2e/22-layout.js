@@ -1059,6 +1059,15 @@ function inspect() {
         render();
       })
     );
+    await shot(
+      "history-eye",
+      ev(() => {
+        S.settings.hide = true;
+        V.screen = "history";
+        render();
+      })
+    );
+    await page.evaluate(() => (S.settings.hide = false));
     /* History scrolled (docs/specs/history-archive.md, A): halfway through the first month, its bar, Filters row and
        month heading pinned; the next month's heading pushing it up; scrolled back up a little (sideways, the Filters
        row comes back) */
@@ -1889,6 +1898,16 @@ function inspect() {
       const pie = await pieLook();
       if (pie.length) summary[tag + " summary-months pie"] = pie;
     });
+    /* what came in, from Home's Received: a year's bars, and a month with its extras */
+    for (const m of ["m", "y"])
+      await shot("summary-received-" + m, async () => {
+        await page.evaluate(() => {
+          V.ring = "in";
+          summarySheet();
+          V.ring = "out";
+        });
+        await page.click('#sheet [data-act="sm-mode"][data-v="' + m + '"]');
+      });
     /* a part opened in place (the one with the most entries), scrolled into view, its first entry opened in place too:
        its entries' names, amounts, days and accounts, the opened entry's boxes and actions and Show in History, across
        the card with the same inset on both sides, at every size and text size */

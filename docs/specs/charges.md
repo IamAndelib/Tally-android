@@ -104,11 +104,12 @@ The rule, in code terms:
     two-pane list and the entries sheet (History's, `histLines()` with every kind and every worked-out part of the
     day);
   - History's headings (`histLines()`): charges and worked-out spending inside "spent", extras inside "received";
-  - Summary (spending only): every tab's bars, totals, comparisons, averages, category list and pie;
+  - Summary (spending; from 1.5.11 what was received, when Home's ring shows it): every tab's bars, totals, comparisons, averages, category list and pie;
   - search: the headings and counts follow History.
-- Extras are never on Home's donut on Spent or in Summary, which show spending only; Home's received figure (the "+" in
+- Extras are never on Home's donut on Spent or in the Summary it opens, which show spending only; Home's received figure (the "+" in
   the hole) counts them, as History does. On Received (1.5.10) those with no category of their own are one grey part of
-  the ring, as charges are on Spent.
+  the ring, as charges are on Spent, and the last row of its Summary. That one says no average a day and compares
+  only a month or a year that is over: pay comes once, so weeks or a running month gave odd figures (↑ 1,283%).
 
 Totals then agree everywhere: Home's figures = Summary's = History's default heading = the widget, for the same period
 and currency.

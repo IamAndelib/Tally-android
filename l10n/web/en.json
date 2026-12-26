@@ -863,6 +863,12 @@
       "m": "Nothing spent in {{month}}",
       "y": "Nothing spent in {{year}}"
     },
+    "noneIn": {
+      "d": "Nothing received that day",
+      "w": "Nothing received that week",
+      "m": "Nothing received in {{month}}",
+      "y": "Nothing received in {{year}}"
+    },
     "open": {
       "d": "Open this day on Home",
       "w": "Open this week on Home",

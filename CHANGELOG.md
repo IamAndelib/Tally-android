@@ -16,6 +16,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - An account made in the wrong currency can be put right in its form. Every figure stays; only the currency changes.
 - An opened entry has Copy, its details as text for a chat or a note, and Duplicate, the same entry again for today
   (#82).
+- A tap on the middle of the ring opens what came in while Home shows Received: by category, for a day, 8 weeks, a
+  month or a year, in green (#71).
+- The eye is in History too while Hide balances is on, so a balance can be looked at without going back to Home (#92).
 
 ### Changed
 
@@ -23,10 +26,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
   and "+1 week" move the ones it shows.
 - Delete and Save changes sit side by side in an entry's form.
 - Spent | Received on Home has as much room under it as over it.
-- An account deleted just before Tally closes no longer stays behind in an older saved copy (#93).
 
 ### Fixed
 
+- An account deleted just before Tally closes no longer stays behind in an older saved copy (#93).
 - Selecting entries inside a search shows what can be done with them; before, nothing could be deleted or archived there.
 - A note changed on an entry with a very small charge no longer drops a charge its currency shows as 0.
 
