@@ -31,9 +31,10 @@ public class TallyWidget extends SizedWidget {
     @Override
     public void onReceive(Context ctx, Intent in) {
         super.onReceive(ctx, in);
-        String a = in.getAction();
-        if (A_TICK.equals(a) || Intent.ACTION_TIME_CHANGED.equals(a) || Intent.ACTION_TIMEZONE_CHANGED.equals(a)) {
+        if (A_TICK.equals(in.getAction())) { // Widgets.midnight
             Widgets.refresh(ctx);
+            ReminderReceiver.schedule(ctx);
+            BackupReceiver.schedule(ctx);
         }
     }
 

@@ -292,7 +292,7 @@ public class MainActivity extends Activity {
                 if ("https".equals(scheme) || "http".equals(scheme)) {
                     try {
                         startActivity(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE));
-                    } catch (ActivityNotFoundException ignored) { }
+                    } catch (ActivityNotFoundException | SecurityException ignored) { }
                 }
                 return true;
             }
@@ -433,9 +433,9 @@ public class MainActivity extends Activity {
         Uri pkg = Uri.parse("package:" + getPackageName());
         Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
         try { startActivity(i); }
-        catch (ActivityNotFoundException e) {
+        catch (ActivityNotFoundException | SecurityException e) {
             try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)); }
-            catch (ActivityNotFoundException ignored) { }
+            catch (ActivityNotFoundException | SecurityException ignored) { }
         }
     }
 
@@ -661,8 +661,12 @@ public class MainActivity extends Activity {
                 return;
             }
             // remembered and marked not backed up yet: the first backup comes at the set time (Back up now: at once)
-            BackupReceiver.setFolder(this, tree);
-            folderPicked("");
+            // on a thread: its app is asked for its name, which a slow cloud drive may take seconds over
+            Context app = getApplicationContext();
+            new Thread(() -> {
+                BackupReceiver.setFolder(app, tree);
+                runOnUiThread(() -> folderPicked(""));
+            }).start();
         }
     }
 
@@ -926,7 +930,7 @@ public class MainActivity extends Activity {
             }
             try {
                 startActivityForResult(i, CONFIRM_REQ);
-            } catch (ActivityNotFoundException e) {
+            } catch (ActivityNotFoundException | SecurityException e) {
                 authDone(what, false);
             }
         }
@@ -1292,7 +1296,7 @@ public class MainActivity extends Activity {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
                 try {
                     startActivityForResult(i, PICK_RESTORE);
-                } catch (ActivityNotFoundException e) {
+                } catch (ActivityNotFoundException | SecurityException e) {
                     restoreResult("null," + JSONObject.quote("no_picker"));
                 }
             });
@@ -1304,7 +1308,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 try {
                     startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PICK_FOLDER);
-                } catch (ActivityNotFoundException e) {
+                } catch (ActivityNotFoundException | SecurityException e) {
                     folderPicked("no_folder_picker");
                 }
             });
@@ -1358,9 +1362,9 @@ public class MainActivity extends Activity {
                 }
                 try {
                     startActivity(i);
-                } catch (ActivityNotFoundException e) {
+                } catch (ActivityNotFoundException | SecurityException e) {
                     try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)); }
-                    catch (ActivityNotFoundException ignored) { }
+                    catch (ActivityNotFoundException | SecurityException ignored) { }
                 }
             });
         }
@@ -1450,7 +1454,7 @@ public class MainActivity extends Activity {
                 i.putExtra(Intent.EXTRA_TITLE, name);
                 try {
                     startActivityForResult(i, SAVE_FILE + slot);
-                } catch (ActivityNotFoundException e) {
+                } catch (ActivityNotFoundException | SecurityException e) {
                     pendingSave(slot).delete();
                     callPage("window.tallySaved&&window.tallySaved(false)");
                 }

@@ -728,4 +728,19 @@ public class WidgetsTest {
         assertNotNull(tick());
         assertNotEquals(0, id);
     }
+
+    /** Taking "Alarms & reminders" back drops every exact alarm without a word: the one at midnight arms them again. */
+    @Test
+    public void midnightArmsTheRemindersAndTheBackupAgain() {
+        ReminderReceiver.save(ctx, "{\"daily\":{\"on\":true,\"h\":21,\"m\":0}}");
+        assertNotNull(tick()); // also without a widget
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        for (ShadowAlarmManager.ScheduledAlarm a : new java.util.ArrayList<>(shadowOf(am).getScheduledAlarms())) am.cancel(a.operation);
+        new TallyWidget().onReceive(ctx, new Intent(TallyWidget.A_TICK));
+        java.util.Set<String> armed = new java.util.HashSet<>();
+        for (ShadowAlarmManager.ScheduledAlarm a : shadowOf(am).getScheduledAlarms()) armed.add(shadowOf(a.operation).getSavedIntent().getAction());
+        assertTrue(armed.toString(), armed.contains(ReminderReceiver.A_DAILY) && armed.contains(TallyWidget.A_TICK));
+        ReminderReceiver.save(ctx, "{\"daily\":{\"on\":false}}");
+        assertNull(tick()); // nothing left to arm
+    }
 }

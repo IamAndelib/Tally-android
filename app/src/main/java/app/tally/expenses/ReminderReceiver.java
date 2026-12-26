@@ -201,6 +201,13 @@ public class ReminderReceiver extends BroadcastReceiver {
         return CheckDays.of(days);
     }
 
+    /** Whether any reminder is on. */
+    static boolean on(Context ctx) {
+        JSONObject cfg = config(ctx), dl = cfg.optJSONObject("daily"), ck = cfg.optJSONObject("check");
+        JSONArray dues = cfg.optJSONArray("dues");
+        return dl != null && dl.optBoolean("on") || ck != null && ck.optBoolean("on") || dues != null && dues.length() > 0;
+    }
+
     static void schedule(Context ctx) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
@@ -271,6 +278,7 @@ public class ReminderReceiver extends BroadcastReceiver {
                 e.remove(k);
         }
         e.apply();
+        Widgets.midnight(ctx);
     }
 
     /**

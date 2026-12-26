@@ -22,8 +22,8 @@ abstract class SizedWidget extends AppWidgetProvider {
         for (int id : ids) {
             try {
                 m.updateAppWidget(id, build(ctx, m, id));
-            } catch (IllegalArgumentException e) {
-                Log.w("Tally", "widget not drawn", e); // refused by Android (too large for it): the others still are
+            } catch (RuntimeException e) { // refused by Android (too large for it, or for one call): the others still are
+                Log.w("Tally", "widget not drawn", e);
             }
         }
     }

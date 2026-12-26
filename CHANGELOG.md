@@ -25,6 +25,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Tally now needs Android 10 or newer. 1.5.11 is the last version for Android 7, 8 and 9: it keeps working there with
   your data, without further updates.
 
+### Fixed
+
+- Reminders and the auto backup keep coming after "Alarms & reminders" is taken back in Android's settings.
+- On Android 10 and 11 a direct phone-to-phone transfer brings Tally's data along, as it does on newer versions.
+
 ## [1.5.11] — 2026-12-26
 
 ### Added

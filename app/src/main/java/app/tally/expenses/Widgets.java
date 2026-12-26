@@ -347,7 +347,11 @@ final class Widgets {
         midnight(ctx);
     }
 
-    /** Wakes shortly after midnight so "Spent today" and the month start anew even if Tally isn't opened; not without a widget. */
+    /**
+     * Shortly after midnight: "Spent today" and the month start anew even if Tally isn't opened, and the reminders and
+     * the backup are armed again (Android drops exact alarms without a word when "Alarms & reminders" is taken back).
+     * Inexact, and only while there is a widget, a reminder or a backup.
+     */
     static void midnight(Context ctx) {
         AppWidgetManager m = AppWidgetManager.getInstance(ctx);
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
@@ -356,7 +360,7 @@ final class Widgets {
         for (Class<?> c : ALL) n += ids(ctx, m, c).length;
         PendingIntent tick = PendingIntent.getBroadcast(ctx, 42, new Intent(ctx, TallyWidget.class).setAction(TallyWidget.A_TICK),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        if (n == 0) {
+        if (n == 0 && !ReminderReceiver.on(ctx) && !BackupReceiver.on(ctx)) {
             am.cancel(tick);
             return;
         }

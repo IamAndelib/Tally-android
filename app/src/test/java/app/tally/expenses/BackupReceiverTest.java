@@ -311,7 +311,9 @@ public class BackupReceiverTest {
     // ---------- the alarm ----------
 
     private List<ScheduledAlarm> alarms() {
-        return shadowOf((AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE)).getScheduledAlarms();
+        List<ScheduledAlarm> out = new ArrayList<>(shadowOf((AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE)).getScheduledAlarms());
+        out.removeIf(a -> !BackupReceiver.A_BACKUP.equals(shadowOf(a.operation).getSavedIntent().getAction())); // the midnight one
+        return out;
     }
 
     @Test
