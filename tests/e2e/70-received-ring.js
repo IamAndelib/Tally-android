@@ -280,6 +280,36 @@ const J = x => JSON.stringify(x);
   );
   await ctx.close();
 
+  // ---- as much room from the ring's last words to the switch's track (4px inside its box) as from there to the total
+  for (const [width, height] of [
+    [393, 850],
+    [411, 914],
+    [360, 740],
+  ]) {
+    const { ctx, page } = await open({ viewport: { width, height } });
+    const gaps = await page.evaluate(() => {
+      S = migrate({ ...blank(), accounts: [{ id: "b", name: "Bank", type: "bank", currency: "USD", opening: 9000 }] });
+      S.settings.cur = "USD";
+      S.settings.lastCheck = S.settings.backupAsk = today();
+      const at = { date: today(), type: "expense", account: "b", note: "" };
+      S.txns = S.cats
+        .filter(c => c.kind === "out" && c.home !== false)
+        .map((c, i) => ({ ...at, id: "g" + i, ts: i + 1, cat: c.id, amount: 10 }));
+      commit();
+      const back = $("#app .todaychip"); // it would stand between the two
+      if (back) back.click();
+      const low = Math.max(
+          ...[...document.querySelectorAll("#ring .cn, #ring .cp")]
+            .filter(e => e.textContent)
+            .map(e => e.getBoundingClientRect().bottom)
+        ),
+        sw = $(".ringsw").getBoundingClientRect();
+      return [sw.top + 4 - low, $(".balbar").getBoundingClientRect().top - sw.bottom + 4].map(Math.round);
+    });
+    ok(Math.abs(gaps[0] - gaps[1]) <= 1, width + "×" + height + ": the switch stands in the middle " + gaps);
+    await ctx.close();
+  }
+
   // ---- the switch doesn't push − and + off a short phone's screen, and the names still show
   for (const [width, height, seen, two] of [
     [360, 680, 30],

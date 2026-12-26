@@ -22,6 +22,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - A loan reminder names every amount that is due, also after Tally stayed closed for days, each with its day. "+1 day"
   and "+1 week" move the ones it shows.
 - Delete and Save changes sit side by side in an entry's form.
+- Spent | Received on Home has as much room under it as over it.
 
 ### Fixed
 

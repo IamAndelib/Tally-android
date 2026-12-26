@@ -746,7 +746,7 @@ html[dir="rtl"] .strip.fade {
   margin-bottom: 12px; /* over a sheet's categories (change.js, manyCatSheet) */
 }
 .ringsw + .balbar {
-  margin-top: 4px;
+  margin-top: 7px; /* with the track's 4px, as far as the ring is over it */
 }
 /* a short phone (screens.js, render): the 40px the switch takes come from the gaps, and the ring (ringHTML) */
 .short .ringsw {
@@ -756,10 +756,10 @@ html[dir="rtl"] .strip.fade {
   margin-top: 0;
 }
 .short .ringsw + .balbar {
-  margin-top: 0;
+  margin-top: 2px;
 }
 .short .balbar + .fabs {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 .balbar {
   display: flex;
