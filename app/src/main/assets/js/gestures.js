@@ -39,7 +39,22 @@ function stopRepeat() {
   clearTimeout(LP.t2);
   LP.stopped = true;
 }
+/* the press under way ends without its release: the page was drawn anew under the finger, whose touches then no longer
+   reach the document. Nothing moves, and the lifted picture goes */
+function pressDrop() {
+  if (!LP) return;
+  stopRepeat();
+  clearTimeout(LP.timer);
+  if (LP.ghost) LP.ghost.remove();
+  LP = null;
+}
+let scrolled = [0, 0, 0]; // the last three times something moved: a rolling list does at every frame, a jump only once
+document.addEventListener("scroll", () => (scrolled = [...scrolled.slice(1), Date.now()]), {
+  capture: true,
+  passive: true,
+});
 function pressStart(x, y, target) {
+  pressDrop();
   swallowClick = false;
   const layer = !!($("#sheet").innerHTML || $("#pop").innerHTML);
   sw = !layer && target.closest("#ring") ? { x, y } : null;
@@ -94,10 +109,8 @@ function pressStart(x, y, target) {
     }, 500);
     return;
   }
-  if (!tile && !row && !mv) {
-    LP = null;
-    return;
-  }
+  if (!tile && !row && !mv) return;
+  if (Date.now() - scrolled[0] < 150) return; // a finger that stops a rolling list holds nothing
   LP = {
     x,
     y,
@@ -109,7 +122,7 @@ function pressStart(x, y, target) {
   };
   LP.timer = setTimeout(
     () => {
-      if (!LP) return;
+      if (!LP || !LP.el.isConnected) return pressDrop();
       LP.active = true;
       swallowNextClick();
       buzz("long");
@@ -179,7 +192,8 @@ function pressMove(x, y, ev) {
   if (ev.cancelable) ev.preventDefault();
   dragMove(x, y);
 }
-function pressEnd(x, y) {
+/* gone: not let go of, but taken away (by the system, or by a second finger) */
+function pressEnd(x, y, gone) {
   if (sw && x != null) {
     const dx = x - sw.x,
       dy = y - sw.y;
@@ -232,7 +246,7 @@ function pressEnd(x, y) {
     LP = null;
     if (L.moved) {
       swallowNextClick();
-      if (L.cur !== L.from) applyRange(L.from, L.cur);
+      if (!gone && L.cur !== L.from) applyRange(L.from, L.cur);
       else pdRender();
     }
     return;
@@ -621,13 +635,9 @@ document.addEventListener(
       sheetDragEnd(true);
       sw = null;
       smSw = null;
-      if (LP && LP.ghost)
-        pressEnd(null, null); // a row in the air lands where it is
-      else if (LP) {
-        clearTimeout(LP.timer);
-        stopRepeat();
-        LP = null;
-      }
+      if (LP && (LP.ghost || LP.kind === "range"))
+        pressEnd(null, null, true); // a row in the air lands where it is, a range goes back
+      else pressDrop();
     }
   },
   { passive: true }
@@ -657,7 +667,7 @@ document.addEventListener(
   "touchcancel",
   () => {
     pressOff(true);
-    pressEnd(null, null);
+    pressEnd(null, null, true);
     sheetDragEnd(true);
   },
   { passive: true }

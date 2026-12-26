@@ -4,31 +4,48 @@
  */
 "use strict";
 
-/* A second tap right where a tap just closed a sheet or dialog (a double tap on Save), or swapped the sheet for another
-   (Add category from the entry form, and back), would land on whatever is there now: such a tap is dropped. Keyboard
-   and script clicks (detail 0) always go through. */
-let ghostTap = null,
-  tapLayers = 0, // layers open when the tap began
-  sheetSwap = false; // this tap swapped the entry form for Add category / Add account, or back (txQuickAdd)
-const layersUp = () => ["#sheet", "#sheet2", "#pop"].filter(id => $(id).innerHTML).length;
+/* A second tap right where a tap just changed what is there (a double tap on Save, on a field that opens a picker, on
+   the arrow back to Home) would land on whatever is there now: such a tap is dropped. Keyboard and script clicks
+   (detail 0) always go through. */
+let ghostTap = /** @type {any} */ (null),
+  tapWas = "", // what was open when the tap began
+  sheetSwap = false; // this tap swapped a sheet or dialog for another of its kind (Add category from the entry form)
+const layersUp = () => ["#sheet", "#sheet2", "#pop"].filter(id => $(id).innerHTML).length,
+  whatsUp = () => [layersUp(), V.screen, !!V.sel, !!V.find, CALC ? CALC.id : "", F ? F.kind : ""].join();
 /* where the press of a tap began: a backdrop closes its layer only when the tap began on it too. A tap on a field can
    end on the backdrop when the layout moves under the finger (the calculator closing as the field takes the focus
    shrinks the sheet), and that must not close the form and lose what was typed */
 let tapFrom = null;
 ["pointerdown", "mousedown"].forEach(t => document.addEventListener(t, ev => (tapFrom = ev.target), true));
 const bgTap = (ev, el) => ev.target === el && (!ev.detail || tapFrom === el);
+/* fn once the tap under way has done its own part (a field is left at its press, before its click): moving things
+   meanwhile would take its target from under the finger. At once when there is no tap */
+let tapDown = false;
+document.addEventListener(
+  "mousedown",
+  () => {
+    tapDown = true;
+    tapWas = whatsUp(); // before the field the tap is on takes the focus, which may close the keypad
+  },
+  true
+);
+document.addEventListener("mouseup", () => (tapDown = false), true);
+function afterTap(fn) {
+  if (tapDown) document.addEventListener("mouseup", () => setTimeout(fn), { once: true });
+  else fn();
+}
 document.addEventListener(
   "click",
   ev => {
     if (!ev.detail) return;
     const g = ghostTap;
     ghostTap = null;
-    if (g && ev.timeStamp - g.t < 300 && Math.abs(ev.clientX - g.x) < 24 && Math.abs(ev.clientY - g.y) < 24) {
+    const same = g && g.up === tapWas; // else something happened since (Back, a notification): a new tap
+    if (same && ev.timeStamp - g.t < 300 && Math.abs(ev.clientX - g.x) < 24 && Math.abs(ev.clientY - g.y) < 24) {
       ev.preventDefault();
       ev.stopImmediatePropagation();
       return;
     }
-    tapLayers = layersUp();
     sheetSwap = false;
   },
   true
@@ -1010,10 +1027,10 @@ document.addEventListener(
     }
   }
 );
-/* after the tap has been handled (this listener comes after the one above): did it close a layer? */
+/* after the tap has been handled (this listener comes after the one above): is something else there now? */
 document.addEventListener("click", ev => {
-  if (ev.detail && (layersUp() < tapLayers || sheetSwap)) ghostTap = { x: ev.clientX, y: ev.clientY, t: ev.timeStamp };
-  tapLayers = 0;
+  const up = whatsUp();
+  if (ev.detail && (up !== tapWas || sheetSwap)) ghostTap = { x: ev.clientX, y: ev.clientY, t: ev.timeStamp, up };
   sheetSwap = false;
 });
 /* the calculator and the system keyboard never show together: a text field that isn't the calculator's own closes it */
@@ -1204,8 +1221,15 @@ function layerFocus() {
 let lastW = innerWidth,
   lastH = innerHeight;
 const sizeClass = () => (phoneLand() ? 3 : innerWidth >= PANES_AT ? 2 : innerWidth >= RAIL_AT ? 1 : 0);
-let lastC = sizeClass();
-addEventListener("resize", () => {
+let lastC = sizeClass(),
+  resizeT = 0;
+addEventListener("resize", resized);
+function resized() {
+  clearTimeout(resizeT);
+  if (LP) {
+    resizeT = setTimeout(resized, 150); // a finger holds something: once it lets go
+    return;
+  }
   const c = sizeClass(),
     w = innerWidth !== lastW,
     hh = innerHeight !== lastH,
@@ -1213,7 +1237,7 @@ addEventListener("resize", () => {
   lastW = innerWidth;
   lastH = innerHeight;
   lastC = c;
-  if (LP) return;
+  if (w && $("#pop .hmenu")) closePop(); // a menu sits by its button, which has moved
   if (crossed || (w && (V.screen === "home" || V.screen === "settings"))) render();
   else if (hh && c === 3 && V.screen === "home" && !$("#sheet").innerHTML) render();
   else if (pinLike()) histPinSet(); // a new height (search's keyboard): what History or Settings can keep pinned
@@ -1225,7 +1249,7 @@ addEventListener("resize", () => {
     setTimeout(() => {
       if (CALC && CALC.inp.isConnected) calcKeepFieldVisible(CALC.inp, $("#calc-" + CALC.id));
     }, 0);
-});
+}
 /* Tally left the screen: balances the eye showed, or a tapped account, loan or asset showed in its own sheet (PEEK), are
    hidden again: on the screen, in an open account's or loan's sheet (drawn anew, with what was typed in it put back),
    in an account's or asset's form (a stored figure not changed yet is emptied: Save keeps it), in the entry and lend

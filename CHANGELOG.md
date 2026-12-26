@@ -37,6 +37,14 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - An auto backup that is cut short, by Android or for lack of memory, is said and tried again.
 - Restore finds the newest copy also when the backup file itself is missing or broken, and waits for a cloud folder that
   is still loading its files.
+- A double tap no longer goes through to what its first tap opened: it could change the main currency, an entry's date or
+  the day Home shows.
+- A tap that leaves a loan's name field does what it was aimed at, and the name is still saved.
+- Android's Back shows Home from its top, also when the page before was scrolled down.
+- A finger that stops a rolling list no longer selects or lifts the row under it.
+- Dates being picked by drawing over the calendar go back when a call or a second finger interrupts.
+- Turning the phone with a finger on a row, or with a small menu open, no longer leaves the old layout behind; and a row
+  held while the page refreshes no longer leaves its picture on the screen.
 
 ## [1.5.10] — 2026-12-26
 

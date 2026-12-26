@@ -639,6 +639,7 @@ const ok = (c, m) => {
       await page.$$eval("#app .hbar button", bs => bs.length > 0 && bs.every(b => b.disabled)),
       "selection keeps the period and filter row, dimmed and out of reach"
     );
+    await page.waitForTimeout(330); // sooner, a tap where the last one was is the second of a double tap
     await act("sel-all");
     ok((await page.evaluate(() => V.sel.size)) === 3, "Select all selects only the listed entries");
     await act("sel-cancel");

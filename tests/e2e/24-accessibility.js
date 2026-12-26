@@ -1657,6 +1657,7 @@ const ok = (c, m) => {
         return { x: t.left + t.width / 2, y: t.top + t.height / 2, pad, ring: ring.getBoundingClientRect().top };
       });
       const y0 = await sp.evaluate(() => scrollY);
+      await sp.waitForTimeout(200); // at rest: a touch that stops a rolling list lifts nothing
       await T("touchStart", at.x, at.y);
       await sp.waitForTimeout(450);
       for (let k = 1; k <= 6; k++) {

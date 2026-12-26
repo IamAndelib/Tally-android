@@ -433,7 +433,7 @@ function joinAsk(id, name) {
     T("loan.join.title", { a: old, b: name }),
     lines.join("\n"),
     [
-      { role: "out", label: T("loan.join.keep"), run: () => loanNamed(id, name) },
+      { role: "out", label: T("loan.join.keep"), run: () => (loanNamed(id, name), loanTitle(loan(id))) },
       {
         role: "main",
         label: T("loan.join.join"),

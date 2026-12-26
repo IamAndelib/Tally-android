@@ -711,6 +711,7 @@ function closeSheet() {
     setTimeout(() => {
       if ($("#sheet").innerHTML || V.screen !== b.screen) return;
       b.open();
+      if (ghostTap) ghostTap.up = whatsUp(); // still the same tap's doing (events.js)
       if (b.hide) hideAgain(); // Tally was left meanwhile: its own figures (PEEK) hide too
     }, 0);
   }

@@ -715,7 +715,8 @@ function loanRename() {
   el.select();
 }
 /* the rename done: saved (keep) with "Saved · Undo", as the person's name everywhere it shows (History, search, the
-   reminders), or the title back as it was; an empty name is refused, and the field stays (blur: the title back) */
+   reminders), or the title back as it was; an empty name is refused, and the field stays (blur: the title back, once the
+   tap that left the field has done its part) */
 function loanRenameDone(keep, blur) {
   const el = $("#l-person"),
     l = F && F.kind === "loan" && loan(F.id);
@@ -728,22 +729,22 @@ function loanRenameDone(keep, blur) {
     keep = false;
   }
   el.id = ""; // answered: the field leaving with the title below is not a second answer (focusout)
-  const row = $("#sheet .joinrow");
-  if (row) row.remove();
-  if (!keep || name === l.person) {
-    loanTitle(l);
-    if (!blur) $('#sheet [data-act="loan-rename"]').focus();
-    return;
-  }
-  const same = joinName(l, name);
+  const row = $("#sheet .joinrow"),
+    title = () => {
+      if (!el.isConnected || !loan(id)) return; // the tap closed the sheet, or drew it anew
+      if (row) row.remove();
+      loanTitle(loan(id));
+      if (!blur) $('#sheet [data-act="loan-rename"]').focus();
+    };
+  const same = keep && name !== l.person && joinName(l, name);
   if (same) {
-    loanTitle(l); // until it is answered (the cross: the name as it was)
-    if (!blur) $('#sheet [data-act="loan-rename"]').focus();
+    title(); // until it is answered (the cross: the name as it was)
     joinAsk(id, same);
     return;
   }
-  loanNamed(id, name);
-  if (!blur) $('#sheet [data-act="loan-rename"]').focus();
+  if (keep && name !== l.person) loanNamed(id, name);
+  if (blur) afterTap(title);
+  else title();
 }
 /* this loan under another name, with Undo */
 function loanNamed(id, name) {
@@ -757,7 +758,6 @@ function loanNamed(id, name) {
     { row: id },
     back
   );
-  loanTitle(loan(id));
 }
 /* the loan's note, left changed: saved with "Saved · Undo". A draw holding the note it was saved with (saveLoan writes
    it on both, and the sheet shows it once) keeps holding the loan's. */

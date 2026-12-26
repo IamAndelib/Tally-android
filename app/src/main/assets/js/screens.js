@@ -47,6 +47,7 @@ function render() {
     DRAWAT = null;
   }
   drawnScreen = V.screen;
+  if (LP && LP.el && !LP.el.isConnected) pressDrop();
   if (f) findRestore(f);
   if (a) toAnchor(a, $("#app"));
 }

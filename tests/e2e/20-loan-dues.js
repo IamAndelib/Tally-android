@@ -71,7 +71,7 @@ const ok = (c, m) => {
       [d, loans, txns]
     );
   const lend = (id, person, date) => ({ id, kind: "lend", person, account: "k", date, note: "", status: "open" });
-  const settle = () => page.waitForTimeout(150);
+  const settle = () => page.waitForTimeout(330); // sooner, a tap where the last one was is the second of a double tap
   const act = (a, v) => page.click(v === undefined ? `[data-act="${a}"]` : `[data-act="${a}"][data-v="${v}"]`);
   // after a tap in a sheet (it may close it): a tap where it was, sooner than 300 ms, counts as a double tap
   const sact = a => page.click(`#sheet [data-act="${a}"]`).then(() => page.waitForTimeout(300));

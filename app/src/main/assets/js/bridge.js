@@ -750,6 +750,7 @@ function goBack() {
   if (V.screen !== "home") {
     V.screen = "home";
     render();
+    scrollTo(0, 0);
     return true;
   }
   return false;
