@@ -408,6 +408,45 @@ public class BackupReceiverTest {
     }
 
     @Test
+    public void theCopyIsReadWhenTheBackupCantBeOpened() throws Exception {
+        folder.put(NAME, notebook("old"));
+        folder.unreadable = NAME;
+        assertEquals(BackupReceiver.E_READ, readAuto().getString("error"));
+        folder.put(TEMP, notebook("newest"));
+        assertEquals(notebook("newest"), readAuto().getString("text"));
+    }
+
+    @Test
+    public void theOnlyWholeCopyIsNeverWrittenOverFirst() throws Exception {
+        folder.put(NAME, notebook("newest").substring(0, 20)); // the write stopped here, the copy beside it is whole
+        folder.put(TEMP, notebook("newest"));
+        BackupReceiver.setData(ctx, notebook("later"));
+        folder.locked = day(now); // no room for one more file
+        assertEquals(BackupReceiver.E_WRITE, BackupReceiver.run(ctx, false));
+        assertEquals(notebook("newest"), folder.text(TEMP));
+        folder.locked = null;
+        assertNull(BackupReceiver.run(ctx, false));
+        assertEquals(day(now), folder.written.get(0)); // whole there, before the copy goes
+        assertEquals(notebook("later"), folder.text(NAME));
+        assertNull(folder.text(TEMP));
+    }
+
+    @Test
+    public void theDaysOfAFolderStillLoadingAreWaitedFor() throws Exception {
+        folder.put(day(now), notebook("a"));
+        BackupReceiver.loadWait = 1;
+        folder.loading = 3;
+        JSONObject o = readAuto();
+        assertTrue(o.getBoolean("none"));
+        assertEquals(1, o.getJSONArray("days").length());
+        folder.loading = 1000; // one that never ends is not waited for at every look
+        long at = android.os.SystemClock.elapsedRealtime();
+        readAuto();
+        assertTrue(android.os.SystemClock.elapsedRealtime() - at <= 11);
+        folder.loading = 0;
+    }
+
+    @Test
     public void aFolderStillLoadingIsAskedAgain() throws Exception {
         folder.put(NAME, notebook("a"));
         BackupReceiver.loadWait = 1;

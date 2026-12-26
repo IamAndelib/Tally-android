@@ -33,6 +33,8 @@ public class FakeFolder extends ContentProvider {
     boolean full;
     /** How many times it still answers "loading", without its files, as a cloud folder just picked does. */
     int loading;
+    /** The file that is there but can't be opened to read, or null. */
+    String unreadable;
     /** Its app gives no answer at all. */
     boolean silent;
     /** Run once, when a file is next opened for writing. */
@@ -112,6 +114,7 @@ public class FakeFolder extends ContentProvider {
         if (broken != null) throw broken;
         String name = DocumentsContract.getDocumentId(uri);
         File f = new File(dir, name);
+        if (!mode.contains("w") && name.equals(unreadable)) throw new FileNotFoundException(name);
         if (mode.contains("w")) {
             if (name.equals(locked)) throw new FileNotFoundException(name);
             written.add(name);

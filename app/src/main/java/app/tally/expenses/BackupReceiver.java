@@ -11,6 +11,7 @@ import android.content.SharedPreferences;
 import android.content.UriPermission;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.provider.DocumentsContract;
@@ -80,6 +81,11 @@ public class BackupReceiver extends BroadcastReceiver {
     static final String THREAD = "backup";
     /** ms between two looks into a folder whose app is still loading its list */
     static long loadWait = 1000;
+    /** until when this backup or restore waits for such a folder (under RUN): ten looks in all */
+    private static long waitUntil;
+
+    private static void startWait() { waitUntil = SystemClock.elapsedRealtime() + 10 * loadWait; }
+
     /** What snapshot.json holds, once read or written (under DATA): compared in memory, not re-read at every save. */
     private static String held;
 
@@ -236,6 +242,7 @@ public class BackupReceiver extends BroadcastReceiver {
     /** The same at {@code now}: the day whose file it writes, and when the last backup was. */
     static String run(Context ctx, boolean force, long now) {
         synchronized (RUN) {
+            startWait();
             SharedPreferences p = prefs(ctx);
             String tree = p.getString("tree", null);
             if (tree == null) return E_NO_FOLDER;
@@ -273,6 +280,13 @@ public class BackupReceiver extends BroadcastReceiver {
         try {
             Uri dir = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
             Uri tmp = find(cr, tree, TEMP);
+            // TEMP from last time is the only whole copy (NAME couldn't be written): the day's file holds the new
+            // backup before it is written over
+            if (tmp != null && whole(cr, tmp) && !whole(cr, find(cr, tree, NAME))) {
+                Uri day = find(cr, tree, dayName(now));
+                if (day == null) day = DocumentsContract.createDocument(cr, dir, "application/json", dayName(now));
+                if (day == null || !put(cr, day, bytes)) return E_WRITE;
+            }
             if (tmp == null) tmp = DocumentsContract.createDocument(cr, dir, "application/json", TEMP);
             if (tmp == null) return E_UNWRITABLE;
             if (!put(cr, tmp, bytes)) return E_WRITE;
@@ -287,6 +301,15 @@ public class BackupReceiver extends BroadcastReceiver {
             return E_NO_ACCESS;
         } catch (Exception e) { // FileNotFoundException, IllegalArgumentException: the folder or card is gone, or full
             return answers(cr, tree) ? E_WRITE : E_GONE;
+        }
+    }
+
+    /** Whether {@code doc} is there and holds a backup worth keeping. */
+    private static boolean whole(ContentResolver cr, Uri doc) {
+        try {
+            return doc != null && worthKeeping(new String(readDoc(cr, doc, MAX), StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            return false;
         }
     }
 
@@ -317,7 +340,7 @@ public class BackupReceiver extends BroadcastReceiver {
     /** The days' files in the picked folder, by day, oldest first. */
     private static TreeMap<String, Uri> days(ContentResolver cr, Uri tree) {
         TreeMap<String, Uri> out = new TreeMap<>();
-        list(cr, tree, (name, doc) -> {
+        listAll(cr, tree, (name, doc) -> {
             String day = dayOf(name);
             if (day != null) out.put(day, doc);
             return false;
@@ -395,6 +418,7 @@ public class BackupReceiver extends BroadcastReceiver {
      */
     static String readAuto(Context ctx) {
         synchronized (RUN) { // never half-way through a backup's rewrite of the file
+            startWait();
             return readAutoNow(ctx);
         }
     }
@@ -409,11 +433,18 @@ public class BackupReceiver extends BroadcastReceiver {
                 List<String> days = new ArrayList<>(days(ctx.getContentResolver(), Uri.parse(tree)).keySet());
                 Collections.reverse(days);
                 o.put("days", new JSONArray(days));
-                String text = text(ctx, tree, NAME);
+                String text = null;
+                IOException unread = null;
+                try {
+                    text = text(ctx, tree, NAME);
+                } catch (IOException e) { // there, but it can't be opened
+                    unread = e;
+                }
                 if (text == null || !worthKeeping(text)) {
                     String copy = text(ctx, tree, TEMP);
                     if (copy != null && worthKeeping(copy)) text = copy;
                 }
+                if (text == null && unread != null) throw unread;
                 if (text == null) return o.put("none", true).put("error", E_NO_FILE).toString();
                 return o.put("text", text).put("when", p.getLong("last", 0)).toString();
             } catch (SecurityException e) {
@@ -441,6 +472,7 @@ public class BackupReceiver extends BroadcastReceiver {
                 if (tree == null) return o.put("error", E_NO_FOLDER).toString();
                 if (dayOf(name) == null) return o.put("error", E_NO_FILE).toString(); // not a day: nothing is looked up
                 synchronized (RUN) {
+                    startWait();
                     String text = text(ctx, tree, name);
                     if (text == null) return o.put("error", E_NO_FILE).toString();
                     return o.put("text", text).put("day", day).toString();
@@ -455,18 +487,19 @@ public class BackupReceiver extends BroadcastReceiver {
         }
     }
 
-    /** A file directly in the picked folder, by its exact name. A cloud folder may still be loading its list: up to ten looks. */
+    /** A file directly in the picked folder, by its exact name. */
     private static Uri find(ContentResolver cr, Uri tree, String name) {
         Uri[] found = {null};
-        for (int i = 0; i < 10; i++) {
-            boolean loading = list(cr, tree, (n, doc) -> {
-                if (name.equals(n)) found[0] = doc;
-                return found[0] != null;
-            });
-            if (found[0] != null || !loading) break;
-            SystemClock.sleep(loadWait);
-        }
+        listAll(cr, tree, (n, doc) -> {
+            if (name.equals(n)) found[0] = doc;
+            return found[0] != null;
+        });
         return found[0];
+    }
+
+    /** list(), again while a cloud folder is still loading its files, until the wait of this backup or restore is over. */
+    private static void listAll(ContentResolver cr, Uri tree, Each each) {
+        while (list(cr, tree, each) && SystemClock.elapsedRealtime() < waitUntil) SystemClock.sleep(loadWait);
     }
 
     /** Handed each file of a folder; true ends the listing. */
@@ -481,7 +514,8 @@ public class BackupReceiver extends BroadcastReceiver {
             while (c.moveToNext()) {
                 if (each.file(c.getString(1), DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(0)))) return false;
             }
-            return c.getExtras().getBoolean(DocumentsContract.EXTRA_LOADING);
+            Bundle more = c.getExtras();
+            return more != null && more.getBoolean(DocumentsContract.EXTRA_LOADING);
         }
     }
 
