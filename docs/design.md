@@ -216,8 +216,9 @@ links that would need the internet.
 - **A loan or lending row says each thing once:** person | what's left, then the account (dot and name) and "Due"
   date | status chip (Active, Partly paid). The part-paid due amount lives on the sheet's due card, not on the row.
 - **Tap opens the row in place** (one at a time) to show only what the row couldn't: "Added at 7:03 AM", figure boxes
-  ("● Bank after this", a part beside its charge or extra, Before / After, the loan's bar), then Edit and Delete,
-  centred (Edit on a loan's entry opens that entry's own form). The loan sheet lists its entries as the same rows, an
+  ("● Bank after this", a part beside its charge or extra, Before / After, the loan's bar), then four small tiles,
+  Edit, Duplicate, Copy and Delete, two by two where a word doesn't fit (Edit on a loan's entry opens that entry's own
+  form; a payment, a fix and an asset's entry have no Duplicate). The loan sheet lists its entries as the same rows, an
   opened one showing "Still owed" and "● Bank after this". A figure is one word: it never breaks across lines; a box too narrow for it moves to its
   own line. A balance fix entries were taken out of shows a small receipt: "Balance fix" and its first amount, one line
   per entry (its name and day, and what it took), a hairline, then "Not found yet" and what is left, or "Fully
@@ -232,8 +233,8 @@ links that would need the internet.
   Settings keeps its bar and the heading of the section in view the same way, the line showing only while a heading
   is held there; a control the focus moves to lands under them.
 - **Hold to select** several rows; while selecting, the period and Filters row stays where it is, dimmed and not
-  tappable, so nothing moves; the app bar shows only the count (TalkBack reads "2 selected"), with select all, Archive
-  selected and Delete selected beside it, and with every row selected the select-all icon button becomes a deselect
+  tappable, so nothing moves; the app bar shows only the count (TalkBack reads "2 selected"), with select all beside
+  it; a bar at the bottom edge, under the thumb, has Category, Account, Archive and Delete; and with every row selected the select-all icon button becomes a deselect
   icon labelled "Clear selection". An archived match that search lists is faded then, and can't be selected.
 - **Archived entries** leave History's list and still count in every total. While any exist, an icon-only Archived
   button (TalkBack: "Archived entries") ends the Filters line, after Clear all; it is left out in search. The Archived
@@ -243,6 +244,13 @@ links that would need the internet.
 - **Long lists draw in chunks** and nothing in how they look changes.
 
 ## 8. Sheets and dialogs
+
+- **What an entry is stands in its form's title, as a button:** "Edit [Spending]". Its menu lists only what that entry
+  can become; a pick redraws the form with what was typed, and nothing changes until Save. Above the foot, one line says
+  what else the change does (what the account gains or loses, what is no longer owed, a charge that stays). Delete and
+  Save changes share the foot's one line, one above the other where a word doesn't fit.
+- **A question is a title, the figures, one small line:** "Change Cash to EUR?", "$97.05 → €97.05", "7 entries · 1 loan",
+  only what applies. Two buttons share a line; a lone OK sits on the right.
 
 - **Three layers**, each holding one dialog: `#sheet`, `#sheet2`, `#pop`. The focus moves into the top one; what's
   behind is hidden from TalkBack (`aria-hidden`, `inert`); Back closes the top layer first; a tap right where a tap

@@ -75,7 +75,10 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
   between, each option showing how many entries it leaves. Entries are two lines with the account marked by a dot of
   its colour; a charge or extra sits inside its entry. Months and days carry what was received over what was spent, and
   the bar, Filters and the month you're in stay at the top as you scroll. Tap an entry to open it in place; hold one to
-  select several and delete or archive them together.
+  select several and give them one category or account, or delete or archive them together.
+- **Put right what is written:** an entry becomes another kind (spending, received, a transfer, a loan or its payment)
+  from its form's title, a person written two ways is joined, an account made in the wrong currency is changed with
+  every figure kept, and an opened entry can be copied as text or written again for today. All with Undo.
 - **Delete or archive an account.** Deleting one asks whether its entries move to another account, with its money, or go
   too; a switch keeps your other accounts' balances as they are. With Undo.
 - **Archive instead of deleting:** an archived entry leaves History's list and changes nothing else; every balance,

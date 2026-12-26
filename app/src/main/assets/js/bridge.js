@@ -103,6 +103,39 @@ function checkText() {
       .join(" · ") + (act.length > 4 ? " · …" : "")
   );
 }
+/* How money() writes an amount of a currency, for the shell, which adds up a loan's due days while Tally is closed
+   (DueDays.java): what stands before and after the figure, its separators, the sizes of the last group and of those
+   before it, the digits the first group needs, the decimals and the digit zero; read off figures money() wrote */
+function moneyFmt(cur) {
+  const cut = n => {
+      const s = money(n, cur),
+        d = [...s.matchAll(/\p{Nd}/gu)],
+        last = d[d.length - 1];
+      return {
+        pre: s.slice(0, d[0].index),
+        core: s.slice(d[0].index, last.index + last[0].length),
+        suf: s.slice(last.index + last[0].length),
+      };
+    },
+    { pre, core, suf } = cut(12345678),
+    dp = NF.has(cur) ? Math.round(Math.log10(NF.get(cur).dp)) : 0,
+    runs = core.split(/\P{Nd}+/u).map(r => [...r].length),
+    seps = core.match(/\P{Nd}+/gu) || [],
+    dec = dp && seps.length ? seps[seps.length - 1] : "",
+    whole = dp ? runs.slice(0, -1) : runs,
+    g1 = whole.length > 1 ? whole[whole.length - 1] : 3;
+  return {
+    pre,
+    suf,
+    dec,
+    grp: whole.length > 1 ? seps[0] : "",
+    g1,
+    g2: whole.length > 2 ? whole[whole.length - 2] : g1,
+    min: (cut(1234).core.match(/\P{Nd}+/gu) || []).length > (dp ? 1 : 0) ? 1 : 2, // 1234,00 in Spanish: no group yet
+    dp,
+    zero: [...cut(0).core][0],
+  };
+}
 /* Sends the reminder settings to the shell (ReminderReceiver.java): the evening nudge, the balance check (skipped
    once the balances were confirmed today) and the loan / lending due days, each at its own time */
 function syncReminders() {
@@ -136,19 +169,16 @@ function syncReminders() {
             const who = LOCK.on ? "" : l.person || "",
               hide = privateOut(); // what is owed stays off the notification, and so does the whole tab
             if (i.nextDue) {
-              const fig = n => (hide ? HIDE_DOTS : money(n, i.cur)),
-                all = n => (n < i.left && !hide ? money(i.left, i.cur) : ""), // the whole tab, when more is out than is due
-                by = i.nextDue > now ? i.nextDue : now,
-                later = i.draws.filter(t => i.rem[t.id] > 0 && t.due > by).sort((a, b) => cmpDay(a.due, b.due))[0],
-                d = { id: l.id, date: i.nextDue, kind: l.kind, who, amount: fig(i.dueAmt), total: all(i.dueAmt) };
-              if (!later) return d;
-              /* the due day after it, for a tab not opened by then: what is due on it alone (the first put off past
-                 it) and with the first (both due) */
-              const own = rnd(i.draws.filter(t => t.due === later.due).reduce((s, t) => s + (i.rem[t.id] || 0), 0)),
-                both = rnd(i.dueAmt + own);
+              const by = {};
+              i.draws.forEach(t => t.due && i.rem[t.id] > 0 && (by[t.due] = rnd((by[t.due] || 0) + i.rem[t.id])));
+              const days = Object.keys(by).sort();
               return {
-                ...d,
-                next: { date: later.due, amount: fig(own), total: all(own), both: fig(both), bothTotal: all(both) },
+                id: l.id,
+                date: i.nextDue,
+                kind: l.kind,
+                who,
+                days: days.map(date => (hide ? { date } : { date, amount: by[date] })),
+                ...(hide ? {} : { left: i.left, fmt: moneyFmt(i.cur) }),
               };
             }
             const out = i.draws.find(t => i.rem[t.id] > 0);

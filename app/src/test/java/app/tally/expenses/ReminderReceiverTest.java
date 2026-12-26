@@ -411,6 +411,108 @@ public class ReminderReceiverTest {
         assertSays("$400", "$100");
     }
 
+    // ---------- every amount that is due, day by day ----------
+
+    /** A tab as the page sends it: what is due on each day ({days from today, dollars}), and all that is left. */
+    private static String tab(double left, double[]... due) {
+        StringBuilder d = new StringBuilder();
+        for (double[] x : due)
+            d.append(d.length() == 0 ? "" : ",").append("{\"date\":\"").append(day((int) x[0])).append("\",\"amount\":")
+                    .append(x[1]).append("}");
+        return "{\"id\":\"a\",\"date\":\"" + day((int) due[0][0]) + "\",\"kind\":\"lend\",\"who\":\"Maya\",\"days\":[" + d
+                + "],\"left\":" + left + ",\"fmt\":{\"pre\":\"$\",\"suf\":\"\",\"dec\":\".\",\"grp\":\",\",\"g1\":3,\"g2\":3,"
+                + "\"min\":1,\"dp\":2,\"zero\":\"0\"}}";
+    }
+
+    private static double[] on(int days, double amount) { return new double[] {days, amount}; }
+
+    private static String pretty(int days) {
+        String p = android.text.format.DateFormat.getBestDateTimePattern(Locale.US, "EEEdMMM"); // the phone's own order
+        return new SimpleDateFormat(p, Locale.US).format(ReminderReceiver.dayAt(days, 12, 0).getTime());
+    }
+
+    private String title() { return text(only(), Notification.EXTRA_TITLE); }
+
+    private String big() { return text(only(), Notification.EXTRA_BIG_TEXT); }
+
+    @Test
+    @Config(qualifiers = "en-rUS")
+    public void everyAmountThatIsDueHasItsLine() {
+        sync(dues(9, tab(1150, on(-14, 50), on(-7, 40), on(0, 30), on(3, 1030))));
+        fire(ReminderReceiver.A_DUE, "a");
+        assertEquals("Maya owes you $120.00", title());
+        assertEquals("$50.00 was due " + pretty(-14) + "\n$40.00 was due " + pretty(-7) + "\n$30.00 due today\n$1,150.00 in all",
+                big());
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS")
+    public void oneDueDayReadsAsBefore() {
+        sync(dues(9, tab(150, on(-7, 90), on(3, 60))));
+        fire(ReminderReceiver.A_DUE, "a");
+        assertEquals("Maya owes you $90.00", title());
+        assertEquals("Was due " + pretty(-7) + " · $150.00 in all", big());
+        sync(dues(9, tab(90, on(0, 90))));
+        assertEquals("Due today", big());
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS")
+    public void pastSixDaysTheOldestFiveAndHowManyMore() {
+        double[][] d = new double[8][];
+        for (int i = 0; i < 8; i++) d[i] = on(i - 8, 10);
+        sync(dues(9, tab(80, d)));
+        fire(ReminderReceiver.A_DUE, "a");
+        String[] said = big().split("\n");
+        assertEquals("Maya owes you $80.00", title());
+        assertEquals(6, said.length);
+        assertEquals("$10.00 was due " + pretty(-8), said[0]);
+        assertEquals("+ 3 more", said[5]);
+        sync(dues(9, tab(60, java.util.Arrays.copyOf(d, 6))));
+        assertEquals(6, big().split("\n").length);
+        assertFalse(big(), big().contains("more"));
+    }
+
+    @Test
+    public void puttingOffTakesEveryAmountShownAndNoOther() throws Exception {
+        sync(dues(9, tab(200, on(-14, 50), on(-7, 40), on(3, 110))));
+        fire(ReminderReceiver.A_DUE, "a");
+        putOff(1);
+        assertArmed(at(1, 9), ReminderReceiver.A_DUE, "a");
+        putOff(7); // tapped twice, or again from day 1: past the one on day 3
+        assertArmed(at(3, 9), ReminderReceiver.A_DUE, "a");
+        JSONObject d = new JSONObject(ctx.getSharedPreferences("tally_reminders", Context.MODE_PRIVATE)
+                .getString("config", "")).getJSONArray("dues").getJSONObject(0);
+        assertEquals(2, d.getJSONArray("days").length());
+        assertEquals(90, d.getJSONArray("days").getJSONObject(1).getDouble("amount"), 0);
+        assertEquals(2, new JSONArray(ReminderReceiver.takeActions(ctx)).length());
+    }
+
+    /** A payment written while the notice is up: its lines follow, quietly. */
+    @Test
+    public void aPaymentRewritesTheLines() {
+        sync(dues(9, tab(120, on(-14, 50), on(-7, 40), on(0, 30))));
+        fire(ReminderReceiver.A_DUE, "a");
+        sync(dues(9, tab(70, on(-7, 40), on(0, 30))));
+        assertTrue(title(), title().contains("$70.00"));
+        assertEquals(2, big().split("\n").length);
+        assertTrue((only().flags & Notification.FLAG_ONLY_ALERT_ONCE) != 0);
+        sync(dues(9, tab(30, on(0, 30))));
+        assertEquals(1, big().split("\n").length);
+    }
+
+    /** Balances hidden: the page sends the days without figures. */
+    @Test
+    public void hiddenBalancesShowDotsOnEveryLine() {
+        sync(dues(9, "{\"id\":\"a\",\"date\":\"" + day(-3) + "\",\"kind\":\"lend\",\"who\":\"\",\"days\":[{\"date\":\"" + day(-3)
+                + "\"},{\"date\":\"" + day(0) + "\"}]}"));
+        fire(ReminderReceiver.A_DUE, "a");
+        assertTrue(title(), title().contains("••••"));
+        assertEquals(2, big().split("\n").length);
+        assertFalse(title() + big(), (title() + big()).contains("0.00"));
+        assertTrue(big(), big().startsWith("••••"));
+    }
+
     // ---------- the lock screen, restarts and alarm permission ----------
 
     @Test

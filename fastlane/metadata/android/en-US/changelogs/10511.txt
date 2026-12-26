@@ -1,0 +1,5 @@
+- An entry can become another kind: tap its kind in the form’s title.
+- Several entries at once: one category or account for all you select.
+- Join one person written two ways, and put an account’s currency right.
+- Copy an entry as text, or write it again for today.
+- Loan reminders name every amount that is due.

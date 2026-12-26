@@ -388,7 +388,7 @@ function hfSideChip(side) {
 }
 function hfBody() {
   const d = HFD,
-    kindOf = k => ({ ...d, kind: k, cat: "", who: "", from: "", to: "" });
+    asKind = k => ({ ...d, kind: k, cat: "", who: "", from: "", to: "" });
   let h = '<div class="sec">' + TH("common.account") + '</div><div class="hfrow">';
   h += hfChip("hfs-acc", "", !d.acc, hfName(T("history.all")));
   histAccs().forEach(a => {
@@ -409,11 +409,11 @@ function hfBody() {
   h += hfChip("hfs-kind", "", !d.kind, hfName(T("history.all")));
   HIST_KINDS.forEach(([k]) => {
     if (!S.txns.some(t => histKind(t) === k)) return; // never had one
-    h += hfChip("hfs-kind", k, d.kind === k, hfName(T("history.kind." + k)), hfCount(kindOf(k)));
+    h += hfChip("hfs-kind", k, d.kind === k, hfName(T("history.kind." + k)), hfCount(asKind(k)));
   });
   HIST_MORE.forEach(([k, has]) => {
     if (!S.txns.some(t => has(t, histBlank(), ""))) return;
-    h += hfChip("hfs-kind", k, d.kind === k, hfName(T("history.kind." + k)), hfCount(kindOf(k)));
+    h += hfChip("hfs-kind", k, d.kind === k, hfName(T("history.kind." + k)), hfCount(asKind(k)));
   });
   h += "</div>";
   if (d.kind === "out" || d.kind === "in") {
@@ -933,14 +933,47 @@ function histParts() {
       (r.next < list.length ? '<div class="hmore" data-next="' + r.next + '"></div>' : ""),
   };
 }
-/* the selection bar's title: only the count shows (a phrase of the longest words can't fit beside four buttons on a
-   small phone), and TalkBack reads the whole phrase ("2 selected") */
+/* the selection bar's title: only the count shows, and TalkBack reads the whole phrase ("2 selected") */
 const selTitle = n =>
   '<h1 aria-label="' +
   TH("history.selected", { count: n }) +
   '"><span aria-hidden="true">' +
   esc(countText(n)) +
   "</span></h1>";
+/* what can be done with the selection, at the bottom edge under the thumb (change.js: selCan). Two currencies picked:
+   Account looks off and says why when tapped */
+function selBar() {
+  const can = selCan([...V.sel]),
+    none = !V.sel.size,
+    act = (what, icon, text, off, say, why) =>
+      '<button data-act="' +
+      what +
+      '"' +
+      (say ? ' aria-label="' + TH(say) + '"' : "") +
+      (off ? " disabled" : why ? ' aria-disabled="true"' : "") +
+      ">" +
+      icon +
+      "<span>" +
+      TH(text) +
+      "</span></button>";
+  return (
+    '<div class="selbar" role="group" aria-label="' +
+    TH("many.bar") +
+    '">' +
+    act("sel-cat", icSym(ICONS.category[0]), "history.category", !can.list.length) +
+    act(
+      "sel-acc",
+      icSym(ICONS.account_balance_wallet[0]),
+      "common.account",
+      !can.list.length || (can.cur.length === 1 && !can.to.length),
+      "",
+      can.cur.length > 1
+    ) +
+    act("sel-arch", icArchive(), "account.archive", none, "history.archSel") +
+    act("sel-del", ic("delete"), "common.delete", none, "history.delSel") +
+    "</div>"
+  );
+}
 /* is every row listed in History selected (the select-all button then clears) */
 const histAllSelected = () => selRows(HLIST).every(t => V.sel.has(t.id));
 function historyView() {
@@ -961,20 +994,6 @@ function historyView() {
       TH(all ? "history.clearSel" : "history.selAll") +
       '">' +
       (all ? icDeselect() : ic("selectall")) +
-      "</button>" +
-      '<button class="icon" data-act="sel-arch" aria-label="' +
-      TH("history.archSel") +
-      '"' +
-      (n ? "" : " disabled") +
-      ">" +
-      icArchive() +
-      "</button>" +
-      '<button class="icon" data-act="sel-del" aria-label="' +
-      TH("history.delSel") +
-      '"' +
-      (n ? "" : " disabled") +
-      ">" +
-      ic("delete") +
       "</button></header>";
   } else if (V.find) h = findBar();
   else
@@ -999,6 +1018,7 @@ function historyView() {
      status says the count of this draw (findDraw says it again after each pause) */
   if (V.find) FIND_SAID = p.body && !p.idle ? T("history.count", { count: listRows(HLIST).length }) : "";
   /* the bar and the period / Filters row in one block that stays at the top while the entries scroll (histPin) */
+  const sel = V.sel ? selBar() : "";
   return V.find
     ? '<div class="hpin">' +
         h +
@@ -1008,8 +1028,9 @@ function historyView() {
         p.head +
         '</div></div><div id="hbody">' +
         p.body +
-        "</div>"
-    : '<div class="hpin">' + h + '<div class="hhd">' + p.head + "</div></div>" + p.body;
+        "</div>" +
+        sel
+    : '<div class="hpin">' + h + '<div class="hhd">' + p.head + "</div></div>" + p.body + sel;
 }
 /* The pinned block (docs/specs/history-archive.md, A): the bar and the period / Filters row stay at the top while the
    entries scroll, and under them the heading of the month in view (.hsec.pin, CSS position: sticky). Its height, which

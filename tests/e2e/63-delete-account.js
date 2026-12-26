@@ -946,7 +946,7 @@ const wallet = (t1 = T1, more = []) => [t1, ...SPENT, E5, ...more].filter(Boolea
     /^Moved at /.test(mr.o[0]) && J(mr.o.slice(1)) === J(["Before", "$120.00", "After", "$144.00"]),
     "opened: when, and Cash before and after " + J(mr.o)
   );
-  ok(J(mr.acts) === J(["tx-del"]), "only Delete: there is nothing to edit " + J(mr.acts));
+  ok(J(mr.acts) === J(["tx-copy", "tx-del"]), "Copy and Delete: there is nothing to edit " + J(mr.acts));
   await page.evaluate(() => {
     S.settings.hide = true;
     render();

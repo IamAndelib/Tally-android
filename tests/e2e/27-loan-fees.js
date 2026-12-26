@@ -208,7 +208,8 @@ const ok = (c, m) => {
   await click(`[data-v="${p1.id}"]`);
   await click('#app .txo [data-act="tx-open"]');
   ok(
-    (await page.textContent("#sheet h2")) === "Edit entry" && (await page.inputValue("#sheet #ed-charge")) === "20.00",
+    (await page.textContent("#sheet .kindh")) === "EditPaid back" &&
+      (await page.inputValue("#sheet #ed-charge")) === "20.00",
     "Edit on the payment opens its own form, its transfer charge in its card"
   );
   await page.evaluate(() => closeSheet());

@@ -89,11 +89,27 @@ document.addEventListener(
       case "loan-new":
         loanForm(v);
         break;
+      case "kind":
+        kindMenu(el);
+        break;
+      case "kind-pick":
+        pickKind(v);
+        break;
+      case "pay-loan":
+        payPick(v);
+        break;
+      case "pay-save":
+        savePay();
+        break;
       case "loan-save":
         saveLoan();
         break;
       case "loan-open":
         loanOpen(v);
+        break;
+      case "loan-join": // "Same person as": a name tapped
+        $("#l-person").value = (loan(v) || {}).person || "";
+        loanRenameDone(true);
         break;
       case "loan-rename":
         loanRename();
@@ -305,6 +321,9 @@ document.addEventListener(
         if (f) f();
         break;
       }
+      case "many-side":
+        manySide(v);
+        break;
       case "ring-side":
         V.ring = v;
         render();
@@ -405,6 +424,12 @@ document.addEventListener(
       case "tx-open":
         openEntry(v);
         break;
+      case "tx-dup":
+        dupEntry(v);
+        break;
+      case "tx-copy":
+        copyEntry(v);
+        break;
       case "row-open":
         if (V.find && V.open !== v) recentSession(true); // an entry opened from a search: the search is kept
         rowToggle(el, v);
@@ -441,25 +466,29 @@ document.addEventListener(
         break;
       }
       case "f-cat":
-        pickCat(v);
+        if (F.kind === "many") manyCat(v);
+        else pickCat(v);
         break;
       case "f-catpage":
         catPage(v, true);
         break;
       case "f-cat-new":
-        txQuickAdd("cat");
+        if (F.kind === "many") manyCatNew();
+        else txQuickAdd("cat");
         break;
       case "f-acc-new":
         txQuickAdd("acc");
         break;
       case "f-acc":
-        pickAccount(v);
+        if (F.kind === "many") manyAcc(v);
+        else pickAccount(v);
         break;
       case "tx-save":
         saveTx();
         break;
       case "tx-del":
-      case "tr-del": {
+      case "tr-del":
+      case "kind-del": {
         if (el.closest(".txo")) {
           rowDelete(v);
           break;
@@ -789,6 +818,16 @@ document.addEventListener(
         render();
         break;
       }
+      case "sel-cat":
+        manyCatSheet([...V.sel]);
+        break;
+      case "sel-acc":
+        if (el.getAttribute("aria-disabled")) snack(T("many.oneCur"));
+        else manyAccSheet([...V.sel]);
+        break;
+      case "many-move":
+        manyMove();
+        break;
       /* archiving asks nothing and is never refused (it changes no balance or loan): the selection goes, with Undo */
       case "sel-arch": {
         if (!V.sel || !V.sel.size) return;
@@ -1017,7 +1056,8 @@ document.addEventListener(
       formPreview(); // the hint and the preview, which names the person
       personSuggest(ev.target.value);
     } else if (id === "f-payee" && F && F.kind === "tx") payeeSuggest(ev.target.value);
-    else if (F && F.kind === "loanf" && ["f-amt", "f-charge", "f-extra"].includes(id)) formPreview();
+    else if (F && (F.kind === "loanf" || F.kind === "payf") && ["f-amt", "f-charge", "f-extra"].includes(id))
+      formPreview();
   }
 );
 document.addEventListener(
@@ -1032,7 +1072,8 @@ document.addEventListener(
 );
 /* the loan sheet's name field left: the rename is done (loanRenameDone) */
 document.addEventListener("focusout", ev => {
-  if (/** @type {HTMLElement} */ (ev.target).id === "l-person") {
+  const in_ = e => !!e && !!e.closest && !!e.closest("#l-person, #sheet .joinrow"); // the names to pick are part of it
+  if (in_(ev.target) && !in_(ev.relatedTarget)) {
     loanRenameDone(true, true);
     snackLetThrough();
   }
@@ -1082,6 +1123,7 @@ document.addEventListener(
         accf: "acc-save",
         catf: "cat-save",
         loanf: "loan-save",
+        payf: "pay-save",
         loan: "loan-pay",
         assetf: "asset-save",
         asset: "asset-price",
@@ -1221,8 +1263,11 @@ function hideAgain() {
       F.keep = true;
     }
   } else if (F.kind === "trade") tradeHide();
-  else if (F.kind === "tx" || F.kind === "tr") fixOptSync();
-  else formPreview();
+  else if (F.kind === "many" && $("#many-sum")) manyAcc(F.account);
+  else {
+    if (F.kind === "payf") payNames();
+    formPreview(); // a spending's or transfer's: its fix option and what the change of kind says, too
+  }
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {

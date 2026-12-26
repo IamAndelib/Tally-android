@@ -1,5 +1,5 @@
 // Loans and lendings, one way everywhere. Edit on a loan entry in History (or search) opens that entry's own form,
-// "Edit entry", made like the entry form (Amount · account chips, an archived one shown ticked · Note | Date · Due for
+// "Edit", made like the entry form (Amount · account chips, an archived one shown ticked · Note | Date · Due for
 // a draw · its add-ons · ✓ Save changes · Delete), with a preview of what the whole loan would come to; Save, Delete
 // and ✕ go back to History. The loan sheet: its title the person's name, a button that renames them in place; its
 // rows History's rows (the loan's emblem, a signed amount, the day and account), opening in place to "Still owed" and
@@ -206,7 +206,7 @@ const seed = () => ({
   let f = await form("#sheet");
   ok(
     f &&
-      f.title === "Edit entry" &&
+      f.title === "Edit" &&
       f.amt === "250.00" &&
       f.note === "first back" &&
       f.noteRow &&
@@ -216,8 +216,8 @@ const seed = () => ({
     "History → Edit on a payment opens Edit entry (amount, Note | Date row, no Due), not the loan " + J(f)
   );
   ok(
-    J(f.order) === J(["loandraw-save", "loanpay-del"]) && cl(f.save) === "Save changes" && cl(f.del) === "Delete",
-    "the form's foot: ✓ Save changes, then Delete " + J([f.order, f.save, f.del])
+    J(f.order) === J(["loanpay-del", "loandraw-save"]) && cl(f.save) === "Save changes" && cl(f.del) === "Delete",
+    "the form's foot: Delete and ✓ Save changes " + J([f.order, f.save, f.del])
   );
   ok(
     !(await page.evaluate(() => !!$('#sheet [data-act="loan-pay"]'))),
@@ -324,8 +324,8 @@ const seed = () => ({
           ["Still owed", "$360.00"],
           ["Bank after this", "$1,380.00"],
         ]) &&
-      J(op.acts) === J(["loandraw-edit:Edit", "loanpay-del:Delete"]),
-    "an opened row: Still owed | ● Bank after this, Edit and Delete " + J(op)
+      J(op.acts) === J(["loandraw-edit:Edit", "tx-copy:Copy", "loanpay-del:Delete"]),
+    "an opened row: Still owed | ● Bank after this, Edit, Copy and Delete " + J(op)
   );
   await tap('#sheet .lhist .tx.en[data-v="d1"]');
   op = await opened();

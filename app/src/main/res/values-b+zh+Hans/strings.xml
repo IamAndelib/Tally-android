@@ -30,6 +30,9 @@
     <string name="n_due_was">%1$s已到期</string>
     <!-- %1$s：仍欠的全部金额 -->
     <string name="n_in_all">共%1$s</string>
+    <string name="n_line_was">%2$s到期%1$s</string>
+    <string name="n_line_today">今天到期%1$s</string>
+    <string name="n_line_more">另有%1$s笔</string>
     <string name="n_record">记录还款</string>
     <string name="n_plus_day">+1 天</string>
     <string name="n_plus_week">+1 周</string>

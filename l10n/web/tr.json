@@ -78,7 +78,6 @@
     "owedStart": "Başlangıçtaki borç",
     "openingHint": "Buradaki ilk kayıttan önce",
     "owedNowHint": "Kartın şu an gösterdiği borç",
-    "curLockedAria": "Para birimi: {{currency}}. Kilitli: bu hesapta kayıt var",
     "add": "Hesap ekle",
     "nameIt": "Hesaba bir ad ver",
     "notNumber": "Bu bakiye bir sayı değil",
@@ -119,7 +118,16 @@
     "moveHas": "{{name}} hesabındaki {{amount}} da taşınır, sonra {{name}} silinir",
     "moveOwes": "{{name}} hesabının {{amount}} borcu da taşınır, sonra {{name}} silinir",
     "moveThen": "Sonra {{name}} silinir",
-    "archivedSt": "Arşivde"
+    "archivedSt": "Arşivde",
+    "curQ": "{{name}} {{cur}} olsun mu?",
+    "curLoans_one": "{{count}} borç veya alacak",
+    "curLoans_other": "{{count}} borç veya alacak",
+    "curCheck_one": "{{count}} transferi kontrol et",
+    "curCheck_other": "{{count}} transferi kontrol et",
+    "curCents": "kuruşlar kayıtlı kalır",
+    "curCleared": "{{who}}: borç kapandı görünecek",
+    "curStop": "{{who}}: borç {{account}} hesabını da kullanıyor",
+    "curStopFix": "Önce o kaydı taşı"
   },
   "asset": {
     "fallbackName": "Varlık",
@@ -541,6 +549,19 @@
     "onlyBorrowPays_other": "Borcun tek kaydı bu: borç ve {{count}} ödemesi de silinir.",
     "editEntry": "Kaydı düzenle",
     "rename": "Yeniden adlandır",
+    "join": {
+      "sameAs": "Aynı kişi:",
+      "title": "{{a}} ve {{b}} birleştirilsin mi?",
+      "lend": "{{who}} sana toplam {{amount}} borçlu",
+      "borrow": "{{who}} için toplam borcun {{amount}}",
+      "names": "{{from}} her yerde {{to}} olur",
+      "extras": "Ekstralar: {{before}} → {{after}}",
+      "charges": "Masraflar: {{before}} → {{after}}",
+      "extrasDays": "Ekstralar başka günlere geçer",
+      "chargesDays": "Masraflar başka günlere geçer",
+      "keep": "İkisi de kalsın",
+      "join": "Birleştir"
+    },
     "dueBefore": "Bu tarih, paranın verildiği ya da alındığı günden önce",
     "payBefore": "{{date}} tarihli bir ödeme bundan önce geliyor",
     "alreadyPaid": "Zaten {{amount}} geri ödendi",
@@ -606,7 +627,11 @@
     "editOut": "Harcamayı düzenle",
     "newIn": "Gelir",
     "newOut": "Harcama",
-    "pickCat": "Bir kategori seç"
+    "pickCat": "Bir kategori seç",
+    "copy": "Kopyala",
+    "duplicate": "Çoğalt",
+    "copied": "Kopyalandı",
+    "notCopied": "Kopyalanamadı"
   },
   "entries": {
     "fullHistory": "Geçmiş’i aç",
@@ -1043,6 +1068,33 @@
     "showNone": "Kayıt yok",
     "swap": "Nereden ile Nereyi değiştir",
     "savedGone": "Kaydedildi · artık bu listede değil"
+  },
+  "many": {
+    "bar": "Seçilenleri değiştir",
+    "catTitle_one": "{{count}} kaydın kategorisi",
+    "catTitle_other": "{{count}} kaydın kategorisi",
+    "accTitle_one": "{{count}} kaydın hesabı",
+    "accTitle_other": "{{count}} kaydın hesabı",
+    "move_one": "{{count}} kaydı taşı: {{account}}",
+    "move_other": "{{count}} kaydı taşı: {{account}}",
+    "changed_one": "{{count}} kayıt değişti",
+    "changed_other": "{{count}} kayıt değişti",
+    "stay_one": "{{count}} kayıt olduğu gibi kalır",
+    "stay_other": "{{count}} kayıt olduğu gibi kalır",
+    "stayTransfer": "Transfer olduğu gibi kalır",
+    "oneCur": "Tek para birimi seç"
+  },
+  "kind": {
+    "button": "Tür: {{kind}}, değiştir",
+    "menu": "Kayıt türü",
+    "owesNoMore": "{{who}} artık sana {{amount}} borçlu değil",
+    "oweNoMore": "{{who}}: artık {{amount}} borcun yok",
+    "chargeStays": "{{amount}} masraf kalır",
+    "extraStays": "{{amount}} ekstra kalır",
+    "extraFirst": "Önce ekstrayı kaldır",
+    "chargesFirst": "Önce masrafları kaldır",
+    "whoPaid": "Kime geri ödedin?",
+    "whoGot": "Sana kim geri ödedi?"
   },
   "archive": {
     "title": "Arşiv",

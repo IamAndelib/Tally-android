@@ -78,7 +78,6 @@
     "owedStart": "初始欠款",
     "openingHint": "在这里记第一笔之前",
     "owedNowHint": "卡上显示的当前欠款",
-    "curLockedAria": "货币：{{currency}}。已锁定：这个账户已有记录",
     "add": "添加账户",
     "nameIt": "请给账户起个名字",
     "notNumber": "余额不是有效的数字",
@@ -112,7 +111,14 @@
     "moveHas": "{{name}}里的{{amount}}也会一起移过去，然后删除{{name}}",
     "moveOwes": "{{name}}的欠款{{amount}}也会一起移过去，然后删除{{name}}",
     "moveThen": "然后删除{{name}}",
-    "archivedSt": "已归档"
+    "archivedSt": "已归档",
+    "curQ": "把{{name}}改为{{cur}}？",
+    "curLoans_other": "{{count}}笔借贷",
+    "curCheck_other": "{{count}}笔转账需核对",
+    "curCents": "小数部分仍会保存",
+    "curCleared": "{{who}}的借贷将显示为已结清",
+    "curStop": "{{who}}的借贷也用到了{{account}}",
+    "curStopFix": "请先移动那条记录"
   },
   "asset": {
     "fallbackName": "资产",
@@ -528,6 +534,19 @@
     "onlyBorrowPays_other": "这是它唯一的记录：这笔借入和它的{{count}}笔还款会一并删除。",
     "editEntry": "编辑记录",
     "rename": "重命名",
+    "join": {
+      "sameAs": "同一个人：",
+      "title": "合并{{a}}和{{b}}？",
+      "lend": "{{who}}共欠你{{amount}}",
+      "borrow": "你共欠{{who}}{{amount}}",
+      "names": "{{from}}全部改为{{to}}",
+      "extras": "额外款：{{before}} → {{after}}",
+      "charges": "费用：{{before}} → {{after}}",
+      "extrasDays": "额外款会移到其他日期",
+      "chargesDays": "费用会移到其他日期",
+      "keep": "保留两个",
+      "join": "合并"
+    },
     "dueBefore": "这个日期早于借出或借入的日期",
     "payBefore": "{{date}}有一笔还款早于这个日期",
     "alreadyPaid": "已还{{amount}}",
@@ -593,7 +612,11 @@
     "editOut": "编辑支出",
     "newIn": "收入",
     "newOut": "支出",
-    "pickCat": "请选择分类"
+    "pickCat": "请选择分类",
+    "copy": "复制",
+    "duplicate": "再记一笔",
+    "copied": "已复制",
+    "notCopied": "无法复制"
   },
   "entries": {
     "fullHistory": "打开明细",
@@ -1010,6 +1033,28 @@
     "showNone": "没有记录",
     "swap": "交换转出和转入",
     "savedGone": "已保存 · 已不在此列表中"
+  },
+  "many": {
+    "bar": "更改所选",
+    "catTitle_other": "{{count}}条记录的分类",
+    "accTitle_other": "{{count}}条记录的账户",
+    "move_other": "把{{count}}条记录移到{{account}}",
+    "changed_other": "已更改{{count}}条记录",
+    "stay_other": "{{count}}条记录保持不变",
+    "stayTransfer": "这笔转账保持不变",
+    "oneCur": "请只选一种货币"
+  },
+  "kind": {
+    "button": "类型：{{kind}}，更改",
+    "menu": "记录类型",
+    "owesNoMore": "{{who}}不再欠你{{amount}}",
+    "oweNoMore": "你不再欠{{who}}{{amount}}",
+    "chargeStays": "{{amount}}费用保留",
+    "extraStays": "{{amount}}额外款保留",
+    "extraFirst": "请先移除额外款",
+    "chargesFirst": "请先移除费用",
+    "whoPaid": "你还给了谁？",
+    "whoGot": "谁还了你？"
   },
   "archive": {
     "title": "已归档",

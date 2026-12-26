@@ -83,6 +83,11 @@ const ok = (c, m) => {
       return { left: i.left, nextDue: i.nextDue, dueAmt: i.dueAmt, st: i.st, rem: i.rem };
     }, id);
   const m = n => page.evaluate(n => money(n, "BDT"), n);
+  /* what a reminder asks for on day `on`: the amounts of the days that have come (or the first), and all that is left */
+  const asks = (x, on = d.t) => {
+    const came = x.days.filter(y => y.date <= on);
+    return [(came.length ? came : x.days.slice(0, 1)).reduce((a, y) => a + y.amount, 0), x.left];
+  };
 
   // ---- 1. 300 due yesterday, then 1000 more today, due in 5 days
   await seed([lend("L", "Rahim", d.m2)], [draw("a1", "L", 300, d.m2, d.m1), draw("b2", "L", 1000, d.t, d.p5)]);
@@ -95,7 +100,7 @@ const ok = (c, m) => {
   );
   let r = (await rem()).dues;
   ok(
-    r.length === 1 && r[0].date === d.m1 && r[0].amount === (await m(300)) && r[0].total === (await m(1300)),
+    r.length === 1 && r[0].date === d.m1 && asks(r[0]).join() === "300,1300",
     "reminder asks for 300, with 1,300 in all: " + JSON.stringify(r)
   );
   await act("tab", "assets");
@@ -147,7 +152,7 @@ const ok = (c, m) => {
   i = await info("L");
   r = (await rem()).dues;
   ok(i.dueAmt === 200 && i.left === 1200 && i.st === "overdue", "after 100: 200 still overdue of 1200");
-  ok(r[0].amount === (await m(200)) && r[0].total === (await m(1200)), "reminder follows: 200, 1,200 in all");
+  ok(asks(r[0]).join() === "200,1200", "reminder follows: 200, 1,200 in all");
 
   // ---- 3. the rest of the 300 paid: the next due day moves on to the 1000's, no longer overdue
   await act("loan-open", "L");
@@ -162,7 +167,7 @@ const ok = (c, m) => {
     "300 paid off, next due is the 1000's: " + JSON.stringify(i)
   );
   ok(
-    r.length === 1 && r[0].date === d.p5 && r[0].amount === (await m(1000)) && r[0].total === "",
+    r.length === 1 && r[0].date === d.p5 && r[0].days.length === 1 && asks(r[0]).join() === "1000,1000",
     "reminder moves to the 1000's day, no total: " + JSON.stringify(r)
   );
   await act("loan-open", "L");
@@ -183,7 +188,7 @@ const ok = (c, m) => {
   await settle();
   r = (await rem()).dues;
   ok(
-    r[0].amount === (await m(1300)) && r[0].total === "" && r[0].date === d.m2,
+    asks(r[0]).join() === "1300,1300" && r[0].date === d.m2 && r[0].days.map(x => x.amount).join() === "300,1000",
     "both due: 1,300 from the older day: " + JSON.stringify(r)
   );
 
@@ -285,7 +290,7 @@ const ok = (c, m) => {
   i = await info("X");
   r = (await rem()).dues;
   ok(
-    i.dueAmt === 350 && i.left === 1350 && (r.find(x => x.id === "X") || {}).amount === (await m(350)),
+    i.dueAmt === 350 && i.left === 1350 && asks(r.find(x => x.id === "X")).join() === "350,1350",
     "300 + 50 extra due yesterday: 350 due, 1,350 in all, the reminder asks for 350 " + JSON.stringify([i, r])
   );
   await page.evaluate(() => loanOpen("X"));

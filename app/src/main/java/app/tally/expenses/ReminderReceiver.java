@@ -17,26 +17,32 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.text.NumberFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
 /**
  * Shows Tally's reminders. The page sends its reminder settings with Android.setReminders(json):
  *   {daily:{on,h,m}, lastEntry:"yyyy-MM-dd", check:{on,h,m,days,text,checked}, duesAt:{h,m},
- *    dues:[{id,date,kind:"borrow"|"lend",who,amount,total?} | {id,monthly,since,kind,who,amount}]}
+ *    dues:[{id,date,kind:"borrow"|"lend",who,days:[{date,amount}],left,fmt} | {id,monthly,since,kind,who,amount}]}
  * - daily: at h:m, "Nothing written today" if lastEntry is not today; re-armed for the next day.
  * - check: at h:m, "Do your balances still match?" with the balances in text, unless checked (the day the balances
  *   were last confirmed) is today. Only on the weekdays in days (0 is Sunday; none: every day, see
  *   {@link CheckDays}). Tapping it opens the balance check on Home.
  * - dues: on the due date at duesAt (and each day while overdue), with "Record payment", "+1 day", "+1 week".
- *   amount is what is due by date; total (only when larger) is the whole tab, shown after the date.
+ *   days is what is due on each day still ahead or missed, date the first of them; left the whole tab, said when it is
+ *   more than what has come. The shell adds them up as days come and are put off while Tally stays closed, and writes
+ *   the sums with fmt ({@link DueDays}). No amounts, left or fmt while balances are hidden: dots.
+ *   One saved by 1.5.10, read until the page has synced once, has finished texts instead: amount, total and next.
  *   The +N buttons move the stored date and queue {type:"extend",id,days} for the page (Android.takeActions()).
  *   A loan with no payback day comes with monthly (the day of the month it was lent) and since (that date) instead of
  *   a date: once a month at duesAt, with "Record payment" and "Set a due date"; one whose day passed while the phone
@@ -302,11 +308,22 @@ public class ReminderReceiver extends BroadcastReceiver {
         if (nextCame(d, today())) joinNext(d);
         String id = d.optString("id"), date = d.optString("date"), who = d.optString("who"), amount = d.optString("amount");
         String total = d.optString("total");
+        List<DueDays.Day> came = null;
+        DueDays.Money money = null;
+        if (d.has("days")) {
+            List<DueDays.Day> days = days(d);
+            came = DueDays.came(days, today());
+            if (came.isEmpty() && !days.isEmpty()) came.add(days.get(0));
+            money = money(d.optJSONObject("fmt"));
+            double due = DueDays.sum(came);
+            amount = figure(due, money);
+            total = d.optDouble("left", 0) > due + 0.0005 ? figure(d.optDouble("left"), money) : "";
+        }
         if (who.isEmpty()) who = ctx.getString(R.string.n_someone); // a loan without a name
         boolean lend = "lend".equals(d.optString("kind")), monthly = d.has("monthly");
         boolean dueToday = date.equals(today());
         int base = code(ctx, id);
-        String title, text;
+        String title, text, lines = null;
         Notification.Action[] actions;
         if (monthly) {
             title = ctx.getString(lend ? R.string.n_still_owes_you : R.string.n_you_still_owe, who, amount);
@@ -320,14 +337,46 @@ public class ReminderReceiver extends BroadcastReceiver {
             // one wording both ways: the title already says who owes whom
             text = (dueToday ? ctx.getString(R.string.n_due_today) : ctx.getString(R.string.n_due_was, pretty(ctx, date)))
                     + (total.isEmpty() ? "" : " · " + ctx.getString(R.string.n_in_all, total));
+            if (came != null && came.size() > 1) lines = lines(ctx, came, money, total);
             actions = new Notification.Action[] {
                     action(ctx, ctx.getString(R.string.n_record), openApp(ctx, "loan:" + id + ":pay", base + 1)),
                     action(ctx, ctx.getString(R.string.n_plus_day), extendIntent(ctx, id, 1, base + 2)),
                     action(ctx, ctx.getString(R.string.n_plus_week), extendIntent(ctx, id, 7, base + 3)),
             };
         }
-        show(ctx, CH_DUES, base, title, text, openApp(ctx, "loan:" + id, base), actions, quiet);
+        show(ctx, CH_DUES, base, title, text, lines, openApp(ctx, "loan:" + id, base), actions, quiet);
         if (!quiet) prefs(ctx).edit().putString("shown:" + id, today()).apply();
+    }
+
+    /** Several days that came: each amount with its day, oldest first (past six, five and how many more), then all. */
+    private static String lines(Context ctx, List<DueDays.Day> came, DueDays.Money money, String total) {
+        int n = came.size(), said = n > 6 ? 5 : n;
+        StringBuilder b = new StringBuilder();
+        for (DueDays.Day d : came.subList(0, said)) {
+            String fig = figure(d.amount, money);
+            b.append(b.length() == 0 ? "" : "\n").append(d.date.equals(today())
+                    ? ctx.getString(R.string.n_line_today, fig) : ctx.getString(R.string.n_line_was, fig, pretty(ctx, d.date)));
+        }
+        if (n > said) b.append("\n").append(ctx.getString(R.string.n_line_more, NumberFormat.getInstance(Lang.fmt(ctx)).format(n - said)));
+        if (!total.isEmpty()) b.append("\n").append(ctx.getString(R.string.n_in_all, total));
+        return b.toString();
+    }
+
+    private static String figure(double n, DueDays.Money money) { return money == null ? "••••" : DueDays.figure(n, money); }
+
+    private static List<DueDays.Day> days(JSONObject d) {
+        JSONArray a = d.optJSONArray("days");
+        List<DueDays.Day> out = new ArrayList<>();
+        for (int i = 0; a != null && i < a.length(); i++) {
+            JSONObject x = a.optJSONObject(i);
+            if (x != null) out.add(new DueDays.Day(x.optString("date"), x.optDouble("amount", 0)));
+        }
+        return out;
+    }
+
+    private static DueDays.Money money(JSONObject f) {
+        return f == null ? null : new DueDays.Money(f.optString("pre"), f.optString("suf"), f.optString("dec", "."),
+                f.optString("grp"), f.optInt("g1", 3), f.optInt("g2", 3), f.optInt("min", 1), f.optInt("dp", 2), f.optString("zero", "0"));
     }
 
     /**
@@ -404,12 +453,18 @@ public class ReminderReceiver extends BroadcastReceiver {
     /** quiet: replaces the notice with this id in place, without sound or vibration (setOnlyAlertOnce). */
     static void show(Context ctx, String channel, int nid, String title, String text, PendingIntent tap,
                      Notification.Action[] actions, boolean quiet) {
+        show(ctx, channel, nid, title, text, null, tap, actions, quiet);
+    }
+
+    /** big: what the opened notice says instead of text (null: the same). */
+    private static void show(Context ctx, String channel, int nid, String title, String text, String big, PendingIntent tap,
+                             Notification.Action[] actions, boolean quiet) {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
         channels(ctx);
         Notification.Builder b = builder(ctx, channel);
         b.setSmallIcon(R.drawable.ic_notif).setContentTitle(title).setContentText(text)
-                .setStyle(new Notification.BigTextStyle().bigText(text))
+                .setStyle(new Notification.BigTextStyle().bigText(big == null ? text : big))
                 .setAutoCancel(true).setContentIntent(tap).setOnlyAlertOnce(quiet)
                 // on a lock screen that hides sensitive content: which kind of reminder, never names or amounts
                 .setPublicVersion(builder(ctx, channel).setSmallIcon(R.drawable.ic_notif).setContentTitle("Tally")
@@ -462,7 +517,7 @@ public class ReminderReceiver extends BroadcastReceiver {
     }
 
     /*
-     * A loan's "next" is its due day after the first, which the page can't send again while Tally stays closed:
+     * Before "days" (a config 1.5.10 saved, until the page syncs), a loan's "next" is its due day after the first:
      * {date, amount, total} what is due on it alone, {both, bothTotal} what is due with the first.
      */
 
@@ -482,6 +537,16 @@ public class ReminderReceiver extends BroadcastReceiver {
 
     /** What was due by {@code t} (or by its day) moves to {@code to}; a due day before that comes first. */
     private static void putOff(JSONObject d, String to, String t) throws JSONException {
+        if (d.has("days")) {
+            boolean hidden = !d.has("fmt");
+            JSONArray days = new JSONArray();
+            for (DueDays.Day x : DueDays.putOff(days(d), to, t)) {
+                JSONObject o = new JSONObject().put("date", x.date);
+                days.put(hidden ? o : o.put("amount", x.amount));
+            }
+            d.put("days", days).put("date", days.getJSONObject(0).optString("date"));
+            return;
+        }
         if (nextCame(d, t)) joinNext(d);
         JSONObject n = d.optJSONObject("next");
         String was = d.optString("date");

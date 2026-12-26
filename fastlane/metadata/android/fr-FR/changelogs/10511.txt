@@ -1,0 +1,5 @@
+- Une opération peut changer de type : touchez-le dans le titre du formulaire.
+- Plusieurs opérations à la fois : une catégorie ou un compte pour toutes.
+- Réunissez une personne écrite de deux façons, corrigez la devise d’un compte.
+- Copiez une opération en texte ou dupliquez-la pour aujourd’hui.
+- Les rappels citent chaque montant dû.

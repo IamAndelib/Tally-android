@@ -36,6 +36,8 @@
     "../app/src/main/assets/js/homecats.js",
     "../app/src/main/assets/js/loans.js",
     "../app/src/main/assets/js/sheets.js",
+    "../app/src/main/assets/js/change.js",
+    "../app/src/main/assets/js/kind.js",
     "../app/src/main/assets/js/assets.js",
     "../app/src/main/assets/js/trade.js",
     "../app/src/main/assets/js/summary.js",

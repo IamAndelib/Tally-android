@@ -966,7 +966,14 @@ function withUndo(msg, change, fx, after) {
     drawn = () => !!$("#app").querySelector('.tx.en[data-v="' + CSS.escape(row) + '"]'),
     hist = V.screen === "history",
     near = row && (hist || drawn()) ? rowsAround([row]) : null; // where an entry saved out of its list goes
-  change();
+  try {
+    change();
+  } catch (e) {
+    /* failed part way: what it did so far goes, or the next save would store half a change */
+    Object.assign(S, before);
+    TXIX = LOANIX = LPC = RBC = null; // worked out on the half-made one
+    throw e;
+  }
   FX = fx || {};
   commit();
   FX = {};
@@ -1007,17 +1014,18 @@ const saveChecked = (mutate, date, msg, fx) =>
     closeSheet();
     withUndo(msg, mutate, fx);
   });
-/* whether change() would go through (it returns false when it can't): tried on copies of the entries, loans and assets,
+/* whether change() would go through (it returns false when it can't): tried on copies of the entries, loans, accounts and assets,
    as guardOverdraw() tries one, so nothing is changed */
 function tryChange(change) {
-  const { txns, loans, assets } = S;
+  const { txns, loans, accounts, assets } = S;
   S.txns = txns.map(t => ({ ...t }));
   S.loans = loans.map(l => ({ ...l }));
+  S.accounts = accounts.map(a => ({ ...a }));
   S.assets = assets.map(x => ({ ...x }));
   try {
     return change() !== false;
   } finally {
-    Object.assign(S, { txns, loans, assets });
+    Object.assign(S, { txns, loans, accounts, assets });
   }
 }
 /* every account's balance as it would be after a change, tried on copies so the real data is never touched */
@@ -1035,6 +1043,32 @@ function balancesAfter(change) {
     Object.assign(S, { txns, loans, accounts, assets });
   }
 }
+/* a balance below zero and lower than it was */
+const sinks = (n, o) => n < -0.0005 && n < o - 0.0005;
+/* the first day at whose end change() leaves an account (not a card) below zero and lower than it was, or "": for a
+   change to entries of several days, which can dip on any day in between. change() must leave every entry's day alone. */
+function firstDip(change) {
+  let after = [];
+  const ends = () => {
+      const b = openingBalances(),
+        out = [];
+      [...S.txns]
+        .sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0))
+        .forEach((t, i, all) => {
+          applyEntry(b, t);
+          if (!all[i + 1] || all[i + 1].date !== t.date) out.push({ date: t.date, b: { ...b } });
+        });
+      return out;
+    },
+    before = ends(),
+    own = S.accounts.filter(a => a.type !== "card");
+  balancesAfter(() => {
+    change();
+    after = ends();
+  });
+  const d = after.find((x, i) => own.some(a => sinks(x.b[a.id], before[i].b[a.id])));
+  return d ? d.date : "";
+}
 /* Money sources (not credit cards) shouldn't go below zero. Try the change on a copy first; if it would take an account
    below zero (now, or at the end of that day) and lower than it already was, ask before saving. */
 function guardOverdraw(mutate, date, proceed) {
@@ -1045,13 +1079,12 @@ function guardOverdraw(mutate, date, proceed) {
       mutate();
       d1 = balances(addDays(date, 1));
     });
-  const low = (n, o) => n < -0.0005 && n < o - 0.0005;
-  const bad = S.accounts.find(a => a.type !== "card" && (low(b1[a.id], b0[a.id]) || low(d1[a.id], d0[a.id])));
+  const bad = S.accounts.find(a => a.type !== "card" && (sinks(b1[a.id], b0[a.id]) || sinks(d1[a.id], d0[a.id])));
   if (!bad) {
     proceed();
     return;
   }
-  const now = low(b1[bad.id], b0[bad.id]),
+  const now = sinks(b1[bad.id], b0[bad.id]),
     had = now ? b0[bad.id] : d0[bad.id],
     will = now ? b1[bad.id] : d1[bad.id];
   const v = { account: bad.name, had: money(had, bad.currency), will: signed(will, bad.currency), day: dayLabel(date) },
@@ -1100,6 +1133,10 @@ const accUsers = id => {
   const on = t => !!t && (t.account === id || t.to === id);
   return S.txns.filter(t => on(t) && !(t.feeOf && on(entry(t.feeOf))));
 };
+/* transfer t has an amount of its own for what arrived: between two currencies, or one that differs from what left
+   (an account's currency put right since: relabel()) */
+const arrivedOwn = t =>
+  t.toAmount != null && (t.toAmount !== t.amount || (acc(t.account) || {}).currency !== (acc(t.to) || {}).currency);
 /* the loans and lendings that hold account id: one with an entry on it, cleared ones too */
 const accLoans = id => S.loans.filter(l => S.txns.some(t => t.type === "loan" && t.loan === l.id && t.account === id));
 /* transfer t is going, but the money its charge cost stays spent: the charge stands on its own, still in Charges */

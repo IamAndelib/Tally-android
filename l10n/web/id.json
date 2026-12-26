@@ -78,7 +78,6 @@
     "owedStart": "Utang awal",
     "openingHint": "Sebelum transaksi pertamamu di sini",
     "owedNowHint": "Utang yang tertera di kartu saat ini",
-    "curLockedAria": "Mata uang: {{currency}}. Terkunci: akun ini punya transaksi",
     "add": "Tambah akun",
     "nameIt": "Beri nama akun",
     "notNumber": "Saldo itu bukan angka",
@@ -112,7 +111,14 @@
     "moveHas": "{{amount}} di {{name}} ikut pindah, lalu {{name}} dihapus",
     "moveOwes": "Utang {{amount}} di {{name}} ikut pindah, lalu {{name}} dihapus",
     "moveThen": "Lalu {{name}} dihapus",
-    "archivedSt": "Diarsipkan"
+    "archivedSt": "Diarsipkan",
+    "curQ": "Ganti {{name}} ke {{cur}}?",
+    "curLoans_other": "{{count}} utang atau piutang",
+    "curCheck_other": "{{count}} transfer perlu dicek",
+    "curCents": "sen tetap tersimpan",
+    "curCleared": "{{who}}: akan tampil lunas",
+    "curStop": "{{who}}: utang ini juga memakai {{account}}",
+    "curStopFix": "Pindahkan dulu transaksi itu"
   },
   "asset": {
     "fallbackName": "Aset",
@@ -528,6 +534,19 @@
     "onlyBorrowPays_other": "Ini satu-satunya transaksinya: utang dan {{count}} pembayarannya ikut terhapus.",
     "editEntry": "Ubah transaksi",
     "rename": "Ganti nama",
+    "join": {
+      "sameAs": "Orang yang sama dengan",
+      "title": "Gabungkan {{a}} dan {{b}}?",
+      "lend": "{{who}} berutang total {{amount}} padamu",
+      "borrow": "Kamu berutang total {{amount}} kepada {{who}}",
+      "names": "{{from}} menjadi {{to}} di mana-mana",
+      "extras": "Tambahan: {{before}} → {{after}}",
+      "charges": "Biaya: {{before}} → {{after}}",
+      "extrasDays": "Tambahan pindah ke hari lain",
+      "chargesDays": "Biaya pindah ke hari lain",
+      "keep": "Simpan keduanya",
+      "join": "Gabungkan"
+    },
     "dueBefore": "Tanggal itu sebelum uangnya dipinjamkan atau dipinjam",
     "payBefore": "Ada pembayaran pada {{date}} sebelum itu",
     "alreadyPaid": "Sudah dibayar {{amount}}",
@@ -593,7 +612,11 @@
     "editOut": "Ubah pengeluaran",
     "newIn": "Pemasukan",
     "newOut": "Pengeluaran",
-    "pickCat": "Pilih kategori"
+    "pickCat": "Pilih kategori",
+    "copy": "Salin",
+    "duplicate": "Duplikat",
+    "copied": "Disalin",
+    "notCopied": "Tidak bisa disalin"
   },
   "entries": {
     "fullHistory": "Buka Riwayat",
@@ -1010,6 +1033,28 @@
     "showNone": "Tidak ada transaksi",
     "swap": "Tukar asal dan tujuan",
     "savedGone": "Disimpan · tidak lagi ada di daftar ini"
+  },
+  "many": {
+    "bar": "Ubah yang dipilih",
+    "catTitle_other": "Kategori untuk {{count}} transaksi",
+    "accTitle_other": "Akun untuk {{count}} transaksi",
+    "move_other": "Pindahkan {{count}} transaksi ke {{account}}",
+    "changed_other": "{{count}} transaksi diubah",
+    "stay_other": "{{count}} transaksi tetap seperti semula",
+    "stayTransfer": "Transfer tetap seperti semula",
+    "oneCur": "Pilih satu mata uang saja"
+  },
+  "kind": {
+    "button": "Jenis: {{kind}}, ganti",
+    "menu": "Jenis transaksi",
+    "owesNoMore": "{{who}} tidak lagi berutang {{amount}} padamu",
+    "oweNoMore": "Kamu tidak lagi berutang {{amount}} pada {{who}}",
+    "chargeStays": "Biaya {{amount}} tetap ada",
+    "extraStays": "Tambahan {{amount}} tetap ada",
+    "extraFirst": "Hapus dulu tambahannya",
+    "chargesFirst": "Hapus dulu biayanya",
+    "whoPaid": "Kamu membayar kembali ke siapa?",
+    "whoGot": "Siapa yang membayar kembali?"
   },
   "archive": {
     "title": "Arsip",

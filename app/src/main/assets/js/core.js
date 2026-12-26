@@ -148,6 +148,16 @@ const ARCH_BOX =
   "M200-640v440h560v-440H200Zm0 520q-33 0-56.5-23.5T120-200v-499q0-14 4.5-27t13.5-24l50-61q11-14 27.5-21.5T250-840h460q18 0 34.5 7.5T772-811l50 61q9 11 13.5 24t4.5 27v499q0 33-23.5 56.5T760-120H200Zm16-600h528l-34-40H250l-34 40Z";
 const icArchive = () => icSym("M480-240l160-160-56-56-64 64v-168h-80v168l-64-64-56 56 160 160Z" + ARCH_BOX);
 const icUnarchive = () => icSym("M440-240h80v-168l64 64 56-56-160-160-160 160 56 56 64-64v168Z" + ARCH_BOX);
+/* Material Icons' content copy and add to photos (24 px viewBox, as ic()'s): an opened entry's Copy and Duplicate */
+const icPath = d => '<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="' + d + '"/></svg>';
+const icCopy = () =>
+  icPath(
+    "M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"
+  );
+const icDuplicate = () =>
+  icPath(
+    "M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12zm-7-2h2v-3h3V9h-3V6h-2v3h-3v2h3z"
+  );
 const $ = s => document.querySelector(s);
 const esc = s =>
   String(s ?? "").replace(

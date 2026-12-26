@@ -520,6 +520,8 @@ function inspect() {
       if (!!a.closest(".hfs-foot") !== !!b.closest(".hfs-foot")) continue;
       // so do the period arrows over the label's padding (on top of it, each keeping its 48px)
       if (a.closest(".pnav") && b.closest(".pnav")) continue;
+      // the selection's bar at the bottom over the rows that scroll behind it (3c: the last one can clear it)
+      if (!!a.closest(".selbar") !== !!b.closest(".selbar")) continue;
       // and History's pinned block over the entries that scroll under it
       if (pinned(a) !== pinned(b)) continue;
       const x = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left),
@@ -538,6 +540,10 @@ function inspect() {
     if (r.right > winW + 1 || r.left < -1)
       out.push("bar control off screen " + name(e) + " " + Math.round(r.left) + "–" + Math.round(r.right));
   }
+  // 3c. the selection's bar never hides the last rows for good: the page leaves room for all of it at its end
+  const selb = layer.id === "app" && layer.querySelector(".selbar");
+  if (selb && parseFloat(getComputedStyle(document.querySelector("main")).paddingBottom) < selb.offsetHeight)
+    out.push("no room to scroll the last row clear of the selection's bar");
   // 11. every control in view can be tapped: nothing lies on top of its middle (a bar, a scrim, another layer). One
   //     only partly in view (under the bottom bar, past its panel's edge, behind the keypad) is reached by scrolling.
   const nav = layer.id === "app" && document.querySelector("#nav"),
@@ -565,7 +571,7 @@ function inspect() {
     // (the calculator's caret mirror, its blinking caret too, lies over the amount on purpose: a tap there places the
     // caret)
     // (under the bottom bar: reached by scrolling)
-    if (hit && hit.closest("#nav")) continue;
+    if (hit && (hit.closest("#nav") || (hit.closest(".selbar") && !e.closest(".selbar")))) continue;
     // (under History's pinned block, scrolled: reached by scrolling back)
     if (scrollY > 0 && hit && pinned(hit) && !pinned(e)) continue;
     if (hit && hit !== e && !e.contains(hit) && !hit.closest('[data-act="calc-pos"]'))
@@ -1368,6 +1374,63 @@ function inspect() {
     await shot(
       "transfer",
       ev(() => trSheet())
+    );
+    /* an entry changed to another kind: the menu under its form's title, then each form it can become */
+    const asKind = to => async () =>
+      page.evaluate(to => {
+        const t = S.txns.find(t => kindOf(t) === "out" && !t.feeId && !t.archived);
+        txSheet(t.id);
+        if (!to) return kindMenu($('#sheet [data-act="kind"]'));
+        F.kd = { payee: "Maria Fernandez de la Cruz" };
+        pickKind(to);
+      }, to);
+    await shot("kind-menu", asKind(""));
+    await shot("kind-received", asKind("in"));
+    await shot("kind-transfer", asKind("tr"));
+    await shot("kind-lent", asKind("lent"));
+    await shot(
+      "kind-paid",
+      ev(() => {
+        S.loans.push({
+          id: "Lk",
+          ts: 1,
+          kind: "borrow",
+          person: "Maria Fernandez de la Cruz",
+          account: "b",
+          date: "2026-01-01",
+        });
+        S.txns.push({
+          id: "tk",
+          ts: 1,
+          date: "2026-01-01",
+          type: "loan",
+          amount: 1234.5,
+          account: "b",
+          loan: "Lk",
+          dir: "in",
+          principal: true,
+        });
+        txSheet(S.txns.find(t => kindOf(t) === "out" && !t.feeId && t.account === "b" && !t.archived).id);
+        pickKind("paid");
+        payPick("Lk");
+      })
+    );
+    await page.evaluate(() => {
+      S.loans = S.loans.filter(l => l.id !== "Lk");
+      S.txns = S.txns.filter(t => t.id !== "tk");
+    });
+    /* an account in the wrong currency: the question, on its form */
+    await shot(
+      "currency-question",
+      ev(() => {
+        accForm("c");
+        relabelAsk(
+          "c",
+          "EUR",
+          () => relabel("c", "EUR"),
+          () => {}
+        );
+      })
     );
     /* between two currencies: what arrived is an amount field of its own (its code, its calculator), a charge open */
     await shot("transfer-currencies", async () => {

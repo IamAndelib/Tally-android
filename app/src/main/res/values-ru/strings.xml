@@ -30,6 +30,9 @@
     <string name="n_due_was">Срок был %1$s</string>
     <!-- %1$s: вся сумма, которую ещё должны -->
     <string name="n_in_all">всего %1$s</string>
+    <string name="n_line_was">%1$s: срок был %2$s</string>
+    <string name="n_line_today">%1$s: срок сегодня</string>
+    <string name="n_line_more">+ ещё %1$s</string>
     <string name="n_record">Записать платёж</string>
     <string name="n_plus_day">+1 день</string>
     <string name="n_plus_week">+1 неделя</string>

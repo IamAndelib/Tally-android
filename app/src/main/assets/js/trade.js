@@ -265,10 +265,18 @@ function tradeHas() {
   const n = keepDp(x.qty + (t ? (t.amount < 0 ? -1 : 1) * (t.qty || 0) - (x.short || 0) : 0), 8);
   return t && t.amount > 0 ? Math.max(n, t.qty || 0) : n;
 }
+/* does the open form ask what the asset is worth beside what was paid: between two currencies, or where the buy it edits
+   has the two apart on the same account (its currency was put right since: relabel()) */
+function tradeTwo() {
+  const x = assetBy(F.asset),
+    a = acc(F.account),
+    t = F.id && entry(F.id);
+  if (!x || !a) return false;
+  return x.currency !== a.currency || (!!t && F.buy && !t.qty && t.account === a.id && t.worth !== -t.amount);
+}
 /* the account picked: the currency before the amounts, the second amount between two currencies, what it comes to */
 function tradeSync() {
   const a = acc(F.account),
-    x = assetBy(F.asset),
     sc = $("#sheet"),
     adds = $("#adds-wrap"),
     rest = $("#rest-wrap");
@@ -276,7 +284,7 @@ function tradeSync() {
   $("#amt-cur").textContent = a ? a.currency : "";
   addOnCur(sc, a ? a.currency : "");
   /* an entry whose asset is gone keeps what it has */
-  if (adds) adds.hidden = !x || !a || x.currency === a.currency;
+  if (adds) adds.hidden = !tradeTwo();
   if (rest) {
     rest.hidden = !F.part && !F.rest;
     if (!F.id) sc.querySelector('[data-act="trade-part"]').setAttribute("aria-checked", String(F.part));
@@ -308,7 +316,11 @@ function tradeBase() {
    last of it; while its figures are hidden neither what there is nor its price decides, as that would tell them. */
 function tradePrice(qty, amt) {
   const x = assetBy(F.asset),
-    a = acc(F.account);
+    a = acc(F.account),
+    t = F.id && entry(F.id);
+  /* its account's currency was put right since: the price it set stays while its figures do */
+  if (t && x && a && t.account === a.id && x.currency !== a.currency && priceLive(x, t))
+    if (qty === t.qty && amt === Math.abs(t.amount)) return t.setPrice;
   if (!x || !a || !counted(x) || x.currency !== a.currency || !(qty > 0) || !(amt > 0)) return null;
   const hid = tradeHid(),
     base = tradeBase(),
@@ -401,8 +413,8 @@ function saveTrade() {
   if (has != null && qty > has)
     return tradeHid() ? no("trade.tooMuch") : no("trade.haveOnly", { qty: qtyFig({ ...x, qty: has }) || "0" });
   if (!a) return no("common.pickAccount");
-  if (!(shown(amt, a.currency) > 0)) return no("common.enterAmount");
-  const two = !!x && x.currency !== a.currency,
+  if (!(shown(amt, a.currency) > 0) && !asStored(amt)) return no("common.enterAmount");
+  const two = tradeTwo(),
     adds = F.buy && !F.qty && two ? num("#f-adds") : null,
     rest = F.part || F.rest ? num("#f-rest") : null;
   if (F.buy && !F.qty && two && !(adds > 0)) return no("trade.typeAdds");

@@ -739,6 +739,12 @@ html[dir="rtl"] .strip.fade {
 .ringsw [data-v="in"] .ic {
   color: var(--got);
 }
+.ringsw [data-v="income"] .ic {
+  color: var(--got);
+}
+.p > .ringsw {
+  margin-bottom: 12px; /* over a sheet's categories (change.js, manyCatSheet) */
+}
 .ringsw + .balbar {
   margin-top: 4px;
 }
@@ -1376,6 +1382,16 @@ html[dir="rtl"] .strip.fade {
   color: var(--on-surface-variant);
   line-height: 1.45;
 }
+/* a question's figures, before → after, and the small line under them */
+.dialog .big {
+  margin: 0 4px 4px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.dialog .big + .hint {
+  margin: 0 4px;
+}
 .dlg-t,
 .dlg-x {
   overflow-wrap: anywhere; /* names quoted whole, however long */
@@ -1710,12 +1726,14 @@ input {
    each row a small label over a medium figure (the currency code before it) with its calculator and ✕ at the end and a
    thin line under it, then the preview */
 .aoline,
+.kindhint,
 .aoprev {
   font-size: 0.85rem;
   color: var(--on-surface-variant);
   line-height: 1.45;
 }
 .aoline b,
+.kindhint b,
 .aoprev b {
   color: var(--on-surface);
   font-weight: 700;
@@ -1723,6 +1741,9 @@ input {
 }
 .aoline {
   padding: 10px 2px 2px;
+}
+.kindhint {
+  padding: 12px 2px 0;
 }
 .aoprev {
   padding: 10px 16px 4px;
@@ -2387,20 +2408,43 @@ mark.hl {
 .txo .lbox .lfoot + .lfoot {
   margin-top: 4px;
 }
+/* its actions: equal tiles in one row, the icon over the word; .two (a word too long for its share: fitFigures): two by
+   two, a last one alone across both */
 .txo .acts {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+  max-width: 30rem;
+  margin-inline: auto;
 }
 .txo .acts .btn {
-  width: auto;
-  flex: none;
-  padding: 6px 16px;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 60px;
+  padding: 8px 2px;
+  border-radius: 16px;
+  font-size: 0.8rem;
+  line-height: 1.15;
+}
+.txo .acts .btn.dng {
+  background: var(--surface-low);
 }
 .txo .acts .btn .ic {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
+}
+.txo .acts.two {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.txo .acts.two .btn {
+  overflow-wrap: anywhere; /* a word wider than half the row (a phone's own font) wraps, never cut */
+  text-align: center;
+}
+.txo .acts.two .btn:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 /* an account, lending or asset row (.stk) in a tight list: the icon on the left in the middle; its name, balance and
    type below each other from the left */
@@ -2683,6 +2727,57 @@ mark.hl {
   background: var(--primary-container);
   color: var(--on-primary-container);
 }
+/* what the entry is, in its form's title: 36 high, 48 to tap */
+.kindh {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+.sheet .kindh h2 {
+  min-width: min-content;
+  overflow-wrap: normal;
+}
+.kindb {
+  max-width: 100%;
+  min-height: 48px;
+}
+.kindb span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 4px 8px 4px 14px;
+  border-radius: 18px;
+  background: var(--surface-high);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: start;
+}
+.kindb .ic {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+/* an edit form's foot: Delete and Save changes on one line, one above the other where a word doesn't fit */
+.efoot {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  gap: 10px;
+  margin-top: 20px;
+}
+.efoot .btn {
+  flex: 1 1 0;
+  width: auto;
+  min-width: min-content;
+  padding-inline: 16px;
+}
+.efoot .btn:last-child {
+  flex-grow: 2;
+}
 /* the loan sheet's title (loanTitle): the person's name centred, as wide on the left as ✕ on the right, a pencil
    beside it; the whole is the button that renames them, then the field it is edited in */
 .sheet .h.lhead::before {
@@ -2715,6 +2810,32 @@ mark.hl {
   width: 1.4rem;
   height: 1.4rem;
   color: var(--primary);
+}
+/* "Same person as": the other names, under the one being written */
+.joinrow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 8px;
+  margin-bottom: 12px;
+}
+.joinrow .lbl {
+  flex: 0 0 100%;
+  margin: 0;
+  text-align: center;
+}
+/* drawn low, touched at the full 48px */
+.joinrow .chip {
+  position: relative;
+  overflow: visible;
+  min-height: 36px;
+  max-width: 100%;
+  padding-inline: 14px;
+}
+.joinrow .chip::after {
+  content: "";
+  position: absolute;
+  inset: -7px 0;
 }
 .lname-in {
   text-align: center;
@@ -3010,6 +3131,80 @@ body.hasnav main {
 }
 body.hasnav .snack {
   bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+}
+/* History's selection: what can be done with it, at the bottom edge as wide as the list */
+.selbar {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0;
+  z-index: 5;
+  width: 100%;
+  max-width: 520px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+  background: var(--surface-container);
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -1px 0 var(--outline-variant);
+}
+.selbar button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: 6px 2px;
+  border-radius: 16px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.selbar .ic {
+  width: 24px;
+  height: 24px;
+  color: var(--on-surface-variant);
+}
+.selbar button:last-child,
+.selbar button:last-child .ic {
+  color: var(--spent);
+}
+.selbar button:disabled,
+.selbar button[aria-disabled="true"] {
+  opacity: 0.38;
+}
+.selbar.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+body.selecting main {
+  padding-bottom: calc(var(--selbar) + 24px);
+}
+body.selecting .snack {
+  bottom: calc(var(--selbar) + 8px);
+}
+/* what a change to several entries does: balances before and after, and what stays as it is */
+.chsum {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--surface-container);
+  display: grid;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: var(--on-surface-variant);
+}
+.chsum .r {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  color: var(--on-surface);
+  font-variant-numeric: tabular-nums;
+}
+.chsum .r > :last-child {
+  margin-inline-start: auto;
 }
 /* loans */
 .loanbtns {
@@ -3903,8 +4098,28 @@ html.lock {
   gap: 10px;
   margin-top: 20px;
 }
+/* a question whose way out is the cross in its corner: the title goes round it, a line for each fact below */
+.qh {
+  position: relative;
+  margin-right: -12px;
+}
+.qh .qx {
+  position: absolute;
+  top: -12px;
+  right: 0;
+}
+.qh .dlg-t::before {
+  content: "";
+  float: right;
+  width: 40px;
+  height: 1.5em;
+}
+.qh ~ .dlg-x {
+  white-space: pre-line;
+}
 .cd-btns.cd-row {
   flex-direction: row;
+  flex-wrap: wrap; /* they stack where a word doesn't fit half the width */
 }
 .cd-btns .btn {
   flex: 0 0 auto;
@@ -3916,7 +4131,8 @@ html.lock {
 }
 .cd-btns.cd-row .btn {
   flex: 1 1 0;
-  min-width: 0;
+  min-width: min-content;
+  overflow-wrap: break-word;
 }
 /* the last two side by side, as wide as each other; where a word doesn't fit they stack, the second above the first (the
    way out stays last) */
@@ -3967,7 +4183,8 @@ html.lock {
 /* Larger screens, by Material 3 window size class (the widths are RAIL_AT and PANES_AT in js/screens.js).
    Medium, 600px+ (unfolded foldables, tablets upright): a wider column. */
 @media (min-width: 600px) {
-  main {
+  main,
+  .selbar {
     max-width: 640px;
   }
 }
@@ -4570,6 +4787,23 @@ body.land .hmon .hcol {
   flex: none;
   width: 20px;
   height: 20px;
+}
+/* the kinds an entry can become: an icon each, the chosen one tinted and ticked */
+.kmenu {
+  padding: 6px;
+  border-radius: 20px;
+}
+.kmenu .hmi {
+  gap: 12px;
+  border-radius: 14px;
+  padding: 0 14px;
+}
+.kmenu .hmi .ic {
+  width: 24px;
+  height: 24px;
+}
+.kmenu .hmi[aria-pressed="true"] {
+  font-weight: 600;
 }
 .hmi[aria-pressed="true"] {
   background: var(--secondary-container);
