@@ -446,6 +446,70 @@ const J = x => JSON.stringify(x);
     await de.close();
   });
 
+  /* a change to many entries that fails part way must not leave its first half for the next save to store */
+  await part("a change that fails half way", async page => {
+    const r = await page.evaluate(() => {
+      const d = blank(),
+        t = (id, o) => ({
+          id,
+          ts: 1,
+          date: today(),
+          type: "expense",
+          amount: 5,
+          account: "a",
+          note: "",
+          cat: "food",
+          ...o,
+        }),
+        all = () =>
+          JSON.stringify([
+            S.txns,
+            S.loans,
+            S.accounts,
+            S.assets,
+            S.cats,
+            balances(),
+            S.loans.map(l => loanInfo(l).left),
+          ]);
+      S = migrate({
+        ...d,
+        settings: { ...d.settings, cur: "USD", lastCheck: today(), backupAsk: today() },
+        accounts: ["a", "b"].map(id => ({ id, name: id, type: "bank", currency: "USD", opening: 100 })),
+        loans: [{ id: "l", ts: 1, kind: "lend", person: "Ann", account: "a", date: today(), note: "", status: "open" }],
+        txns: [t("x"), t("y"), t("d", { type: "loan", loan: "l", dir: "out", principal: true, cat: undefined })],
+      });
+      commit();
+      const was = all(),
+        fail = f => {
+          try {
+            withUndo("x", () => {
+              f();
+              runBal(); // the figures kept while drawing are worked out on the half-made change
+              loanParts();
+              throw new Error("half way");
+            });
+            return "no error";
+          } catch (e) {
+            return e.message;
+          }
+        },
+        said = [
+          fail(() => changeMany(["x"], { account: "b" })),
+          fail(() => toKind("d", "out", { amount: 9, account: "b", date: today(), note: "", cat: "food" })),
+        ],
+        now = all();
+      commit(); // the next save, of anything
+      return {
+        said,
+        same: now === was,
+        saved:
+          JSON.stringify(migrate(JSON.parse(localStorage.getItem(LS))).txns) === JSON.stringify(JSON.parse(was)[0]),
+      };
+    });
+    ok(J(r.said) === J(["half way", "half way"]), "the error is still said: " + J(r.said));
+    ok(r.same && r.saved, "the notebook is as it was, also after the next save: " + J(r));
+  });
+
   ok(!errors.length, "no page errors " + errors.join(" | "));
   await browser.close();
   process.exit(fails ? 1 : 0);

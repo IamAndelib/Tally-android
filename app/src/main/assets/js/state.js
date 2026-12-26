@@ -966,7 +966,14 @@ function withUndo(msg, change, fx, after) {
     drawn = () => !!$("#app").querySelector('.tx.en[data-v="' + CSS.escape(row) + '"]'),
     hist = V.screen === "history",
     near = row && (hist || drawn()) ? rowsAround([row]) : null; // where an entry saved out of its list goes
-  change();
+  try {
+    change();
+  } catch (e) {
+    /* failed part way: what it did so far goes, or the next save would store half a change */
+    Object.assign(S, before);
+    TXIX = LOANIX = LPC = RBC = null; // worked out on the half-made one
+    throw e;
+  }
   FX = fx || {};
   commit();
   FX = {};
