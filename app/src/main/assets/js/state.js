@@ -530,6 +530,13 @@ function keepAside(t) {
     return false;
   }
 }
+/* localStorage brought up to the shell's newer copy, so what was changed or deleted since doesn't stay in it (#93) */
+function catchUp(kept) {
+  try {
+    localStorage.setItem(LS, kept.text);
+    localStorage.setItem(LS + ":seq", String(kept.seq)); // after the data, as in save()
+  } catch (e) {} // full or blocked: the shell's copy has it all, and wins again at the next start
+}
 /* Loads the saved notebook. Called once from the start-up code at the end, after every constant migrate() uses exists.
    Both copies are read, localStorage's and the shell's: the newer first (a tie: localStorage's), and the other when
    that one can't be read. Text that can't be read is kept aside, never dropped; with no readable copy at all the
@@ -549,6 +556,7 @@ function loadState() {
     if (n) {
       S = n;
       texts.slice(0, texts.indexOf(t)).forEach(keepAside); // a newer copy that couldn't be read: offered in Settings
+      if (newer && t === kept.text) catchUp(kept);
       return;
     }
   }

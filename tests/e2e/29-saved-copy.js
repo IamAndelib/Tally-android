@@ -114,6 +114,9 @@ const ok = (c, m) => {
     (await page.textContent("#app")).includes("988"),
     "Home shows the balance with it (" + (await page.evaluate(() => money(balances().a, "USD"))) + ")"
   );
+  L = await local();
+  K = await kept();
+  ok(L.seq === "1" && L.data === K.slice(2), "and start-up puts it back in the WebView's copy, number too " + L.seq);
   await page.evaluate(t => {
     S.txns.push({ id: "e2", ts: Date.now(), date: t, type: "expense", amount: 3, account: "a", cat: "food", note: "" });
     commit();
@@ -123,6 +126,27 @@ const ok = (c, m) => {
   K = await kept();
   ok(L.seq === "2" && K.startsWith("2\n"), "numbering carries on from the shell's copy (" + L.seq + ")");
   ok(JSON.parse(L.data).txns.length === 2, "and the WebView has both entries again");
+
+  // ---- the last account deleted, and Tally ended before the WebView stored that (#93): nothing of it stays behind
+  const both = [await local(), await kept()];
+  await page.evaluate(() => {
+    dropAccount("a", false);
+    commit();
+  });
+  await page.evaluate(([l]) => {
+    localStorage.setItem("tally:v1", l.data);
+    localStorage.setItem("tally:v1:seq", l.seq);
+  }, both);
+  await reload();
+  L = await local();
+  ok((await page.evaluate(() => S.accounts.length + S.txns.length)) === 0, "a deleted account stays deleted");
+  ok(L.seq === "3" && !/"e1"|"Bank"/.test(L.data), "and leaves the WebView's older copy too " + L.seq);
+  await page.evaluate(([l, k]) => {
+    localStorage.setItem("tally:v1", l.data);
+    localStorage.setItem("tally:v1:seq", l.seq);
+    sessionStorage.setItem("kept", k);
+  }, both);
+  await reload();
 
   // ---- the WebView's copy wins when it is newer, or as new
   await page.evaluate(() => {

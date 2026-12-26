@@ -23,6 +23,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
   and "+1 week" move the ones it shows.
 - Delete and Save changes sit side by side in an entry's form.
 - Spent | Received on Home has as much room under it as over it.
+- An account deleted just before Tally closes no longer stays behind in an older saved copy (#93).
 
 ### Fixed
 
