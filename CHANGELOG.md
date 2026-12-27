@@ -29,6 +29,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - A payment on a loan or a lending also says what is still owed, or "all cleared". Writing off and forgiving say how
   much, and for whom.
 - Headings and the small lines over or under a card start above the words in that card.
+- The widget's + and the Unlock button take the same colour of your wallpaper as the open tab.
 
 ### Fixed
 
