@@ -473,6 +473,16 @@ function migrate(o) {
       ...(isDay(x.asOf) && day(x.asOf) === x.asOf ? { asOf: x.asOf } : {}), // a day that never was is no day
     }));
   uniq(s.assets);
+  /* a category that isn't there (a file changed by hand): Other, as cat() shows it, or the first of its kind. Add-ons and
+     free charges don't count in theirs. */
+  const okCat = new Set(s.cats.map(c => c.id)),
+    catOr = (id, type) => {
+      const [other, kind] = type === "income" ? ["otherin", "in"] : ["other", "out"];
+      return okCat.has(id) ? id : okCat.has(other) ? other : (s.cats.find(c => c.kind === kind) || { id: other }).id;
+    };
+  s.txns.forEach(t => {
+    if (t.cat && !t.feeOf && t.cat !== FREE_CHARGE) t.cat = catOr(t.cat, t.type);
+  });
   return s;
 }
 let S = blank();
