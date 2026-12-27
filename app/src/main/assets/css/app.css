@@ -3258,7 +3258,9 @@ body.selecting .snack {
   margin: 2px 0 4px; /* with the 4px above the switch's track: 8px clear of it */
 }
 .todaychip {
-  height: 32px;
+  position: relative;
+  overflow: visible; /* the ::after tap area reaches past the chip */
+  min-height: 32px;
   padding: 0 12px 0 8px;
   border-radius: 16px;
   display: inline-flex;
@@ -3268,6 +3270,11 @@ body.selecting .snack {
   font-weight: 600;
   background: var(--primary-container);
   color: var(--on-primary-container);
+}
+.todaychip::after {
+  content: "";
+  position: absolute;
+  inset: -8px 0; /* 48px to tap, up to the switch under it */
 }
 .todaychip .ic {
   width: 18px;

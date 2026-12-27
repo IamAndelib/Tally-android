@@ -1729,6 +1729,63 @@ const ok = (c, m) => {
     await c.close();
   }
 
+  /* Settings' small buttons say what they are for: a time, Change and Allow say nothing on their own. And the chip back
+     to today can be tapped 48px high */
+  {
+    const c = await browser.newContext({ viewport: { width: 360, height: 740 }, locale: "en-US", hasTouch: true }),
+      p = await c.newPage();
+    p.on("pageerror", e => errors.push(e.message));
+    await p.goto(appUrl);
+    const said = await p.evaluate(() => {
+      S.settings.cur = "USD";
+      S.settings.clock = "24";
+      const box = document.createElement("div");
+      box.innerHTML = permRow(["notif"], false) + permRow(["battery"], false);
+      const bk = document.createElement("div");
+      S.settings.backup = { on: true, time: "23:00" };
+      window["backupStatus"] = () => ({ usable: true, folder: "Notes" });
+      bk.innerHTML = autoBackupHtml();
+      window["backupStatus"] = () => null;
+      V.screen = "settings";
+      render();
+      const say = l => [...l].map(b => b.getAttribute("aria-label") || b.textContent);
+      return {
+        allow: say(box.querySelectorAll("button")),
+        backup: say(bk.querySelectorAll('[data-act="pick-time"], [data-act="bk-folder"]')),
+        times: say(document.querySelectorAll('#app [data-act="pick-time"]')),
+      };
+    });
+    ok(
+      new Set(said.allow).size === 2 && said.allow.every(x => /, Allow$/.test(x) && x.length > 12),
+      "each Allow says what it allows " + JSON.stringify(said.allow)
+    );
+    ok(
+      /backup.*23:00/i.test(said.backup[0]) && /Tally backup.*Notes.*Change/.test(said.backup[1]),
+      "auto backup's time and folder say so " + JSON.stringify(said.backup)
+    );
+    ok(
+      said.times.length === 2 && said.times.every(x => x.length > 12),
+      "the reminders' times too " + JSON.stringify(said.times)
+    );
+    const chip = await p.evaluate(async () => {
+      S.settings.home = "day";
+      S.accounts = [{ id: "a", name: "Cash", type: "cash", currency: "USD", opening: 50 }];
+      V.screen = "home";
+      render();
+      $('#app [data-act="prev"]').click();
+      await new Promise(f => setTimeout(f, 700));
+      const b = $("#app .todaychip"),
+        r = b.getBoundingClientRect(),
+        x = r.left + r.width / 2,
+        hit = [];
+      for (let y = Math.floor(r.top) - 20; y < r.bottom + 20; y++)
+        if (b.contains(document.elementFromPoint(x, y))) hit.push(y);
+      return { high: Math.round(r.height), tap: hit.length, row: hit[hit.length - 1] - hit[0] + 1 };
+    });
+    ok(chip.tap >= 47 && chip.tap === chip.row, "the chip back to today: 48px to tap " + JSON.stringify(chip));
+    await c.close();
+  }
+
   /* Settings' ring: a tile without room for its name still says it */
   {
     const c = await browser.newContext({ viewport: { width: 320, height: 640 }, locale: "en-US" }),
