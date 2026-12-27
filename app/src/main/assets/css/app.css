@@ -1452,7 +1452,7 @@ html[dir="rtl"] .strip.fade {
   margin: 16px 0 8px;
 }
 .lbl.set {
-  margin: 12px 4px 8px;
+  margin: 12px 14px 8px;
 }
 .field {
   display: block;
@@ -2571,7 +2571,7 @@ mark.hl {
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--primary);
-  margin: 24px 4px 8px;
+  margin: 24px 14px 8px; /* above the words in its card: a row's own 14px */
 }
 /* the heading search puts the focus on after Enter (tabindex -1): read by TalkBack, never ringed */
 .sec[tabindex="-1"],
@@ -4526,7 +4526,7 @@ body.land.calcopen #snack .snack {
   align-items: baseline;
   gap: 2px 12px;
   margin: 8px -16px 0;
-  padding: 8px 20px;
+  padding: 8px 30px; /* the page's 16px and a row's 14px */
   border-bottom: 1px solid var(--outline-variant);
   background: var(--surface);
   font-weight: 600;
@@ -4545,7 +4545,7 @@ body.land.calcopen #snack .snack {
   top: var(--hpin, 0px);
   z-index: 2;
   margin: 16px -16px 0;
-  padding: 8px 20px 7px;
+  padding: 8px 30px 7px;
   border-bottom: 1px solid transparent;
   background: var(--surface);
 }
@@ -4736,6 +4736,9 @@ body.land .hmon .hcol {
   flex: none;
   width: 48px;
   height: 48px;
+}
+#hfs-body .sec {
+  margin-inline: 4px; /* over chips, not a card */
 }
 .hfhint {
   margin: 10px 4px 0;

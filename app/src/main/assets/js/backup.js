@@ -227,7 +227,7 @@ function daysSheet(days, after) {
   F = { kind: "days", after };
   openSheet(
     T("restore.days"),
-    '<p class="hint" style="margin:0 4px 12px">' +
+    '<p class="hint" style="margin:0 14px 12px">' +
       TH("restore.daysHint", { count: BACKUP_DAYS }) +
       '</p><div class="list">' +
       days

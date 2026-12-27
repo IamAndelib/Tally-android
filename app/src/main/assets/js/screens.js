@@ -761,7 +761,7 @@ const dropBox = (z, label, icon) =>
   '<div class="dropbox" data-zone="' + z + '">' + (icon || "") + esc(label) + "</div>";
 const zoneList = (z, rows) => '<div class="list" data-src="' + z + '">' + rows + "</div>";
 const dragTip = () =>
-  S.settings.dragTip ? "" : '<p class="hint" style="margin:8px 4px 0">' + TH("assets.dragTip") + "</p>";
+  S.settings.dragTip ? "" : '<p class="hint" style="margin:8px 14px 0">' + TH("assets.dragTip") + "</p>";
 /* a section's "+ Add …" button under its rows (act, v: what it opens), or (tonal) in its starter card */
 const addBtn = (act, v, label, tonal) =>
   '<button class="btn ' +
@@ -1511,7 +1511,7 @@ const catBar = kind =>
   '">' +
   ic("add") +
   TH("settings.addNew") +
-  '</button></div><p class="hint" style="margin:12px 4px 8px">' +
+  '</button></div><p class="hint" style="margin:12px 14px 8px">' +
   TH(kind === "in" ? "settings.moreAbove" : "settings.moreRing") +
   "</p>";
 /* the More tile in Settings, to TalkBack: how many it holds */
@@ -1763,7 +1763,7 @@ function settingsView() {
     swRow("search-arch", "settings.searchArch", "settings.searchArchHint", S.settings.searchArch === true);
   h +=
     sec(TH("settings.outCats")) +
-    '<p class="hint" style="margin:0 4px 8px">' +
+    '<p class="hint" style="margin:0 14px 8px">' +
     TH("settings.outCatsHint") +
     "</p>" +
     ringHTML(ringCats("out", true), { mode: "edit", kind: "out" }) +
@@ -1775,7 +1775,7 @@ function settingsView() {
   const autoOn = canBackup() && S.settings.backup.on;
   h +=
     sec(TH("settings.data")) +
-    '<p class="muted small" style="margin:0 4px 12px">' +
+    '<p class="muted small" style="margin:0 14px 12px">' +
     TH(autoOn ? "settings.dataAuto" : "settings.dataLocal") +
     "</p>" +
     autoBackupHtml() +
