@@ -1185,7 +1185,7 @@ function layerFocus() {
       if (undoFn && Date.now() - SNACK_AT > 300) hideSnack();
     } else if (!on && el.dataset.up) {
       delete el.dataset.up;
-      back = focusBack[id] || back;
+      back = back || focusBack[id]; // several closed at once: the lowest one's, as what the others had is gone too
       focusBack[id] = null;
     }
   });

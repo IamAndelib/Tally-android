@@ -102,6 +102,21 @@ const ok = (c, m) => {
     ),
     "closing the sheet gives it back to the button that opened it"
   );
+  /* a question over the sheet whose answer closes both ("Save anyway", Archive) */
+  await page.keyboard.press("Enter");
+  await settle();
+  await page.evaluate(() => {
+    $('#sheet [data-act="tx-save"]').focus();
+    askDialog("Sure?", "", "Save", () => closeSheet());
+  });
+  await settle();
+  await page.evaluate(() => $('#pop [data-act="ask-ok"]').click());
+  await settle();
+  ok(
+    await page.evaluate(() => !$("#sheet").innerHTML && document.activeElement.dataset.act === "add-out"),
+    "both closed at once: still that button " +
+      (await page.evaluate(() => document.activeElement.outerHTML.slice(0, 60)))
+  );
 
   // ---- 2. calendar days read as dates; today and the chosen day marked
   await page.evaluate(() => txSheet(null, "expense"));
