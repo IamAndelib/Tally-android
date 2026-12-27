@@ -980,7 +980,7 @@ const wallet = (t1 = T1, more = []) => [t1, ...SPENT, E5, ...more].filter(Boolea
     moveAccount("o", "c");
     commit();
     const t = S.txns.find(x => x.movedFrom),
-      hit = q => srEntryHit(t, [srFold(q)], false);
+      hit = q => srEntryHit(t, srTerms(q), false);
     return {
       k: [histKind(t), histKind(entry("x2"))],
       sum: histLines([t], "", null, []).concat(histLines([t], "xfer", null, [])).length,

@@ -95,9 +95,9 @@ const ok = (c, m) => {
       });
       return b;
     });
-  /* and until what moves has arrived: on a busy computer 150 ms can end before a sheet's 220 ms do */
+  /* until what moves has arrived, and past the 300 ms in which a tap at the same place counts as a double tap */
   const settle = async () => {
-    await page.waitForTimeout(150);
+    await page.waitForTimeout(320);
     await page.waitForFunction(() =>
       document
         .getAnimations()
