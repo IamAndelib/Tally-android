@@ -343,7 +343,13 @@ function permRow([k], ok) {
     "</div></span>" +
     (ok
       ? '<span class="pok">' + ic("check") + TH("perms.allowed") + "</span>"
-      : '<button class="btn tonal" data-act="rem-fix" data-v="' + k + '">' + TH("perms.allow") + "</button>") +
+      : '<button class="btn tonal" data-act="rem-fix" data-v="' +
+        k +
+        '" aria-label="' +
+        esc([T("perms." + k), T("perms.allow")].join(", ")) +
+        '">' +
+        TH("perms.allow") +
+        "</button>") +
     "</div>"
   );
 }

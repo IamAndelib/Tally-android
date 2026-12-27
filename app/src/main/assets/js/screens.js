@@ -1729,7 +1729,7 @@ function settingsView() {
       '</div></span><button class="fieldbtn tbtn" ' +
       (k === "check"
         ? 'data-act="check-form" aria-label="' + esc([title, sub, timeLabel(time)].join(", ")) + '"'
-        : 'data-act="pick-time" data-v="' + k + '"') +
+        : 'data-act="pick-time" data-v="' + k + '" aria-label="' + esc([title, timeLabel(time)].join(", ")) + '"') +
       (on ? "" : " disabled") +
       "><span>" +
       esc(timeLabel(time)) +
@@ -1913,7 +1913,9 @@ function autoBackupHtml() {
     sub +
     "</div></span>" +
     (b.on && !lost
-      ? '<button class="fieldbtn tbtn" data-act="pick-time" data-v="backup"><span>' +
+      ? '<button class="fieldbtn tbtn" data-act="pick-time" data-v="backup" aria-label="' +
+        esc([T("backup.auto"), timeLabel(b.time)].join(", ")) +
+        '"><span>' +
         esc(timeLabel(b.time)) +
         "</span>" +
         ic("schedule") +
@@ -1933,7 +1935,9 @@ function autoBackupHtml() {
           BACKUP_FILE +
           '</div><div class="s">' +
           esc(bs.folder || T("backup.noFolder")) +
-          '</div></span><button class="btn text" data-act="bk-folder">' +
+          '</div></span><button class="btn text" data-act="bk-folder" aria-label="' +
+          esc([BACKUP_FILE, bs.folder || T("backup.noFolder"), T("common.change")].join(", ")) +
+          '">' +
           TH("common.change") +
           "</button></div>" +
           '<div class="setrow"><button class="btn text" data-act="bk-now">' +
