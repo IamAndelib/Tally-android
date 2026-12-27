@@ -322,7 +322,10 @@ function refocus(root, k) {
   const sel = k.id
     ? "#" + CSS.escape(k.id)
     : k.act
-      ? '[data-act="' + CSS.escape(k.act) + '"]' + (k.v != null ? '[data-v="' + CSS.escape(k.v) + '"]' : "")
+      ? '[data-act="' +
+        CSS.escape(k.act) +
+        '"]:not([aria-hidden="true"])' +
+        (k.v != null ? '[data-v="' + CSS.escape(k.v) + '"]' : "")
       : "";
   let el = sel && root.querySelector(sel);
   /* a button that just turned itself off (Next reaching today, Later at the newest period): its neighbour in the same
