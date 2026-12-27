@@ -260,7 +260,8 @@ function calcOpen(id, btn) {
   const inp = $("#" + id),
     start = inp
       ? amtCanon(inp.value)
-          .replace(/[^0-9.+\-×÷−]/g, "")
+          .replace(/[-*/]/g, k => ({ "-": "−", "*": "×", "/": "÷" })[k]) // typed on the keyboard
+          .replace(/[^0-9.+×÷−]/g, "")
           .replace(/\./g, NUMSEP.dec)
       : "";
   /* inp: the field this calculator belongs to; once its sheet is gone the calculator is stale (see goBack) */
