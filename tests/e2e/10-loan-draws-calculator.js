@@ -217,7 +217,7 @@ const ok = (c, m) => {
   await act("tab", "assets");
   await settle();
   await act("loan-open", L.id);
-  await settle();
+  await page.waitForTimeout(330); // a row may lie where the tap was: sooner, a tap there is a double tap
   const hero = (await page.textContent("#sheet .hero .t")).trim();
   ok(/^Lent 2 times since/.test(hero), 'hero line says "Lent 2 times since ..." for a multi-draw tab: ' + hero);
   ok((await page.textContent("#sheet .hero .v")).includes("4,000"), "hero amount shows the combined total");
@@ -256,7 +256,7 @@ const ok = (c, m) => {
   await act("tab", "assets");
   await settle();
   await act("loan-open", L.id);
-  await settle();
+  await page.waitForTimeout(330); // a row may lie where the tap was: sooner, a tap there is a double tap
   const draw3kId = d5draw.id;
   // open this draw's row in place, then its Edit
   await page.click(`#sheet .lhist .tx.en[data-v="${draw3kId}"]`);
@@ -319,7 +319,7 @@ const ok = (c, m) => {
   await act("tab", "liabs");
   await settle();
   await act("loan-open", borrowSwarna.id);
-  await settle();
+  await page.waitForTimeout(330);
   await page.click("#sheet .lhist .tx.en");
   await settle();
   const soleDrawButtons = await page.evaluate(() => {
@@ -406,7 +406,7 @@ const ok = (c, m) => {
   await act("tab", "assets");
   await settle();
   await act("loan-open", L.id);
-  await settle();
+  await page.waitForTimeout(330); // a row may lie where the tap was: sooner, a tap there is a double tap
   ok(await page.isVisible('[data-act="calc-toggle"][data-v="f-amt"]'), "calculator on the loan payment field");
   // this field sits well down a tall, scrollable sheet — confirm the calculator still docks to the
   // screen's bottom (not inline) and the field stays visible above it, not just on a short quick-add sheet
