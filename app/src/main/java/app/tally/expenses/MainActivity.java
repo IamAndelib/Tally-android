@@ -154,19 +154,35 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Whether this launch lies over a Tally already open in the same task: opened from App info or a store, with a
-     * screen of its own on top (Restore's file picker), an older Android answers the launcher's tap with a second copy.
-     * Each would hold a notebook of its own, and the one used last would save over the other's entries.
+     * Whether another Tally is open already. In the same task: opened from App info or a store, with a screen of its own
+     * on top (Restore's file picker), an older Android answers the launcher's tap with a second copy. In a task of its
+     * own: another app, or a phone's "open in a new window", asked for one. Each would hold a notebook of its own, and
+     * the one used last would save over the other's entries.
      */
-    private boolean alreadyOpen() {
-        return live != null && !live.isFinishing() && !live.isDestroyed() && live.getTaskId() == getTaskId();
+    private boolean alreadyOpen(boolean fresh) {
+        return live != null && !live.isFinishing() && !live.isDestroyed()
+                && (fresh || live.getTaskId() != getTaskId()); // a recreate stays in its task
+    }
+
+    /**
+     * This launch gives way to the Tally already open. From a task of its own, that one is opened as the launcher does
+     * it, with what this one was asked to open; closed first, or Android would hand the intent back to this one.
+     */
+    private void giveWay(boolean fresh) {
+        if (live.getTaskId() == getTaskId()) {
+            finish();
+            return;
+        }
+        boolean asked = fresh && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0;
+        finishAndRemoveTask();
+        startActivity(openIntent(this, asked ? openExtra(getIntent()) : null));
     }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (savedInstanceState == null && alreadyOpen()) {
-            finish();
+        if (alreadyOpen(savedInstanceState == null)) {
+            giveWay(savedInstanceState == null);
             return;
         }
         live = this;

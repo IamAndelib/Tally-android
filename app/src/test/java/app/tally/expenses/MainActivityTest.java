@@ -4,8 +4,10 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 
 import org.junit.After;
@@ -13,6 +15,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 
@@ -32,6 +35,27 @@ public class MainActivityTest {
         // the first is still the one: the next launch over it closes too
         assertTrue(Robolectric.buildActivity(MainActivity.class).create().get().isFinishing());
         first.destroy();
+    }
+
+    /** Another app, or a phone's "open in a new window", can ask for a Tally in a task of its own. */
+    @Test
+    public void aSecondLaunchInATaskOfItsOwnGivesWayToTheFirst() {
+        ActivityController<MainActivity> first = Robolectric.buildActivity(MainActivity.class).create();
+        Intent asked = new Intent().putExtra("open", "add:out");
+        Activity second = Robolectric.buildActivity(Elsewhere.class, asked).create().get();
+        assertTrue(second.isFinishing());
+        Intent on = Shadows.shadowOf(second).getNextStartedActivity(); // the first one opens, with what this one was asked
+        assertEquals(MainActivity.class.getName(), on.getComponent().getClassName());
+        assertEquals("add:out", on.getStringExtra("open"));
+        assertTrue(Robolectric.buildActivity(Elsewhere.class).create(new Bundle()).get().isFinishing()); // brought back from Recents, after an older version left two
+        assertFalse(first.get().isFinishing());
+        first.destroy();
+    }
+
+    /** A Tally in another task than the others here. */
+    public static class Elsewhere extends MainActivity {
+        @Override
+        public int getTaskId() { return 4711; }
     }
 
     @Test

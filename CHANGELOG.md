@@ -37,6 +37,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - An auto backup that is cut short, by Android or for lack of memory, is said and tried again.
 - Restore finds the newest copy also when the backup file itself is missing or broken, and waits for a cloud folder that
   is still loading its files.
+- Opened a second time by another app or in a new window, Tally shows the one already open; before, two notebooks ran
+  side by side and the last one used could save over the other's entries.
 - A double tap no longer goes through to what its first tap opened: it could change the main currency, an entry's date or
   the day Home shows.
 - A tap that leaves a loan's name field does what it was aimed at, and the name is still saved.
