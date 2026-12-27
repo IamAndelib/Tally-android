@@ -665,7 +665,7 @@ public class MainActivity extends Activity {
             Context app = getApplicationContext();
             new Thread(() -> {
                 BackupReceiver.setFolder(app, tree);
-                runOnUiThread(() -> folderPicked(""));
+                folderPicked("");
             }).start();
         }
     }
@@ -708,10 +708,9 @@ public class MainActivity extends Activity {
     }
 
     /** Tells the page how picking a backup folder went: null = cancelled, "" = picked, else the problem's code. */
-    private void folderPicked(String err) {
-        if (isDestroyed()) return;
+    void folderPicked(String err) {
         String arg = err == null ? "null" : JSONObject.quote(err);
-        callPage("window.tallyFolder&&window.tallyFolder(" + arg + ")");
+        deliver("window.tallyFolder&&window.tallyFolder(" + arg + ")");
     }
 
     @Override

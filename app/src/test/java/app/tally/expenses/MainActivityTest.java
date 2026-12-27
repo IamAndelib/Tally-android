@@ -9,6 +9,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Looper;
 
 import org.junit.After;
 import org.junit.Test;
@@ -129,6 +130,18 @@ public class MainActivityTest {
         unlock.setAccessible(true);
         unlock.invoke(a);
         assertEquals(0, waiting(a).size());
+    }
+
+    /** A slow cloud folder is asked its name on a thread, and Android makes the activity anew meanwhile. */
+    @Test
+    public void aFolderPickedReachesThePageOfTheActivityOnScreen() throws Exception {
+        open = Robolectric.buildActivity(MainActivity.class).create();
+        MainActivity before = open.get();
+        open.recreate();
+        assertTrue(before.isDestroyed());
+        before.folderPicked("");
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(String.join(" ", waiting(open.get())).contains("tallyFolder(\"\")"));
     }
 
     private static void set(MainActivity a, String field, Object v) throws Exception {
