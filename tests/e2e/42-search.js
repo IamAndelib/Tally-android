@@ -1177,6 +1177,13 @@ const ok = (c, m) => {
     );
     await pm.click('#hbody [data-act="find-fix"]');
     ok((await pm.evaluate(() => $("#find-q").value)) === "bean coffee", "only the misspelt word is replaced");
+    const over = await pm.evaluate(() => {
+      const least = Math.min(...listRows(histPick({ ...HF, q: "coffee" })).map(t => t.amount));
+      return Math.floor(least) - 1; // less than each of the three, and no amount of its own
+    });
+    await typeIn(pm, "cofee >" + over);
+    const said = await pm.evaluate(() => ($("#hbody [data-act='find-fix']") || {}).textContent);
+    ok(said === "Search “coffee” · 3 entries", "with “more than” an amount beside it: " + said);
     await typeIn(pm, "zzzzzz");
     ok(await pm.evaluate(() => !document.querySelector("#hbody [data-act='find-fix']")), "no near word: no button");
     await pm.evaluate(() => {
