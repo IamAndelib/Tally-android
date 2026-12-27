@@ -423,6 +423,25 @@ const base = {
   await tap('#sheet [data-act="tr-to"][data-v="e"]');
   r = await amounts();
   ok(J(r) === J(["250", ""]), "turned round: that much was sent, what arrived is asked " + J(r));
+  await load();
+  await open("i");
+  await pick("tr");
+  await tap('#sheet [data-act="tr-from"][data-v="b"]');
+  await tap('#sheet [data-act="tr-swap"]');
+  await tap('#sheet [data-act="tr-swap"]');
+  await page.fill("#f-amt", "250");
+  await tap('#sheet [data-act="tr-from"][data-v="e"]');
+  r = await amounts();
+  ok(J(r) === J(["", "250"]), "turned round and back: that much arrived again " + J(r));
+  await load();
+  await open("i");
+  await pick("tr");
+  await page.fill("#f-amt", "250");
+  await pick("in");
+  await pick("tr");
+  await tap('#sheet [data-act="tr-from"][data-v="e"]');
+  r = await amounts();
+  ok(J(r) === J(["", "250"]), "to received and back to a transfer: still what arrived " + J(r));
 
   // ---- every account archived: an entry on one can still become a loan
   await load({ accounts: base.accounts.map(a => ({ ...a, archived: true })) });

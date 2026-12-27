@@ -3551,6 +3551,18 @@ const ok = (c, m) => {
     await kind("borrow");
     v = await view(null);
     ok(JSON.stringify(v) === '["borrow","","",""]', "Borrowed, where they are not: everyone " + JSON.stringify(v));
+    // "All" (or "Everyone") closes that part: the focus goes to the kind's All, not behind the sheet
+    for (const f of [{ cat: "food" }, { who: "Maya" }]) {
+      await view(f);
+      const at = await page.evaluate(() => {
+        const all = /** @type {HTMLElement} */ ($('#sheet [data-act="hfs-sub"][data-v=""]'));
+        all.focus();
+        all.click();
+        const e = /** @type {HTMLElement} */ (document.activeElement);
+        return e.dataset.act + ":" + e.dataset.v;
+      });
+      ok(at === "hfs-kind:", "what the search picked taken away: the focus stays in Filters " + at);
+    }
     await ctx.close();
   }
 

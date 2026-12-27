@@ -410,6 +410,9 @@ public class BackupReceiverTest {
         folder.unreadable = TEMP;
         assertEquals(notebook("newest"), readAuto().getString("text"));
         folder.unreadable = null;
+        folder.faulty = TEMP; // the folder's app fails on the copy alone: the backup itself is there
+        assertEquals(notebook("newest"), readAuto().getString("text"));
+        folder.faulty = null;
         folder.remove(NAME);
         folder.put(TEMP, notebook("newest").substring(0, 20)); // no use either
         assertTrue(readAuto().getBoolean("none"));
