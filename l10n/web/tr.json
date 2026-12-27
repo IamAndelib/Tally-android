@@ -1238,6 +1238,7 @@
   "inMore": {
     "title": "Daha fazla’nın içi",
     "hint": "İşaretliler Daha fazla altında görünür. Griler hiçbir yerde görünmez ama kayıtları kalır.",
+    "off": "{{name}}, gizli",
     "onHome": "Ana sayfada · Daha fazla’ya taşımak için işaretle",
     "done": "Bitti · Daha fazla’da {{count}}"
   }

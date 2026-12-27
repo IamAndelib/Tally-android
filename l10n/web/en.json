@@ -1238,6 +1238,7 @@
   "inMore": {
     "title": "Inside More",
     "hint": "Ticked ones show under More. Grey ones don’t show anywhere, but their entries stay.",
+    "off": "{{name}}, hidden",
     "onHome": "On Home · tick to move to More",
     "done": "Done · {{count}} in More"
   }

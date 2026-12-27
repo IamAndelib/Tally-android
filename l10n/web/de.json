@@ -1238,6 +1238,7 @@
   "inMore": {
     "title": "Unter „Mehr“",
     "hint": "Mit Häkchen: unter „Mehr“. Graue erscheinen nirgends, ihre Einträge bleiben.",
+    "off": "{{name}}, ausgeblendet",
     "onHome": "Auf der Startseite · Häkchen verschiebt zu „Mehr“",
     "done": "Fertig · {{count}} unter „Mehr“"
   }

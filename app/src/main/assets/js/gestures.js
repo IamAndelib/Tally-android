@@ -475,7 +475,8 @@ function dragEnd() {
   L.el.classList.remove("placeholder");
   keepTiles(
     L.grid.dataset.kind,
-    [...L.grid.querySelectorAll(".tile")].map(b => b.dataset.v)
+    [...L.grid.querySelectorAll(".tile")].map(b => b.dataset.v),
+    L.el.dataset.v
   );
   commit();
 }

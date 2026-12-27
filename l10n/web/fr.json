@@ -1281,6 +1281,7 @@
   "inMore": {
     "title": "Dans Plus",
     "hint": "Les catégories cochées sont dans Plus. Les grises n’apparaissent nulle part, mais leurs opérations restent.",
+    "off": "{{name}}, masquée",
     "onHome": "Sur l’accueil · cochez pour déplacer dans Plus",
     "done": "Terminé · {{count}} dans Plus"
   }

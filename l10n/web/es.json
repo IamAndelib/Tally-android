@@ -1281,6 +1281,7 @@
   "inMore": {
     "title": "Dentro de Más",
     "hint": "Las marcadas aparecen en Más. Las grises no aparecen en ningún sitio, pero sus movimientos se quedan.",
+    "off": "{{name}}, oculta",
     "onHome": "En Inicio · marca para pasarla a Más",
     "done": "Listo · {{count}} en Más"
   }

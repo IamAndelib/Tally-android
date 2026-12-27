@@ -1567,7 +1567,7 @@ function catForm(id, kind, then, more) {
   const used = new Set(S.cats.map(x => String(x.c).toLowerCase())),
     free = PALETTE.find(x => !used.has(x)) || PALETTE[S.cats.length % PALETTE.length];
   const c = id
-    ? S.cats.find(x => x.id === id)
+    ? S.cats.find(x => x.id === id) || offeredCat(id)
     : { name: "", e: "🏷️", i: "label", c: free, kind: kind === "in" ? "in" : "out" };
   if (!c) return;
   F = { kind: "catf", id, ck: c.kind, col: c.c, i: c.i || "", e: c.e, then, more };
@@ -1615,13 +1615,16 @@ function saveCat() {
   }
   if (F.id) {
     const id = F.id,
-      c = S.cats.find(x => x.id === id),
+      c = S.cats.find(x => x.id === id) || offeredCat(id),
       d = builtIn(id);
     /* a built-in name left as shown keeps its English default, so it goes on following Tally's language */
     const keep = d && c.name === d.name && name === catName(c),
       col = F.col;
     closeSheet();
-    withUndo(T("common.saved"), () => Object.assign(c, { name: keep ? c.name : name, e, i, c: col }));
+    withUndo(T("common.saved"), () => {
+      if (!S.cats.includes(c)) S.cats.push(c); // one only offered so far (Inside More's pencil)
+      Object.assign(c, { name: keep ? c.name : name, e, i, c: col });
+    });
     return;
   }
   const c = { id: "c" + newId(), name, e, i, c: F.col, kind: F.ck };
@@ -1654,7 +1657,7 @@ function catHomeToggle(el) {
    entries (as History's Delete: deleteEntries) or Cancel. Undo (withUndo) restores the category in its place and every
    entry with its links. History's filter on it is dropped. */
 function deleteCat() {
-  const c = S.cats.find(x => x.id === F.id);
+  const c = S.cats.find(x => x.id === F.id) || offeredCat(F.id);
   if (!c) return;
   if (lastHome(c)) {
     snack(T("category.keepOne"));

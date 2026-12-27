@@ -989,6 +989,7 @@ function withUndo(msg, change, fx, after) {
       assets: copy(S.assets),
       cats: copy(S.cats),
     },
+    goneCats = S.settings.goneCats,
     row = fx && fx.row,
     drawn = () => !!$("#app").querySelector('.tx.en[data-v="' + CSS.escape(row) + '"]'),
     hist = V.screen === "history",
@@ -1019,11 +1020,9 @@ function withUndo(msg, change, fx, after) {
         !!b && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => a[k] === b[k]),
       back = before.txns.filter(t => !same(t, now.get(t.id))).sort(byNewest);
     Object.assign(S, before);
-    /* a category this brings back is no longer deleted */
-    if (S.settings.goneCats) {
-      S.settings.goneCats = S.settings.goneCats.filter(id => !S.cats.some(c => c.id === id));
-      if (!S.settings.goneCats.length) delete S.settings.goneCats;
-    }
+    /* a category this brings back is no longer deleted, nor one that was only offered (Inside More's pencil) */
+    if (goneCats) S.settings.goneCats = goneCats;
+    else delete S.settings.goneCats;
     commit();
     if (was && was.sm) smBack(was); // the Summary was open when Undo was tapped: it comes back as it was
     if (after) after(was); // the list open when Undo was tapped ("entries", the Summary's smKeep()); closed by then

@@ -37,6 +37,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - While the day of a loan or lending is changed, its due day's calendar follows: no due day before it.
 - A time tapped on the wheel counts at once, also when OK follows before the wheel has come to rest.
 - This week, opened from Summary in History, ends today and not on the week's last day.
+- Inside More's pencil shows every category there, also the ones offered but not taken yet, so Received has it too.
+  Those without a tick stay grey while editing.
 - TalkBack names every category in Settings' ring, also when it is too full to show names, and says what the times,
   Change and Allow in Settings are for. The currency button on Home's ring keeps its place.
 - Deleting an account that has both spending and money received names both. With entries of two currencies selected,

@@ -1281,6 +1281,7 @@
   "inMore": {
     "title": "Dentro de Mais",
     "hint": "As marcadas aparecem em Mais. As cinza não aparecem em lugar nenhum, mas seus lançamentos ficam.",
+    "off": "{{name}}, oculta",
     "onHome": "No Início · marque para mover para Mais",
     "done": "Pronto · {{count}} em Mais"
   }

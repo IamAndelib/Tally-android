@@ -1509,14 +1509,17 @@ const catBar = kind =>
   "</p>";
 /* the More tile in Settings, to TalkBack: how many it holds */
 const moreSays = kind => ' aria-label="' + TH("home.moreLabel", { count: moreCats(kind).length }) + '"';
-function catGrid(kind, list, add) {
+function catGrid(kind, list, add, on) {
   let h = '<div class="cgrid" data-kind="' + kind + '">';
   list.forEach(c => {
+    const off = !!on && !on.has(c.id);
     h +=
-      '<button class="cat tile" data-act="cat-edit" data-v="' +
+      '<button class="cat tile' +
+      (off ? " off" : "") +
+      '" data-act="cat-edit" data-v="' +
       esc(c.id) +
       '"' +
-      (c.id === MORE ? moreSays(kind) : "") +
+      (c.id === MORE ? moreSays(kind) : off ? ' aria-label="' + TH("inMore.off", { name: catName(c) }) + '"' : "") +
       ">" +
       emblem(c, "ci") +
       '<span class="cn" dir="auto">' +

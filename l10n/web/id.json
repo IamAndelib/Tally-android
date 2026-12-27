@@ -1195,6 +1195,7 @@
   "inMore": {
     "title": "Isi Lagi",
     "hint": "Yang dicentang ada di Lagi. Yang abu-abu tidak tampil di mana pun, tetapi transaksinya tetap ada.",
+    "off": "{{name}}, disembunyikan",
     "onHome": "Di Beranda · centang untuk pindah ke Lagi",
     "done": "Selesai · {{count}} di Lagi"
   }

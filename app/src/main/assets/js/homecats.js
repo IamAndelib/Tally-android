@@ -20,7 +20,15 @@ function ringCats(kind, always) {
   return cats;
 }
 /* the order Settings' ring or grid was left in: the categories', and More's place */
-function keepTiles(kind, ids) {
+function keepTiles(kind, ids, moved) {
+  /* an offered one (rareFor) has no place to keep: the one moved, and those now before one that has, are taken, hidden */
+  const last = ids.reduce((at, id, i) => (id === moved || S.cats.some(c => c.id === id) ? i : at), -1);
+  S.cats.push(
+    ...ids
+      .slice(0, last + 1)
+      .map(offeredCat)
+      .filter(Boolean)
+  );
   S.cats = keepOrder(S.cats, ids);
   const at = ids.indexOf(MORE);
   if (at < 0) return; // the grid of the ones under it
@@ -225,24 +233,30 @@ function rareFor(kind) {
       !own.has(fold(catName(c)))
   );
 }
+/* one of those as it is taken without a tick (edited or moved in Inside More): hidden, for under More; null once taken */
+function offeredCat(id) {
+  const d = RARE_CATS.find(c => c.id === id);
+  return d && rareFor(d.kind).includes(d) ? { ...catCopy(d), hidden: true, home: false } : null;
+}
 /* Inside More, Settings' tap on the More tile: ticked ones are under More; the rest of the first part, grey, show nowhere
    (hidden, or a rarer one never taken); Home's are in a part of their own, where a tick moves one under More. Nothing
-   changes before Done. Its pencil (o.edit) shows the notebook's own ones off Home to edit, move or delete instead, saved
-   at once as in Settings' ring. o.on: the ticks so far, when Add, a category's form or the pencil comes back to it. */
+   changes before Done. Its pencil (o.edit) shows the first part to edit, move or delete instead, those without a tick
+   grey too, saved at once as in Settings' ring. o.on: the ticks so far, when Add, a category's form or the pencil comes
+   back to it. */
 function moreSheet(kind, o = {}) {
   const home = homeCats(kind),
-    own = S.cats.filter(c => c.kind === kind && !home.includes(c)),
-    edit = !!o.edit && own.length > 0;
+    off = S.cats.filter(c => c.kind === kind && !home.includes(c)).concat(rareFor(kind)),
+    edit = !!o.edit && off.length > 0;
   F = { kind: "moref", ck: kind, on: new Set(o.on || moreCats(kind).map(c => c.id)), edit };
   const tiles = l => l.map(c => pickTile("more-pick", c, F.on.has(c.id))).join(""),
     hint = t => '<p class="hint" style="margin:0 0 8px">' + t + "</p>";
   openSheet(
     T("inMore.title"),
     edit
-      ? hint(TH("settings.outCatsHint")) + catGrid(kind, own, addTile("home-new", kind))
+      ? hint(TH("settings.outCatsHint")) + catGrid(kind, off, addTile("home-new", kind), F.on)
       : hint(TH("inMore.hint")) +
           '<div class="catgrid pickgrid">' +
-          tiles(own.concat(rareFor(kind))) +
+          tiles(off) +
           addTile("home-new", kind) +
           '</div><p class="hint" id="im-home" style="margin:18px 0 8px">' +
           TH("inMore.onHome") +
@@ -251,7 +265,7 @@ function moreSheet(kind, o = {}) {
           "</div>" +
           pickFoot
   );
-  if (own.length)
+  if (off.length)
     $("#sheet .h h2").insertAdjacentHTML(
       "afterend",
       '<button class="icon more-edit' +
@@ -282,7 +296,7 @@ function moreEditCat(id) {
   BACKTO = {
     screen: V.screen,
     open: () => {
-      if (!S.cats.some(c => c.id === id)) on.delete(id);
+      if (!S.cats.some(c => c.id === id) && !offeredCat(id)) on.delete(id);
       moreSheet(ck, { on, edit: true });
       BACKTO = back;
     },
