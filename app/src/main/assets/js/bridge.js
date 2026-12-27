@@ -673,7 +673,7 @@ function openFromNative(s) {
     } else V.screen = "settings";
     render();
     const el = $(k === "check" ? "#app .check" : "#bk");
-    if (el) el.scrollIntoView({ block: "center" });
+    if (el) el.scrollIntoView({ block: el.offsetHeight > innerHeight - 160 ? "start" : "center" }); // a tall one: its head
     return;
   }
   if (k !== "loan" || !loan(id)) return;

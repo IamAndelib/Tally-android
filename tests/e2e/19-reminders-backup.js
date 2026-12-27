@@ -324,6 +324,18 @@ const stub = () => {
     (await page.evaluate(() => V.screen === "home" && V.period === "day")) && (await page.isVisible("#app .check")),
     "the balance check opens today's check on Home"
   );
+  /* with many accounts the card is taller than the screen: its head and first account show, not its middle */
+  await seed({
+    ...base(),
+    accounts: [...Array(24)].map((_, i) => ({ ...cash, id: "m" + i, name: "Account " + i })),
+    loans: [],
+    txns: [],
+  });
+  await page.evaluate(() => window.tallyOpen("check"));
+  await settle();
+  const head = await page.$eval("#app .check h2", h => [Math.round(h.getBoundingClientRect().top), innerHeight]);
+  ok(head[0] > 0 && head[0] < head[1] / 2, "many accounts: from the card's head on " + head);
+  await seed(base());
   await page.evaluate(() => window.tallyOpen("loan:L1"));
   await settle();
   ok(await page.isVisible('#sheet [data-act="loan-pay"]'), "a due reminder opens that lending's page");
