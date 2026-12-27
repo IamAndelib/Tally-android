@@ -445,7 +445,10 @@ public class BackupReceiver extends BroadcastReceiver {
                 String copy = null;
                 try {
                     copy = text(ctx, tree, TEMP);
-                } catch (IOException ignored) { } // NAME is all there is then
+                } catch (IOException ignored) { // NAME is all there is then
+                } catch (RuntimeException e) { // the folder's app failed: NAME, if it was read, is enough
+                    if (text == null) throw e;
+                }
                 if (copy != null && !copy.equals(text) && worthKeeping(copy)) {
                     text = copy;
                     when = 0; // newer than the last one that went well
