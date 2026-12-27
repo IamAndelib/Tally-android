@@ -480,7 +480,7 @@
     "loanChargesX": "{{amount}} δάνειο + {{charges}} χρεώσεις + {{charge}} χρέωση μεταφοράς",
     "lendExtra": "{{amount}} δανεικά + {{extra}} επιπλέον ποσό",
     "lendOff": "{{amount}} δανεικά − {{charge}} χρέωση",
-    "owes": "Ο/Η {{who}} σάς οφείλει {{amount}}",
+    "owes": "ο/η {{who}} σάς οφείλει {{amount}}",
     "youdOwe": "Θα οφείλατε συνολικά {{amount}} στον/στην {{who}}",
     "wouldOweYou": "Ο/Η {{who}} θα σάς όφειλε συνολικά {{amount}}",
     "youOwe": "οφείλετε {{amount}}",

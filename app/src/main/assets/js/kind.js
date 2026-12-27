@@ -345,7 +345,7 @@ function payPreview() {
   const amt = keptAmt(evalAmt($("#f-amt").value), a.currency);
   if (!l || !(amt > 0)) return addOnPreview(sc, "");
   const lend = l.kind === "lend",
-    left = rnd(loanInfo(l).left - amt),
+    left = keptAmt(rnd(loanInfo(l).left - amt), a.currency),
     b = x => "<b>" + esc(x) + "</b>",
     v = { who: loanWho(l), amount: { html: b(hideFig(money(left, a.currency), "loan:" + l.id)) } };
   addOnPreview(

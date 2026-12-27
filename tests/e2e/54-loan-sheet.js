@@ -575,6 +575,25 @@ const seed = () => ({
   ok((s = await said("L2", "30")) === "Got back $30.00 · all cleared", "all of it: " + s);
   ok((s = await said("L1", "60")) === "Paid back $60.00 · you owe Maya $300.00", "part of a loan paid: " + s);
   ok((s = await said("L2")) === "$30.00 to Sam written off", "written off: " + s);
+  /* amounts finer than a cent: the message says what the loan itself says */
+  for (const [owed, paid, says] of [
+    [30.006, "30.004", "all cleared"],
+    [30.004, "29.996", "Sam owes you $0.01"],
+  ]) {
+    await load();
+    await page.evaluate(n => {
+      const t = S.txns.find(x => x.loan === "L2" && x.principal);
+      t.amount = rnd(t.amount + n - loanInfo(loan("L2")).left);
+      LOANIX = null;
+      loanOpen("L2");
+    }, owed);
+    await wait(200);
+    await type("#f-amt", paid);
+    await tap('#sheet [data-act="loan-pay"]');
+    s = (await snackText()).replace(/Undo$/, "");
+    const left = await page.evaluate(() => money(loanInfo(loan("L2")).left, "USD"));
+    ok(s === "Got back $30.00 \u00b7 " + says, owed + " owed, " + paid + " paid (" + left + " left): " + s);
+  }
   ok((s = await said("L5")) === "$70.00 from Kim forgiven", "forgiven: " + s);
 
   // 12. balances hidden: opened from a reminder, or History's Edit, the loan's own figures show

@@ -1293,7 +1293,7 @@ function payLoan() {
   const id = l.id,
     account = F.account,
     date = v.date || today(),
-    left = shown(amt, i.cur) >= shown(i.left, i.cur) ? 0 : rnd(i.left - amt),
+    left = keptAmt(rnd(i.left - amt), i.cur), // as loanInfo() says it afterwards
     pid = newId(),
     ts = Date.now();
   const mutate = () => addPayment(l, pid, ts, amt, account, date, add);
