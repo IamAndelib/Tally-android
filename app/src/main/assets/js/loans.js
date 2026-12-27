@@ -411,7 +411,7 @@ function loanFormPreview() {
 /* The lend and borrow forms. draft: filled in with it ({person, account, amt, charge, top, note, date, now, merge: the
    loan it adds to while that is open}), the amounts as a field shows them. */
 function loanForm(kind, draft) {
-  if (!activeAccounts().length) {
+  if (!activeAccounts().length && !(draft && draft.id)) {
     snack(T("account.addFirst"));
     accForm(null, () => loanForm(kind));
     return;
@@ -858,7 +858,7 @@ function loanDrawEdit(txnId) {
       '<div class="field"><span>' +
       TH("tx.due") +
       "</span>" +
-      dateField("ed-due", t.due || "", { min: t.date, opt: true, none: T("loan.pickDay") }) +
+      dateField("ed-due", t.due || "", { min: t.date, opt: true, none: T("loan.pickDay"), label: T("tx.due") }) +
       "</div>";
   /* the form's buttons and cards, open for the add-ons it has (docs/specs/charges.md, "The loan sheet") */
   h += addOnLine() + loanAddOnCard(l, t, i.cur, "ed");
@@ -1241,7 +1241,7 @@ function loanPreview(l, sc, pre, accId, t) {
       all = Math.max(0, rnd(i.total - (i.owes[t.id] || 0) + owes - i.paid)),
       v = { who: loanWho(l), amount: { html: b(hideFig(money(all, cur), "loan:" + l.id)) } };
     // nothing left once it's changed: the loan's own word for that, not "would owe you $0.00 in all"
-    const owe = all > 0 ? TH(lend ? "prev.wouldOweYou" : "prev.youdOwe", v) : TH("loan.st.cleared");
+    const owe = keptAmt(all, cur) ? TH(lend ? "prev.wouldOweYou" : "prev.youdOwe", v) : TH("loan.st.cleared");
     return line(lend ? -(amt + x) : amt, owe);
   }
   const d = sc.querySelector("#" + pre + "-date"),

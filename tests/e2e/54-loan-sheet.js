@@ -279,6 +279,51 @@ const seed = () => ({
   await undo();
   ok((await state()) === before, "Undo restores it exactly");
 
+  // 3b. a lending's day moved back: it can be due from that day on; next to nothing left is Cleared
+  await page.evaluate(() => {
+    closeSheet();
+    entry("r1").due = "2026-06-20";
+    const at = entry("r1").date;
+    loanDrawEdit("r1");
+    DP = /** @type {any} */ ({ id: "ed-date" });
+    dpSet(addDays(at, -5));
+  });
+  s = await page.evaluate(() => {
+    const due = /** @type {HTMLElement} */ ($("#ed-due"));
+    return [due.dataset.min === addDays(entry("r1").date, -5), due.getAttribute("aria-label")];
+  });
+  ok(s[0], "a lending moved to an earlier day: due from that day on");
+  ok(/^Due\b/.test(s[1]), "its due day is called that for TalkBack: " + s[1]);
+  s = await page.evaluate(() => {
+    closeSheet();
+    const was = JSON.stringify(S.txns);
+    entry("r1").amount = 33.333;
+    delete entry("r1").onTop;
+    S.txns = S.txns.filter(t => t.id !== "rf" && (t.id === "r1" || t.loan !== entry("r1").loan));
+    delete entry("r1").feeId;
+    S.txns.push({
+      ...entry("r1"),
+      id: "rp",
+      ts: entry("r1").ts + 1,
+      amount: 33.33,
+      dir: "in",
+      principal: undefined,
+      due: undefined,
+    });
+    LOANIX = null;
+    loanDrawEdit("r1");
+    const out = $("#sheet .p").textContent;
+    closeSheet();
+    S.txns = JSON.parse(was);
+    delete entry("r1").due;
+    LOANIX = null;
+    return out;
+  });
+  ok(
+    /Cleared/.test(cl(s)) && !/0\.00 in all/.test(cl(s)),
+    "a third of a cent left: Cleared, never $0.00 in all " + cl(s).slice(-160)
+  );
+
   // 4. the loan sheet: title, hero, History's rows
   await page.evaluate(() => {
     V.screen = "liabs";

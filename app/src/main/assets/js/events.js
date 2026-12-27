@@ -545,8 +545,8 @@ document.addEventListener(
         F.from = F.to;
         F.to = x;
         if (!$("#recv-wrap").hidden) [sent.value, got.value] = [got.value, sent.value];
-        else if (F.arrived || F.turned) {
-          [F.arrived, F.turned] = [F.turned, F.arrived]; // turned round, what is typed is what was sent; and back
+        else if (F.arrived) {
+          F.arrived = false; // turned round: what is typed is what was sent
           got.value = "";
         }
         trSync();
