@@ -38,6 +38,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Restore finds the newest copy also when the backup file itself is missing or broken, and waits for a cloud folder that
   is still loading its files. Its question no longer pops up over something else when the folder answers late.
 - A balance check or evening reminder missed while the phone was off for days comes once it is on again, on a day for it.
+- Duplicate is for today also while Home shows an earlier day or month.
+- A sum begun on the phone's keyboard, like 100-25, goes on in the calculator keypad.
+- After a question that closes its form too, TalkBack and a keyboard go on where the form was opened.
 - A search's "Search “coffee”" for a misspelt word is offered also with an amount beside it, like ">50".
 - Opened a second time by another app or in a new window, Tally shows the one already open; before, two notebooks ran
   side by side and the last one used could save over the other's entries.
