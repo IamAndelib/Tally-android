@@ -259,6 +259,23 @@ const J = x => JSON.stringify(x);
       tr.amount === 100 && tr.toAmount === 92 && tr.to === "e" && r.after.made.length === 2,
       "a transfer between two currencies, with its charge"
     );
+    /* Home left on an earlier day: a new entry there is for that day, a duplicate is for today all the same */
+    const days = await page.evaluate(async () => {
+      const got = [];
+      V.period = "day";
+      V.anchor = addDays(today(), -3);
+      for (const id of ["s", "t", "d1"]) {
+        dupEntry(id);
+        got.push($("#f-date").dataset.v === today());
+        closeSheet();
+      }
+      txSheet(null, "expense");
+      got.push($("#f-date").dataset.v === V.anchor);
+      closeSheet();
+      homePeriod();
+      return got;
+    });
+    ok(J(days) === "[true,true,true,true]", "today also while Home shows another day " + J(days));
     r = await dup("d1", "loan-save");
     const d = r.after.made[0] || {};
     ok(

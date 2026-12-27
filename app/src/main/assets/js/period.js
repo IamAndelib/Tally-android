@@ -102,6 +102,8 @@ function entryDate() {
     [s, e] = range(); // a day: both are that day
   return t >= s && t <= e ? t : e;
 }
+/* a form filled in again: its own day (d.date); one nobody touched (d.now) moves on with a night that has passed */
+const draftDate = d => (d.date && (!d.now || d.date === today()) ? d.date : entryDate());
 /* A new day, at midnight with the app open or on coming back to it. Home jumps to today (a range ending on the day
    that ended moves to end today), History leaves that day's month for this one, and an open form's dates move too:
    the latest day it allows, and a new entry's untouched "today". Widget and reminders follow; with a sheet open,

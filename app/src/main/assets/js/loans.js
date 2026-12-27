@@ -449,7 +449,7 @@ function loanForm(kind, draft) {
     '<div class="row" style="margin-top:4px"><div class="field"><span>' +
     TH("common.date") +
     "</span>" +
-    dateField("f-date", d.now === false ? d.date : entryDate(), { max: today(), now: d.now !== false }) +
+    dateField("f-date", draftDate(d), { max: today(), now: d.now !== false }) +
     "</div>" +
     '<div class="field"><span>' +
     esc(dueLbl) +

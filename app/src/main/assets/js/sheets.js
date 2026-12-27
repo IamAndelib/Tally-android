@@ -322,7 +322,7 @@ function txSheet(id, type, catId, draft) {
     '" aria-label="' +
     TH("common.note") +
     '"><div class="nd-date">' +
-    dateField("f-date", d ? (d.now ? entryDate() : d.date) : t ? t.date : entryDate(), {
+    dateField("f-date", d ? draftDate(d) : t ? t.date : entryDate(), {
       max: today(),
       now: d ? d.now : !t,
     }) +
@@ -859,7 +859,7 @@ function trSheet(id, draft) {
     '" aria-label="' +
     TH("common.note") +
     '"><div class="nd-date">' +
-    dateField("f-date", d ? (d.now ? entryDate() : d.date) : t ? t.date : entryDate(), {
+    dateField("f-date", d ? draftDate(d) : t ? t.date : entryDate(), {
       max: today(),
       now: d ? d.now : !t,
     }) +
