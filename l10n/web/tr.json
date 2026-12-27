@@ -93,6 +93,7 @@
     "delSpend": "Silmek geçmiş harcamalarını değiştirir.",
     "delGotOne": "Silmek geçmiş gelirlerini değiştirir.",
     "delGot": "Silmek geçmiş gelirlerini değiştirir.",
+    "delBoth": "Silmek geçmiş harcamalarını ve gelirlerini değiştirir.",
     "usedByLend": "{{who}}: alacak bu hesabı kullanıyor, bu yüzden kayıtları silinemez",
     "usedByLoan": "{{who}}: borç bu hesabı kullanıyor, bu yüzden kayıtları silinemez",
     "usedByLoans_one": "{{count}} borç veya alacak bu hesabı kullanıyor, bu yüzden kayıtları silinemez",
@@ -1088,7 +1089,7 @@
     "stay_one": "{{count}} kayıt olduğu gibi kalır",
     "stay_other": "{{count}} kayıt olduğu gibi kalır",
     "stayTransfer": "Transfer olduğu gibi kalır",
-    "oneCur": "Tek para birimi seç"
+    "oneCur": "Tek para birimindeki kayıtları seç"
   },
   "kind": {
     "button": "Tür: {{kind}}, değiştir",

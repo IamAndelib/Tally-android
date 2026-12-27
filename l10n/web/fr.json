@@ -94,6 +94,7 @@
     "delSpend": "Les supprimer modifie vos dépenses passées.",
     "delGotOne": "La supprimer modifie vos rentrées passées.",
     "delGot": "Les supprimer modifie vos rentrées passées.",
+    "delBoth": "Les supprimer modifie vos dépenses et vos rentrées passées.",
     "usedByLend": "Le prêt à {{who}} l’utilise : ses opérations ne peuvent pas être supprimées",
     "usedByLoan": "L’emprunt auprès de {{who}} l’utilise : ses opérations ne peuvent pas être supprimées",
     "usedByLoans_one": "{{count}} prêt ou emprunt l’utilise : ses opérations ne peuvent pas être supprimées",
@@ -1128,7 +1129,7 @@
     "stay_many": "{{count}} d’opérations restent telles quelles",
     "stay_other": "{{count}} opérations restent telles quelles",
     "stayTransfer": "Le virement reste tel quel",
-    "oneCur": "Choisissez une seule devise"
+    "oneCur": "Sélectionnez des opérations dans une seule devise"
   },
   "kind": {
     "button": "Type : {{kind}}, modifier",

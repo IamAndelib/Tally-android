@@ -1474,7 +1474,7 @@ function deleteAccount(id) {
         ? T(loans[0].kind === "lend" ? "account.usedByLend" : "account.usedByLoan", { who: loanWho(loans[0]) })
         : T("account.uses", { count }) +
           (has("expense")
-            ? " " + T(one ? "account.delSpendOne" : "account.delSpend")
+            ? " " + T(one ? "account.delSpendOne" : has("income") ? "account.delBoth" : "account.delSpend")
             : has("income")
               ? " " + T(one ? "account.delGotOne" : "account.delGot")
               : ""),

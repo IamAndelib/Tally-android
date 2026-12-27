@@ -92,6 +92,7 @@
     "delSpend": "Menghapusnya mengubah pengeluaran yang lalu.",
     "delGotOne": "Menghapusnya mengubah pemasukan yang lalu.",
     "delGot": "Menghapusnya mengubah pemasukan yang lalu.",
+    "delBoth": "Menghapusnya mengubah pengeluaran dan pemasukan yang lalu.",
     "usedByLend": "Piutang ke {{who}} memakainya, jadi transaksinya tidak bisa dihapus",
     "usedByLoan": "Utang ke {{who}} memakainya, jadi transaksinya tidak bisa dihapus",
     "usedByLoans_other": "{{count}} utang atau piutang memakainya, jadi transaksinya tidak bisa dihapus",
@@ -1048,7 +1049,7 @@
     "changed_other": "{{count}} transaksi diubah",
     "stay_other": "{{count}} transaksi tetap seperti semula",
     "stayTransfer": "Transfer tetap seperti semula",
-    "oneCur": "Pilih satu mata uang saja"
+    "oneCur": "Pilih transaksi dalam satu mata uang saja"
   },
   "kind": {
     "button": "Jenis: {{kind}}, ganti",
