@@ -36,7 +36,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
   on one weekday, a week later.
 - An auto backup that is cut short, by Android or for lack of memory, is said and tried again.
 - Restore finds the newest copy also when the backup file itself is missing or broken, and waits for a cloud folder that
-  is still loading its files.
+  is still loading its files. Its question no longer pops up over something else when the folder answers late.
+- A balance check or evening reminder missed while the phone was off for days comes once it is on again, on a day for it.
+- A search's "Search “coffee”" for a misspelt word is offered also with an amount beside it, like ">50".
 - Opened a second time by another app or in a new window, Tally shows the one already open; before, two notebooks ran
   side by side and the last one used could save over the other's entries.
 - A double tap no longer goes through to what its first tap opened: it could change the main currency, an entry's date or
