@@ -48,7 +48,8 @@ const ok = (c, m) => {
       document.querySelector("#sheet .p").dataset.k = "1";
     });
   const sameSheet = () => page.evaluate(() => !!document.querySelector('#sheet .p[data-k="1"]'));
-  const settle = () => page.waitForTimeout(120);
+  /* what was typed has been searched; and a tap where the last one was, sooner than 300 ms, counts as a double tap */
+  const settle = () => page.waitForTimeout(330);
 
   // ---- accounts, using the new currency picker for bKash
   async function addAccount(name, type, cur, open) {
@@ -483,6 +484,7 @@ const ok = (c, m) => {
   S = await state();
   ok(S.settings.cur === "EUR", "main currency EUR");
   await act("pick-maincur");
+  await settle();
   await page.click('#curlist [data-v="CAD"]');
   // home ring order follows settings
   await act("home");
