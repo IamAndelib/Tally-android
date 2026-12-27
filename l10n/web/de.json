@@ -345,7 +345,8 @@
       "body": "Der Typ verschwindet aus der Liste. Mit + Neu hinzufügen kannst du ihn wieder anlegen."
     },
     "removed": "Typ entfernt",
-    "addNew": "Neu hinzufügen"
+    "addNew": "Neu hinzufügen",
+    "ownHint": "Halte einen eigenen Typ, um ihn zu entfernen"
   },
   "icon": {
     "title": "Symbol wählen",
@@ -408,7 +409,8 @@
     "purpleLight": "Helllila",
     "pinkDark": "Dunkelpink",
     "pinkLight": "Hellrosa",
-    "yellow": "Gelb"
+    "yellow": "Gelb",
+    "ownHint": "Halte eine eigene Farbe, um sie zu entfernen"
   },
   "ring": {
     "charges": "Gebühren",
@@ -1085,7 +1087,11 @@
     "stay_one": "{{count}} Eintrag bleibt, wie er ist",
     "stay_other": "{{count}} Einträge bleiben, wie sie sind",
     "stayTransfer": "Die Umbuchung bleibt, wie sie ist",
-    "oneCur": "Wähle Einträge in einer einzigen Währung"
+    "oneCur": "Wähle Einträge in einer einzigen Währung",
+    "pickFirst": "Wähle zuerst einen Eintrag",
+    "noCat": "Nur Ausgaben und Einnahmen haben eine Kategorie",
+    "noMove": "Nur Ausgaben und Einnahmen können das Konto wechseln",
+    "noOther": "Kein anderes Konto in {{currency}}"
   },
   "kind": {
     "button": "Art: {{kind}}, ändern",

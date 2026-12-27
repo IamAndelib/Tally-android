@@ -355,7 +355,8 @@
       "body": "Ele sai da lista de tipos. Você pode adicioná-lo de novo em + Adicionar novo."
     },
     "removed": "Tipo removido",
-    "addNew": "Adicionar novo"
+    "addNew": "Adicionar novo",
+    "ownHint": "Segure um tipo seu para removê-lo"
   },
   "icon": {
     "title": "Escolha um ícone",
@@ -418,7 +419,8 @@
     "purpleLight": "Roxo-claro",
     "pinkDark": "Rosa-escuro",
     "pinkLight": "Rosa-claro",
-    "yellow": "Amarelo"
+    "yellow": "Amarelo",
+    "ownHint": "Segure uma cor sua para removê-la"
   },
   "ring": {
     "charges": "Taxas",
@@ -1124,7 +1126,11 @@
     "stay_many": "{{count}} lançamentos ficam como estão",
     "stay_other": "{{count}} lançamentos ficam como estão",
     "stayTransfer": "A transferência fica como está",
-    "oneCur": "Selecione lançamentos em uma só moeda"
+    "oneCur": "Selecione lançamentos em uma só moeda",
+    "pickFirst": "Selecione um lançamento primeiro",
+    "noCat": "Só gastos e entradas têm categoria",
+    "noMove": "Só gastos e entradas podem mudar de conta",
+    "noOther": "Nenhuma outra conta em {{currency}}"
   },
   "kind": {
     "button": "Tipo: {{kind}}, mudar",

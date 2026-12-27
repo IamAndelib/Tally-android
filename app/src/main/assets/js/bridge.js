@@ -628,6 +628,7 @@ function homeFromNative(period, ring = "out") {
   V.period = period;
   V.anchor = today();
   render();
+  scrollTo(0, 0);
 }
 /* "add:out|in|tr" from the widget's quick add ("add:out:<category>[:<account>]" with them picked), "tx:<id>[:<account>]"
    from the balance widget's entries, "sum:out|in" from the month's ring, "acc:<id>" from the account list, "loan:<id>[:pay|:due]" from a reminder, "check" from the balance check,
@@ -680,7 +681,10 @@ function openFromNative(s) {
       V.ring = "out";
       V.period = "day";
       V.anchor = today();
-    } else V.screen = "settings";
+    } else {
+      V.screen = "settings";
+      CAME = { screen: "home", y: 0 };
+    }
     render();
     const el = $(k === "check" ? "#app .check" : "#bk");
     if (el) el.scrollIntoView({ block: el.offsetHeight > innerHeight - 160 ? "start" : "center" }); // a tall one: its head
@@ -718,8 +722,8 @@ function saveOut(name, mime, text, then) {
   else snack(T("data.noSaving"));
 }
 /* Android back / Escape: closes the top layer first (a dialog, then the keypad of the sheet on top, then that sheet),
-   then a selection, then the Archived screen goes back to History and another screen goes Home. False when there is
-   nothing left to close (then the app closes). */
+   then a selection, then the Archived screen goes back to History, History and Settings to the tab they were opened
+   from, and a tab goes Home. False when there is nothing left to close (then the app closes). */
 function goBack() {
   if ($("#pop").innerHTML) {
     closePop();
@@ -742,7 +746,7 @@ function goBack() {
     return true;
   }
   if ($("#sheet").innerHTML) {
-    if (!catPageBack() && !moreEditBack()) closeSheet();
+    if (!loanFieldLeft() && !catPageBack() && !moreEditBack()) closeSheet();
     return true;
   }
   if (V.sel) {
@@ -758,9 +762,7 @@ function goBack() {
     return true;
   }
   if (V.screen !== "home") {
-    V.screen = "home";
-    render();
-    scrollTo(0, 0);
+    tabAgain();
     return true;
   }
   return false;

@@ -70,6 +70,8 @@ const typeName = k => (TYPES[k] ? T("type." + k) : (ctype(k) || {}).name || T("a
 const typeIcon = k => TYPE_ICON[k] || (ctype(k) || {}).i || "account_balance_wallet";
 const typeCol = k => TYPE_COL[k] || (ctype(k) || {}).c || "#5f7389";
 const accEmb = a => ({ i: a.i || (a.e ? "" : typeIcon(a.type)), e: a.e, c: a.c || typeCol(a.type) });
+/* its name, and that it is archived: where it is only offered because an entry is on it */
+const accFull = a => a.name + (a.archived ? " (" + T("account.archivedTag") + ")" : "");
 /* an account's colour as the --acr custom property (r g b), for a tint of it (the Filters sheet's chips, the forms' picked account) */
 const accVar = a => {
   const c = accEmb(a).c;
@@ -230,8 +232,18 @@ function emblemEditor(o) {
     TH("color.add") +
     '">' +
     ic("add") +
-    "</button></div>"
+    "</button></div>" +
+    ownHint("own-cols", "color.ownHint", ownCols())
   );
+}
+/* "Hold one of your own to remove it", under the colours and the account types while there is one (ownHints) */
+const ownCols = () => (S.settings.customCols || []).some(c => !PALETTE.includes(c));
+const ownHint = (id, key, on) => '<p class="hint own" id="' + id + '"' + (on ? ">" : " hidden>") + TH(key) + "</p>";
+function ownHints() {
+  const c = $("#own-cols"),
+    t = $("#own-types");
+  if (c) c.hidden = !ownCols();
+  if (t) t.hidden = !S.types.length;
 }
 const dotList = cur => {
   const hid = S.settings.hiddenCols || [];
@@ -306,6 +318,7 @@ function addType() {
   save();
   const add = $("#sheet .chip.addnew");
   if (add) add.insertAdjacentHTML("beforebegin", typeChip(t.id, ""));
+  ownHints();
   pickType(t.id);
 }
 /* hold a colour dot: it leaves every picker (things already in that colour keep it; typing its hex brings it back) */
@@ -317,6 +330,7 @@ function removeColour(c) {
     save();
     const d = $('#f-dots .dot[data-v="' + c + '"]');
     if (d && !(F && String(F.col).toLowerCase() === c)) d.remove();
+    ownHints();
     snack(T("color.removed"));
   });
 }
@@ -335,6 +349,7 @@ function removeType(id) {
     const chip = $('#sheet .chip[data-act="f-type"][data-v="' + id + '"]');
     if (chip) chip.remove();
     if (F && F.kind === "accf" && F.type === id) pickType(firstType());
+    ownHints();
     snack(T("type.removed"));
   });
 }
@@ -393,5 +408,6 @@ function useHex() {
   F.col = c;
   F.cSet = true;
   setPressed("f-col", c);
+  ownHints();
   prevUpd();
 }

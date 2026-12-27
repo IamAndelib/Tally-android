@@ -948,6 +948,7 @@ html[dir="rtl"] .strip.fade {
 }
 .row.notedate > .nd-date {
   flex: 1 1 130px;
+  min-width: min-content; /* "Yesterday" and its icon at a large text size: below the note, never cut */
 }
 /* the picked category and "Paid to" side by side, the box below the category when the row is too narrow */
 .row.catrow {
@@ -2326,6 +2327,25 @@ mark.hl {
   background: var(--surface-low);
   border-radius: 14px;
   padding: 12px 14px;
+}
+/* what is still owed of its loan: a button that leads there */
+.txo .lbox {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  text-align: start;
+}
+.txo .lbox > span:not(.lhead):not(.lparts) {
+  display: block;
+}
+.txo .lhead span {
+  flex: 1;
+}
+.txo .lhead svg {
+  align-self: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
 }
 /* a box is at least as wide as its figure (min-width: auto) and at most the row: two that can't share a line stack, and
    a figure too wide for a whole line is set smaller (fitFigures) */

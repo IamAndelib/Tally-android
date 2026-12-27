@@ -22,6 +22,14 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 - A widget's + opens Tally's own three buttons: −, transfer and +.
 - Widgets are up to date right after the phone restarts, and begin the new day and month while Tally is closed.
+- Going back leads to where you were: from History and Settings to the tab you came from, where it was scrolled to; from
+  Edit on an account or asset to its own sheet; Undo after Write off opens the loan again.
+- A loan's entry opened in History leads to the loan: tap what is still owed.
+- + Add account stands after the accounts in Lend, Borrow, Buy, Sell and a new asset too, and what you typed stays.
+- A new account or category has Undo in its message.
+- With entries selected, a grey button says why it can't be used. Settings says how received categories are changed, and
+  the forms how your own account types and colours are removed. An archived account says so wherever it is offered.
+- Every save vibrates once.
 - Tally now needs Android 10 or newer. 1.5.11 is the last version for Android 7, 8 and 9: it keeps working there with
   your data, without further updates.
 
@@ -37,6 +45,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - While the day of a loan or lending is changed, its due day's calendar follows: no due day before it.
 - A time tapped on the wheel counts at once, also when OK follows before the wheel has come to rest.
 - This week, opened from Summary in History, ends today and not on the week's last day.
+- Android's Back while a loan's note or name is typed leaves only that field, and the keyboard's Enter in a note is done
+  with the note: neither closes the page any more.
+- The day beside a note is no longer cut off at a large text size.
 - Inside More's pencil shows every category there, also the ones offered but not taken yet, so Received has it too.
   Those without a tick stay grey while editing.
 - TalkBack names every category in Settings' ring, also when it is too full to show names, and says what the times,

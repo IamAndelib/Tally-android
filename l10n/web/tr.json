@@ -345,7 +345,8 @@
       "body": "Tür listesinden çıkar. + Yeni ekle ile tekrar ekleyebilirsin."
     },
     "removed": "Tür kaldırıldı",
-    "addNew": "Yeni ekle"
+    "addNew": "Yeni ekle",
+    "ownHint": "Kendi türünü kaldırmak için basılı tut"
   },
   "icon": {
     "title": "Simge seç",
@@ -408,7 +409,8 @@
     "purpleLight": "Açık mor",
     "pinkDark": "Koyu pembe",
     "pinkLight": "Açık pembe",
-    "yellow": "Sarı"
+    "yellow": "Sarı",
+    "ownHint": "Kendi rengini kaldırmak için basılı tut"
   },
   "ring": {
     "charges": "Masraflar",
@@ -1085,7 +1087,11 @@
     "stay_one": "{{count}} kayıt olduğu gibi kalır",
     "stay_other": "{{count}} kayıt olduğu gibi kalır",
     "stayTransfer": "Transfer olduğu gibi kalır",
-    "oneCur": "Tek para birimindeki kayıtları seç"
+    "oneCur": "Tek para birimindeki kayıtları seç",
+    "pickFirst": "Önce bir kayıt seç",
+    "noCat": "Yalnızca harcamaların ve gelirlerin kategorisi olur",
+    "noMove": "Yalnızca harcama ve gelirler başka hesaba taşınabilir",
+    "noOther": "{{currency}} cinsinden başka hesap yok"
   },
   "kind": {
     "button": "Tür: {{kind}}, değiştir",

@@ -285,6 +285,7 @@ function histClear() {
 /* History with the given filters (an account's "Open in History"), on all time or on period p (a Summary part's
    "Show all": {period, anchor, rs, re}) */
 function openHistory(f = {}, p = null) {
+  leaveTab();
   if (V.find) findEnd();
   HF = histNorm({ ...histBlank(), ...f });
   if (p) Object.assign(HP, p);
@@ -409,10 +410,7 @@ function hfBody() {
       "hfs-acc",
       a.id,
       d.acc === a.id,
-      '<span class="adot"' +
-        accVar(a) +
-        "></span>" +
-        hfName(a.name + (a.archived ? " (" + T("account.archivedTag") + ")" : "")),
+      '<span class="adot"' + accVar(a) + "></span>" + hfName(accFull(a)),
       n,
       { cls: "acct", attrs: accVar(a) }
     );
@@ -952,17 +950,16 @@ const selTitle = n =>
   '"><span aria-hidden="true">' +
   esc(countText(n)) +
   "</span></h1>";
-/* what can be done with the selection, at the bottom edge under the thumb (change.js: selCan). Two currencies picked:
-   Account looks off and says why when tapped */
+/* what can be done with the selection, at the bottom edge under the thumb (change.js: selCan). A button that can't be used
+   looks off and says why when tapped (selWhy) */
 function selBar() {
   const can = selCan([...V.sel]),
-    none = !V.sel.size,
-    act = (what, icon, text, off, say, why) =>
+    act = (what, icon, text, say) =>
       '<button data-act="' +
       what +
       '"' +
       (say ? ' aria-label="' + TH(say) + '"' : "") +
-      (off ? " disabled" : why ? ' aria-disabled="true"' : "") +
+      (selWhy(what, V.sel.size, can) ? ' aria-disabled="true"' : "") +
       ">" +
       icon +
       "<span>" +
@@ -972,17 +969,10 @@ function selBar() {
     '<div class="selbar" role="group" aria-label="' +
     TH("many.bar") +
     '">' +
-    act("sel-cat", icSym(ICONS.category[0]), "history.category", !can.list.length) +
-    act(
-      "sel-acc",
-      icSym(ICONS.account_balance_wallet[0]),
-      "common.account",
-      !can.list.length || (can.cur.length === 1 && !can.to.length),
-      "",
-      can.cur.length > 1
-    ) +
-    act("sel-arch", icArchive(), "account.archive", none, "history.archSel") +
-    act("sel-del", ic("delete"), "common.delete", none, "history.delSel") +
+    act("sel-cat", icSym(ICONS.category[0]), "history.category") +
+    act("sel-acc", icSym(ICONS.account_balance_wallet[0]), "common.account") +
+    act("sel-arch", icArchive(), "account.archive", "history.archSel") +
+    act("sel-del", ic("delete"), "common.delete", "history.delSel") +
     "</div>"
   );
 }

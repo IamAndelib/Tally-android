@@ -989,3 +989,33 @@ function curList(q) {
 }
 /* where closing the sheet goes back to, {screen, open} (see closeSheet) */
 let BACKTO = null;
+/* The open form put aside whole, for another one opened from it (a new account's). What it returns brings it back as it was
+   left, with all that was typed, opened and scrolled to, and runs `then` on it: once only, when the other one is saved, or
+   closed (BACKTO) */
+function formAside() {
+  if (CALC) calcClose(CALC.id, calcToggleBtn(CALC.id)); // its sum
+  const box = $("#sheet").firstElementChild,
+    p = box.querySelector(".p"),
+    top = p.scrollTop,
+    was = { f: F, back: BACKTO, peek: PEEK };
+  let back = false;
+  const again = then => {
+    if (back) return;
+    back = true;
+    sheetSwap = true;
+    $("#sheet").replaceChildren(box);
+    F = was.f;
+    BACKTO = was.back;
+    PEEK = was.peek;
+    p.scrollTop = top;
+    if (then) then();
+  };
+  BACKTO = { screen: V.screen, open: () => again() };
+  sheetSwap = true;
+  return again;
+}
+/* for the Undo of what a form saves that goes back to a sheet: that sheet again, drawn anew */
+function undoBack() {
+  const b = BACKTO;
+  return b ? () => V.screen === b.screen && !$("#sheet").innerHTML && b.open() : undefined;
+}

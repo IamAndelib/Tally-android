@@ -182,3 +182,7 @@ core, P2 minor, P3 cosmetic).
 - 2026-12-24 · P2 · Android 10 is the oldest version, from 1.5.12 (was 7) · maintainer: build for phones people really use. 7 to 9 are about 6% and no longer get Chrome updates; the oldest version still patched (14) would have left out about 44%
 - 2026-12-24 · P2 · The balance widget made taller fills its rows with categories to add to first, then the latest entries (the picked account's) · maintainer, from four mock-ups; only empty space grew before. Entries alone save no taps, categories alone repeat quick add, the month repeats the ring
 - 2026-12-24 · P2 · The balance widget's entries aren't sent while balances are hidden or Tally is locked · they say where the money went; the categories stay
+- 2026-12-28 · P3 · An opened loan entry's box on what is still owed leads to the loan (a raised box with ›), and closing the loan leads back to the entry · maintainer, from a mock-up; Edit opens the entry's own form since 2026-12-10, so nothing led there (replaces 2026-11-06)
+- 2026-12-28 · P2 · ← and Back from History and Settings go to the tab they were opened from, scrolled as it was; Back on a tab still goes Home · maintainer
+- 2026-12-28 · P3 · The keyboard's Enter in a note only leaves the note; in the other fields of a form it still saves · maintainer: "the page would close directly"
+- 2026-12-28 · P3 · A save vibrates once, by the tap; the second pulse is kept for what a finger drags and drops · maintainer

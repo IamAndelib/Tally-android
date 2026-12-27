@@ -200,7 +200,7 @@ function assetPaidHTML() {
     '<div class="lbl">' +
     TH("trade.paidFrom") +
     "</div>" +
-    accChips("as-paid", "", null, list).replace(
+    accChips("as-paid", "", null, list, "form-acc-new").replace(
       '<div class="chips">',
       '<div class="chips"><button class="chip" data-act="as-paid" data-v="" aria-pressed="true">' +
         TH("trade.mine") +
@@ -351,9 +351,10 @@ function saveAsset() {
   const { i, e, col, cur, id, sold } = F,
     paid = assetPaid();
   if (paid) return buyAsset(name, r, paid);
+  const back = undoBack();
   closeSheet();
   /* "Gold added" for a new one, "Saved" for a change, with Undo: a new value typed over the old one can be taken back */
-  withUndo(T(id ? "common.saved" : "asset.added", { name }), () => {
+  const change = () => {
     let x = id && S.assets.find(a => a.id === id);
     /* the day goes with the price (or the worth, without a quantity): a rename or more of the same leaves it */
     const asOf = !x || x.currency !== cur || (r.qty && x.qty ? r.price !== x.price : r.value !== x.value);
@@ -369,7 +370,8 @@ function saveAsset() {
     showName("units", r.unit || "", x.unit);
     ["qty", "unit", "price"].forEach(k => k in r || delete x[k]);
     Object.assign(x, { name, i, e, c: col, currency: cur }, r, asOf ? { asOf: today() } : {});
-  });
+  };
+  withUndo(T(id ? "common.saved" : "asset.added", { name }), change, null, back);
 }
 /* a new asset (r: assetRead()'s figures) with the buy it came with: its worth is what the buy brought (paid:
    assetPaid()); one change, one Undo */

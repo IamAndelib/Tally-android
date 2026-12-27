@@ -77,17 +77,20 @@ document.addEventListener(
     }
     /* every tap clicks (the keypad's buttons already did, on touch-down; a time wheel ticks as its rows pass) */
     if (!el.closest(".calc, .wheel")) buzz("tap");
+    if (el.matches('.selbar [aria-disabled="true"]')) {
+      snack(selWhy(act, V.sel.size, selCan([...V.sel])));
+      return;
+    }
     switch (act) {
-      case "home":
-        V.screen = "home";
-        render();
-        scrollTo(0, 0);
+      case "home": // ← on History and Settings
+        tabAgain();
         break;
       case "go":
         closePop(); // the ⋮ menu (moreMenu)
         closeSheet();
         if (v === "history") openHistory();
         else {
+          leaveTab();
           V.screen = v;
           render();
         }
@@ -123,6 +126,9 @@ document.addEventListener(
         break;
       case "loan-open":
         loanOpen(v);
+        break;
+      case "loan-see": // the box on what is still owed, in a loan's entry opened in History, search, a day or the Summary
+        openOver(V.open, () => loanOpen(v));
         break;
       case "loan-join": // "Same person as": a name tapped
         $("#l-person").value = (loan(v) || {}).person || "";
@@ -165,6 +171,7 @@ document.addEventListener(
         saveAssetPrice();
         break;
       case "asset-edit": // Edit on its sheet (its figures still show), or a new one
+        if (F && F.kind === "asset" && F.id === v) BACKTO = assetBack(v, "");
         assetForm(v);
         break;
       case "asset-qty":
@@ -496,6 +503,9 @@ document.addEventListener(
         if (F.kind === "many") manyCatNew();
         else txQuickAdd("cat");
         break;
+      case "form-acc-new":
+        formAddAcc();
+        break;
       case "f-acc-new":
         txQuickAdd("acc");
         break;
@@ -603,7 +613,8 @@ document.addEventListener(
         openHistory({ acc: v });
         scrollTo(0, 0);
         break;
-      case "acc-form":
+      case "acc-form": // Edit on its sheet, or a new one
+        if (F && F.kind === "acc" && F.id === v) BACKTO = accBack(v);
         accForm(v);
         break;
       case "card-new": // Liabilities' "Add credit card"
@@ -732,9 +743,10 @@ document.addEventListener(
         break;
       }
       case "loan-reopen": {
-        const id = F.id;
+        const id = F.id,
+          back = loanBack(id);
         closeSheet();
-        reopenLoan(id);
+        reopenLoan(id, back);
         break;
       }
       case "acc-del":
@@ -848,8 +860,7 @@ document.addEventListener(
         manyCatSheet([...V.sel]);
         break;
       case "sel-acc":
-        if (el.getAttribute("aria-disabled")) snack(T("many.oneCur"));
-        else manyAccSheet([...V.sel]);
+        manyAccSheet([...V.sel]);
         break;
       case "many-move":
         manyMove();
@@ -1109,8 +1120,8 @@ document.addEventListener(
   /** @param {KeyboardEvent & {target: HTMLInputElement}} e */ e => {
     if (e.key === "Escape" && e.target.id === "l-person") loanRenameDone(false);
     else if (e.key === "Escape") goBack();
-    else if (e.key === "Enter" && (e.target.id === "l-person" || e.target.id === "l-note")) {
-      /* the loan sheet's name and note: Enter is done with the field, never a payment recorded */
+    else if (e.key === "Enter" && /^(l-person|(l|f|ed)-note)$/.test(e.target.id)) {
+      /* the loan sheet's name, and every note: Enter is done with the field, never a payment recorded or a form saved */
       e.preventDefault();
       if (e.target.id === "l-person") loanRenameDone(true);
       else e.target.blur();

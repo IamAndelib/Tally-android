@@ -436,7 +436,7 @@ function loanForm(kind, draft) {
     '<div class="lbl">' +
     TH("common.account") +
     "</div>" +
-    accChips("f-acc", F.account, null, accChoices(d.id && F.account));
+    accChips("f-acc", F.account, null, accChoices(d.id && F.account), "form-acc-new");
   /* the preview under the account chips, then Lend's "+ Transfer charge" and "+ Add an extra" (one card of two rows
      when both) or Borrow's "+ Add charges" (docs/specs/charges.md, "The buttons") */
   h +=
@@ -456,12 +456,7 @@ function loanForm(kind, draft) {
     "</span>" +
     dateField("f-due", d.due || "", { min: "today", opt: true, none: T("loan.pickDay"), label: dueLbl }) +
     "</div></div>";
-  h +=
-    '<label class="field"><input id="f-note" placeholder="' +
-    TH("entry.notePh") +
-    '" aria-label="' +
-    TH("common.note") +
-    '" maxlength="80"></label>';
+  h += '<label class="field">' + noteInput("f-note") + "</label>";
   h += d.id
     ? editFoot("loan-save", "kind-del", d.id) // an entry of another kind (kind.js)
     : '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="loan-save">' +
@@ -630,14 +625,7 @@ function loanOpen(id, focusPay, redraw) {
     hist.map(t => txLine(t, { loan: true, open: F.open })).join("") +
     "</div>";
   /* the loan's note, edited here (saved when the field is left: loanNoteSave) */
-  h +=
-    '<label class="field lnote"><input id="l-note" placeholder="' +
-    TH("entry.notePh") +
-    '" aria-label="' +
-    TH("common.note") +
-    '" maxlength="80" value="' +
-    esc(l.note || "") +
-    '"></label>';
+  h += '<label class="field lnote">' + noteInput("l-note", l.note) + "</label>";
   h += '<div class="gap"></div><div class="gap"></div>';
   if (i.st === "cleared" && i.pays.length)
     h +=
@@ -746,6 +734,15 @@ function loanRenameDone(keep, blur) {
   if (blur) afterTap(title);
   else title();
 }
+/* Back while the name or a changed note is typed: only that field is left, as by a tap beside it, and the loan stays. An empty
+   name is none */
+function loanFieldLeft() {
+  const el = /** @type {HTMLInputElement} */ (document.activeElement);
+  if (el.id === "l-person") loanRenameDone(!!el.value.trim());
+  else if (el.id === "l-note" && el.value.trim() !== (loan(F.id).note || "")) el.blur();
+  else return false;
+  return true;
+}
 /* this loan under another name, with Undo */
 function loanNamed(id, name) {
   const back = loanBack(id);
@@ -844,13 +841,9 @@ function loanDrawEdit(txnId) {
   let h = amtField("ed-amt", i.cur, amtPre(t.amount, i.cur));
   h += '<div class="lbl">' + TH("common.account") + "</div>" + accChips("ed-acc", t.account, null, accs);
   h +=
-    '<div class="row notedate"><input id="ed-note" placeholder="' +
-    TH("entry.notePh") +
-    '" maxlength="80" value="' +
-    esc(t.note || "") +
-    '" aria-label="' +
-    TH("common.note") +
-    '"><div class="nd-date">' +
+    '<div class="row notedate">' +
+    noteInput("ed-note", t.note) +
+    '<div class="nd-date">' +
     dateField("ed-date", t.date, { min: first, max: today() }) +
     "</div></div>";
   if (t.principal)
@@ -1080,14 +1073,20 @@ const offMsg = l => {
 function writeOffLoan() {
   const l = loan(F.id);
   if (!l) return;
+  const back = loanBack(l.id);
   closeSheet();
   if (l.status === "writeoff") {
-    reopenLoan(l.id);
+    reopenLoan(l.id, back);
     return;
   }
-  withUndo(offMsg(l), () => {
-    loan(l.id).status = "writeoff";
-  });
+  withUndo(
+    offMsg(l),
+    () => {
+      loan(l.id).status = "writeoff";
+    },
+    null,
+    back
+  );
 }
 /* Delete on the loan sheet: asks first, saying how many entries go with it; Undo brings it all back, and the sheet */
 function deleteLoan() {
@@ -1427,7 +1426,7 @@ function clearLoan(id) {
     v = {
       who,
       amount: hideFig(money(i.left, i.cur)),
-      account: a ? a.name + (a.archived ? " (" + T("account.archivedTag") + ")" : "") : "",
+      account: a ? accFull(a) : "",
       cur: i.cur,
     },
     offText = T(lend ? "loan.clear.writeOff" : "loan.clear.forgive");
@@ -1443,7 +1442,7 @@ function clearLoan(id) {
   );
 }
 /* back to open: a written-off one just reopens; a fully paid one drops its latest payment (the user's choice) */
-function reopenLoan(id) {
+function reopenLoan(id, back) {
   const l = loan(id);
   if (!l) return;
   const i = loanInfo(l),
@@ -1455,9 +1454,9 @@ function reopenLoan(id) {
       () => {
         loan(id).status = "open";
       },
-      { row: id }
+      { row: id },
+      back
     );
-    buzz("confirm");
     return;
   }
   if (i.st !== "cleared") return;
@@ -1469,9 +1468,9 @@ function reopenLoan(id) {
       deleteEntries([last.id]); // with its fee
       loan(id).status = "open";
     },
-    { row: id }
+    { row: id },
+    back
   );
-  buzz("confirm");
 }
 /* the snooze, +1 day / +1 week on a due reminder, tapped on day `on` (default today): every unpaid draw due by then,
    else the next one, moves on from whichever is later, its due date or that day */

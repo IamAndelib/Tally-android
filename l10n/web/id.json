@@ -335,7 +335,8 @@
       "body": "Jenis ini hilang dari daftar. Kamu bisa menambahkannya lagi lewat + Tambah baru."
     },
     "removed": "Jenis dihapus",
-    "addNew": "Tambah baru"
+    "addNew": "Tambah baru",
+    "ownHint": "Tahan jenis buatan sendiri untuk menghapusnya"
   },
   "icon": {
     "title": "Pilih ikon",
@@ -398,7 +399,8 @@
     "purpleLight": "Ungu muda",
     "pinkDark": "Merah jambu tua",
     "pinkLight": "Merah jambu muda",
-    "yellow": "Kuning"
+    "yellow": "Kuning",
+    "ownHint": "Tahan warna buatan sendiri untuk menghapusnya"
   },
   "ring": {
     "charges": "Biaya",
@@ -1046,7 +1048,11 @@
     "changed_other": "{{count}} transaksi diubah",
     "stay_other": "{{count}} transaksi tetap seperti semula",
     "stayTransfer": "Transfer tetap seperti semula",
-    "oneCur": "Pilih transaksi dalam satu mata uang saja"
+    "oneCur": "Pilih transaksi dalam satu mata uang saja",
+    "pickFirst": "Pilih transaksi dulu",
+    "noCat": "Hanya pengeluaran dan pemasukan yang punya kategori",
+    "noMove": "Hanya pengeluaran dan pemasukan yang bisa pindah akun",
+    "noOther": "Tidak ada akun lain dalam {{currency}}"
   },
   "kind": {
     "button": "Jenis: {{kind}}, ganti",

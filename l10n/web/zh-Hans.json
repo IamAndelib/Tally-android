@@ -335,7 +335,8 @@
       "body": "它会从类型列表中移除。之后可以用“+ 新增”再加回来。"
     },
     "removed": "类型已移除",
-    "addNew": "新增"
+    "addNew": "新增",
+    "ownHint": "长按自己添加的类型可移除"
   },
   "icon": {
     "title": "选择图标",
@@ -398,7 +399,8 @@
     "purpleLight": "浅紫色",
     "pinkDark": "深粉色",
     "pinkLight": "浅粉色",
-    "yellow": "黄色"
+    "yellow": "黄色",
+    "ownHint": "长按自己添加的颜色可移除"
   },
   "ring": {
     "charges": "费用",
@@ -1046,7 +1048,11 @@
     "changed_other": "已更改{{count}}条记录",
     "stay_other": "{{count}}条记录保持不变",
     "stayTransfer": "这笔转账保持不变",
-    "oneCur": "请只选择同一种货币的记录"
+    "oneCur": "请只选择同一种货币的记录",
+    "pickFirst": "请先选择一条记录",
+    "noCat": "只有支出和收入有分类",
+    "noMove": "只有支出和收入可以更换账户",
+    "noOther": "没有其他{{currency}}账户"
   },
   "kind": {
     "button": "类型：{{kind}}，更改",

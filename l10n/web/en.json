@@ -345,7 +345,8 @@
       "body": "It leaves the type list. You can add it again with + Add new."
     },
     "removed": "Type removed",
-    "addNew": "Add new"
+    "addNew": "Add new",
+    "ownHint": "Hold one of your own to remove it"
   },
   "icon": {
     "title": "Pick an emblem",
@@ -408,7 +409,8 @@
     "purpleLight": "Light purple",
     "pinkDark": "Dark pink",
     "pinkLight": "Light pink",
-    "yellow": "Yellow"
+    "yellow": "Yellow",
+    "ownHint": "Hold one of your own to remove it"
   },
   "ring": {
     "charges": "Charges",
@@ -1085,7 +1087,11 @@
     "stay_one": "{{count}} entry stays as it is",
     "stay_other": "{{count}} entries stay as they are",
     "stayTransfer": "The transfer stays as it is",
-    "oneCur": "Select entries of one currency"
+    "oneCur": "Select entries of one currency",
+    "pickFirst": "Select an entry first",
+    "noCat": "Only spending and received entries have a category",
+    "noMove": "Only spending and received entries can change account",
+    "noOther": "No other account in {{currency}}"
   },
   "kind": {
     "button": "Kind: {{kind}}, change",

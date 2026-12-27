@@ -220,6 +220,20 @@ function drawScreen() {
     : "";
   FLIP = null;
 }
+/* History and Settings: the tab they were opened from and where it was scrolled to, for ← and Back (tabAgain). Opened from
+   outside Tally it is Home (homeFromNative) */
+let CAME = { screen: "home", y: 0 };
+const subScreen = s => s === "history" || s === "archive" || s === "settings";
+function leaveTab() {
+  const [screen, y] = V.find ? [FIND.from, FIND.y] : [V.screen, scrollY];
+  if (!subScreen(screen)) CAME = { screen, y };
+}
+function tabAgain() {
+  const { screen, y } = subScreen(V.screen) ? CAME : { screen: "home", y: 0 }; // a tab goes Home
+  V.screen = screen;
+  render();
+  scrollTo(0, y);
+}
 function subBar(title) {
   return (
     '<header class="appbar"><button class="icon" data-act="home" aria-label="' +
@@ -1116,18 +1130,18 @@ function txLine(t, o = {}) {
 }
 /* a loan's parts as chips (lend-refine), [[label key, amount]]: each a small outlined box, its label over its figure */
 const partChips = (parts, cur) =>
-  '<div class="lparts">' +
+  '<span class="lparts">' +
   parts
     .map(
       ([k, v]) =>
-        '<div class="lpart"><span class="lpc">' +
+        '<span class="lpart"><span class="lpc">' +
         TH(k) +
         '</span><span class="lpv">' +
         esc(money(v, cur)) +
-        "</span></div>"
+        "</span></span>"
     )
     .join("") +
-  "</div>";
+  "</span>";
 /* A balance fix's receipt (fixReceipt): words on the left, which wrap, figures in one column on the right, which don't;
    a hairline, then what is still not found. Entry amounts, not balances: shown while balances are hidden too. A list,
    so TalkBack steps through it line by line, each read "words, figure" (a hidden comma between the two). */
@@ -1311,7 +1325,9 @@ function txOpenView(t, inLoan) {
       h += row(box(TH("tx.stillOwed"), figHTML(money(lr.left || 0, i.cur), "loan:" + l.id)) + bal(a, after.a));
     } else {
       h +=
-        '<div class="lbox"><div class="lhead"><span>' +
+        '<button class="lbox" data-act="loan-see" data-v="' + // to the loan itself, and back here
+        esc(l.id) +
+        '"><span class="lhead"><span>' +
         (owed > 0
           ? TH(lend ? "tx.owesYou" : "tx.youOwe", { who })
           : i.st === "writeoff" // nothing of the money left, only what was on top: let go, never "owes" or "Cleared"
@@ -1319,17 +1335,18 @@ function txOpenView(t, inLoan) {
             : TH("tx.cleared")) +
         "</span>" +
         (owed > 0 ? "<b>" + H(owed, i.cur) + "</b>" : "") +
-        "</div>" +
+        ic("right") +
+        "</span>" +
         /* how much is paid back (hidden: what is left would follow from it) */
         (hidden()
           ? ""
-          : '<div class="ltrack" aria-hidden="true"><span style="width:' +
+          : '<span class="ltrack" aria-hidden="true"><span style="width:' +
             pct +
-            '%"></span></div><div class="lfoot">' +
+            '%"></span></span><span class="lfoot">' +
             TH(lend ? "tx.backOf" : "tx.paidOf", { paid: money(paid, i.cur), total: money(i.total, i.cur) }) +
-            "</div>") +
+            "</span>") +
         inBox +
-        "</div>";
+        "</button>";
       h += boxes.length > 1 ? row(boxes.join("")) + row(bal(a, after.a)) : row(boxes.join("") + bal(a, after.a));
     }
   } else if (isTrade(t)) h += row((f ? box(TH("tx.charge"), M(f.amount, fc)) : "") + bal(a, after.a));
@@ -1757,14 +1774,13 @@ function settingsView() {
   h +=
     sec(TH("common.history")) +
     swRow("search-arch", "settings.searchArch", "settings.searchArchHint", S.settings.searchArch === true);
+  const catHint = '<p class="hint" style="margin:0 14px 8px">' + TH("settings.outCatsHint") + "</p>";
   h +=
     sec(TH("settings.outCats")) +
-    '<p class="hint" style="margin:0 14px 8px">' +
-    TH("settings.outCatsHint") +
-    "</p>" +
+    catHint +
     ringHTML(ringCats("out", true), { mode: "edit", kind: "out" }) +
     catBar("out");
-  h += sec(TH("settings.inCats")) + catGrid("in", ringCats("in", true), "") + catBar("in");
+  h += sec(TH("settings.inCats")) + catHint + catGrid("in", ringCats("in", true), "") + catBar("in");
   /* an empty notebook has nothing to save, export or delete: those buttons are off */
   const off = !S.accounts.length && !S.txns.length && !S.loans.length && !S.assets.length ? " disabled" : "";
   /* with auto backup on, Back up now replaces Save backup */

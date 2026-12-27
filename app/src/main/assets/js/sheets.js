@@ -30,31 +30,46 @@ function setArchived(id, on) {
   render(); // a dragged row goes back to its place until the answer
 }
 /* account chips; the picked one is tinted in its account's colour (.acchip); addAct: a dashed "Add account" chip at the end */
+const accChip = (act, a, sel, disabled) =>
+  '<button class="chip lead acchip" data-act="' +
+  act +
+  '" data-v="' +
+  a.id +
+  '" aria-pressed="' +
+  (a.id === sel) +
+  '"' +
+  accVar(a) +
+  (a.id === disabled ? " disabled" : "") +
+  ">" +
+  chipEmb(accEmb(a)) +
+  '<span class="chn" dir="auto">' +
+  esc(accFull(a)) +
+  "</span></button>";
 const accChips = (act, sel, disabled, list, addAct) =>
   '<div class="chips">' +
-  (list || activeAccounts())
-    .map(
-      a =>
-        '<button class="chip lead acchip" data-act="' +
-        act +
-        '" data-v="' +
-        a.id +
-        '" aria-pressed="' +
-        (a.id === sel) +
-        '"' +
-        accVar(a) +
-        (a.id === disabled ? " disabled" : "") +
-        ">" +
-        chipEmb(accEmb(a)) +
-        '<span class="chn" dir="auto">' +
-        esc(a.name) +
-        "</span></button>"
-    )
-    .join("") +
+  (list || activeAccounts()).map(a => accChip(act, a, sel, disabled)).join("") +
   (addAct
     ? '<button class="chip addnew" data-act="' + addAct + '">' + ic("add") + TH("account.add") + "</button>"
     : "") +
   "</div>";
+/* "+ Add account" of the forms made anew when one comes back (txQuickAdd, trQuickAdd) has its own way; every other form is
+   put aside whole (formAside), and the new account's chip joins the others, picked */
+function formAddAcc() {
+  const again = formAside();
+  accForm(null, id =>
+    again(() => {
+      const add = $('#sheet [data-act="form-acc-new"]'),
+        { act } = /** @type {HTMLElement} */ (add.parentElement.querySelector(".acchip")).dataset;
+      add.insertAdjacentHTML("beforebegin", accChip(act, acc(id), ""));
+      if (F.kind === "loanf") pickAccount(id);
+      else if (F.kind === "trade") {
+        F.account = id;
+        tradeSync();
+      } else assetPaidPick(id);
+      fitFigures($("#sheet"));
+    })
+  );
+}
 function accChoices(...keep) {
   const l = activeAccounts();
   keep.forEach(id => {
@@ -105,6 +120,17 @@ const payeeField = (inc, v) =>
   TH(inc ? "entry.receivedFrom" : "entry.paidTo") +
   '" value="' +
   esc(v) +
+  '">';
+/* a form's note. The keyboard's Enter there is done with the note (events.js): it never saves the form */
+const noteInput = (id, v) =>
+  '<input id="' +
+  id +
+  '" maxlength="80" enterkeyhint="done" placeholder="' +
+  TH("entry.notePh") +
+  '" aria-label="' +
+  TH("common.note") +
+  '" value="' +
+  esc(v || "") +
   '">';
 const payeeSug = '<div class="chips" id="f-payee-sug" hidden></div>';
 /* every payee written so far, once per name whatever its case or accents (curFold), in its newest spelling: names used
@@ -316,13 +342,9 @@ function txSheet(id, type, catId, draft, from) {
       a ? a.currency : ""
     );
   h +=
-    '<div class="row notedate"><input id="f-note" placeholder="' +
-    TH("entry.notePh") +
-    '" maxlength="80" value="' +
-    esc(d ? d.note : t ? t.note : "") +
-    '" aria-label="' +
-    TH("common.note") +
-    '"><div class="nd-date">' +
+    '<div class="row notedate">' +
+    noteInput("f-note", d ? d.note : t ? t.note : "") +
+    '<div class="nd-date">' +
     dateField("f-date", d ? draftDate(d) : t ? t.date : entryDate(), {
       max: today(),
       now: d ? d.now : !t,
@@ -853,13 +875,9 @@ function trSheet(id, draft) {
     ""
   );
   h +=
-    '<div class="row notedate"><input id="f-note" placeholder="' +
-    TH("entry.notePh") +
-    '" maxlength="80" value="' +
-    esc(d ? d.note : t ? t.note : "") +
-    '" aria-label="' +
-    TH("common.note") +
-    '"><div class="nd-date">' +
+    '<div class="row notedate">' +
+    noteInput("f-note", d ? d.note : t ? t.note : "") +
+    '<div class="nd-date">' +
     dateField("f-date", d ? draftDate(d) : t ? t.date : entryDate(), {
       max: today(),
       now: d ? d.now : !t,
@@ -1115,6 +1133,21 @@ function adjAdd() {
     fixOpt: [{ id, on: true }],
   });
 }
+/* Edit on the account's own sheet goes back there (BACKTO), where it was scrolled to and with its figures as they were
+   (PEEK), as an asset's (assetBack) */
+function accBack(id) {
+  const peek = PEEK,
+    top = ($("#sheet .p") || {}).scrollTop;
+  return {
+    screen: V.screen,
+    open: () => {
+      if (!acc(id)) return;
+      PEEK = peek;
+      accOpen(id);
+      $("#sheet .p").scrollTop = top || 0;
+    },
+  };
+}
 /* account: live balance, set actual balance, archive, history, edit, delete */
 function accOpen(id) {
   const a = acc(id);
@@ -1303,7 +1336,8 @@ function accForm(id, then, type) {
     '<button class="chip addnew" data-act="type-new">' +
     ic("add") +
     TH("type.addNew") +
-    "</button></div>";
+    "</button></div>" +
+    ownHint("own-types", "type.ownHint", S.types.length > 0);
   h +=
     '<div class="row"><div class="field"><span>' +
     TH("common.currency") +
@@ -1380,14 +1414,21 @@ function saveAccount() {
   const go = () => {
     /* an edit: "Saved" with Undo, as an asset's (a starting balance typed over the old one can be taken back) */
     if (was) {
+      const back = undoBack();
       closeSheet();
-      withUndo(T("common.saved"), edit);
+      withUndo(T("common.saved"), edit, null, back);
       return;
     }
     const first = !activeAccounts().length,
       first1 = !S.accounts.length && !then && !S.settings.homeAsked; // a new notebook: what goes on Home is asked next
-    const nid = newId();
-    S.accounts.push(Object.assign({ id: nid, archived: false }, data));
+    const nid = newId(),
+      add = () => S.accounts.push(Object.assign({ id: nid, archived: false }, data));
+    if (!first && !then) {
+      closeSheet();
+      withUndo(T("account.added", { name }), add);
+      return;
+    }
+    add();
     if (first) S.settings.lastCheck = today(); // its balance was just typed: no "do they still match?" today
     if (first1) S.settings.homeAsked = true;
     closeSheet();
@@ -1629,12 +1670,17 @@ function saveCat() {
   }
   const c = { id: "c" + newId(), name, e, i, c: F.col, kind: F.ck };
   if (F.more || F.home === false || homeFull(F.ck)) c.home = false; // under More: added there, chosen, or Home is full
-  const lastVis = S.cats.map(x => x.kind === F.ck && !x.hidden).lastIndexOf(true);
-  S.cats.splice(lastVis + 1, 0, c);
+  const msg = T(c.home === false ? "category.addedMore" : "category.added", { name: catName(c) }),
+    add = () => {
+      const lastVis = S.cats.map(x => x.kind === c.kind && !x.hidden).lastIndexOf(true);
+      S.cats.splice(lastVis + 1, 0, c);
+    };
   closeSheet();
+  if (!then) return withUndo(msg, add);
+  add(); // for the entry it was made in, which has it now: no Undo
   commit();
-  snack(T(c.home === false ? "category.addedMore" : "category.added", { name: catName(c) }));
-  if (then) then(c.id);
+  snack(msg);
+  then(c.id);
 }
 /* The entries that use category id: spending and received ones filed under it, archived ones too. An add-on is part
    of its entry: a purchase's charge goes with its purchase; any other add-on's stored category (a transfer's charge in
@@ -1861,7 +1907,6 @@ function saveTx() {
     else S.settings.lastAcc = t.account;
     showName("payees", payee, id ? entry(id).payee : "");
     closeSheet();
-    buzz("confirm");
     withUndo(said, m, { row: id || nid, cat: t.cat });
   });
 }

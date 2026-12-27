@@ -355,7 +355,8 @@
       "body": "Sale de la lista de tipos. Puedes volver a añadirlo con + Añadir nuevo."
     },
     "removed": "Tipo quitado",
-    "addNew": "Añadir nuevo"
+    "addNew": "Añadir nuevo",
+    "ownHint": "Mantén presionado un tipo propio para quitarlo"
   },
   "icon": {
     "title": "Elige un icono",
@@ -418,7 +419,8 @@
     "purpleLight": "Morado claro",
     "pinkDark": "Rosa oscuro",
     "pinkLight": "Rosa claro",
-    "yellow": "Amarillo"
+    "yellow": "Amarillo",
+    "ownHint": "Mantén presionado un color propio para quitarlo"
   },
   "ring": {
     "charges": "Cargos",
@@ -1124,7 +1126,11 @@
     "stay_many": "{{count}} movimientos quedan como están",
     "stay_other": "{{count}} movimientos quedan como están",
     "stayTransfer": "La transferencia queda como está",
-    "oneCur": "Selecciona movimientos de una sola moneda"
+    "oneCur": "Selecciona movimientos de una sola moneda",
+    "pickFirst": "Primero selecciona un movimiento",
+    "noCat": "Solo los gastos y los ingresos tienen categoría",
+    "noMove": "Solo los gastos y los ingresos pueden cambiar de cuenta",
+    "noOther": "No hay otra cuenta en {{currency}}"
   },
   "kind": {
     "button": "Tipo: {{kind}}, cambiar",

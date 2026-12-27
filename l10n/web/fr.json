@@ -355,7 +355,8 @@
       "body": "Il quitte la liste des types. Vous pourrez le rajouter avec + Nouveau."
     },
     "removed": "Type retiré",
-    "addNew": "Nouveau"
+    "addNew": "Nouveau",
+    "ownHint": "Maintenez un de vos types pour le retirer"
   },
   "icon": {
     "title": "Choisir une icône",
@@ -418,7 +419,8 @@
     "purpleLight": "Mauve clair",
     "pinkDark": "Rose foncé",
     "pinkLight": "Rose clair",
-    "yellow": "Jaune"
+    "yellow": "Jaune",
+    "ownHint": "Maintenez une de vos couleurs pour la retirer"
   },
   "ring": {
     "charges": "Frais",
@@ -1124,7 +1126,11 @@
     "stay_many": "{{count}} d’opérations restent telles quelles",
     "stay_other": "{{count}} opérations restent telles quelles",
     "stayTransfer": "Le virement reste tel quel",
-    "oneCur": "Sélectionnez des opérations dans une seule devise"
+    "oneCur": "Sélectionnez des opérations dans une seule devise",
+    "pickFirst": "Sélectionnez d’abord une opération",
+    "noCat": "Seules les dépenses et les rentrées ont une catégorie",
+    "noMove": "Seules les dépenses et les rentrées peuvent changer de compte",
+    "noOther": "Aucun autre compte en {{currency}}"
   },
   "kind": {
     "button": "Type : {{kind}}, modifier",
