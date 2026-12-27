@@ -256,6 +256,21 @@ public class ReminderReceiverTest {
         assertArmedInAMinute(ReminderReceiver.A_CHECK, null);
     }
 
+    /** Off for two nights: yesterday's never came, and today's time has passed as well. */
+    @Test
+    public void aCheckMissedForDaysComesTodayWhenItIsADayForIt() {
+        sync(checkOn(11, day(-2), dow(-1), dow(0)));
+        missedAt(at(-1, 11));
+        assertArmedInAMinute(ReminderReceiver.A_CHECK, null);
+    }
+
+    @Test
+    public void aCheckMissedYesterdayWaitsForItsTimeToday() {
+        sync(checkOn(15, day(-2), dow(-1), dow(0)));
+        missedAt(at(-1, 15));
+        assertArmed(at(0, 15), ReminderReceiver.A_CHECK, null);
+    }
+
     @Test
     public void aCheckMissedYesterdayWaitsForTheNextPickedDay() {
         sync(checkOn(11, day(-2), dow(-1)));

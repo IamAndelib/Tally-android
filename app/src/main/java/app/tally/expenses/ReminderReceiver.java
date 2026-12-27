@@ -293,9 +293,9 @@ public class ReminderReceiver extends BroadcastReceiver {
         int h = o.optInt("h", defH), m = o.optInt("m", 0);
         String t = today(), time = " " + h + ":" + m;
         boolean waiting = p.getBoolean("late:" + kind, false); // its catch-up is armed
-        // the moment it was armed for has gone by; reached: a clock or zone change can put the time ahead again, and
-        // onReceive shows nothing before it
-        boolean missed = was > 0 && t.equals(fmt().format(new Date(was))) && (was <= now || waiting) && reached(o, defH);
+        // the moment it was armed for has gone by, today or on a day the phone was off as well; reached: a clock or zone
+        // change can put the time ahead again, and onReceive shows nothing before it
+        boolean missed = was > 0 && (was <= now || waiting && t.equals(fmt().format(new Date(was)))) && reached(o, defH);
         // or its time today has, while that moment lies ahead: the clock is in a zone further east now
         boolean jumped = (t + time).equals(p.getString("for:" + kind, "")) && dayAt(now, 0, h, m).getTimeInMillis() <= now;
         boolean late = applies && !t.equals(p.getString("shown:" + kind, "")) && (missed || jumped);
