@@ -319,7 +319,8 @@
     "inUse": "Dipakai",
     "popular": "Populer",
     "allCurs": "Semua mata uang",
-    "noCur": "Mata uang tidak ditemukan"
+    "noCur": "Mata uang tidak ditemukan",
+    "found_other": "{{count}} hasil"
   },
   "type": {
     "bank": "Bank",
@@ -863,6 +864,7 @@
     "received": "{{amount}} masuk",
     "field": "Cari di riwayat",
     "suggestions": "Saran",
+    "sugCount_other": "{{count}} saran",
     "entries": "Transaksi",
     "recent": "Pencarian terakhir",
     "forget": "Lupakan: {{text}}",
@@ -873,6 +875,8 @@
       "pay": "Dibayar ke",
       "payIn": "Diterima dari",
       "cat": "Kategori",
+      "catOut": "Kategori pengeluaran",
+      "catIn": "Kategori pemasukan",
       "acc": "Akun",
       "who": "Orang",
       "whoLend": "Dipinjamkan ke",
@@ -1012,6 +1016,12 @@
       "extras": "Tambahan"
     },
     "kindWords": {
+      "out": "keluar, belanja, dibayar",
+      "in": "masuk, pendapatan, diterima",
+      "xfer": "pindah, kirim",
+      "lend": "dipinjamkan, pinjaman",
+      "borrow": "dipinjam, pinjaman, hutang",
+      "fix": "penyesuaian",
       "charges": "ongkos, admin, komisi, bunga",
       "extras": "tip, bunga"
     },
@@ -1022,6 +1032,8 @@
     "amtRange": "{{from}} sampai {{to}}",
     "amtMore": "Lebih dari {{amount}}",
     "amtLess": "Kurang dari {{amount}}",
+    "amtLeast": "Minimal {{amount}}",
+    "amtMost": "Maksimal {{amount}}",
     "lentTo": "Dipinjamkan ke {{who}}",
     "borrowedFrom": "Dipinjam dari {{who}}",
     "all": "Semua",

@@ -265,7 +265,7 @@ const seed = () => ({
   // 3. a lending on an archived account, with a transfer charge and an extra: ticked, and kept by an edit
   await histAct("r1", "tx-open");
   f = await form("#sheet");
-  ok(f.accs.includes("Old:true"), "the archived account the entry is on is shown ticked " + J(f.accs));
+  ok(f.accs.includes("Old (archived):true"), "the archived account the entry is on is shown ticked " + J(f.accs));
   await type("#ed-amt", "120");
   f = await form("#sheet");
   ok(/Rafi would owe you \$105\.00 in all/.test(cl(f.text)), "with its charge and extra: $105.00 in all " + cl(f.text));

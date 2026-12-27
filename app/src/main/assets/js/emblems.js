@@ -143,10 +143,7 @@ const ASSET_EMB = { i: "diamond", c: "#c98500" }; // Other assets' starter card 
 const XFER_EMB = { i: "swap_horiz", c: "#5f7389" }; // a transfer, and a transfer's fee
 /* search: every word must match the start of a word in the name or tags; whole-word matches rank first */
 function iconSearch(q) {
-  const words = q
-      .toLowerCase()
-      .split(/[^\p{L}\p{N}]+/u) // a word in another script matches no (English) name, rather than none being typed
-      .filter(Boolean),
+  const words = curWords(curFold(q)), // a word in another script matches no (English) name, rather than none being typed
     names = Object.keys(ICONS);
   if (!words.length) return names;
   const scored = [];
@@ -177,7 +174,7 @@ function iconPicker(cur, color, onPick) {
       TH("icon.search") +
       '" autocomplete="off" aria-label="' +
       TH("icon.searchLabel") +
-      '"></div>' +
+      '"></div><div id="qsaid" class="vh" role="status"></div>' +
       '<div id="iclist" class="icgrid"></div><div id="ic-emo-box" hidden><label class="field"><span>' +
       TH("icon.emoji") +
       '</span><input id="ic-emo" maxlength="8" style="width:110px;text-align:center;font-size:1.5rem"></label><div class="gap"></div><button class="btn" data-act="ic-emo-ok">' +
@@ -210,6 +207,7 @@ function icList(q) {
         )
         .join("")
     : '<div class="empty" style="grid-column:1/-1">' + TH("icon.none", { query: q }) + "</div>";
+  qSaid(box, q);
 }
 /* form part shared by category / account / asset editors: big preview (tap to change) + colour swatches */
 function emblemEditor(o) {

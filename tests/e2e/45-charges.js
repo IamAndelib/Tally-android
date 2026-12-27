@@ -2499,7 +2499,12 @@ function variedV7() {
                 green: isGreen(b.querySelector(".bval")),
               })),
               perRow: [...t.querySelectorAll(".frow")].map(r => r.querySelectorAll(".fbox").length),
-              head: box ? [...box.querySelector(".lhead").children].map(c => cl(c.textContent)).join(" ") : null,
+              head: box
+                ? [...box.querySelector(".lhead").children]
+                    .filter(c => c.localName !== "svg")
+                    .map(c => cl(c.textContent))
+                    .join(" ")
+                : null,
               foot: box ? [...box.querySelectorAll(".lfoot")].map(s => cl(s.textContent)) : [],
               chips: box
                 ? [...box.querySelectorAll(".lpart")].map(c => [...c.children].map(s => cl(s.textContent)))

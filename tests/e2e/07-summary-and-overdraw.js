@@ -311,6 +311,7 @@ const ok = (c, m) => {
     'Add new "savings" brings the built-in back'
   );
   await tap('#sheet [data-act="close"]');
+  if (await page.$('#sheet [data-act="acc-form"]')) await tap('#sheet [data-act="close"]'); // and the account's own sheet
   // colours elsewhere: hidden palette gone, but kept where used; hex brings back; custom removal
   await tap('[data-act="go"][data-v="settings"]');
   await tap('.ring.edit .tile[data-v="groceries"]');

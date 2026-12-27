@@ -1083,12 +1083,14 @@ function txLine(t, o = {}) {
     noSel = selMode && marked, // never selected (selRows): in sight, but a tap does nothing
     on = selMode && V.sel.has(t.id),
     isOpen = lr ? o.open === t.id : !selMode && V.open === t.id;
-  /* search mode: a loan's or balance fix's note is not on its row; when a word matched it, it is a third line */
+  /* search mode: a loan's or balance fix's note is not on its row; when a word matched it, it is a third line. The
+     loan's own note stands with what was lent or borrowed (srTexts) */
   let noteLine = "";
-  const own = isTrade(t) ? t.memo : t.note; // the person's
-  if (HLW && !lr && own && !isMoved(t) && (t.type === "loan" || t.type === "adjust")) {
-    const n = hl(own);
-    if (n.includes("<mark"))
+  if (HLW && !lr && !isMoved(t) && (t.type === "loan" || t.type === "adjust")) {
+    const n = [isTrade(t) ? t.memo : t.note, t.principal && (loan(t.loan) || {}).note]
+      .map(x => (x ? hl(x) : ""))
+      .find(x => x.includes("<mark"));
+    if (n)
       noteLine = '<span class="hnote">' + TH("search.noteLine", { note: { html: "<bdi>" + n + "</bdi>" } }) + "</span>";
   }
   const hw = HLW; // the opened part shows no marks

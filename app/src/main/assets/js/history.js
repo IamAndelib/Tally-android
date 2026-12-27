@@ -299,7 +299,7 @@ function openHistory(f = {}, p = null) {
 /* an entry just saved that the History list (its filters, words and period) no longer holds: its own row, or the one
    its fee is shown in */
 function histGone(id) {
-  const filtered = HP.period !== "all" || histCount() > 0 || !!(V.find && HF.q.trim());
+  const filtered = HP.period !== "all" || histCount() > 0 || findAsked();
   return filtered && !!entry(id) && !HLIST.some(t => t.id === id || t.feeOf === id || t.feeId === id);
 }
 /* the filters that are set and shown as chips and counted: with an account picked, a transfer side that is that account
@@ -716,7 +716,7 @@ function histMonths(list, i, budget, arch, open) {
     start = i,
     sec = m => '<div class="hsec' + (V.sel ? "" : " pin") + '" data-m="' + m + '">',
     rowsOf = arch ? archRows : listRows;
-  HLW = V.find && HF.q.trim() ? hlTerms(HF.q) : null; // search mode marks the words in the rows
+  HLW = findAsked() ? hlTerms(HF.q) : null; // search mode marks the words in the rows
   HARCH = !arch && findArch();
   try {
     while (i < list.length && i < stop) {
@@ -878,7 +878,8 @@ function histCenter(app) {
 /* what sits under the top bar: the period chip, Filters, the chips and a hidden status (`head`), then the entries
    (`body`). In search mode nothing is listed until there is something to look for: words, a filter or a period. */
 function histParts() {
-  const idle = V.find && !V.sel && !HF.q.trim() && histCount() === 0 && HP.period === "all",
+  const asked = findAsked(),
+    idle = V.find && !V.sel && !asked && histCount() === 0 && HP.period === "all",
     list = idle ? [] : histList(HF, ""), // nothing skipped; archived entries too, for the headings' totals
     nRows = listRows(list).length;
   /* drawn anew after a change: only so far (drawTo; by the list before the change when the rows in view are gone) */
@@ -899,8 +900,8 @@ function histParts() {
     V.sel = new Set([...V.sel].filter(id => listed.has(id)));
   }
   const chips = histChips(),
-    anySet = HP.period !== "all" || histCount() > 0 || !!(V.find && HF.q.trim());
-  const sug = V.find && !V.sel && HF.q.trim() ? findSugs() : ""; // search mode: what the words could mean, above the entries
+    anySet = HP.period !== "all" || histCount() > 0 || findAsked();
+  const sug = asked && !V.sel ? findSugs() : ""; // search mode: what the words could mean, above the entries
   /* the chips and Clear all follow the Filters button on its line, wrapping when it is full; Clear all is left out when
      the list is empty and its message, which has one, is shown (not under a suggestion) */
   let head = histBar(anySet && (nRows || sug), chips, !!V.sel);

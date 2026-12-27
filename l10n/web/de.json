@@ -328,7 +328,9 @@
     "inUse": "Genutzt",
     "popular": "Beliebt",
     "allCurs": "Alle Währungen",
-    "noCur": "Keine Währung gefunden"
+    "noCur": "Keine Währung gefunden",
+    "found_one": "{{count}} Ergebnis",
+    "found_other": "{{count}} Ergebnisse"
   },
   "type": {
     "bank": "Bank",
@@ -889,6 +891,8 @@
     "received": "{{amount}} erhalten",
     "field": "Verlauf durchsuchen",
     "suggestions": "Vorschläge",
+    "sugCount_one": "{{count}} Vorschlag",
+    "sugCount_other": "{{count}} Vorschläge",
     "entries": "Einträge",
     "recent": "Letzte Suchen",
     "forget": "Vergessen: {{text}}",
@@ -899,6 +903,8 @@
       "pay": "Bezahlt an",
       "payIn": "Erhalten von",
       "cat": "Kategorie",
+      "catOut": "Ausgabenkategorie",
+      "catIn": "Einnahmekategorie",
       "acc": "Konto",
       "who": "Person",
       "whoLend": "Verliehen an",
@@ -1045,6 +1051,12 @@
       "extras": "Extras"
     },
     "kindWords": {
+      "out": "Ausgabe, ausgegeben, bezahlt, Kosten",
+      "in": "Einnahme, Einkommen, erhalten",
+      "xfer": "Umbuchung, umgebucht, Überweisung, Überweisungen, Transfer",
+      "lend": "verliehen, Kredit, Kredite, Forderungen",
+      "borrow": "geliehen, Kredit, Kredite, Schuld, Darlehen",
+      "fix": "Korrektur, korrigiert, Anpassung, Saldo",
       "charges": "Gebühr, Provision, Spesen, Zinsen, Zins",
       "extras": "Trinkgeld, Zinsen, Zins"
     },
@@ -1055,6 +1067,8 @@
     "amtRange": "{{from}} bis {{to}}",
     "amtMore": "Mehr als {{amount}}",
     "amtLess": "Weniger als {{amount}}",
+    "amtLeast": "Mindestens {{amount}}",
+    "amtMost": "Höchstens {{amount}}",
     "lentTo": "Verliehen an {{who}}",
     "borrowedFrom": "Geliehen von {{who}}",
     "all": "Alle",

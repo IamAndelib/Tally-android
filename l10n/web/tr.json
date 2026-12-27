@@ -328,7 +328,9 @@
     "inUse": "Kullanımda",
     "popular": "Popüler",
     "allCurs": "Tüm para birimleri",
-    "noCur": "Para birimi bulunamadı"
+    "noCur": "Para birimi bulunamadı",
+    "found_one": "{{count}} sonuç",
+    "found_other": "{{count}} sonuç"
   },
   "type": {
     "bank": "Banka",
@@ -889,6 +891,8 @@
     "received": "{{amount}} alındı",
     "field": "Geçmişte ara",
     "suggestions": "Öneriler",
+    "sugCount_one": "{{count}} öneri",
+    "sugCount_other": "{{count}} öneri",
     "entries": "Kayıtlar",
     "recent": "Son aramalar",
     "forget": "Unut: {{text}}",
@@ -899,6 +903,8 @@
       "pay": "Alıcı",
       "payIn": "Gönderen",
       "cat": "Kategori",
+      "catOut": "Harcama kategorisi",
+      "catIn": "Gelir kategorisi",
       "acc": "Hesap",
       "who": "Kişi",
       "whoLend": "Borç verdin",
@@ -1045,6 +1051,12 @@
       "extras": "Ekstralar"
     },
     "kindWords": {
+      "out": "harcama, gider, giderler, ödeme, ödenen",
+      "in": "gelir, kazanç, alınan",
+      "xfer": "transfer, havale, aktarım",
+      "lend": "alacak, borç, verilen",
+      "borrow": "borç, kredi, alınan",
+      "fix": "düzeltme",
       "charges": "masraf, ücret, komisyon, faiz",
       "extras": "bahşiş, faiz, ekstra"
     },
@@ -1055,6 +1067,8 @@
     "amtRange": "{{from}} – {{to}}",
     "amtMore": "{{amount}} üzeri",
     "amtLess": "{{amount}} altı",
+    "amtLeast": "En az {{amount}}",
+    "amtMost": "En fazla {{amount}}",
     "lentTo": "Borç verdin: {{who}}",
     "borrowedFrom": "Borç aldın: {{who}}",
     "all": "Tümü",

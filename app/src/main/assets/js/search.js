@@ -10,31 +10,117 @@
  */
 "use strict";
 
-/* digits are read alike whichever script they are in (৪৫ is 45) */
+/* digits are read alike whichever script they are in (৪৫ is 45), a final sigma as any other, an emoji with or without the
+   mark that colours it */
 const srFold = s => {
-  const f = curFold(s || "").trim();
+  const f = curFold(s || "")
+    .replace(/\uFE0F/g, "")
+    .replace(/ς/g, "σ")
+    .trim();
   return /(?![0-9])\p{Nd}/u.test(f) ? latinDigits(f) : f;
+};
+/* a text as search reads it: folded, and once more with a space for each apostrophe: "Facture d'eau" is found by "deau",
+   as "McDonald's" by "mcdonalds", and by "eau" */
+const srReads = s => {
+  const apart = String(s).replace(/['‘’`´ʻʼ]/g, " ");
+  return [srFold(s)].concat(apart === s ? [] : srFold(apart)).filter(Boolean);
 };
 /* scripts written without spaces between words (Chinese, Japanese kana, Thai, Lao, Myanmar, Khmer;
    Korean too: srFold decomposes Hangul into jamo): their word breaks come from Intl.Segmenter. */
 const NO_SPACES =
   /[\u0E00-\u0EFF\u1000-\u109F\u1100-\u11FF\u1780-\u17FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF]/;
-const SR_SEP_CH = /[\s.,;:!?#()[\]{}"«»“”/\\|·•–—_-]/,
-  SR_SEP = new RegExp(SR_SEP_CH.source + "+");
-const srSplit = f => f.split(SR_SEP).filter(Boolean);
-/* what was typed, split at spaces, a number the phone groups with spaces kept whole ("1 250,50") */
+/* a folded text's words: letters and digits with their marks. All else, a space, "+" or an emoji, stands between them */
+const SR_WORD = /[\p{L}\p{N}][\p{L}\p{M}\p{N}\u200C\u200D]*/gu;
+const srSplit = f => f.match(SR_WORD) || [];
+/* the signs and codes of the notebook's currencies, as typed beside an amount ("R$", "brl", "kr"), folded too; a few are
+   written with a word of their own that Intl doesn't know */
+const SR_UNITS = {
+  CNY: "元 块",
+  TWD: "元",
+  HKD: "元",
+  JPY: "円",
+  KRW: "원",
+  RUB: "руб р",
+  INR: "rs",
+  PKR: "rs",
+  BDT: "tk",
+};
+let SR_CUR = { seq: NaN, set: new Set(), re: /** @type {RegExp} */ (null) };
+function srCurs() {
+  if (SR_CUR.seq === saveSeq) return SR_CUR;
+  const set = new Set();
+  new Set([S.settings.cur, ...S.accounts.map(a => a.currency), ...S.assets.map(x => x.currency)]).forEach(c => {
+    if (!c) return;
+    let sign = "";
+    try {
+      sign = new Intl.NumberFormat(LOC.fmt, { style: "currency", currency: c })
+        .formatToParts(0)
+        .find(x => x.type === "currency").value;
+    } catch (e) {}
+    [c, curSym(c), sign, ...(SR_UNITS[c] || "").split(" ")].forEach(x => {
+      const w = String(x || "").replace(/\.$/, ""); // "kr." is "kr"
+      set.add(w.toLowerCase()).add(srFold(w));
+    });
+  });
+  set.delete("");
+  const any = [...set]
+      .sort((a, b) => b.length - a.length)
+      .map(x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .join("|"),
+    cur = any ? "(?:" + any + ")" : "(?!)";
+  /* an amount with what is written around it: "more than" before it, a currency on either side */
+  SR_CUR = {
+    seq: saveSeq,
+    set,
+    re: new RegExp(
+      "(?<![\\p{L}\\p{N}.,])(?:[<>＜＞][=＝]?|[≤≥])?\\s*(?:" +
+        cur +
+        "\\s*)?\\p{Nd}[\\p{Nd}.,'’\0]*(?:\\s*" +
+        cur +
+        "\\.?(?![\\p{L}\\p{N}]))?",
+      "giu"
+    ),
+  };
+  return SR_CUR;
+}
+/* what was typed, split at spaces; an amount stays one word: a number the phone groups with spaces ("1 250,50"), its
+   currency ("R$ 50", "50 kr"), "more than" before it ("> 50") */
 const srWords = s =>
   (isGrp(" ") ? s.replace(/(?<![\d.,])\d{1,3}(\s\d{3})+(?!\d)/g, n => n.replace(/\s/g, "\0")) : s)
+    .replace(srCurs().re, n => n.trimStart().replace(/\s/g, "\0").padStart(n.length))
     .split(/\s+/)
     .filter(Boolean)
     .map(w => w.replace(/\0/g, " "));
-/* the words typed: "4.75" or "1,250" stays one number, any other is split as an entry's own text is ("coca-cola" is
-   coca and cola); punctuation around a word goes, except the ">" or "<" in front of a number ("<50": less than 50) */
+/* the amount a typed word is, folded, or null: {op, lo, hi} as in HF.amt: "eq" from lo up to but not including hi ("50":
+   50 to 50.99, "10-20", "$50"), "gt", "lt", "ge" and "le" of lo (">50", "<50", "≥50" or ">=50", "≤50"); num: the number
+   alone, when the word is no more than that and a currency */
+const srBare = s => s.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+const SR_OPS = { ">": "gt", "<": "lt", ">=": "ge", "≥": "ge", "<=": "le", "≤": "le" };
+function srAmount(w) {
+  const m = /^([<>]=?|[≤≥])?\s*(.*)$/.exec(w);
+  let s = m[2];
+  for (const c of srCurs().set) {
+    if (s.startsWith(c) && /^\s*\d/.test(s.slice(c.length))) s = s.slice(c.length);
+    const e = s.replace(/\.$/, "");
+    if (e.endsWith(c) && /\d\s*$/.test(e.slice(0, -c.length))) s = e.slice(0, -c.length);
+  }
+  s = srBare(s);
+  const n = srNum(s);
+  if (n) return m[1] ? { op: SR_OPS[m[1]], lo: rnd(n.lo), hi: 0, num: "" } : { op: "eq", ...n, num: s };
+  const r = !m[1] && /^([\d.,'’\s]*\d)[-–—‒]([\d.,'’\s]*\d)$/.exec(s),
+    lo = r && srNum(r[1]),
+    hi = r && srNum(r[2]);
+  return lo && hi && hi.lo > lo.lo ? { op: "eq", lo: lo.lo, hi: rnd(hi.lo + 10 ** -srDigits()), num: "" } : null;
+}
+/* the words typed: {n: the amount it is or null, ps: the words of a text it is ("coca-cola": coca and cola), sym: looked
+   for as it is: an emoji or sign typed alone, "2.5"}. A sign that only begins an amount ("-", "$", ">") is nothing yet */
 const srTerms = s =>
   srWords(srFold(s)).flatMap(w => {
-    const cmp = /^[<>]/.test(w) ? w.charAt(0) : "",
-      rest = w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
-    return srNum(rest) != null ? cmp + rest : srSplit(rest);
+    const n = srAmount(w),
+      ps = n && n.op !== "eq" ? [] : srSplit(w);
+    if (n) return [n.num && srSplit(n.num).length > 1 ? { n, ps: [], sym: n.num } : { n, ps, sym: "" }];
+    if (ps.length) return [{ n, ps, sym: "" }];
+    return /^[-+−–<>=≤≥]+$/.test(w) || srCurs().set.has(w) ? [] : [{ n, ps, sym: w }];
   });
 /* the word segmenter of the phone's number and date locale (Chrome 87 on), null where it is missing */
 let SEG = null,
@@ -61,12 +147,7 @@ function srSegmenter() {
 function srStarts(f) {
   const seg = NO_SPACES.test(f) && srSegmenter();
   if (!seg) return [];
-  const at = new Set();
-  for (let i = 0, was = true; i < f.length; i++) {
-    const sep = SR_SEP_CH.test(f.charAt(i));
-    if (was && !sep) at.add(i);
-    was = sep;
-  }
+  const at = new Set(Array.from(f.matchAll(SR_WORD), m => m.index));
   /* the segmenter does not find the breaks in decomposed kana (バ as ハ + ゛), so it reads the composed text and each
      start is counted back into the folded one */
   let off = 0;
@@ -159,9 +240,7 @@ function srNum(w) {
    ss, & → " and ") is marked only when the match takes all of it. */
 let HLW = null;
 const hlTerms = q => {
-  const w = srTerms(q)
-    .map(x => x.replace(/ς/g, "σ")) // a final sigma is the same letter
-    .filter(x => srNum(x) == null && !/^[<>]/.test(x));
+  const w = srTerms(q).flatMap(x => (x.n ? [] : x.ps));
   return w.length ? w : null;
 };
 function hl(raw) {
@@ -170,13 +249,16 @@ function hl(raw) {
   let f = "",
     pos = 0;
   const cp = [], // per character: where it is in the folded text and in the original
-    at = []; // per folded letter: its character
+    at = [], // per folded letter: its character
+    apart = []; // where a word starts after an apostrophe (srReads)
   for (const ch of s) {
     const g = curFold(ch).replace(/ς/g, "σ"),
       o = pos;
     pos += ch.length;
     if (!g) {
-      if (cp.length) cp[cp.length - 1].oe = pos; // a combining mark belongs to the letter before it
+      if (/\p{M}/u.test(ch)) {
+        if (cp.length) cp[cp.length - 1].oe = pos; // a combining mark belongs to the letter before it
+      } else apart.push(f.length);
       continue;
     }
     cp.push({ fa: f.length, fb: f.length + g.length, os: o, oe: pos });
@@ -197,17 +279,9 @@ function hl(raw) {
       for (let i = f.indexOf(w); i >= 0; i = f.indexOf(w, i + w.length)) add(i, i + w.length);
       continue;
     }
-    const hits = new Set(starts.filter(p => f.startsWith(w, p))); // the segmenter's words
-    for (let i = 0; !nospace && i < f.length;) {
-      if (SR_SEP_CH.test(f.charAt(i))) {
-        i++;
-        continue;
-      }
-      let j = i;
-      while (j < f.length && !SR_SEP_CH.test(f.charAt(j))) j++;
-      if (j - i >= w.length && f.startsWith(w, i)) hits.add(i);
-      i = j;
-    }
+    /* the segmenter's words, the text's own and those after an apostrophe */
+    const hits = new Set(starts.concat(nospace ? [] : apart).filter(p => f.startsWith(w, p)));
+    if (!nospace) for (const m of f.matchAll(SR_WORD)) if (m[0].startsWith(w)) hits.add(m.index);
     hits.forEach(i => add(i, i + w.length));
   }
   if (!R.length) return esc(s);
@@ -224,13 +298,15 @@ function hl(raw) {
   });
   return h + esc(s.slice(last));
 }
-/* what an entry can be found by: its payee, note, category, accounts, the loan's person and the asset bought or sold */
+/* what an entry can be found by: its payee, note, category, accounts, the loan's person (its note, by what was lent or
+   borrowed) and the asset bought or sold. An add-on's stored category is only for older versions, never one it is in */
 function srTexts(t) {
   const trade = isTrade(t),
     out = [t.payee, trade ? t.memo : t.note, (acc(t.account) || {}).name, t.to && (acc(t.to) || {}).name];
   if (trade) out.push(tradeName(t), tradeNote(t));
-  if (t.cat) out.push(catName(cat(t.cat)));
-  if (t.type === "loan" && loan(t.loan)) out.push(loanWho(loan(t.loan)));
+  if (t.cat && !isAddOn(t)) out.push(catName(cat(t.cat)));
+  const l = t.type === "loan" && loan(t.loan);
+  if (l) out.push(loanWho(l), t.principal && l.note);
   return out.filter(Boolean);
 }
 /* each entry's texts folded (and split into words, by Intl.Segmenter where needed) once, kept until the next save(): a
@@ -244,7 +320,7 @@ function srCached(t) {
   }
   let c = SR_CACHE.get(t.id);
   if (!c) {
-    const texts = /** @type {string[] & {words?: any[]}} */ (srTexts(t).map(srFold).filter(Boolean));
+    const texts = /** @type {string[] & {words?: any[]}} */ (srTexts(t).flatMap(srReads));
     texts.words = texts.map(srInfo); // each text's words and where they start, for srHitFolded
     c = { texts, pay: t.payee ? srFold(t.payee) : "" };
     SR_CACHE.set(t.id, c);
@@ -292,23 +368,23 @@ function srFigs(t) {
   if (top) out.push(top, rnd(top + (a && a.type === "income" ? a.amount : 0)));
   return out;
 }
+/* is one of the entry's figures the amount (srAmount, HF.amt): a typed number is any figure of it (srFigs), more and less
+   than compare its row's (srRowFigs) */
+function srAmountHit(t, n) {
+  if (n.op === "eq") return srFigs(t).some(a => a >= n.lo - 1e-9 && a < n.hi);
+  return srRowFigs(t).some(a =>
+    n.op === "gt" ? a > n.lo : n.op === "lt" ? a < n.lo : n.op === "ge" ? a >= n.lo - 1e-9 : a <= n.lo + 1e-9
+  );
+}
 /* an entry is found by its own words and figures, or by its add-on's words (an add-on has no row of its own: it is
-   shown inside its entry, so that is the hit, listed once); ">50" and "<50" compare the row's figure */
+   shown inside its entry, so that is the hit, listed once) */
 function srEntryHit(t, q, fuzzy) {
   const fee = addOnOf(t),
-    words = (x, w) => {
-      const tx = srFolded(x);
-      return tx.some((s, i) => srHitFolded(s, tx.words[i], w, fuzzy));
-    };
-  return q.every(w => {
-    const c = /^[<>]/.test(w) ? w : "", // ">50" / "<50": more / less than, as the suggestion
-      n = srNum(c ? w.slice(1) : w);
-    if (c) return srRowFigs(t).some(a => (c[0] === ">" ? a > rnd(n.lo) : a < rnd(n.lo)));
-    if (n && srFigs(t).some(a => a >= n.lo - 1e-9 && a < n.hi)) return true;
-    /* a number typed with spaces ("1 250") is in a text as its pieces */
-    return /\s/.test(w)
-      ? srSplit(w).every(x => words(t, x) || (!!fee && words(fee, x)))
-      : words(t, w) || (!!fee && words(fee, w));
+    any = f => f(srFolded(t)) || (!!fee && f(srFolded(fee)));
+  return q.every(x => {
+    if (x.n && srAmountHit(t, x.n)) return true;
+    if (x.sym) return any(tx => tx.some(s => s.includes(x.sym) && !/\d$/.test(s.slice(0, s.indexOf(x.sym)))));
+    return x.ps.length > 0 && x.ps.every(p => any(tx => tx.some((s, i) => srHitFolded(s, tx.words[i], p, fuzzy))));
   });
 }
 /* ---- the payee and amount filters of History (`HF.pay`, `HF.amt`) */
@@ -338,32 +414,34 @@ function srPayName(pay) {
   });
   return i < 0 || !best ? "" : best.payee.trim();
 }
-/* "eq:lo:hi" is lo up to but not including hi, "gt:n" more than n, "lt:n" less than n; as a typed number: an amount
-   finds any figure of the entry (srFigs), more and less than compare its row's (srRowFigs) */
+/* HF.amt, "op:lo" or "eq:lo:hi", as a typed amount (srAmount) */
 function srAmtHit(t, amt) {
-  const p = amt.split(":");
-  if (p[0] === "eq") return srFigs(t).some(a => a >= +p[1] - 1e-9 && a < +p[2]);
-  if (p[0] === "gt") return srRowFigs(t).some(a => a > +p[1]);
-  if (p[0] === "lt") return srRowFigs(t).some(a => a < +p[1]);
-  return true;
+  const [op, lo, hi] = amt.split(":");
+  return srAmountHit(t, { op, lo: +lo, hi: +hi });
 }
-/* the chip's words: "$50.00 to $50.99", "More than $50.00", "Less than $50.00". In the notebook's currency when every
+/* the currency every account has, or "", and how many decimals an amount shows then */
+const srCur = () =>
+  S.accounts.length && S.accounts.every(a => a.currency === S.accounts[0].currency) ? S.accounts[0].currency : "";
+function srDigits() {
+  try {
+    return new Intl.NumberFormat("en", { style: "currency", currency: srCur() }).resolvedOptions()
+      .maximumFractionDigits;
+  } catch (e) {
+    return 2;
+  }
+}
+/* the chip's words: "$50.00 to $50.99", "More than $50.00", "Less than $50.00", "At least $50.00", "At most $50.00". In the notebook's currency when every
    account has it, else the plain number in the phone's format. */
 function srAmtLabel(amt) {
   const p = amt.split(":"),
-    cur = S.accounts.length && S.accounts.every(a => a.currency === S.accounts[0].currency) && S.accounts[0].currency;
-  let digits = 2;
-  if (cur)
-    try {
-      digits = new Intl.NumberFormat("en", { style: "currency", currency: cur }).resolvedOptions()
-        .maximumFractionDigits;
-    } catch (e) {}
+    cur = srCur(),
+    digits = srDigits();
   const show = n =>
     cur
       ? money(n, cur)
       : new Intl.NumberFormat(LOC.fmt, { minimumFractionDigits: 2, maximumFractionDigits: 3 }).format(n);
-  if (p[0] === "gt") return T("history.amtMore", { amount: show(+p[1]) });
-  if (p[0] === "lt") return T("history.amtLess", { amount: show(+p[1]) });
+  const key = { gt: "history.amtMore", lt: "history.amtLess", ge: "history.amtLeast", le: "history.amtMost" }[p[0]];
+  if (key) return T(key, { amount: show(+p[1]) });
   const lo = +p[1],
     hi = rnd(+p[2] - 10 ** -digits);
   return hi <= lo + 1e-9 || +p[2] - lo < 1 - 1e-9 // a single amount (its range is narrower than a whole unit)
@@ -425,7 +503,7 @@ function findUndo() {
   Object.keys(st.hf).forEach(k => {
     if (HF[k] === st.hf[k][1]) back[k] = st.hf[k][0]; // not if it was changed again since
   });
-  const words = HF.q.trim().split(/\s+/).filter(Boolean);
+  const words = srWords(HF.q);
   st.words.forEach(([i, raw]) => words.splice(Math.min(i, words.length), 0, raw));
   HF = histNorm({ ...HF, ...back, q: words.join(" ") });
   if (st.hp && Object.keys(st.hp).every(k => HP[k] === st.hp[k][1]))
@@ -493,8 +571,19 @@ function findDraw() {
   histWatch();
   /* the count, said once typing has paused (this is that pause) and only when it changed */
   const live = $("#find-live"),
-    said = p.body && !p.idle ? T("history.count", { count: listRows(HLIST).length }) : "";
+    said = findSaid(p);
   if (live && said !== FIND_SAID) live.textContent = FIND_SAID = said;
+}
+/* search mode, with something to look for: a sign that only begins an amount ("$", ">") is nothing yet */
+const findAsked = () => !!V.find && srTermsOf(HF.q).length > 0;
+/* what TalkBack hears of the result: how many entries; when there are none, how many suggestions, or the word that would
+   find some */
+function findSaid(p) {
+  if (!p.body || p.idle) return "";
+  const count = listRows(HLIST).length;
+  if (!count && SUGS.length && HF.q.trim()) return T("search.sugCount", { count: SUGS.length });
+  if (!count && FIXW && FIXW.q === HF.q) return T("search.fixBtn", { word: FIXW.word, count: FIXW.count });
+  return T("history.count", { count });
 }
 /* a reset (the field's ✕, Clear all): Back does not undo the suggestions tapped before it, and what is searched next
    fills a slot of its own, so the search made before the reset stays kept */
@@ -537,11 +626,17 @@ function findNone() {
       "</button>";
   return h + '<div class="gap"></div>' + histClearBtn();
 }
+/* a text's words as written: "d'électricité" is itself and "électricité" */
+const rawWords = tx =>
+  (tx.match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}\u200C\u200D'’]*/gu) || []).flatMap(w => [
+    w.replace(/['’]+$/, ""),
+    ...(/['’]./.test(w) ? w.split(/['’]/) : []),
+  ]);
 /* the typed word (five letters or more) that a few typos (see typoMax) from a word of the entries would find most of
    them: {i (its place among the words), word, count, q (the field it was made for)} */
 function findTypo() {
-  const toks = HF.q.trim().split(/\s+/),
-    terms = toks.map(tk => srFold(tk).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ""));
+  const toks = srWords(HF.q),
+    terms = toks.map(tk => srBare(srFold(tk)));
   for (let i = 0; i < terms.length; i++) {
     const w = terms[i];
     if (w.length < 5 || NO_SPACES.test(w) || srNum(w) != null) continue;
@@ -551,7 +646,7 @@ function findTypo() {
       if (t.archived && !findArch()) return; // search leaves an archived entry out, unless Settings says otherwise
       const own = new Set();
       srTexts(t).forEach(tx =>
-        tx.split(SR_SEP).forEach(raw => {
+        rawWords(tx).forEach(raw => {
           const f = srFold(raw);
           if (!f || /\s/.test(f) || own.has(f) || !typoNear(w, f)) return;
           own.add(f);
@@ -577,7 +672,7 @@ function findTypo() {
 function findFix() {
   const f = FIXW;
   if (!f || f.q !== HF.q || f.i < 0) return findDraw(); // the field moved on: the list is about to follow
-  const toks = HF.q.trim().split(/\s+/);
+  const toks = srWords(HF.q);
   toks[f.i] = f.word;
   HF.q = toks.join(" ");
   const inp = $("#find-q");
@@ -637,24 +732,25 @@ function findRestore(k) {
 let SUGS = [];
 const SUG_MAX = 3, // shown per group
   SUG_LOOK = 8; // counted per group before the three with entries are picked
-/* the typed words with their folded spelling; ">50" and "<50" are amounts only, never part of a name */
+/* the typed words: as typed, the amount each may be, and folded for a name (nothing for "more than 50") */
 function sugTokens(q) {
   return srWords(q).map(raw => {
-    return { raw, f: /^[<>]/.test(raw) ? "" : srFold(raw).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "") };
+    const w = srFold(raw),
+      n = srAmount(w);
+    return { raw, n, f: n && n.op !== "eq" ? "" : srBare(w) };
   });
 }
 /* which typed words find a name, by the rule of the entries (srHitFolded): it starts one of its words, or, in scripts
    without spaces, a word of two characters or more is anywhere in it. `whole`: from 3 letters on, or the whole name,
    for the short fixed names (a month, a kind). */
 function sugHits(name, toks, whole) {
-  const fold = srFold(name),
-    ws = srInfo(fold);
-  const out = [];
+  const forms = srReads(name).map(f => ({ f, ws: srInfo(f) })),
+    out = [];
   toks.forEach((t, i) => {
     if (Array.from(t.f).length < 2 && !NO_SPACES.test(t.f)) return; // from two typed letters (one character is a word in scripts without spaces)
     const ps = srSplit(t.f), // "coca-cola" finds the name by each of its words
-      starts = ps.length > 0 && ps.every(p => srHitFolded(fold, ws, p, false));
-    if (whole ? t.f === fold || (t.f.length >= 3 && starts) : starts) out.push(i);
+      starts = ps.length > 0 && ps.every(p => forms.some(x => srHitFolded(x.f, x.ws, p, false)));
+    if (whole ? forms.some(x => x.f === t.f) || (t.f.length >= 3 && starts) : starts) out.push(i);
   });
   return out;
 }
@@ -664,24 +760,134 @@ function sugCount(f, p) {
   return listRows(S.txns.filter(t => t.date >= s && t.date <= e && histMatch(t, f))).length;
 }
 const MONTH_DTF = {};
-/* the 12 months' names in the phone's own language, full and short ("Jun." loses its dot) */
+/* the phone's own way with dates: the 12 months' names, alone, short ("Jun." loses its dot) and as a date has them
+   ("14 июня"); the words between ("14 de junio de 2026"); whether the month comes first in figures ("6/14/2026") */
 function sugMonths() {
   const key = String(DATE_LOC);
   if (!MONTH_DTF[key]) {
-    const make = month => {
-      let f;
+    const make = o => {
       try {
-        f = new Intl.DateTimeFormat(DATE_LOC, { month }); // the Gregorian calendar, as every month label is
+        return new Intl.DateTimeFormat(DATE_LOC, o); // the Gregorian calendar, as every month label is
       } catch (e) {
-        f = new Intl.DateTimeFormat("en", { month });
+        return new Intl.DateTimeFormat("en", o);
       }
-      return Array.from({ length: 12 }, (_, m) => f.format(new Date(2021, m, 15)).replace(/\.$/, ""));
     };
-    const long = make("long"),
-      short = make("short");
-    MONTH_DTF[key] = long.map((n, m) => [n, short[m]]);
+    const between = new Set(),
+      names = Array.from({ length: 12 }, () => new Set());
+    [{ month: "long" }, { month: "short" }].forEach(o => {
+      [o, { ...o, day: "numeric", year: "numeric" }, { ...o, year: "numeric" }].forEach(x => {
+        const f = make(x);
+        names.forEach((set, m) =>
+          f.formatToParts(new Date(2021, m, 15)).forEach(p => {
+            if (p.type === "month") set.add(p.value.replace(/\.$/, ""));
+            else if (p.type === "literal") srSplit(srFold(p.value)).forEach(w => between.add(w));
+          })
+        );
+      });
+    });
+    const order = make({ day: "numeric", month: "numeric", year: "numeric" })
+      .formatToParts(new Date(2021, 0, 15))
+      .map(p => p.type);
+    MONTH_DTF[key] = {
+      names: names.map(s => [...s]),
+      between,
+      monthFirst: order.indexOf("month") < order.indexOf("day"),
+    };
   }
   return MONTH_DTF[key];
+}
+/* what each typed word is of a date: {y, ms (the months it can be), d}, all of them in "2026-06-14", or null */
+function sugDateParts(toks) {
+  const mon = sugMonths(),
+    named = toks.map(() => []);
+  mon.names.forEach((ns, m) => new Set(ns.flatMap(n => sugHits(n, toks, true))).forEach(i => named[i].push(m + 1)));
+  const part = (y, m, d) => {
+    if ((m && (+m < 1 || +m > 12)) || (d && (+d < 1 || +d > 31))) return null;
+    return { y: y || "", ms: m ? [+m] : [], d: +d || 0, figures: true };
+  };
+  return toks.map((t, i) => {
+    if (named[i].length) return { y: "", ms: named[i], d: 0, figures: false };
+    const w = latinDigits(t.raw.normalize("NFKC")).replace(/[.,]$/, "");
+    let m = /^(\d{4})([-/.])(\d{1,2})(?:\2(\d{1,2}))?$/.exec(w);
+    if (m) return part(m[1], m[3], m[4]);
+    m = /^(\d{1,2})([-/.])(\d{1,2})\2(\d{4})$/.exec(w);
+    if (m) {
+      const swap = m[2] !== "." && (mon.monthFirst ? +m[1] <= 12 : +m[3] > 12);
+      return swap ? part(m[4], m[1], m[3]) : part(m[4], m[3], m[1]);
+    }
+    m = /^(\d{1,2})[-/.](\d{4})$/.exec(w);
+    if (m) return part(m[2], m[1], 0);
+    m = /^(?:(\d{4})[年년])?(?:(\d{1,2})[月월])?(?:(\d{1,2})[日号號일])?$/.exec(w);
+    if (m && m[0]) return part(m[1], m[2], m[3]);
+    if (/^\d{4}$/.test(w)) return { y: w, ms: [], d: 0, figures: false };
+    m = /^(\d{1,2})(?:st|nd|rd|th|er|o|a|e)?$/i.exec(w);
+    return m && +m[1] >= 1 && +m[1] <= 31 ? { y: "", ms: [], d: +m[1], figures: false } : null;
+  });
+}
+/* the periods the typed words name, among the dates that have entries: {title, idx, p, first (before the other groups)}.
+   Today and yesterday; a month with a year or a day beside it is one period ("may 2025" the month, "jun 14" the day in
+   each year that has entries on it, newest first, "jun 14 2026" that day) and takes the words it used, "de" in "14 de
+   junio" too, so the plain month and year of the same words are left out; else a month, for each year that has entries
+   in it, newest first; a year */
+function sugPeriods(toks, dates) {
+  const parts = sugDateParts(toks),
+    { between } = sugMonths(),
+    out = [],
+    usedMon = new Set(),
+    usedYear = new Set(),
+    add = (period, anchor, title, idx, first) =>
+      out.push({ title, idx, first, p: { period, anchor, rs: null, re: null } });
+  /* the words between two parts of the date, or after the last ("2026 г.") */
+  const all = idx => {
+    const on = new Set(idx);
+    toks.forEach((t, i) => on.has(i - 1) && between.has(t.f) && (on.has(i + 1) || i === toks.length - 1) && on.add(i));
+    return [...on];
+  };
+  [
+    ["today", today()],
+    ["yesterday", addDays(today(), -1)],
+  ].forEach(([k, d]) => {
+    const idx = sugHits(T("day." + k), toks, true);
+    if (idx.length) add("day", d, T("day." + k), idx);
+  });
+  const alone = k => parts.flatMap((x, j) => (x && x[k] && !x.ms.length && !(k === "d" ? x.y : x.d) ? [j] : []));
+  const months = new Set(parts.flatMap(x => (x ? x.ms : [])));
+  months.forEach(m => {
+    const i = parts.findIndex(x => x && x.ms.includes(m)),
+      own = parts[i],
+      ds = own.d ? [i] : alone("d"),
+      ys = own.y ? [i] : alone("y");
+    ds.forEach(j =>
+      (ys.length ? ys : [-1]).forEach(k => {
+        const at = "-" + pad(m) + "-" + pad(parts[j].d);
+        dates
+          .filter(d => d.slice(4) === at && (k < 0 || d.slice(0, 4) === parts[k].y))
+          .forEach(d => {
+            add("day", d, dayFull(d), all([i, j].concat(k < 0 ? [] : k)), true);
+            usedMon.add(m);
+            if (k >= 0) usedYear.add(k);
+          });
+      })
+    );
+    if (!ds.length)
+      ys.forEach(k => {
+        const ym = parts[k].y + "-" + pad(m);
+        if (!dates.some(d => d.slice(0, 7) === ym)) return;
+        add("month", ym + "-01", capFirst(monthLabel(ym, true)), all([i, k]), true);
+        usedMon.add(m);
+        usedYear.add(k);
+      });
+  });
+  [...new Set(dates.map(d => d.slice(0, 7)))].forEach(ym => {
+    const m = +ym.slice(5),
+      idx = parts.flatMap((x, i) => (x && x.ms.includes(m) && !x.y && !x.d ? [i] : []));
+    if (idx.length && !usedMon.has(m)) add("month", ym + "-01", capFirst(monthLabel(ym, true)), idx);
+  });
+  parts.forEach((x, i) => {
+    if (x && x.y && !x.ms.length && !usedYear.has(i) && dates.some(d => d.slice(0, 4) === x.y))
+      add("year", x.y + "-01-01", x.y, [i]);
+  });
+  return { list: out, figures: parts.map(x => !!x && x.figures) };
 }
 const SUG_KIND_EMB = {
   out: { i: "payments", c: "#5f7389" },
@@ -695,6 +901,7 @@ const SUG_KIND_EMB = {
 };
 const SUG_AMT_EMB = { i: "paid", c: "#7a8190" };
 const SUG_PERIOD_EMB = { i: "event", c: "#4b5fd6" };
+const catLabel = c => (c.kind === "in" ? "catIn" : "catOut");
 /* every suggestion the typed words give, in the order of the groups (not yet counted) */
 function sugFind(toks) {
   const out = [],
@@ -743,17 +950,21 @@ function sugFind(toks) {
         );
     })
   );
+  /* a category; two of one name (Other for spending and for received) each say which they are */
   S.cats.forEach(c => {
-    const idx = hit(catName(c));
+    const name = catName(c),
+      idx = hit(name),
+      same = x => x !== c && srFold(catName(x)) === srFold(name);
     if (idx.length)
       add(
         "cat",
-        catName(c),
+        name,
         c,
         idx,
         cats.get(c.id) || 0,
         f => ({ f: { ...f, cat: c.id } }),
-        () => HF.cat === c.id
+        () => HF.cat === c.id,
+        S.cats.some(same) ? catLabel(c) : ""
       );
   });
   histAccs().forEach(a => {
@@ -789,10 +1000,10 @@ function sugFind(toks) {
         ks.size === 1 ? (ks.has("lend") ? "whoLend" : "whoBorrow") : "who"
       );
   });
-  /* a kind by its name; Charges and Extras by other words too ("fee", "tip": history.kindWords, comma-separated) */
+  /* a kind by its name, or by other words for it ("lent", "income", "fee": history.kindWords, comma-separated) */
   HIST_KINDS.concat(HIST_MORE).forEach(([k]) => {
     const name = T("history.kind." + k),
-      also = HIST_MORE.some(m => m[0] === k) ? T("history.kindWords." + k).split(/[,，、]/) : [],
+      also = T("history.kindWords." + k).split(/[,，、]/),
       idx = [...new Set([name].concat(also).flatMap(w => (w.trim() ? hit(w.trim(), true) : [])))];
     if (idx.length)
       add(
@@ -805,96 +1016,30 @@ function sugFind(toks) {
         () => HF.kind === k
       );
   });
-  /* a month, with a year or a day typed beside it, is one period: "may 2025" the month, "jun 14" the day in each year
-     that has entries on it (newest first), "jun 14 2026" that day. Those take the typed words they used, so the plain
-     month and the plain year for the same words are left out. Else a month: for each year that has entries in it,
-     newest first; a year that has entries. */
-  const have = new Set(listed.map(t => t.date.slice(0, 7))),
-    days = [...new Set(listed.map(t => t.date))].sort().reverse(),
-    isYear = t => /^\d{4}$/.test(t.f),
-    isDay = t => /^\d{1,2}$/.test(t.f) && +t.f >= 1 && +t.f <= 31,
-    months = [],
-    usedMon = new Set(),
-    usedYear = new Set(),
-    combos = [];
-  const mnames = sugMonths().map((names, m) => ({ m, idx: [...new Set(names.flatMap(n => hit(n, true)))] }));
-  mnames.forEach(({ m, idx }) => {
-    if (!idx.length) return;
-    const i = idx[0],
-      dayToks = toks.map((t, j) => (j !== i && isDay(t) ? j : -1)).filter(j => j >= 0),
-      yearToks = toks.map((t, j) => (j !== i && isYear(t) ? j : -1)).filter(j => j >= 0);
-    dayToks.forEach(j =>
-      (yearToks.length ? yearToks : [-1]).forEach(k => {
-        days
-          .filter(d => +d.slice(5, 7) === m + 1 && +d.slice(8) === +toks[j].f && (k < 0 || d.slice(0, 4) === toks[k].f))
-          .forEach(d => {
-            combos.push({
-              title: dayFull(d),
-              idx: k < 0 ? [i, j] : [i, j, k],
-              p: { period: "day", anchor: d, rs: null, re: null },
-              on: () => HP.period === "day" && HP.anchor === d,
-            });
-            usedMon.add(m);
-            if (k >= 0) usedYear.add(k);
-          });
-      })
-    );
-    if (!dayToks.length)
-      yearToks.forEach(k => {
-        const ym = toks[k].f + "-" + pad(m + 1);
-        if (!have.has(ym)) return;
-        combos.push({
-          title: capFirst(monthLabel(ym, true)),
-          idx: [i, k],
-          p: { period: "month", anchor: ym + "-01", rs: null, re: null },
-          on: () => HP.period === "month" && HP.anchor.slice(0, 7) === ym,
-        });
-        usedMon.add(m);
-        usedYear.add(k);
-      });
-  });
-  combos.forEach(c => {
-    add("period", c.title, SUG_PERIOD_EMB, c.idx, 0, f => ({ f, p: c.p }), c.on);
-    out[out.length - 1].first = true; // listed before the other groups
-  });
-  mnames.forEach(({ m, idx }) => {
-    if (!idx.length || usedMon.has(m)) return;
-    [...have].filter(ym => +ym.slice(5) === m + 1).forEach(ym => months.push({ ym, idx }));
-  });
-  months
-    .sort((a, b) => (a.ym < b.ym ? 1 : -1))
-    .forEach(({ ym, idx }) =>
-      add(
-        "period",
-        capFirst(monthLabel(ym, true)),
-        SUG_PERIOD_EMB,
-        idx,
-        0,
-        f => ({ f, p: { period: "month", anchor: ym + "-01", rs: null, re: null } }),
-        () => HP.period === "month" && HP.anchor.slice(0, 7) === ym
-      )
-    );
-  toks.forEach((t, i) => {
-    if (!isYear(t) || usedYear.has(i) || !listed.some(x => x.date.slice(0, 4) === t.f)) return;
+  const days = [...new Set(listed.map(t => t.date))].sort().reverse(),
+    periods = sugPeriods(toks, days);
+  periods.list.forEach(({ title, idx, p, first }) => {
+    const len = { day: 10, month: 7, year: 4 }[p.period];
     add(
       "period",
-      t.f,
+      title,
       SUG_PERIOD_EMB,
-      [i],
+      idx,
       0,
-      f => ({ f, p: { period: "year", anchor: t.f + "-01-01", rs: null, re: null } }),
-      () => HP.period === "year" && HP.anchor.slice(0, 4) === t.f
+      f => ({ f, p }),
+      () => {
+        return HP.period === p.period && HP.anchor.slice(0, len) === p.anchor.slice(0, len);
+      }
     );
+    out[out.length - 1].first = first; // listed before the other groups
   });
-  /* an amount: a bare number gives the amount itself, more than and less than; ">50" and "<50" just that one */
-  toks.forEach((t, i) => {
-    const m = /^([<>])(.*)$/.exec(t.raw),
-      n = srNum(m ? srFold(m[2]) : t.f);
-    if (!n) return;
-    const list = m
-      ? [(m[1] === ">" ? "gt:" : "lt:") + rnd(n.lo)]
-      : ["eq:" + n.lo + ":" + n.hi, "gt:" + rnd(n.lo), "lt:" + rnd(n.lo)];
-    list.forEach(amt =>
+  /* an amount: a bare number gives the amount itself, more than and less than; ">50" or "10-20" just that one; a date in
+     figures is none */
+  toks.forEach(({ n }, i) => {
+    if (!n || periods.figures[i]) return;
+    const lo = rnd(n.lo),
+      eq = "eq:" + n.lo + ":" + n.hi;
+    (n.op !== "eq" ? [n.op + ":" + lo] : n.num ? [eq, "gt:" + lo, "lt:" + lo] : [eq]).forEach(amt =>
       add(
         "amount",
         srAmtLabel(amt),
@@ -907,6 +1052,16 @@ function sugFind(toks) {
     );
   });
   return out;
+}
+/* a suggestion made ready to be tapped: the words it leaves in the field, what it sets; how many entries that leaves */
+function sugReady(s, toks) {
+  s.q = HF.q;
+  s.left = toks
+    .filter((_, i) => !s.idx.includes(i))
+    .map(t => t.raw)
+    .join(" ");
+  s.r = s.apply({ ...HF, q: s.left });
+  return sugCount(histNorm(s.r.f), s.r.p ? { ...HP, ...s.r.p } : HP);
 }
 const SUG_GROUPS = ["pay", "payIn", "cat", "acc", "who", "kind", "period", "amount"];
 /* the suggestions for the words in the field, counted, as markup (at most three a group; one already set, or leaving no
@@ -934,17 +1089,9 @@ function findSugs() {
     let kept = 0;
     mine.slice(0, SUG_LOOK).forEach(s => {
       if (kept >= SUG_MAX) return;
-      const left = toks
-          .filter((_, i) => !s.idx.includes(i))
-          .map(t => t.raw)
-          .join(" "),
-        r = s.apply({ ...HF, q: left }),
-        n = sugCount(histNorm(r.f), r.p ? { ...HP, ...r.p } : HP);
+      const n = sugReady(s, toks);
       if (!n) return;
       kept++;
-      s.q = q;
-      s.left = left;
-      s.r = r;
       const group = T("search.group." + (s.label || g)),
         line = T("search.sugLine", { group, count: n });
       rows +=
@@ -1021,7 +1168,7 @@ function recentWords(text) {
     .slice(0, RECENT_LEN);
   if (/[\uD800-\uDBFF]$/.test(t)) t = t.slice(0, -1); // not half of a pair
   t = t.trim();
-  return Array.from(t).length < 3 ? "" : t; // a fragment is not a search
+  return Array.from(t).length < (NO_SPACES.test(t) ? 2 : 3) ? "" : t; // a fragment is not a search
 }
 /* a suggestion tapped is kept as that suggestion: a text of its group, label, name and the words that found it, then
    the words typed beside it (when any), apart by U+0001 (the shell keeps plain strings); shown with its emblem and
@@ -1033,7 +1180,7 @@ function recentSug(x) {
     ok =
       (p.length === 5 || (p.length === 6 && p[5].trim())) &&
       SUG_GROUPS.includes(p[1]) &&
-      ["", "who", "whoLend", "whoBorrow"].includes(p[2]) &&
+      ["", "who", "whoLend", "whoBorrow", "catOut", "catIn"].includes(p[2]) &&
       p[3].trim() &&
       p[4].trim();
   return ok ? { g: p[1], label: p[2], title: p[3], words: p[4], rest: p[5] || "" } : { bad: true }; // else junk
@@ -1070,8 +1217,12 @@ const recentList = () =>
     const r = recentSug(x);
     return !r || (!r.bad && !!recentFind(r));
   });
-/* is suggestion x the one a kept suggestion r stands for (same group, name and label) */
-const sameSug = (x, r) => x.g === r.g && srFold(x.title) === srFold(r.title) && (x.label || "") === (r.label || "");
+/* is suggestion x the one a kept suggestion r stands for (same group, name and label; a category says which kind it is
+   only while two share a name, so one kept without it, or with it, is found all the same) */
+const sameSug = (x, r) =>
+  x.g === r.g &&
+  srFold(x.title) === srFold(r.title) &&
+  (x.g === "cat" ? !r.label || r.label === catLabel(x.emb) : (x.label || "") === (r.label || ""));
 /* the suggestion a kept one stands for now (None when the notebook has changed): found again from its words */
 let REC_FIND = new Map(),
   REC_SIG = "";
@@ -1142,7 +1293,8 @@ function recentUse(i) {
   findType(r ? r.words : item);
   if (f) {
     findDraw();
-    const at = SUGS.findIndex(x => sameSug(x, f));
+    let at = SUGS.findIndex(x => sameSug(x, f));
+    if (at < 0 && sugReady(f, sugTokens(HF.q))) at = SUGS.push(f) - 1; // not among the few shown for its words
     if (at >= 0) {
       findPick(at);
       if (r.rest) {

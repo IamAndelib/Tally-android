@@ -26,7 +26,8 @@ Status: built (concepts reviewed and decided by the maintainer, 2026-11-06). Bui
 
 Every typed word must be found in the entry (the same rule as today's search):
 
-- it starts a word of the entry's payee, note, account (either side of a transfer), category name or loan person;
+- it starts a word of the entry's payee, note, account (either side of a transfer), category name or loan person (a loan's own
+  note too, with what was lent or borrowed: 1.5.12);
   capitals, accents and width ignored (`curFold`: Turkish İ / ı fold to i, ß to ss, full-width letters and half-width
   katakana to the usual forms), and a typed word must start a word: in Chinese, Japanese, Korean and Thai (and Lao,
   Khmer, Myanmar), whose words are not separated by spaces, a word of two characters or more may match anywhere in the
@@ -35,10 +36,15 @@ Every typed word must be found in the entry (the same rule as today's search):
   87+, Tally's WebView floor; where it is missing, a single character matches anywhere too). Latin and other scripts
   with spaces: word starts only;
 - what is typed is split into words as an entry's text is, so a name is found as it is written ("coca-cola",
-  "amazon.com", "24/7", "#42");
+  "amazon.com", "24/7", "#42"). Words are letters and digits; a space, a sign ("Bread+milk") or an emoji stands between
+  them. An apostrophe is read both ways: "Facture d'eau" is found by "deau" and by "eau" (`srReads`, 1.5.12);
+- an emoji or another sign typed alone is looked for as it is. One that only begins an amount (`-`, `$`, `>`) is nothing
+  yet: the recent searches stay (1.5.12);
 - a number matches an amount: `45` means 45.00 to 45.99, `45.50` exactly that, read with the phone's separators
   (`evalAmt`, `NUMSEP`), so also as a row shows it: "1 250,50" where spaces group thousands, or in the phone's own
-  digits (৪৫);
+  digits (৪৫). Its currency's sign or code beside it, as the notebook's accounts have them ("$50", "50 kr", "R$ 50,00",
+  "chf 50"), belongs to it; `>50`, `<50`, `≥50` (or `>=50`) and `≤50`, a space after the sign or not, and a range
+  (`10-20`) are amounts too. A number inside a note ("rice 2.5 kg") is found as written (`srAmount`, `srTerms`, 1.5.12);
 - an add-on's words and amount find its entry (a charge or extra is never a row of its own);
 - the words narrow History's list together with the period and every filter.
 
@@ -59,9 +65,9 @@ never drops it. A month's or a kind's name matches from three letters (the whole
 | Category | the category's name on screen | the category | X ✕ |
 | Account | the account's name | the account | ● X ✕ |
 | Person | a loan's or lending's person ("Lent to", "Borrowed from", or "Person") | the person | X ✕ |
-| Kind | the kind's name (Spending, Transfers, …); Charges and Extras also by other words (`history.kindWords`: "fee, fees, charge", "tip, tips, interest" in English), matched like the names | the kind | X ✕ |
-| Period | a month's name (full or short), or a year | that month (each year with entries) or year | period chip |
-| Amount | a number; `>50`, `<50` give only that one | the amount, more than, or less than | `$50.00 to $50.99` ✕, … |
+| Kind | the kind's name (Spending, Transfers, …); each also by other words (`history.kindWords`: "expense, spent", "income", "lent, loan", "fee, charge" in English; Charges and Extras only until 1.5.12), matched like the names | the kind | X ✕ |
+| Period | a month's name (full, short, or as a date has it: "июня"), a year, both, or with a day ("14 de junio de 2026", "June 14th"); a date in figures ("2026-06-14", "14/06/2026" in the phone's order, "06/2026", "2026年6月14日"); today, yesterday | that month (each year with entries) or year | period chip |
+| Amount | a number; `>50`, `<50`, `≥50`, `≤50`, `10-20` give only that one; never a date in figures | the amount, a range, more or less than, at least or at most | `$50.00 to $50.99` ✕, … |
 
 - Tapping a suggestion takes the words that found it out of the field; the rest stay, and the field keeps the focus.
   One for a slot already set (a second payee, say) replaces it; a kind clears the category, person and sides that
@@ -70,6 +76,7 @@ never drops it. A month's or a kind's name matches from three letters (the whole
   format; it compares the figure the entry's row shows (a transfer: the amount sent or received; a purchase: its price with
   its charge; a balance fix: its figure without the sign), in the list of a typed `>50` / `<50` as in the suggestion.
   A number alone also finds the figures in the opened row (docs/specs/charges.md, "Search"; a fix's "Balance fix").
+- Two categories of one name (Other for spending and for received) say "Spending category" and "Received category".
 - A payee is one name whatever its capitals or accents (the newest spelling shown), as today.
 
 ## The list
@@ -82,7 +89,8 @@ never drops it. A month's or a kind's name matches from three letters (the whole
   two neighbours swapped), a button "Search “coffee” · 19 entries" that puts that word in the place of the
   typed one (never swapped in by itself), then Clear all. In the middle of the window, like History's. No hint line.
   Only when nothing matched at all: under a suggestion (a period, or Charges for "fee") there is no such message.
-- TalkBack hears the count of entries once typing pauses (History's hidden status, announced at most once per pause).
+- TalkBack hears the count of entries once typing pauses (History's hidden status, announced at most once per pause); when none is
+  listed, how many suggestions there are, or the word that would find some.
 
 ## Chips and the Filters sheet
 
@@ -100,8 +108,8 @@ never drops it. A month's or a kind's name matches from three letters (the whole
 
 - With the field empty: up to five recent searches, newest first, each with ✕ to forget it. Tapping one puts it in the
   field.
-- A search is kept when it is used: a suggestion or an entry tapped, or search mode closed with at least two characters
-  typed. The same words again move to the top (capitals and accents ignored).
+- A search is kept when it is used: a suggestion or an entry tapped, or search mode closed with at least three
+  characters typed (two in scripts without spaces). The same words again move to the top (capitals and accents ignored).
 - **On this phone only**: kept by the native shell (`Android.recentGet` / `recentSet`, at most five texts of at most 100
   characters, checked in Java; the page keeps them in memory where the shell lacks the methods) in its own preferences
   file, left out of Android's backup and device transfer (`backup_rules.xml`, `data_extraction_rules.xml`), never in

@@ -30,6 +30,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - With entries selected, a grey button says why it can't be used. Settings says how received categories are changed, and
   the forms how your own account types and colours are removed. An archived account says so wherever it is offered.
 - Every save vibrates once.
+- Search reads more of what is typed: amounts with their currency ("$50", "50 kr"), "at least" and "at most" (≥50, ≤50)
+  and a range (10-20); dates as Tally writes them in each language or in figures (14/06/2026), today and yesterday; other
+  words for a kind ("income", "lent", "expense"); an emoji; and the note of a loan or lending.
 - Tally now needs Android 10 or newer. 1.5.11 is the last version for Android 7, 8 and 9: it keeps working there with
   your data, without further updates.
 
@@ -48,6 +51,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Android's Back while a loan's note or name is typed leaves only that field, and the keyboard's Enter in a note is done
   with the note: neither closes the page any more.
 - The day beside a note is no longer cut off at a large text size.
+- Search finds a word after an apostrophe ("eau" in "Facture d'eau"), beside an emoji or a sign, and a number inside a
+  note ("2.5 kg"). A sign alone ("$", ">") no longer lists every entry.
+- Two categories of one name, such as Other for spending and for received, are both suggested, each saying which it is; a
+  charge's hidden category no longer brings up its entry.
+- A recent search opens what it was kept as, also when others are used more. TalkBack hears how many suggestions there are
+  when no entry is listed, and how many a currency or icon search found.
 - Inside More's pencil shows every category there, also the ones offered but not taken yet, so Received has it too.
   Those without a tick stay grey while editing.
 - TalkBack names every category in Settings' ring, also when it is too full to show names, and says what the times,

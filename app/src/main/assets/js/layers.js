@@ -917,6 +917,17 @@ function curMatch(c, q) {
                 : 0;
   return s && s < 6 && !curRegionsOf(c).length ? s - 2.5 : s;
 }
+/* what TalkBack hears of a picker's search once typing pauses: how many it found, or that there is none */
+let QSAID_T = 0;
+function qSaid(box, q) {
+  clearTimeout(QSAID_T);
+  QSAID_T = setTimeout(() => {
+    const at = $("#qsaid"),
+      none = box.querySelector(".empty"),
+      count = box.querySelectorAll("button").length;
+    if (at) at.textContent = !q.trim() ? "" : none ? none.textContent : T("picker.found", { count });
+  }, 600);
+}
 function curPicker(current, onPick, title) {
   openSheet2(
     title || T("common.currency"),
@@ -924,7 +935,7 @@ function curPicker(current, onPick, title) {
       TH("picker.curSearch") +
       '" autocomplete="off" aria-label="' +
       TH("picker.curSearchLabel") +
-      '"></div><div id="curlist" data-cur="' +
+      '"></div><div id="qsaid" class="vh" role="status"></div><div id="curlist" data-cur="' +
       esc(current) +
       '"></div>'
   );
@@ -986,6 +997,7 @@ function curList(q) {
     );
   }
   box.innerHTML = h || '<div class="empty">' + TH("picker.noCur") + "</div>";
+  qSaid(box, q);
 }
 /* where closing the sheet goes back to, {screen, open} (see closeSheet) */
 let BACKTO = null;

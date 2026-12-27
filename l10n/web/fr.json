@@ -337,7 +337,10 @@
     "inUse": "Utilisées",
     "popular": "Courantes",
     "allCurs": "Toutes les devises",
-    "noCur": "Aucune devise trouvée"
+    "noCur": "Aucune devise trouvée",
+    "found_many": "{{count}} de résultats",
+    "found_one": "{{count}} résultat",
+    "found_other": "{{count}} résultats"
   },
   "type": {
     "bank": "Banque",
@@ -915,6 +918,9 @@
     "received": "{{amount}} reçus",
     "field": "Rechercher dans l’historique",
     "suggestions": "Suggestions",
+    "sugCount_many": "{{count}} de suggestions",
+    "sugCount_one": "{{count}} suggestion",
+    "sugCount_other": "{{count}} suggestions",
     "entries": "Opérations",
     "recent": "Recherches récentes",
     "forget": "Oublier : {{text}}",
@@ -925,6 +931,8 @@
       "pay": "Payé à",
       "payIn": "Reçu de",
       "cat": "Catégorie",
+      "catOut": "Catégorie de dépenses",
+      "catIn": "Catégorie de rentrées",
       "acc": "Compte",
       "who": "Personne",
       "whoLend": "Prêté à",
@@ -1078,6 +1086,12 @@
       "extras": "Suppléments"
     },
     "kindWords": {
+      "out": "dépense, dépensé, payé",
+      "in": "rentrée, revenu, revenus, reçu",
+      "xfer": "virement, transfert, transferts",
+      "lend": "prêté, prêt",
+      "borrow": "emprunté, emprunt, prêt, prêts, dette, dettes",
+      "fix": "correction, ajustement, ajustements",
       "charges": "commission, commissions, tarif, intérêt, intérêts",
       "extras": "pourboire, pourboires, intérêt, intérêts, supplément"
     },
@@ -1088,6 +1102,8 @@
     "amtRange": "{{from}} à {{to}}",
     "amtMore": "Plus de {{amount}}",
     "amtLess": "Moins de {{amount}}",
+    "amtLeast": "Au moins {{amount}}",
+    "amtMost": "Au plus {{amount}}",
     "lentTo": "Prêté à {{who}}",
     "borrowedFrom": "Emprunté à {{who}}",
     "all": "Tout",

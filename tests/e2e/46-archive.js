@@ -729,7 +729,11 @@ const seed = () => ({
   const bar = () =>
     page.evaluate(() =>
       [...document.querySelectorAll("#app header.appbar button, #app .selbar button")].map(
-        b => b.dataset.act + ":" + (b.getAttribute("aria-label") || "") + (b.disabled ? ":off" : "")
+        b =>
+          b.dataset.act +
+          ":" +
+          (b.getAttribute("aria-label") || "") +
+          (b.disabled || b.getAttribute("aria-disabled") === "true" ? ":off" : "")
       )
     );
   /* the Filters line's buttons: action and name */
@@ -1029,7 +1033,7 @@ const seed = () => ({
       (await page.evaluate(() => {
         const b = $('#app [data-act="sel-arch"]'),
           r = b.getBoundingClientRect();
-        return !b.disabled && r.width >= 48 && r.height >= 48;
+        return b.getAttribute("aria-disabled") !== "true" && r.width >= 48 && r.height >= 48;
       })) && !!(await page.evaluate(() => loanBlock(["m2"]))),
       "on once something is selected, 48px; the draw selected can't be deleted"
     );

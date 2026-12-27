@@ -337,7 +337,10 @@
     "inUse": "Em uso",
     "popular": "Populares",
     "allCurs": "Todas as moedas",
-    "noCur": "Nenhuma moeda encontrada"
+    "noCur": "Nenhuma moeda encontrada",
+    "found_many": "{{count}} resultados",
+    "found_one": "{{count}} resultado",
+    "found_other": "{{count}} resultados"
   },
   "type": {
     "bank": "Banco",
@@ -915,6 +918,9 @@
     "received": "{{amount}} recebidos",
     "field": "Buscar no Histórico",
     "suggestions": "Sugestões",
+    "sugCount_many": "{{count}} sugestões",
+    "sugCount_one": "{{count}} sugestão",
+    "sugCount_other": "{{count}} sugestões",
     "entries": "Lançamentos",
     "recent": "Buscas recentes",
     "forget": "Esquecer: {{text}}",
@@ -925,6 +931,8 @@
       "pay": "Pago a",
       "payIn": "Recebido de",
       "cat": "Categoria",
+      "catOut": "Categoria de gasto",
+      "catIn": "Categoria de entrada",
       "acc": "Conta",
       "who": "Pessoa",
       "whoLend": "Emprestado a",
@@ -1078,6 +1086,12 @@
       "extras": "Extras"
     },
     "kindWords": {
+      "out": "gasto, despesa, despesas, pago",
+      "in": "entrada, receita, receitas, renda, recebido",
+      "xfer": "transferência, transferido",
+      "lend": "emprestado, empréstimo",
+      "borrow": "dívida, empréstimo, empréstimos",
+      "fix": "ajuste, correção, correções",
       "charges": "taxa, tarifa, tarifas, comissão, juros",
       "extras": "gorjeta, gorjetas, juros"
     },
@@ -1088,6 +1102,8 @@
     "amtRange": "{{from}} a {{to}}",
     "amtMore": "Mais de {{amount}}",
     "amtLess": "Menos de {{amount}}",
+    "amtLeast": "Pelo menos {{amount}}",
+    "amtMost": "No máximo {{amount}}",
     "lentTo": "Emprestado a {{who}}",
     "borrowedFrom": "Dívida com {{who}}",
     "all": "Todos",

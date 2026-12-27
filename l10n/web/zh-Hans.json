@@ -319,7 +319,8 @@
     "inUse": "使用中",
     "popular": "常用",
     "allCurs": "所有货币",
-    "noCur": "未找到货币"
+    "noCur": "未找到货币",
+    "found_other": "{{count}}个结果"
   },
   "type": {
     "bank": "银行卡",
@@ -863,6 +864,7 @@
     "received": "收入{{amount}}",
     "field": "搜索明细",
     "suggestions": "建议",
+    "sugCount_other": "{{count}}条建议",
     "entries": "记录",
     "recent": "最近搜索",
     "forget": "移除：{{text}}",
@@ -873,6 +875,8 @@
       "pay": "收款方",
       "payIn": "付款方",
       "cat": "分类",
+      "catOut": "支出分类",
+      "catIn": "收入分类",
       "acc": "账户",
       "who": "人名",
       "whoLend": "借出",
@@ -1012,6 +1016,12 @@
       "extras": "额外款"
     },
     "kindWords": {
+      "out": "花费, 消费, 开支",
+      "in": "收款, 进账",
+      "xfer": "转帐",
+      "lend": "借给, 借款, 借钱",
+      "borrow": "借款, 借钱, 欠款, 债务",
+      "fix": "修正, 调整",
       "charges": "手续费, 服务费, 佣金, 利息",
       "extras": "小费, 利息"
     },
@@ -1022,6 +1032,8 @@
     "amtRange": "{{from}}至{{to}}",
     "amtMore": "高于{{amount}}",
     "amtLess": "低于{{amount}}",
+    "amtLeast": "不低于{{amount}}",
+    "amtMost": "不高于{{amount}}",
     "lentTo": "借给{{who}}",
     "borrowedFrom": "向{{who}}借入",
     "all": "全部",

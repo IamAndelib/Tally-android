@@ -337,7 +337,10 @@
     "inUse": "En uso",
     "popular": "Populares",
     "allCurs": "Todas las monedas",
-    "noCur": "No se encontró ninguna moneda"
+    "noCur": "No se encontró ninguna moneda",
+    "found_many": "{{count}} resultados",
+    "found_one": "{{count}} resultado",
+    "found_other": "{{count}} resultados"
   },
   "type": {
     "bank": "Banco",
@@ -915,6 +918,9 @@
     "received": "{{amount}} recibidos",
     "field": "Buscar en el Historial",
     "suggestions": "Sugerencias",
+    "sugCount_many": "{{count}} sugerencias",
+    "sugCount_one": "{{count}} sugerencia",
+    "sugCount_other": "{{count}} sugerencias",
     "entries": "Movimientos",
     "recent": "Búsquedas recientes",
     "forget": "Olvidar: {{text}}",
@@ -925,6 +931,8 @@
       "pay": "Pagado a",
       "payIn": "Recibido de",
       "cat": "Categoría",
+      "catOut": "Categoría de gasto",
+      "catIn": "Categoría de ingreso",
       "acc": "Cuenta",
       "who": "Persona",
       "whoLend": "Prestado a",
@@ -1078,6 +1086,12 @@
       "extras": "Extras"
     },
     "kindWords": {
+      "out": "gasto, gastado, pagado",
+      "in": "ingreso, recibido, cobrado",
+      "xfer": "transferencia, transferido, traspaso, traspasos",
+      "lend": "prestado, préstamo",
+      "borrow": "deuda, prestado, préstamo, préstamos",
+      "fix": "ajuste, corrección, correcciones",
       "charges": "cargo, comisión, comisiones, tarifa, interés, intereses",
       "extras": "propina, propinas, interés, intereses"
     },
@@ -1088,6 +1102,8 @@
     "amtRange": "{{from}} a {{to}}",
     "amtMore": "Más de {{amount}}",
     "amtLess": "Menos de {{amount}}",
+    "amtLeast": "Al menos {{amount}}",
+    "amtMost": "Como máximo {{amount}}",
     "lentTo": "Prestado a {{who}}",
     "borrowedFrom": "Prestado por {{who}}",
     "all": "Todo",

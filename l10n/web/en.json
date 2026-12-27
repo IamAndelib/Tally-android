@@ -328,7 +328,9 @@
     "inUse": "In use",
     "popular": "Popular",
     "allCurs": "All currencies",
-    "noCur": "No currency found"
+    "noCur": "No currency found",
+    "found_one": "{{count}} result",
+    "found_other": "{{count}} results"
   },
   "type": {
     "bank": "Bank",
@@ -889,6 +891,8 @@
     "received": "{{amount}} received",
     "field": "Search History",
     "suggestions": "Suggestions",
+    "sugCount_one": "{{count}} suggestion",
+    "sugCount_other": "{{count}} suggestions",
     "entries": "Entries",
     "recent": "Recent searches",
     "forget": "Forget: {{text}}",
@@ -899,6 +903,8 @@
       "pay": "Paid to",
       "payIn": "Received from",
       "cat": "Category",
+      "catOut": "Spending category",
+      "catIn": "Received category",
       "acc": "Account",
       "who": "Person",
       "whoLend": "Lent to",
@@ -1045,6 +1051,12 @@
       "extras": "Extras"
     },
     "kindWords": {
+      "out": "expense, expenses, spent, paid",
+      "in": "income, earnings, earned, got",
+      "xfer": "transferred, moved, sent",
+      "lend": "lent, loan, loans",
+      "borrow": "borrowed, loan, loans, debt, debts",
+      "fix": "fix, fixed, correction, adjustment",
       "charges": "fee, fees, charge, interest",
       "extras": "tip, tips, interest"
     },
@@ -1055,6 +1067,8 @@
     "amtRange": "{{from}} to {{to}}",
     "amtMore": "More than {{amount}}",
     "amtLess": "Less than {{amount}}",
+    "amtLeast": "At least {{amount}}",
+    "amtMost": "At most {{amount}}",
     "lentTo": "Lent to {{who}}",
     "borrowedFrom": "Borrowed from {{who}}",
     "all": "All",

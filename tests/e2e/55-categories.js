@@ -124,7 +124,7 @@ const coffee = () => [
     d.cats.some(c => c.name === "Tea" && c.kind === "out"),
     "Tea added"
   );
-  ok((await snackText()) === "Tea added", "snackbar “Tea added” " + J(await snackText()));
+  ok((await snackText()) === "Tea addedUndo", "snackbar “Tea added” with Undo " + J(await snackText()));
   await form("ccoffee");
   await page.fill("#f-cname", "Coffee & tea");
   await tap('#sheet [data-act="cat-save"]');

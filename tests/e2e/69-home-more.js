@@ -689,9 +689,10 @@ const RARE = ["travel", "carrepair", "vet", "insurance", "taxes", "haircut", "fu
     const LINES = [
       "Tap to edit, hold to move",
       "Tap “More” on the ring to choose or edit more categories",
+      "Tap to edit, hold to move",
       "Tap “More” above to choose or edit more categories",
     ];
-    ok(J(p.hints.slice(0, 3)) === J(LINES), "the ring's hint, and where the rest are, for both kinds " + J(p.hints));
+    ok(J(p.hints.slice(0, 4)) === J(LINES), "the ring's hint, and where the rest are, for both kinds " + J(p.hints));
     ok(
       J(p.add) ===
         J([
@@ -722,7 +723,7 @@ const RARE = ["travel", "carrepair", "vet", "insurance", "taxes", "haircut", "fu
       p.ring === 11 && // ten and More
         p.choose.length === 2 &&
         J(p.grids.map(g => g[0])) === '["in"]' &&
-        J(p.hints.slice(0, 3)) === J(LINES),
+        J(p.hints.slice(0, 4)) === J(LINES),
       "Settings: the ring with More instead of it, For Home, the line, no list of what is under More " + J(p)
     );
 

@@ -186,3 +186,5 @@ core, P2 minor, P3 cosmetic).
 - 2026-12-28 · P2 · ← and Back from History and Settings go to the tab they were opened from, scrolled as it was; Back on a tab still goes Home · maintainer
 - 2026-12-28 · P3 · The keyboard's Enter in a note only leaves the note; in the other fields of a form it still saves · maintainer: "the page would close directly"
 - 2026-12-28 · P3 · A save vibrates once, by the tap; the second pulse is kept for what a finger drags and drops · maintainer
+- 2026-12-28 · P2 · Search reads a currency beside a number as part of the amount, and only the notebook's own currencies: "2 pen" still finds "2 pen azul" · one rule for every country, no list of all signs that would swallow words
+- 2026-12-28 · P3 · A sign alone ("$", ">", "-") searches for nothing yet · it listed every entry between two keystrokes
