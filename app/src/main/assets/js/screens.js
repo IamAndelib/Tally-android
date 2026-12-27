@@ -1748,7 +1748,7 @@ function settingsView() {
       esc(title) +
       '</div><div class="s">' +
       esc(sub) +
-      '</div></span><button class="fieldbtn tbtn" ' +
+      '</div></span><button class="fieldbtn tbtn" aria-haspopup="dialog" ' +
       (k === "check"
         ? 'data-act="check-form" aria-label="' + esc([title, sub, timeLabel(time)].join(", ")) + '"'
         : 'data-act="pick-time" data-v="' + k + '" aria-label="' + esc([title, timeLabel(time)].join(", ")) + '"') +

@@ -1509,6 +1509,10 @@ input:focus-visible {
   border: 0;
   padding: 0;
 }
+/* a field's hint too long for it (large text, a long language) ends in "…", never in half a letter */
+input:placeholder-shown {
+  text-overflow: ellipsis;
+}
 /* a long number as the hint (the account sheet's balance at a large text size) is set smaller to fit, as a figure
    (fitFigures: --phf), never cut */
 .amtwrap input::placeholder {

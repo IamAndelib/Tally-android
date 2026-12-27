@@ -266,6 +266,16 @@ const ok = (c, m) => {
     ok(r.sek === "kr\u00a05.00", "SEK short unchanged: " + r.sek);
     ok(r.sarShort.includes("SAR"), "SAR keeps its code: " + r.sarShort);
     ok(r.xcg.includes("Cg.") || !r.xcg.includes("XCG"), "the Caribbean guilder has a sign: " + r.xcg);
+    // ---- a field's hint too long for it (large text, a long language) ends in "…", never in half a letter
+    ok(
+      await page.evaluate(() => {
+        document.body.insertAdjacentHTML("beforeend", '<input id="hint" placeholder="Search name, code or country">');
+        const o = getComputedStyle(document.getElementById("hint")).textOverflow;
+        document.getElementById("hint").remove();
+        return o === "ellipsis";
+      }),
+      "a hint too long for its field ends in …"
+    );
     await ctx.close();
   }
 
