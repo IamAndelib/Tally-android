@@ -402,9 +402,18 @@ public class BackupReceiverTest {
         assertFalse(readAuto().has("none"));
         folder.put(NAME, notebook("newest").substring(0, 20)); // the write stopped here
         assertEquals(notebook("newest"), readAuto().getString("text"));
-        folder.put(NAME, notebook("whole"));
-        assertEquals(notebook("whole"), readAuto().getString("text"));
+        folder.put(NAME, notebook("older")); // whole, but the last backup got no further than the copy
+        assertEquals(notebook("newest"), readAuto().getString("text"));
+        assertEquals(0, readAuto().getLong("when"));
+        folder.put(NAME, notebook("newest")); // written too, only the copy couldn't be deleted
+        assertEquals(notebook("newest"), readAuto().getString("text"));
         assertEquals(now, readAuto().getLong("when"));
+        folder.unreadable = TEMP;
+        assertEquals(notebook("newest"), readAuto().getString("text"));
+        folder.unreadable = null;
+        folder.faulty = TEMP; // the folder's app fails on the copy alone: the backup itself is there
+        assertEquals(notebook("newest"), readAuto().getString("text"));
+        folder.faulty = null;
         folder.remove(NAME);
         folder.put(TEMP, notebook("newest").substring(0, 20)); // no use either
         assertTrue(readAuto().getBoolean("none"));

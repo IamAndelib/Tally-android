@@ -414,7 +414,7 @@ public class BackupReceiver extends BroadcastReceiver {
      * The auto backup file's text for Settings → Restore and a newly picked folder, read straight from the folder:
      * {text, when (ms, the last backup)} or {error}, with none: true when the folder holds no backup file. Either way
      * days: the days with a file of their own, newest first, when the folder can be listed (readDay reads one).
-     * With NAME missing or broken, TEMP is read if it is whole: the copy write() leaves when NAME couldn't be written.
+     * A whole TEMP is read before NAME: the copy write() leaves when NAME couldn't be written, so the newer one.
      */
     static String readAuto(Context ctx) {
         synchronized (RUN) { // never half-way through a backup's rewrite of the file
@@ -441,12 +441,17 @@ public class BackupReceiver extends BroadcastReceiver {
                 } catch (IOException e) { // there, but it can't be opened
                     unread = e;
                 }
-                if (text == null || !worthKeeping(text)) {
-                    String copy = text(ctx, tree, TEMP);
-                    if (copy != null && worthKeeping(copy)) {
-                        text = copy;
-                        when = 0; // newer than the last one that went well
-                    }
+                // the copy is there only when the last backup got no further than it: never older than NAME
+                String copy = null;
+                try {
+                    copy = text(ctx, tree, TEMP);
+                } catch (IOException ignored) { // NAME is all there is then
+                } catch (RuntimeException e) { // the folder's app failed: NAME, if it was read, is enough
+                    if (text == null) throw e;
+                }
+                if (copy != null && !copy.equals(text) && worthKeeping(copy)) {
+                    text = copy;
+                    when = 0; // newer than the last one that went well
                 }
                 if (text == null && unread != null) throw unread;
                 if (text == null) return o.put("none", true).put("error", E_NO_FILE).toString();

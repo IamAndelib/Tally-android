@@ -35,6 +35,8 @@ public class FakeFolder extends ContentProvider {
     int loading;
     /** The file that is there but can't be opened to read, or null. */
     String unreadable;
+    /** The file its app fails on when it is opened, or null. */
+    String faulty;
     /** Its app gives no answer at all. */
     boolean silent;
     /** Run once, when a file is next opened for writing. */
@@ -114,6 +116,7 @@ public class FakeFolder extends ContentProvider {
         if (broken != null) throw broken;
         String name = DocumentsContract.getDocumentId(uri);
         File f = new File(dir, name);
+        if (name.equals(faulty)) throw new IllegalStateException(name);
         if (!mode.contains("w") && name.equals(unreadable)) throw new FileNotFoundException(name);
         if (mode.contains("w")) {
             if (name.equals(locked)) throw new FileNotFoundException(name);

@@ -38,8 +38,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - A reminder whose time is jumped over by travelling east comes that same day, not the day after or, for a balance check
   on one weekday, a week later.
 - An auto backup that is cut short, by Android or for lack of memory, is said and tried again.
-- Restore finds the newest copy also when the backup file itself is missing or broken, and waits for a cloud folder that
-  is still loading its files. Its question no longer pops up over something else when the folder answers late.
+- Restore finds the newest copy also when the backup file itself is missing, broken or older because the last backup was
+  cut short, and waits for a cloud folder that is still loading its files. Its question no longer pops up over something
+  else when the folder answers late.
 - A balance check or evening reminder missed while the phone was off for days comes once it is on again, on a day for it.
 - The balance check opened from its notification starts at its heading, with many accounts too.
 - Duplicate is for today also while Home shows an earlier day or month.
