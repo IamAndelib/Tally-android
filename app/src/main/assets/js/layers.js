@@ -589,6 +589,7 @@ function timePicker(title, cur, onPick) {
     const el = $("#tp-" + c.id);
     el.scrollTop = c.idx * W_ROW;
     el.addEventListener("scroll", () => wheelScrolled(c, el));
+    el.addEventListener("pointerdown", () => (c.to = null)); // a finger takes over from a row still gliding in
   });
 }
 /* the wheel's value for screen readers (its rows are hidden from them) */
@@ -620,6 +621,7 @@ function wheelScrolled(c, el) {
   }
   clearTimeout(c.t);
   c.t = setTimeout(() => {
+    c.to = null;
     const len = c.vals.length;
     if (!c.loop || !TP || (c.idx >= len && c.idx < 2 * len)) return;
     const j = len + (c.idx % len),
@@ -630,12 +632,13 @@ function wheelScrolled(c, el) {
     c.idx = j;
   }, 120);
 }
-/* a tap on a faded row, or ↑/↓ on a focused wheel: glide that row to the middle */
+/* a tap on a faded row, or ↑/↓ on a focused wheel: glide that row to the middle (c.to: it counts already) */
 function wheelTo(id, i) {
   const c = TP && TP.cols.find(x => x.id === id),
     el = $("#tp-" + id);
   if (!c || !el) return;
-  el.scrollTo({ top: Math.max(0, Math.min(c.vals.length * c.copies - 1, i)) * W_ROW, behavior: "smooth" });
+  c.to = Math.max(0, Math.min(c.vals.length * c.copies - 1, i));
+  el.scrollTo({ top: c.to * W_ROW, behavior: "smooth" });
 }
 function wheelRow(v) {
   const [id, i] = v.split(":");
@@ -643,14 +646,14 @@ function wheelRow(v) {
 }
 function wheelStep(id, d) {
   const c = TP && TP.cols.find(x => x.id === id);
-  if (c) wheelTo(id, c.idx + d);
+  if (c) wheelTo(id, (c.to != null ? c.to : c.idx) + d);
 }
 function timeOk() {
   if (!TP) return;
   const val = id => {
     const c = TP.cols.find(x => x.id === id),
       el = $("#tp-" + id);
-    return c && c.vals[Math.round(el.scrollTop / W_ROW) % c.vals.length];
+    return c && c.vals[(c.to != null ? c.to : Math.round(el.scrollTop / W_ROW)) % c.vals.length];
   };
   let h = val("h");
   const ap = val("ap"),

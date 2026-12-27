@@ -3468,6 +3468,89 @@ const ok = (c, m) => {
     });
     s = await sheet();
     ok(!s.kinds.some(k => k[0] === "charges" || k[0] === "extras"), "no charge or extra: neither is offered");
+    // spending only as a transfer's charge: Spending is offered, as it lists that transfer
+    await page.evaluate(() => {
+      const t = { ts: 1, date: today(), account: "a", note: "" };
+      S.accounts = ["a", "b"].map(id => ({
+        id,
+        name: id,
+        type: "bank",
+        currency: "USD",
+        opening: 500,
+        archived: false,
+      }));
+      S.txns = [
+        { ...t, id: "x", type: "transfer", amount: 100, to: "b", toAmount: 100, feeId: "f" },
+        { ...t, id: "f", type: "expense", amount: 5, cat: "other", feeOf: "x" },
+      ];
+      save();
+      closeSheet();
+      histClear();
+      render();
+      filtersSheet();
+    });
+    s = await sheet();
+    ok(
+      J(s.kinds.find(k => k[0] === "out")) !== undefined,
+      "only a transfer's charge spent: Spending is offered " + J(s.kinds)
+    );
+    await ctx.close();
+  }
+
+  // ---- a category or a person picked in a search, before any kind: Filters shows it, and its own kind keeps it
+  {
+    const { ctx, page } = await open();
+    await page.evaluate(() => {
+      const t = { ts: 1, date: today(), account: "a", note: "" };
+      S.loans = [
+        { id: "L", kind: "lend", person: "Maya", account: "a", date: today(), note: "", status: "open" },
+        { id: "M", kind: "borrow", person: "Sam", account: "a", date: today(), note: "", status: "open" },
+      ];
+      S.txns = [
+        { ...t, id: "1", type: "expense", amount: 5, cat: "food" },
+        { ...t, id: "2", type: "expense", amount: 6, cat: "bills" },
+        { ...t, id: "3", type: "income", amount: 7, cat: "income" },
+        { ...t, id: "4", type: "loan", amount: 8, loan: "L", principal: true, dir: "out" },
+        { ...t, id: "5", type: "loan", amount: 9, loan: "M", principal: true, dir: "in" },
+      ];
+      S = migrate(S);
+      save();
+      render();
+    });
+    const view = pick =>
+      page.evaluate(async f => {
+        if (f) {
+          closeSheet();
+          openHistory(f);
+          filtersSheet();
+        }
+        await new Promise(r => setTimeout(r, 60));
+        const on = a =>
+          [...document.querySelectorAll('#sheet [data-act="' + a + '"][aria-pressed="true"]')].map(b => b.dataset.v);
+        return [on("hfs-kind").join(), on("hfs-sub").join(), HFD.cat, HFD.who];
+      }, pick);
+    const kind = k => page.evaluate(v => $('#sheet [data-act="hfs-kind"][data-v="' + v + '"]').click(), k);
+    let v = await view({ cat: "food" });
+    ok(
+      JSON.stringify(v) === '["","food","food",""]',
+      "a category from a search: in Filters, picked " + JSON.stringify(v)
+    );
+    await kind("out");
+    v = await view(null);
+    ok(JSON.stringify(v) === '["out","food","food",""]', "Spending keeps it " + JSON.stringify(v));
+    await view({ cat: "food" });
+    await kind("in");
+    v = await view(null);
+    ok(JSON.stringify(v) === '["in","","",""]', "Received has no such category: it goes " + JSON.stringify(v));
+    v = await view({ who: "Maya" });
+    ok(JSON.stringify(v) === '["","Maya","","Maya"]', "a person from a search too " + JSON.stringify(v));
+    await kind("lend");
+    v = await view(null);
+    ok(JSON.stringify(v) === '["lend","Maya","","Maya"]', "Lending keeps them " + JSON.stringify(v));
+    await view({ who: "Maya" });
+    await kind("borrow");
+    v = await view(null);
+    ok(JSON.stringify(v) === '["borrow","","",""]', "Borrowed, where they are not: everyone " + JSON.stringify(v));
     await ctx.close();
   }
 
