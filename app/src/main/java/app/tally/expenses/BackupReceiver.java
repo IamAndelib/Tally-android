@@ -434,6 +434,7 @@ public class BackupReceiver extends BroadcastReceiver {
                 Collections.reverse(days);
                 o.put("days", new JSONArray(days));
                 String text = null;
+                long when = p.getLong("last", 0);
                 IOException unread = null;
                 try {
                     text = text(ctx, tree, NAME);
@@ -442,11 +443,14 @@ public class BackupReceiver extends BroadcastReceiver {
                 }
                 if (text == null || !worthKeeping(text)) {
                     String copy = text(ctx, tree, TEMP);
-                    if (copy != null && worthKeeping(copy)) text = copy;
+                    if (copy != null && worthKeeping(copy)) {
+                        text = copy;
+                        when = 0; // newer than the last one that went well
+                    }
                 }
                 if (text == null && unread != null) throw unread;
                 if (text == null) return o.put("none", true).put("error", E_NO_FILE).toString();
-                return o.put("text", text).put("when", p.getLong("last", 0)).toString();
+                return o.put("text", text).put("when", when).toString();
             } catch (SecurityException e) {
                 return o.put("error", E_NO_ACCESS).toString();
             } catch (Exception e) {

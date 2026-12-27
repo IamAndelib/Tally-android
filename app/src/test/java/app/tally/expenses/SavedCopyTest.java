@@ -55,5 +55,12 @@ public class SavedCopyTest {
         assertEquals(good + "\n{}", SavedCopy.read(ctx));
         assertEquals(-1, SavedCopy.status(bad));
         assertEquals(1, SavedCopy.status(good));
+        // room again, and a page started anew counts on from the last save it has: the same number, not failed yet
+        assertTrue(new File(ctx.getFilesDir(), "saved.json.tmp/x").delete());
+        assertTrue(new File(ctx.getFilesDir(), "saved.json.tmp").delete());
+        SavedCopy.keep(ctx, bad, "{\"again\":true}");
+        assertTrue(SavedCopy.status(bad) >= 0);
+        assertEquals(bad + "\n{\"again\":true}", SavedCopy.read(ctx));
+        assertEquals(1, SavedCopy.status(bad));
     }
 }

@@ -396,12 +396,15 @@ public class BackupReceiverTest {
     @Test
     public void theCopyBesideItIsReadWhenTheBackupIsMissingOrBroken() throws Exception {
         folder.put(TEMP, notebook("newest"));
+        ctx.getSharedPreferences("tally_backup", Context.MODE_PRIVATE).edit().putLong("last", now).commit(); // the last one that went well
         assertEquals(notebook("newest"), readAuto().getString("text"));
+        assertEquals("newer than that, no day known", 0, readAuto().getLong("when"));
         assertFalse(readAuto().has("none"));
         folder.put(NAME, notebook("newest").substring(0, 20)); // the write stopped here
         assertEquals(notebook("newest"), readAuto().getString("text"));
         folder.put(NAME, notebook("whole"));
         assertEquals(notebook("whole"), readAuto().getString("text"));
+        assertEquals(now, readAuto().getLong("when"));
         folder.remove(NAME);
         folder.put(TEMP, notebook("newest").substring(0, 20)); // no use either
         assertTrue(readAuto().getBoolean("none"));
