@@ -521,6 +521,51 @@ const coffee = () => [
   });
   ok(draftCat === null, "a draft's deleted category isn't picked " + J(draftCat));
 
+  // 12. a notebook changed by hand: an entry of a category that isn't there counts in Other, on Home's ring as in the lists
+  const strays = await page.evaluate(() => {
+    const e = (id, type, more) => ({ id, ts: 1, date: today(), type, amount: 5, account: "c", note: "", ...more }),
+      book = more =>
+        migrate({
+          v: 8,
+          settings: { cur: "USD", lastCheck: today(), backupAsk: today() },
+          accounts: [{ id: "c", name: "Cash", type: "cash", currency: "USD", opening: 80 }],
+          txns: [
+            e("a", "expense", { cat: "nowhere" }),
+            e("b", "income", { cat: "nowhere" }),
+            e("d", "expense", { cat: "charges" }),
+            e("f", "expense", { cat: "food", feeId: "g" }),
+            e("g", "expense", { cat: "fees", feeOf: "f" }),
+          ],
+          loans: [],
+          assets: [],
+          ...more,
+        });
+    const cats = o => Object.fromEntries(o.txns.map(t => [t.id, t.cat])),
+      whole = book({}),
+      left = book({
+        cats: whole.cats.filter(c => c.id !== "other"),
+        settings: { ...whole.settings, goneCats: ["other"] },
+      });
+    S = whole;
+    commit();
+    V.screen = "home";
+    render();
+    return {
+      a: cats(whole),
+      left: left.cats.some(c => c.id === "other") || left.cats.some(c => c.id === cats(left).a && c.kind === "out"),
+      ring: [...document.querySelectorAll("#ring .cat")].map(b => b.getAttribute("aria-label")).join(" | "),
+    };
+  });
+  ok(
+    J(strays.a) === J({ a: "other", b: "otherin", d: "charges", f: "food", g: "food" }),
+    "a stray's category " + J(strays.a)
+  );
+  ok(strays.left, "with Other deleted it goes to one that is there");
+  ok(
+    /Add Other, 25% of spending/.test(cl(strays.ring)),
+    "Home's ring counts it in Other: " + cl(strays.ring).slice(0, 300)
+  );
+
   ok(errors.length === 0, "no page errors " + J(errors));
 
   await browser.close();
