@@ -1190,6 +1190,10 @@
     "done": "Tüm veriler silindi",
     "noBackup": "Yedeksiz sil"
   },
+  "oldView": {
+    "say": "Tally için daha yeni bir Android System WebView gerekiyor. Güncelle, sonra Tally’yi yeniden aç. Notların güvende.",
+    "update": "Güncelle"
+  },
   "native": {
     "err": {
       "no_folder": "Klasör seçilmedi",

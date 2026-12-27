@@ -117,6 +117,7 @@ tools/gen_i18n.py         regenerates js/i18n/ from l10n/web/
 | `js/backup.js` | CSV export, backup, restore, delete all |
 | `js/gestures.js` | touch and mouse: press states, swipes, long-press, drag and drop |
 | `js/events.js` | the click dispatcher and other event wiring |
+| `js/oldview.js` | loaded after `js/main.js`: says so when the web view is too old to run Tally; in plain old JavaScript |
 
 ### The data
 

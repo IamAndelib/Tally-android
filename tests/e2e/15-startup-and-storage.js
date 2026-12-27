@@ -355,6 +355,56 @@ const daysFromNow = n => {
   );
 
   ok(errors.length === 0, "no page errors: " + JSON.stringify(errors));
+  // a web view too old to read Tally's scripts: it says so, in the phone's language, and the logo goes
+  ok(!(await page.$(".oldview")), "nothing about the web view where Tally runs");
+  const old = async (lang, tooOld) => {
+    const c = await browser.newContext({ viewport: { width: 360, height: 700 } }),
+      q = await c.newPage();
+    await c.addInitScript(
+      ([lang, tooOld]) => {
+        window.Android = {
+          getLocale: () => JSON.stringify({ ui: lang, fmt: lang }),
+          ready: () => (window.__up = true),
+        };
+        const can = CSS.supports.bind(CSS);
+        CSS.supports = (...a) => (tooOld && a[0] === "inset" ? false : can(...a));
+      },
+      [lang, tooOld]
+    );
+    await q.route(/js\/core\.js/, r => r.fulfill({ contentType: "text/javascript", body: "a?.?b" })); // can't be read
+    await q.goto(appUrl);
+    const got = await q.evaluate(() => {
+      const b = document.querySelector(".oldview"),
+        a = b && b.querySelector("a"),
+        s = a && a.getBoundingClientRect();
+      return (
+        b && {
+          say: b.querySelector("p").textContent,
+          go: a.textContent,
+          href: a.href,
+          up: !!window.__up,
+          lang: document.documentElement.lang,
+          fits: s.height >= 48 && s.left >= 16 && s.right <= innerWidth - 16,
+        }
+      );
+    });
+    await q.screenshot({ path: OUT + "/oldview-" + lang + ".png" });
+    await c.close();
+    return got;
+  };
+  let o = await old("en", true);
+  ok(
+    o &&
+      /^Tally needs a newer Android System WebView\. .*Your notes are safe\.$/.test(o.say) &&
+      o.go === "Update" &&
+      /id=com\.google\.android\.webview$/.test(o.href) &&
+      o.up &&
+      o.fits,
+    "a web view that is too old: the reason and the way to the update " + JSON.stringify(o)
+  );
+  o = await old("de", true);
+  ok(o && /neuere Version/.test(o.say) && o.lang === "de", "in the phone's language " + JSON.stringify(o));
+  ok(!(await old("en", false)), "a new enough one is never blamed for another fault");
   await browser.close();
   process.exitCode = fails ? 1 : 0;
 })();

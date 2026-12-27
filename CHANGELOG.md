@@ -45,11 +45,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 - Reminders and the auto backup keep coming after "Alarms & reminders" is taken back in Android's settings.
 - On Android 10 and 11 a direct phone-to-phone transfer brings Tally's data along, as it does on newer versions.
-- Restore takes the newest copy also when a backup was cut short while it was being replaced.
+- On an Android System WebView too old to run Tally the page stayed empty: now it says what to update, and that your notes
+  are safe.
 - Filters shows a category or person picked in a search, and that one stays when its own kind is picked. Spending is
   offered there also when only a transfer's or loan's charge was spent.
-- Money received that is turned into a transfer keeps an amount typed over. An entry on an archived account can be turned
-  into a loan.
+- An entry on an archived account can be turned into a loan.
+- A category's long name keeps its last line at a large text size. An entry whose category is missing, in a backup changed
+  by hand, counts in Other on Home too.
 - While the day of a loan or lending is changed, its due day's calendar follows: no due day before it.
 - A time tapped on the wheel counts at once, also when OK follows before the wheel has come to rest.
 - This week, opened from Summary in History, ends today and not on the week's last day.

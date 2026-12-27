@@ -1235,6 +1235,10 @@
     "done": "Todos os dados foram excluídos",
     "noBackup": "Excluir sem backup"
   },
+  "oldView": {
+    "say": "O Tally precisa de uma versão mais nova do Android System WebView. Atualize e abra o Tally de novo. Suas anotações estão seguras.",
+    "update": "Atualizar"
+  },
   "native": {
     "err": {
       "no_folder": "Nenhuma pasta escolhida",

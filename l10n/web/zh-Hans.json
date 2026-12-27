@@ -1145,6 +1145,10 @@
     "done": "所有数据已删除",
     "noBackup": "不备份直接删除"
   },
+  "oldView": {
+    "say": "Tally 需要更新版本的 Android System WebView。请更新后重新打开 Tally。你的记录都还在。",
+    "update": "更新"
+  },
   "native": {
     "err": {
       "no_folder": "未选择文件夹",

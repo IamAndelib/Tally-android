@@ -1190,6 +1190,10 @@
     "done": "Alle Daten gelöscht",
     "noBackup": "Ohne Backup löschen"
   },
+  "oldView": {
+    "say": "Tally braucht eine neuere Version von Android System WebView. Aktualisiere sie und öffne Tally dann wieder. Deine Einträge sind sicher.",
+    "update": "Aktualisieren"
+  },
   "native": {
     "err": {
       "no_folder": "Kein Ordner gewählt",

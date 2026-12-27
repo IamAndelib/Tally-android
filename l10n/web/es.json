@@ -1235,6 +1235,10 @@
     "done": "Se eliminaron todos los datos",
     "noBackup": "Eliminar sin copia"
   },
+  "oldView": {
+    "say": "Tally necesita una versión más reciente de Android System WebView. Actualízala y vuelve a abrir Tally. Tus notas están a salvo.",
+    "update": "Actualizar"
+  },
   "native": {
     "err": {
       "no_folder": "Ninguna carpeta elegida",

@@ -1145,6 +1145,10 @@
     "done": "Semua data dihapus",
     "noBackup": "Hapus tanpa cadangan"
   },
+  "oldView": {
+    "say": "Tally perlu Android System WebView yang lebih baru. Perbarui, lalu buka Tally lagi. Catatanmu aman.",
+    "update": "Perbarui"
+  },
   "native": {
     "err": {
       "no_folder": "Belum ada folder yang dipilih",
