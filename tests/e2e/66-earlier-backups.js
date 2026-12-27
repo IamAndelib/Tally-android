@@ -159,6 +159,19 @@ const J = x => JSON.stringify(x);
   ok(J(await buttons()) === J(["Cancel", "Restore"]), "Cancel | Restore");
   await press("Cancel");
   ok((await n()) === 3 && (await rows()).length === 3, "Cancel: nothing changes, the list stays");
+  /* a slow folder answers once the list is closed: nothing pops up any more */
+  const late = await page.evaluate(async () => {
+    const days = [...document.querySelectorAll('#sheet [data-act="bk-day"]')].map(b => b.dataset.v),
+      after = F.after;
+    restoreDay(days[1]);
+    closeSheet();
+    await new Promise(r => setTimeout(r, 60));
+    const asked = $("#pop").innerHTML;
+    if (asked) closePop();
+    daysSheet(days, after);
+    return asked;
+  });
+  ok(!late, "a day answered after its list was closed asks nothing " + late.slice(0, 60));
   await page.click('#sheet [data-act="bk-day"] >> nth=1');
   await wait();
   await press("Restore");

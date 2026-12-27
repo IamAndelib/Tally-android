@@ -789,6 +789,26 @@ const ok = (c, m) => {
     (await bp.evaluate(() => window.__calls.filter(c => c[0] === "pickRestore").length)) === 1,
     "a broken auto backup file doesn't block Restore: the file picker opens"
   );
+  /* a slow folder answers once the person has gone on: nothing pops up over what they do now */
+  await bset({ auto: { text: '{"v":6,"accounts":[],"txns":[]}', when: 0 } });
+  const late = await bp.evaluate(async () => {
+    V.screen = "settings";
+    render();
+    const wait = () => new Promise(r => setTimeout(r, 60));
+    restoreStart();
+    restoreStart();
+    await wait();
+    const twice = $("#pop").querySelectorAll("[role]").length > 0 && document.querySelectorAll("#pop > *").length;
+    closePop();
+    restoreStart();
+    txSheet(null, "expense");
+    await wait();
+    const over = $("#pop").innerHTML;
+    closeSheet();
+    S.settings.backup.on = false;
+    return [twice, over];
+  });
+  ok(late[0] === 1 && late[1] === "", "Restore answered late: one question, none over a form " + JSON.stringify(late));
   await bp.evaluate(() =>
     restoreText(
       '{"v":6,"accounts":[{"id":"b","name":"B","type":"bank","currency":"USD","opening":1}],"txns":[],' +

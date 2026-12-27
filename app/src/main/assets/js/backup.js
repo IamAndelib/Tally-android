@@ -248,7 +248,9 @@ function daysSheet(days, after) {
 /* a day tapped: its own question over the list; one that can't be read says so, and the list stays */
 function restoreDay(day) {
   const after = F && F.kind === "days" ? F.after : undefined;
+  const list = F;
   readBackupDay(day, r => {
+    if (F !== list || $("#pop").innerHTML) return; // the list closed meanwhile, or another question open
     if (typeof r.text === "string") restoreText(r.text, { day }, after);
     else snack(nativeErr(r.error));
   });
@@ -277,7 +279,9 @@ function restoreStart() {
   const on = S.settings.backup.on || (unreadable && (backupStatus() || {}).on);
   if (!(on && Android.readAutoBackup)) return pickRestoreFile();
   /* the auto backup's file first; with none that can be read, its earlier days; with none of those, the picker */
+  const at = V.screen;
   readAutoBackup(r => {
+    if (V.screen !== at || $("#pop").innerHTML || $("#sheet").innerHTML) return; // a slow folder: they have moved on
     if (typeof r.text === "string" && restoreText(r.text, r) !== false) return;
     const days = earlierDays({ days: r.days });
     if (days.length) daysSheet(days);
