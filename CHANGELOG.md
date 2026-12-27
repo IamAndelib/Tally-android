@@ -26,6 +26,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
   and "+1 week" move the ones it shows.
 - Delete and Save changes sit side by side in an entry's form.
 - Spent | Received on Home has as much room under it as over it.
+- A payment on a loan or a lending also says what is still owed, or "all cleared". Writing off and forgiving say how
+  much, and for whom.
+- Headings and the small lines over or under a card start above the words in that card.
 
 ### Fixed
 

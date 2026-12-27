@@ -1067,18 +1067,25 @@ function saveLoan() {
     askNotify();
   });
 }
+/* "$60.00 to Sam written off": what was still owed, the amounts on top too, as reopening it says */
+const offMsg = l => {
+  const i = loanInfo(l);
+  return T(l.kind === "lend" ? "loan.msg.writtenOff" : "loan.msg.forgiven", {
+    amount: hideFig(money(i.left, i.cur)),
+    who: loanWho(l),
+  });
+};
 /* Write off / Mark as forgiven on the loan sheet, or Reopen on one written off (reopenLoan: "Sam owes you $50.00
    again", as dropping it back does) */
 function writeOffLoan() {
   const l = loan(F.id);
   if (!l) return;
-  const lend = l.kind === "lend";
   closeSheet();
   if (l.status === "writeoff") {
     reopenLoan(l.id);
     return;
   }
-  withUndo(T(lend ? "loan.msg.writtenOff" : "loan.msg.forgiven"), () => {
+  withUndo(offMsg(l), () => {
     loan(l.id).status = "writeoff";
   });
 }
@@ -1148,8 +1155,9 @@ function payCovers(l, amt, date, id) {
   }
 }
 /* The message after a payment of amt (docs/specs/charges.md, "Saving"): with what it covered on top (top) and its add-on
-   (add: a transfer charge, or a tip, which adds to the extra's figure), and " · all cleared" when it clears the loan */
-function payMsg(l, cur, amt, top, add, done) {
+   (add: a transfer charge, or a tip, which adds to the extra's figure), and what it leaves (left): " · Sam owes you
+   $60.00", or " · all cleared" */
+function payMsg(l, cur, amt, top, add, left) {
   const M = n => money(n, cur);
   let m;
   if (l.kind === "lend")
@@ -1170,7 +1178,13 @@ function payMsg(l, cur, amt, top, add, done) {
           : top > 0
             ? T("loan.msg.paidBackIncl", { amount: M(amt), charges: M(top) })
             : T("loan.msg.paidBack", { amount: M(amt) });
-  return m + (done ? " · " + T("loan.msg.allCleared") : "");
+  return (
+    m +
+    " · " +
+    (left > 0
+      ? T(l.kind === "lend" ? "prev.owes" : "prev.youOweWho", { who: loanWho(l), amount: hideFig(M(left)) })
+      : T("loan.msg.allCleared"))
+  );
 }
 /* The card's kinds on a loan's forms (docs/specs/charges.md, "Which form offers what"), for a new payment on loan l (t
    null) or entry t being edited: a loan's payment "+ Transfer charge"; a lending's payment "+ Add an extra" (a tip),
@@ -1279,7 +1293,7 @@ function payLoan() {
   const id = l.id,
     account = F.account,
     date = v.date || today(),
-    done = shown(amt, i.cur) >= shown(i.left, i.cur),
+    left = shown(amt, i.cur) >= shown(i.left, i.cur) ? 0 : rnd(i.left - amt),
     pid = newId(),
     ts = Date.now();
   const mutate = () => addPayment(l, pid, ts, amt, account, date, add);
@@ -1287,7 +1301,7 @@ function payLoan() {
     snack(T(lend ? "extra.notNumber" : "charge.notNumber")); // never saved without the add-on it was given
     return;
   }
-  const { m, said } = payInto(account, mutate, payMsg(l, i.cur, amt, payCovers(l, amt, date, null), add, done));
+  const { m, said } = payInto(account, mutate, payMsg(l, i.cur, amt, payCovers(l, amt, date, null), add, left));
   saveChecked(m, date, said, { row: id });
 }
 /* Someone paid back more than they owed, or you did (docs/specs/charges.md, "Paid more than owed"): what is owed is
@@ -1390,7 +1404,7 @@ function clearLoan(id) {
     const mutate = () => {
       addPayment(l, pid, ts, i.left, account, today(), 0);
     };
-    const msg = payMsg(l, i.cur, i.left, payCovers(l, i.left, today(), null), 0, true),
+    const msg = payMsg(l, i.cur, i.left, payCovers(l, i.left, today(), null), 0, 0),
       { m, said } = payInto(account, mutate, msg);
     guardOverdraw(m, today(), () => {
       V.showCleared = true;
@@ -1400,7 +1414,7 @@ function clearLoan(id) {
   const off = () => {
     V.showCleared = true;
     withUndo(
-      T(lend ? "loan.msg.writtenOff" : "loan.msg.forgiven"),
+      offMsg(l),
       () => {
         loan(id).status = "writeoff";
       },

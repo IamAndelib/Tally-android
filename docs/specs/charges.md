@@ -323,7 +323,9 @@ opens, then at the bottom of the card** (never twice):
   - paying back a loan: "Paid back ৳5,000.00 + ৳200.00 transfer charge"; covering charges: "Paid back ৳1,100.00, incl.
     ৳100.00 charges";
   - being paid back: covering the extra, "Got back ৳1,250.00, incl. ৳150.00 extra"; with a tip, "Got back ৳3,000.00 +
-    ৳150.00 extra"; either with " · all cleared" when it clears the lending, as today;
+    ৳150.00 extra";
+  - after either, what it leaves (1.5.11): " · Rafi owes you ৳500.00", " · you owe Rafi ৳500.00", or " · all cleared";
+  - writing off or forgiving (1.5.11): "৳500.00 to Rafi written off", "৳500.00 from Rafi forgiven";
   - a lend with a transfer charge or an extra: "Lent ৳1,000.00 to Rafi · Rafi owes ৳1,250.00" (without either, as
     today: "Lent ৳1,000.00 to Rafi");
   - a borrow with charges: "Borrowed ৳1,000.00 from Rafi · you owe ৳1,100.00" (without, as today);

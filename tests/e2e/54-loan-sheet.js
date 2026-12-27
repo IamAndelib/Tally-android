@@ -559,6 +559,24 @@ const seed = () => ({
   s = await page.evaluate(() => $("#sheet .hero .t").textContent);
   ok(/^Lent from .*Cash on Fri, Jun 12$/.test(cl(s)), "one draw: Lent from ● Cash on … " + cl(s));
 
+  // what a payment leaves, and what is written off or forgiven, by name
+  const said = async (id, amt) => {
+    await load();
+    await page.evaluate(v => loanOpen(v), id);
+    await wait(200);
+    if (!amt) await tap('#sheet [data-act="loan-writeoff"]');
+    else {
+      await type("#f-amt", amt);
+      await tap('#sheet [data-act="loan-pay"]');
+    }
+    return (await snackText()).replace(/Undo$/, "");
+  };
+  ok((s = await said("L2", "10")) === "Got back $10.00 · Sam owes you $20.00", "part of a lending back: " + s);
+  ok((s = await said("L2", "30")) === "Got back $30.00 · all cleared", "all of it: " + s);
+  ok((s = await said("L1", "60")) === "Paid back $60.00 · you owe Maya $300.00", "part of a loan paid: " + s);
+  ok((s = await said("L2")) === "$30.00 to Sam written off", "written off: " + s);
+  ok((s = await said("L5")) === "$70.00 from Kim forgiven", "forgiven: " + s);
+
   // 12. balances hidden: opened from a reminder, or History's Edit, the loan's own figures show
   await load(true);
   await page.evaluate(() => window.tallyOpen("loan:L1"));
