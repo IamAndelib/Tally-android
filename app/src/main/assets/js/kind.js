@@ -162,7 +162,14 @@ function kindTyped() {
 /* where the money is in the open form: its account, or a transfer's two, and the amount (what arrived too) */
 function kindPlace() {
   const val = s => ($(s) || {}).value || "";
-  if (F.kind === "tr") return { from: F.from, to: F.to, amt: val("#f-amt"), toAmt: trTwo() ? val("#f-toamt") : "" };
+  if (F.kind === "tr")
+    return {
+      from: F.from,
+      to: F.to,
+      amt: val("#f-amt"),
+      toAmt: trTwo() ? val("#f-toamt") : "",
+      arrived: F.arrived,
+    };
   return { from: kindAcc(), amt: val(F.kind === "loan" ? F.edLayer + " #ed-amt" : "#f-amt") };
 }
 /* a kind picked in the menu: its form, in place of the one that was open */
@@ -233,7 +240,15 @@ function kindForm(id, to, k) {
   if (to !== "tr") return payForm({ ...d, charge: to === "paid" ? k.charge : undefined });
   /* a transfer: the account it was on is From, or To for money received; the other side as it was before, else the only
      other account, else left to pick */
-  if (src.kind === "tr") return trSheet(id, { ...d, from: src.from, to: src.to, toAmt: src.toAmt, charge: k.charge });
+  if (src.kind === "tr")
+    return trSheet(id, {
+      ...d,
+      from: src.from,
+      to: src.to,
+      toAmt: src.toAmt,
+      arrived: src.arrived,
+      charge: k.charge,
+    });
   const other = activeAccounts().filter(a => a.id !== d.account),
     was = k.tr || {},
     side = x => (x && x !== d.account ? x : other.length === 1 ? other[0].id : "");

@@ -935,8 +935,11 @@ function trSync() {
   const fa = acc(F.from),
     ta = acc(F.to),
     diff = trTwo();
+  if (diff) F.turned = false;
   if (diff && F.arrived) {
-    F.arrived = false; // money received, now from an account in another currency: what was sent is another amount
+    /* money received, now from an account in another currency: what is typed is what arrived, what was sent is asked */
+    F.arrived = false;
+    $("#f-toamt").value = $("#f-amt").value;
     $("#f-amt").value = "";
   }
   setPressed("tr-from", F.from);

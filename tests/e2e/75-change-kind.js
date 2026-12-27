@@ -390,6 +390,58 @@ const base = {
   await save();
   ok(J(await page.evaluate(() => moved())) === "{}", "saved as a transfer, then as spending again: the same balances");
 
+  // ---- money received as a transfer: what is typed is what arrived, also once it was typed over with the money still
+  //      coming from an account in the same currency; turned round, it is what was sent
+  const amounts = () =>
+    page.evaluate(() => {
+      const v = q => /** @type {HTMLInputElement} */ ($(q)).value;
+      return [v("#f-amt"), $("#recv-wrap").hidden ? "-" : v("#f-toamt")];
+    });
+  await load();
+  await open("i");
+  await pick("tr");
+  r = [await amounts()];
+  await tap('#sheet [data-act="tr-from"][data-v="b"]');
+  await page.fill("#f-amt", "250");
+  await tap('#sheet [data-act="tr-from"][data-v="e"]');
+  r.push(await amounts());
+  ok(
+    J(r) ===
+      J([
+        ["100.00", "-"],
+        ["", "250"],
+      ]),
+    "typed over, then from another currency: that much arrived " + J(r)
+  );
+  await load();
+  await open("i");
+  await pick("tr");
+  await tap('#sheet [data-act="tr-from"][data-v="b"]');
+  await tap('#sheet [data-act="tr-swap"]');
+  await page.fill("#f-amt", "250");
+  await tap('#sheet [data-act="tr-to"][data-v="e"]');
+  r = await amounts();
+  ok(J(r) === J(["250", ""]), "turned round: that much was sent, what arrived is asked " + J(r));
+  await load();
+  await open("i");
+  await pick("tr");
+  await tap('#sheet [data-act="tr-from"][data-v="b"]');
+  await tap('#sheet [data-act="tr-swap"]');
+  await tap('#sheet [data-act="tr-swap"]');
+  await page.fill("#f-amt", "250");
+  await tap('#sheet [data-act="tr-from"][data-v="e"]');
+  r = await amounts();
+  ok(J(r) === J(["", "250"]), "turned round and back: that much arrived again " + J(r));
+  await load();
+  await open("i");
+  await pick("tr");
+  await page.fill("#f-amt", "250");
+  await pick("in");
+  await pick("tr");
+  await tap('#sheet [data-act="tr-from"][data-v="e"]');
+  r = await amounts();
+  ok(J(r) === J(["", "250"]), "to received and back to a transfer: still what arrived " + J(r));
+
   // ---- out of a balance fix, and archived
   await load();
   await open("k");
