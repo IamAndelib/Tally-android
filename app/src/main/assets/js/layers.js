@@ -400,6 +400,8 @@ function setDateField(el, v, keepNow) {
   el.firstChild.textContent = shownAs;
   el.setAttribute("aria-label", T("common.labelValue", { label: el.dataset.label, value: shownAs }));
   if (!keepNow) delete el.dataset.now;
+  const due = el.id === "ed-date" && $("#ed-due"); // a loan entry's day: due from then on
+  if (due) due.dataset.min = v;
 }
 let DP = null;
 function datePicker(el) {
