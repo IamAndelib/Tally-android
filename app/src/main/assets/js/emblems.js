@@ -316,7 +316,7 @@ function removeColour(c) {
     } else S.settings.customCols = (S.settings.customCols || []).filter(x => x !== c);
     save();
     const d = $('#f-dots .dot[data-v="' + c + '"]');
-    if (d && !(F && F.col === c)) d.remove();
+    if (d && !(F && String(F.col).toLowerCase() === c)) d.remove();
     snack(T("color.removed"));
   });
 }

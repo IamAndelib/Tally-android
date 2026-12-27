@@ -656,10 +656,10 @@ function openFromNative(s) {
     return;
   }
   if (k === "sum") {
-    /* the widget's ring is this month's, in the widgets' currency: so is what opens. The Summary knows spending only */
+    /* the widget's ring is this month's, in the widgets' currency: so is what opens */
     V.cur = widgetCur();
     homeFromNative("month", id === "in" ? "in" : "out");
-    if (id === "out" && S.accounts.length) summarySheet();
+    if (S.accounts.length) summarySheet();
     return;
   }
   if (k === "acc") {

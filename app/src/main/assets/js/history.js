@@ -335,6 +335,18 @@ function hfTally(list, key) {
   });
   return [...m.entries()].sort((a, b) => b[1] - a[1]);
 }
+/* filters f on kind k. A category or a person picked in a search, before any kind, stays while k has them */
+function hfAs(f, k) {
+  const c = !f.kind && f.cat && S.cats.find(x => x.id === f.cat),
+    who = !f.kind && f.who && S.loans.some(l => l.kind === k && loanWho(l) === f.who);
+  return { ...f, kind: k, cat: c && k === catSide(c) ? f.cat : "", who: who ? f.who : "", from: "", to: "" };
+}
+const catSide = c => (c.kind === "in" ? "in" : "out");
+/* what the last part of Filters lists: the kind's, or while there is none, that of what a search picked */
+function hfPart(f) {
+  const c = f.cat && S.cats.find(x => x.id === f.cat);
+  return f.kind || (c ? catSide(c) : f.who ? "who" : "");
+}
 const HF_TICK = '<span class="hftk" aria-hidden="true">✓</span>';
 /* a compact option: dimmed (aria-disabled, taps ignored) at 0 unless picked; its count is read with it */
 function hfChip(act, v, on, inner, n, o = {}) {
@@ -388,7 +400,7 @@ function hfSideChip(side) {
 }
 function hfBody() {
   const d = HFD,
-    asKind = k => ({ ...d, kind: k, cat: "", who: "", from: "", to: "" });
+    part = hfPart(d);
   let h = '<div class="sec">' + TH("common.account") + '</div><div class="hfrow">';
   h += hfChip("hfs-acc", "", !d.acc, hfName(T("history.all")));
   histAccs().forEach(a => {
@@ -408,16 +420,16 @@ function hfBody() {
   h += '</div><div class="sec">' + TH("history.transactions") + '</div><div class="hfrow">';
   h += hfChip("hfs-kind", "", !d.kind, hfName(T("history.all")));
   HIST_KINDS.forEach(([k]) => {
-    if (!S.txns.some(t => histKind(t) === k)) return; // never had one
-    h += hfChip("hfs-kind", k, d.kind === k, hfName(T("history.kind." + k)), hfCount(asKind(k)));
+    if (!S.txns.some(t => histIs(t, k, histBlank()))) return; // never had one
+    h += hfChip("hfs-kind", k, d.kind === k, hfName(T("history.kind." + k)), hfCount(hfAs(d, k)));
   });
   HIST_MORE.forEach(([k, has]) => {
     if (!S.txns.some(t => has(t, histBlank(), ""))) return;
-    h += hfChip("hfs-kind", k, d.kind === k, hfName(T("history.kind." + k)), hfCount(asKind(k)));
+    h += hfChip("hfs-kind", k, d.kind === k, hfName(T("history.kind." + k)), hfCount(hfAs(d, k)));
   });
   h += "</div>";
-  if (d.kind === "out" || d.kind === "in") {
-    const rows = hfRows({ ...d, cat: "" }),
+  if (part === "out" || part === "in") {
+    const rows = hfRows({ ...d, kind: part, cat: "" }),
       cats = hfTally(rows, t => t.cat);
     if (d.cat && !cats.some(c => c[0] === d.cat)) cats.push([d.cat, 0]);
     h += '<div class="sec">' + TH("history.category") + '</div><div class="hfrow">';
@@ -427,19 +439,19 @@ function hfBody() {
       if (c) h += hfChip("hfs-sub", id, d.cat === id, chipEmb(c) + hfName(catName(c)), n, { k: "cat", cls: "lead" });
     });
     h += "</div>";
-  } else if (d.kind === "lend" || d.kind === "borrow") {
+  } else if (part === "lend" || part === "borrow" || part === "who") {
     const people = hfTally(hfRows({ ...d, who: "" }), t => t.loan && loan(t.loan) && loanWho(loan(t.loan)));
     if (d.who && !people.some(p => p[0] === d.who)) people.push([d.who, 0]);
     h +=
       '<div class="sec">' +
-      TH(d.kind === "lend" ? "history.lentSec" : "history.borrowedSec") +
+      TH(part === "who" ? "search.group.who" : part === "lend" ? "history.lentSec" : "history.borrowedSec") +
       '</div><div class="hfrow">';
     h += hfChip("hfs-sub", "", !d.who, hfName(T("history.everyone")), null, { k: "who" });
     people.forEach(([who, n]) => {
       h += hfChip("hfs-sub", who, d.who === who, hfName(who), n, { k: "who" });
     });
     h += "</div>";
-  } else if (d.kind === "xfer") {
+  } else if (part === "xfer") {
     h +=
       '<div class="sec">' +
       TH("history.between") +

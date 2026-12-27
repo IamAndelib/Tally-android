@@ -776,7 +776,7 @@ document.addEventListener(
       case "hfs-pick":
         if (!HFD || el.getAttribute("aria-disabled") === "true") break; // a dimmed option has nothing to leave
         if (act === "hfs-acc") Object.assign(HFD, { acc: v, from: "", to: "" });
-        else if (act === "hfs-kind") Object.assign(HFD, { kind: v, cat: "", who: "", from: "", to: "" });
+        else if (act === "hfs-kind") HFD = hfAs(HFD, v);
         else if (act === "hfs-sub") HFD[el.dataset.k] = v;
         else {
           Object.assign(HFD, hfSide(HFD, HFSIDE, v));

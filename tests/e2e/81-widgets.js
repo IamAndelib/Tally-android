@@ -505,6 +505,7 @@ const J = x => JSON.stringify(x);
             anchor: V.anchor === today(),
             ring: V.ring,
             sm: $("#sm") ? [SM.mode, SM.cur, SM.end === today()] : null,
+            side: $("#sm") && SM.kind,
             pop: !!$("#pop").innerHTML,
             text: $("#sheet").textContent.replace(/\u2060/g, ""),
           };
@@ -532,8 +533,8 @@ const J = x => JSON.stringify(x);
       );
       const i = await at("sum:in", before);
       ok(
-        !i.sheet && !i.pop && i.ring === "in" && i.period === "month" && i.anchor && i.screen === "home",
-        name + ": on Received, Home's ring of this month's received " + J([i.sheet, i.ring, i.period, i.screen])
+        J(i.sm) === J(["m", "USD", true]) && i.side === "in" && i.ring === "in" && i.screen === "home" && !i.pop,
+        name + ": on Received, this month's Summary of what came in " + J([i.sm, i.side, i.ring, i.screen])
       );
       const c = await at("acc:c", before);
       ok(

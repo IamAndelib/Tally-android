@@ -151,6 +151,23 @@ const ok = (c, m) => {
   ok(!(await page.$("#tp-ap")), "24-hour wheel has no AM/PM");
   await page.click('[data-act="tp-ok"]');
   await settle();
+  /* a row tapped counts at once: OK before its wheel has come to rest takes it, and ↓ goes on from it */
+  const quick = await page.evaluate(() => {
+    const out = [],
+      at = v => (S.settings.remind.time = v) && ($('#app [data-act="pick-time"][data-v="nudge"]').click(), 0);
+    at("21:00");
+    wheelRow("h:" + (TP.cols.find(c => c.id === "h").idx + 1));
+    timeOk();
+    out.push(S.settings.remind.time);
+    at("21:00");
+    wheelStep("h", 1);
+    wheelStep("h", 1);
+    timeOk();
+    out.push(S.settings.remind.time);
+    return out;
+  });
+  ok(quick.join() === "22:00,23:00", "OK right after a tapped row takes that row " + quick);
+  await settle();
 
   // first day of week: calendars and summary weeks follow
   for (const w of [1, 0, 6]) {
