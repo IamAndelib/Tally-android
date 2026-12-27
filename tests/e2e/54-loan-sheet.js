@@ -472,7 +472,7 @@ const seed = () => ({
   ok(
     d &&
       d.title === "Delete Sam’s lending?" &&
-      d.text === "It’s its only entry: the lending and its 1 payment go." &&
+      d.text === "Its 1 payment goes too." &&
       J(d.btns.map(b => b.split("|")[0])) === J(["Cancel", "Delete"]),
     "the only draw: Delete Sam’s lending? / what goes / Cancel · Delete " + J(d)
   );
@@ -493,8 +493,8 @@ const seed = () => ({
   await tap('#sheet .lhist .txo [data-act="loanpay-del"]');
   d = await dialog();
   ok(
-    d && d.title === "Delete the loan from Kim?" && d.text === "It’s its only entry: the loan goes.",
-    "a loan's only draw on its sheet: the same question " + J(d)
+    d && d.title === "Delete the loan from Kim?" && !d.text,
+    "a loan's only draw on its sheet, nothing paid: the title says it all " + J(d)
   );
   await choose("Delete");
   ok(!(await page.evaluate(() => !!loan("L5") || !!$("#sheet").innerHTML)), "the loan goes, its sheet closes");

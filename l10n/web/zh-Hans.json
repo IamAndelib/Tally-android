@@ -529,10 +529,7 @@
     "delLendQ": "删除借给{{who}}的钱？",
     "delBorrowQ": "删除向{{who}}借的钱？",
     "entriesGo_other": "它的{{count}}条记录也会一并删除。",
-    "onlyLend": "这是它唯一的记录：这笔借出会一并删除。",
-    "onlyLendPays_other": "这是它唯一的记录：这笔借出和它的{{count}}笔还款会一并删除。",
-    "onlyBorrow": "这是它唯一的记录：这笔借入会一并删除。",
-    "onlyBorrowPays_other": "这是它唯一的记录：这笔借入和它的{{count}}笔还款会一并删除。",
+    "onlyPays_other": "它的{{count}}笔还款也会一并删除。",
     "editEntry": "编辑记录",
     "rename": "重命名",
     "join": {

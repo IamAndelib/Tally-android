@@ -1969,9 +1969,7 @@ function deleteAsk(ids, go, o = {}) {
       n = li.pays.length;
     choiceDialog(
       T(lend ? "loan.delLendQ" : "loan.delBorrowQ", { who: loanWho(l) }),
-      n
-        ? T(lend ? "loan.onlyLendPays" : "loan.onlyBorrowPays", { count: n })
-        : T(lend ? "loan.onlyLend" : "loan.onlyBorrow"),
+      n ? T("loan.onlyPays", { count: n }) : "",
       [
         { role: "out", label: T("common.cancel") },
         { role: "destroy", label: T("common.delete"), run: () => go(false) },

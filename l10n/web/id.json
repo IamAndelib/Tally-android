@@ -529,10 +529,7 @@
     "delLendQ": "Hapus piutang ke {{who}}?",
     "delBorrowQ": "Hapus utang ke {{who}}?",
     "entriesGo_other": "{{count}} transaksinya juga ikut terhapus.",
-    "onlyLend": "Ini satu-satunya transaksinya: piutangnya ikut terhapus.",
-    "onlyLendPays_other": "Ini satu-satunya transaksinya: piutang dan {{count}} pembayarannya ikut terhapus.",
-    "onlyBorrow": "Ini satu-satunya transaksinya: utangnya ikut terhapus.",
-    "onlyBorrowPays_other": "Ini satu-satunya transaksinya: utang dan {{count}} pembayarannya ikut terhapus.",
+    "onlyPays_other": "{{count}} pembayarannya ikut terhapus.",
     "editEntry": "Ubah transaksi",
     "rename": "Ganti nama",
     "join": {

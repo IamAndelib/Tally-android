@@ -40,7 +40,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - TalkBack names every category in Settings' ring, also when it is too full to show names, and says what the times,
   Change and Allow in Settings are for. The currency button on Home's ring keeps its place.
 - Deleting an account that has both spending and money received names both. With entries of two currencies selected,
-  Account says to select entries of one currency.
+  Account says to select entries of one currency. Deleting a loan with its only entry says how many payments go with
+  it.
 
 ## [1.5.11] — 2026-12-26
 

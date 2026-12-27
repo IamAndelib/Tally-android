@@ -246,7 +246,7 @@ const seed = () => ({
     const only = await shape();
     ok(
       only.title === "Delete Sam’s lending?" &&
-        /^It’s its only entry: the lending and its \d+ payments? go\.$/.test(only.text) &&
+        /^Its (1 payment goes|\d+ payments go) too\.$/.test(only.text) &&
         J(only.btns) === J(["cd-out:Cancel", "cd-destroy:Delete"]),
       "d1: a lending's only draw asks about the whole lending " + J(only)
     );
