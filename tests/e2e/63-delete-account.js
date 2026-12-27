@@ -254,7 +254,7 @@ const wallet = (t1 = T1, more = []) => [t1, ...SPENT, E5, ...more].filter(Boolea
     page.evaluate(() =>
       choiceDialog(
         "Delete Old wallet?",
-        "5 entries use it.",
+        "5 entries use it",
         [
           { role: "destroy", label: "Delete it and its 5 entries" },
           { role: "out", label: T("common.cancel") },
@@ -512,7 +512,7 @@ const wallet = (t1 = T1, more = []) => [t1, ...SPENT, E5, ...more].filter(Boolea
   await load([T1]);
   await del("o");
   ok(
-    (await pop()).x === "1 entry uses it." && (await pop()).sw[0] === "Keep Bank’s balance",
+    (await pop()).x === "1 entry uses it" && (await pop()).sw[0] === "Keep Bank’s balance",
     "a transfer alone " + J(await pop())
   );
 

@@ -65,6 +65,7 @@ never drops it. A month's or a kind's name matches from three letters (the whole
 | Category | the category's name on screen | the category | X ✕ |
 | Account | the account's name | the account | ● X ✕ |
 | Person | a loan's or lending's person ("Lent to", "Borrowed from", or "Person") | the person | X ✕ |
+| Asset (from 1.5.12) | the asset's name, every typed word in it | nothing: a tap opens the asset. Its line has no count but its worth ("Asset · $8,500.00", dots while balances are hidden) or "Sold" | |
 | Kind | the kind's name (Spending, Transfers, …); each also by other words (`history.kindWords`: "expense, spent", "income", "lent, loan", "fee, charge" in English; Charges and Extras only until 1.5.12), matched like the names | the kind | X ✕ |
 | Period | a month's name (full, short, or as a date has it: "июня"), a year, both, or with a day ("14 de junio de 2026", "June 14th"); a date in figures ("2026-06-14", "14/06/2026" in the phone's order, "06/2026", "2026年6月14日"); today, yesterday | that month (each year with entries) or year | period chip |
 | Amount | a number; `>50`, `<50`, `≥50`, `≤50`, `10-20` give only that one; never a date in figures | the amount, a range, more or less than, at least or at most | `$50.00 to $50.99` ✕, … |

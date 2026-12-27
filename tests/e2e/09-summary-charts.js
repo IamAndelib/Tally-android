@@ -230,6 +230,15 @@ const ok = (c, m) => {
       (await page.$eval('#sm .smrow[data-v="3"]', e => e.classList.contains("on"))),
     "tapping a week selects it"
   );
+  const wk = await page.evaluate(() => ({
+    rows: [...document.querySelectorAll("#sm .smtop > .tx")].map(e => e.getAttribute("aria-label")),
+    pct: [...document.querySelectorAll("#sm .smtop > .tx .d .small")].map(e => e.textContent),
+    all: catSplit(smBuckets()[1 + SM.sel].list).length,
+  }));
+  ok(
+    wk.all > 3 && wk.rows.length === wk.all && wk.pct.length === wk.all && wk.rows.every(x => /%$/.test(x)),
+    "a week lists every category, each with its share, as a day and a month do " + JSON.stringify(wk)
+  );
   await page.screenshot({ path: OUT + "/weeks.png" });
   // ---- months as a donut
   await tap('#sheet [data-act="sm-mode"][data-v="m"]');

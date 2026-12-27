@@ -884,6 +884,7 @@
       "yp": "↓ {{pct}} frente a los mismos meses de {{year}}"
     },
     "avg": "Promedio: {{amount}} al día",
+    "noCmp": "No hay nada que comparar",
     "none": {
       "d": "No gastaste nada ese día",
       "w": "No gastaste nada esa semana",
@@ -903,7 +904,6 @@
       "y": "Abrir este año en Inicio"
     },
     "charges": "Cargos",
-    "say": "{{name}}, {{amount}}",
     "sayShare": "{{name}}, {{amount}}, {{share}}",
     "under": "menos del {{pct}}",
     "showAll_one": "Ver {{count}} movimiento en el Historial",
@@ -963,22 +963,22 @@
     "netWorth": "Patrimonio",
     "noAccounts": "Aún no hay cuentas",
     "dropShow": "Suelta aquí para desarchivar",
-    "showArchived": "Mostrar archivadas ({{count}})",
-    "hideArchived": "Ocultar archivadas ({{count}})",
+    "showArchived": "Mostrar archivadas · {{count}}",
+    "hideArchived": "Ocultar archivadas · {{count}}",
     "dropArchive": "Suelta aquí para archivar",
     "owedToYou": "Te deben",
     "owedHint": "Dinero que te deben",
     "lendBtn": "Prestar",
     "other": "Otros bienes",
     "otherHint": "Cosas tuyas, como un coche u oro",
-    "showSold": "Mostrar vendidos ({{count}})",
-    "hideSold": "Ocultar vendidos ({{count}})"
+    "showSold": "Mostrar vendidos · {{count}}",
+    "hideSold": "Ocultar vendidos · {{count}}"
   },
   "loans": {
     "dropActive": "Suelta aquí para reactivar",
     "dropCleared": "Suelta aquí si ya está todo pagado",
-    "showCleared": "Mostrar lo pagado ({{count}})",
-    "hideCleared": "Ocultar lo pagado ({{count}})"
+    "showCleared": "Mostrar lo pagado · {{count}}",
+    "hideCleared": "Ocultar lo pagado · {{count}}"
   },
   "liabs": {
     "owe": "Debes",

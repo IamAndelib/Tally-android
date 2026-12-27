@@ -439,12 +439,11 @@ Spending only, as in C-summary:
 
 - Every tab's bars, total, average and comparison include charges and worked-out spending; extras are not in Summary.
 - **The list ends with a Charges line** whenever the period has charges outside purchases: a grey dot where a
-  category's emblem would be, **Charges**, its percentage on Days, Months and Year ("Charges <1%"), a grey bar and the
-  amount. On Weeks it comes after the three top categories; on Days, Months and Year after all of them, whatever its
-  size. It is Summary's legend.
+  category's emblem would be, **Charges**, its percentage ("Charges <1%"), a grey bar and the
+  amount. It comes after all the categories, whatever its size, on every tab (until 1.5.12 Weeks listed only the three
+  top ones, without shares). It is Summary's legend.
 - The Days and Months pies end with the grey slice.
-- TalkBack: "Charges, ৳158.00, less than 1%", each line one sentence (a category's alike: "Rent, ৳120,000.00, 68%";
-  no share on Weeks).
+- TalkBack: "Charges, ৳158.00, less than 1%", each line one sentence (a category's alike: "Rent, ৳120,000.00, 68%").
 - **Each line opens in place** (a button with a chevron, expanded or collapsed for TalkBack; one open at a time) to the
   entries behind its amount in the tab's period, worked out from the same items Summary adds up: newest first, at most
   5, each as History's two lines without the category: what it was | the amount it counts in this part, no sign (a

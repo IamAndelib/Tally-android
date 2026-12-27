@@ -884,6 +884,7 @@
       "yp": "↓ {{pct}} vs. os mesmos meses de {{year}}"
     },
     "avg": "Média de {{amount}} por dia",
+    "noCmp": "Não há nada para comparar",
     "none": {
       "d": "Nada gasto nesse dia",
       "w": "Nada gasto nessa semana",
@@ -903,7 +904,6 @@
       "y": "Abrir este ano no Início"
     },
     "charges": "Taxas",
-    "say": "{{name}}, {{amount}}",
     "sayShare": "{{name}}, {{amount}}, {{share}}",
     "under": "menos de {{pct}}",
     "showAll_one": "Mostrar {{count}} lançamento no Histórico",
@@ -963,22 +963,22 @@
     "netWorth": "Patrimônio líquido",
     "noAccounts": "Nenhuma conta ainda",
     "dropShow": "Solte aqui para desarquivar",
-    "showArchived": "Mostrar arquivadas ({{count}})",
-    "hideArchived": "Ocultar arquivadas ({{count}})",
+    "showArchived": "Mostrar arquivadas · {{count}}",
+    "hideArchived": "Ocultar arquivadas · {{count}}",
     "dropArchive": "Solte aqui para arquivar",
     "owedToYou": "A receber",
     "owedHint": "Dinheiro que devem a você",
     "lendBtn": "Emprestar",
     "other": "Outros bens",
     "otherHint": "Coisas suas, como um carro ou ouro",
-    "showSold": "Mostrar vendidos ({{count}})",
-    "hideSold": "Ocultar vendidos ({{count}})"
+    "showSold": "Mostrar vendidos · {{count}}",
+    "hideSold": "Ocultar vendidos · {{count}}"
   },
   "loans": {
     "dropActive": "Solte aqui para deixar em aberto de novo",
     "dropCleared": "Solte aqui para marcar como quitado",
-    "showCleared": "Mostrar o que foi pago ({{count}})",
-    "hideCleared": "Ocultar o que foi pago ({{count}})"
+    "showCleared": "Mostrar o que foi pago · {{count}}",
+    "hideCleared": "Ocultar o que foi pago · {{count}}"
   },
   "liabs": {
     "owe": "Você deve",

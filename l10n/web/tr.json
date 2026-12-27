@@ -858,6 +858,7 @@
       "yp": "↓ {{pct}}, {{year}} yılının aynı aylarına göre"
     },
     "avg": "Günde ort. {{amount}}",
+    "noCmp": "Karşılaştırılacak bir şey yok",
     "none": {
       "d": "O gün hiç harcama yok",
       "w": "O hafta hiç harcama yok",
@@ -877,7 +878,6 @@
       "y": "Bu yılı Ana sayfada aç"
     },
     "charges": "Masraflar",
-    "say": "{{name}}, {{amount}}",
     "sayShare": "{{name}}, {{amount}}, {{share}}",
     "under": "{{pct}} altı",
     "showAll_one": "{{count}} kaydı Geçmiş’te göster",
@@ -932,22 +932,22 @@
     "netWorth": "Net varlık",
     "noAccounts": "Henüz hesap yok",
     "dropShow": "Arşivden çıkarmak için buraya bırak",
-    "showArchived": "Arşivdekileri göster ({{count}})",
-    "hideArchived": "Arşivdekileri gizle ({{count}})",
+    "showArchived": "Arşivdekileri göster · {{count}}",
+    "hideArchived": "Arşivdekileri gizle · {{count}}",
     "dropArchive": "Arşivlemek için buraya bırak",
     "owedToYou": "Alacakların",
     "owedHint": "Başkalarının sana borcu",
     "lendBtn": "Borç ver",
     "other": "Diğer varlıklar",
     "otherHint": "Sahip olduğun şeyler: araba, altın gibi",
-    "showSold": "Satılanları göster ({{count}})",
-    "hideSold": "Satılanları gizle ({{count}})"
+    "showSold": "Satılanları göster · {{count}}",
+    "hideSold": "Satılanları gizle · {{count}}"
   },
   "loans": {
     "dropActive": "Yeniden açmak için buraya bırak",
     "dropCleared": "Kapatmak için buraya bırak",
-    "showCleared": "Kapananları göster ({{count}})",
-    "hideCleared": "Kapananları gizle ({{count}})"
+    "showCleared": "Kapananları göster · {{count}}",
+    "hideCleared": "Kapananları gizle · {{count}}"
   },
   "liabs": {
     "owe": "Borcun",

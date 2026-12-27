@@ -104,6 +104,9 @@ function calGrid(m, o) {
   }
   return h + "</div>";
 }
+/* a question's words: one sentence has no full stop, as a hint (design.md §9); a name with a stop and a space in it
+   ("J. Smith") counts as two and keeps it */
+const askText = s => (/[.!?](?=\s)|[。！？](?=.)/.test(s || "") ? s : (s || "").replace(/[.。]$/, ""));
 let ASK = null,
   ASK_ALT = null;
 /* o.no: the cancel button also does something (a two-step question: "No" moves on); Back / tapping outside only close.
@@ -121,7 +124,7 @@ function askDialog(title, text, okText, onOk, o) {
     '><h3 class="dlg-t">' +
     esc(title) +
     "</h3>" +
-    (text ? '<p class="dlg-x" id="dlg-x">' + esc(text) + "</p>" : "") +
+    (text ? '<p class="dlg-x" id="dlg-x">' + esc(askText(text)) + "</p>" : "") +
     (o.html || "") +
     (o.alt
       ? '<div class="dlg-act stack"><button class="btn text" data-act="ask-ok">' +
@@ -202,7 +205,7 @@ function choiceDialog(title, text, buttons, o) {
         ic("close") +
         "</button></div>"
       : "") +
-    (text ? '<p class="dlg-x" id="cd-x">' + esc(text) + "</p>" : "") +
+    (text ? '<p class="dlg-x" id="cd-x">' + esc(askText(text)) + "</p>" : "") +
     ((o && o.html) || "") +
     '<div class="cd-btns' +
     (o && (o.row || o.x) ? " cd-row" : "") +

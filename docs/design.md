@@ -341,8 +341,9 @@ links that would need the internet.
   form and "Account" on another), "Spending" and "Received" (Spending | Received, Received categories; "Income" is
   only the built-in category), "Due" for a payback day, "Borrow" and "Lend", "Pick" (never "Choose"), "Fix balance"
   and a "balance fix". Helper texts are one short sentence, and every note field reads the same.
-- **Punctuation:** no full stop after a one-sentence hint, error, empty state or snackbar ("Nothing archived"); full
-  stops where sentences are joined into one paragraph (a dialog's body, a notification that adds "Tap to …").
+- **Punctuation:** no full stop after a one-sentence hint, error, empty state, snackbar ("Nothing archived") or question
+  (`askText()` takes it off a dialog's body); full stops where sentences are joined into one paragraph (a longer body, a
+  notification that adds "Tap to …"). A count stands after a dot: "Filters · 2", "Show archived · 1".
   Curly apostrophes and quotes (’ “ ”), never straight ones: `npm run lint` checks `en.json` and Android's English
   `strings.xml`.
 - **Write what will happen, not how it works.** "Archived accounts are left out of your totals; their entries stay in

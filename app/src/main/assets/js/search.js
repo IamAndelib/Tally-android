@@ -6,7 +6,7 @@
  * after typing pauses (`findInput()`, `findDraw()`), Back to where it was opened from (`findBack()`, `findUndo()`), and
  * the suggestions above the list (`findSugs()`: a payee, category, account, person, kind, month or year, an amount that
  * the typed words could mean, each with the entries it would leave; a tap sets it as a filter and takes its words out
- * of the field, `findPick()`). An archived entry is found and suggested only while Settings says so (`listRows()`).
+ * of the field, `findPick()`; an asset opens instead). An archived entry is found and suggested only while Settings says so (`listRows()`).
  */
 "use strict";
 
@@ -687,7 +687,7 @@ function findFix() {
     } catch (e) {}
   }
 }
-/* the top bar of search mode: Back and the field (its ✕ only while there are words) */
+/* the top bar of search mode: Back, the field (its ✕ only while there are words) and, with hidden balances, the eye */
 function findBar() {
   return (
     '<header class="appbar"><button class="icon" data-act="find-back" aria-label="' +
@@ -710,7 +710,9 @@ function findBar() {
     (HF.q ? "" : " hidden") +
     ">" +
     ic("close") +
-    "</button></div></header>"
+    "</button></div>" +
+    eyeBtn() +
+    "</header>"
   );
 }
 /* the field as it is now (focus and caret), to be put back after the screen is drawn anew */
@@ -728,7 +730,8 @@ function findRestore(k) {
 }
 
 /* ---- suggestions: what the typed words could mean as a filter. Each one is {g (group), title, emb, idx (the typed
-   words that found it), apply() → {f, p} (the filters, and the period if it changes, that tapping sets)}. */
+   words that found it), apply() → {f, p} (the filters, and the period if it changes, that tapping sets)}; one that is
+   no filter but something to open has {about (its line), open()} instead. */
 let SUGS = [];
 const SUG_MAX = 3, // shown per group
   SUG_LOOK = 8; // counted per group before the three with entries are picked
@@ -1000,6 +1003,24 @@ function sugFind(toks) {
         ks.size === 1 ? (ks.has("lend") ? "whoLend" : "whoBorrow") : "who"
       );
   });
+  /* what is owned, by its name (every typed word is in it): no filter, a tap opens it; sold ones come last */
+  S.assets.forEach(x => {
+    const idx = hit(x.name);
+    if (idx.length === toks.length)
+      out.push({
+        g: "asset",
+        title: x.name,
+        emb: x,
+        idx,
+        use: x.sold ? 0 : 1,
+        set: () => false,
+        about: TH("asset.kind") + " · " + (x.sold ? TH("trade.soldOut") : figHTML(money(x.value, x.currency))),
+        open: () => {
+          PEEK = "asset:" + x.id; // its own sheet shows its figures (core.js)
+          assetOpen(x.id);
+        },
+      });
+  });
   /* a kind by its name, or by other words for it ("lent", "income", "fee": history.kindWords, comma-separated) */
   HIST_KINDS.concat(HIST_MORE).forEach(([k]) => {
     const name = T("history.kind." + k),
@@ -1063,7 +1084,7 @@ function sugReady(s, toks) {
   s.r = s.apply({ ...HF, q: s.left });
   return sugCount(histNorm(s.r.f), s.r.p ? { ...HP, ...s.r.p } : HP);
 }
-const SUG_GROUPS = ["pay", "payIn", "cat", "acc", "who", "kind", "period", "amount"];
+const SUG_GROUPS = ["pay", "payIn", "cat", "acc", "who", "asset", "kind", "period", "amount"];
 /* the suggestions for the words in the field, counted, as markup (at most three a group; one already set, or leaving no
    entry, is left out); "" when there are none */
 function findSugs() {
@@ -1089,22 +1110,21 @@ function findSugs() {
     let kept = 0;
     mine.slice(0, SUG_LOOK).forEach(s => {
       if (kept >= SUG_MAX) return;
-      const n = sugReady(s, toks);
-      if (!n) return;
+      s.q = q;
+      const n = s.open ? 0 : sugReady(s, toks),
+        group = s.open ? "" : T("search.group." + (s.label || g));
+      if (!n && !s.open) return;
       kept++;
-      const group = T("search.group." + (s.label || g)),
-        line = T("search.sugLine", { group, count: n });
       rows +=
         '<button class="sug" data-act="fs-pick" data-v="' +
         SUGS.length +
-        '" aria-label="' +
-        esc(T("search.sugLabel", { group, title: s.title, count: n })) +
+        (s.open ? "" : '" aria-label="' + esc(T("search.sugLabel", { group, title: s.title, count: n }))) +
         '">' +
         emblem(s.emb, "em") +
         '<span class="mid"><span class="sgt" dir="auto">' +
         esc(s.title) +
         '</span><span class="s">' +
-        esc(line) +
+        (s.about || TH("search.sugLine", { group, count: n })) +
         "</span></span></button>";
       SUGS.push(s);
     });
@@ -1118,10 +1138,14 @@ function findSugs() {
     : "";
 }
 /* a suggestion tapped: its filter is set, the words that found it leave the field (the rest stay) and the field keeps
-   the focus, the caret at its end */
+   the focus, the caret at its end; an asset opens, the search staying as it is */
 function findPick(i) {
   const s = SUGS[i];
   if (!s || s.q !== HF.q) return findDraw(); // the field moved on: the list is about to follow
+  if (s.open) {
+    recentSession(true); // the words found it, as they find an entry
+    return s.open();
+  }
   recentKeepSug(s);
   /* what the tap changes, to be undone alone: each filter and period field as [before, set], the words it takes out of
      the field with their places */

@@ -832,6 +832,7 @@
       "yp": "↓ 比{{year}}年同期少{{pct}}"
     },
     "avg": "日均{{amount}}",
+    "noCmp": "没有可比较的内容",
     "none": {
       "d": "那天没有支出",
       "w": "那周没有支出",
@@ -851,7 +852,6 @@
       "y": "在首页打开这一年"
     },
     "charges": "费用",
-    "say": "{{name}}，{{amount}}",
     "sayShare": "{{name}}，{{amount}}，{{share}}",
     "under": "低于{{pct}}",
     "showAll_other": "在明细中查看全部{{count}}条",
@@ -901,22 +901,22 @@
     "netWorth": "净资产",
     "noAccounts": "还没有账户",
     "dropShow": "拖到这里取消归档",
-    "showArchived": "显示已归档（{{count}}）",
-    "hideArchived": "隐藏已归档（{{count}}）",
+    "showArchived": "显示已归档 · {{count}}",
+    "hideArchived": "隐藏已归档 · {{count}}",
     "dropArchive": "拖到这里归档",
     "owedToYou": "别人欠你的",
     "owedHint": "别人欠你的钱",
     "lendBtn": "借出",
     "other": "其他资产",
     "otherHint": "你拥有的东西，比如汽车或黄金",
-    "showSold": "显示已卖出（{{count}}）",
-    "hideSold": "隐藏已卖出（{{count}}）"
+    "showSold": "显示已卖出 · {{count}}",
+    "hideSold": "隐藏已卖出 · {{count}}"
   },
   "loans": {
     "dropActive": "拖到这里重新设为进行中",
     "dropCleared": "拖到这里标记为已结清",
-    "showCleared": "显示已结清（{{count}}）",
-    "hideCleared": "隐藏已结清（{{count}}）"
+    "showCleared": "显示已结清 · {{count}}",
+    "hideCleared": "隐藏已结清 · {{count}}"
   },
   "liabs": {
     "owe": "你欠的",

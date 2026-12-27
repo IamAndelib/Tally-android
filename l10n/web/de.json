@@ -858,6 +858,7 @@
       "yp": "↓ {{pct}} zu denselben Monaten {{year}}"
     },
     "avg": "Ø {{amount}} pro Tag",
+    "noCmp": "Es gibt nichts zu vergleichen",
     "none": {
       "d": "An diesem Tag nichts ausgegeben",
       "w": "In dieser Woche nichts ausgegeben",
@@ -877,7 +878,6 @@
       "y": "Dieses Jahr auf Start öffnen"
     },
     "charges": "Gebühren",
-    "say": "{{name}}, {{amount}}",
     "sayShare": "{{name}}, {{amount}}, {{share}}",
     "under": "weniger als {{pct}}",
     "showAll_one": "{{count}} Eintrag im Verlauf zeigen",
@@ -932,22 +932,22 @@
     "netWorth": "Nettovermögen",
     "noAccounts": "Noch keine Konten",
     "dropShow": "Zum Aufheben der Archivierung hier ablegen",
-    "showArchived": "Archivierte zeigen ({{count}})",
-    "hideArchived": "Archivierte ausblenden ({{count}})",
+    "showArchived": "Archivierte zeigen · {{count}}",
+    "hideArchived": "Archivierte ausblenden · {{count}}",
     "dropArchive": "Zum Archivieren hier ablegen",
     "owedToYou": "Bekommst du noch",
     "owedHint": "Geld, das man dir schuldet",
     "lendBtn": "Verleihen",
     "other": "Sachwerte",
     "otherHint": "Dinge, die dir gehören, etwa ein Auto oder Gold",
-    "showSold": "Verkaufte zeigen ({{count}})",
-    "hideSold": "Verkaufte ausblenden ({{count}})"
+    "showSold": "Verkaufte zeigen · {{count}}",
+    "hideSold": "Verkaufte ausblenden · {{count}}"
   },
   "loans": {
     "dropActive": "Hier ablegen, um es wieder zu öffnen",
     "dropCleared": "Hier ablegen, um es als beglichen zu markieren",
-    "showCleared": "Beglichene zeigen ({{count}})",
-    "hideCleared": "Beglichene ausblenden ({{count}})"
+    "showCleared": "Beglichene zeigen · {{count}}",
+    "hideCleared": "Beglichene ausblenden · {{count}}"
   },
   "liabs": {
     "owe": "Du schuldest",

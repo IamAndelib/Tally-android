@@ -125,11 +125,10 @@ function catSplit(list) {
 }
 /* a part's name: a category's, or the word Charges or Extras (no category: no emblem, never renamed) */
 const partName = k => (k === CHARGES ? T("summary.charges") : k === EXTRAS ? T("ring.extras") : catName(cat(k)));
-/* one line of Summary's list: the emblem (for Charges and Extras, a grey dot in its place), the name, its share on Days, Months
-   and Year ("<1%"), a bar in the part's colour (sliceCol), the amount and a chevron. A button: a tap shows that part's
+/* one line of Summary's list: the emblem (for Charges and Extras, a grey dot in its place), the name, its share ("<1%"), a bar in the part's colour (sliceCol), the amount and a chevron. A button: a tap shows that part's
    entries under it (smToggle, smEntries), the chevron turned up. TalkBack hears the whole line as one sentence,
    "Charges, ৳158.00, less than 1%", and whether it is expanded. */
-function smRow([k, v], total, share) {
+function smRow([k, v], total) {
   const name = partName(k),
     amount = money(v, SM.cur),
     p = (v / total) * 100,
@@ -142,17 +141,14 @@ function smRow([k, v], total, share) {
     '" aria-expanded="' +
     open +
     '" aria-label="' +
-    esc(
-      share
-        ? T("summary.sayShare", { name, amount, share: small ? T("summary.under", { pct }) : pct })
-        : T("summary.say", { name, amount })
-    ) +
+    esc(T("summary.sayShare", { name, amount, share: small ? T("summary.under", { pct }) : pct })) +
     '"><span class="smi">' +
     (smGrey(k) ? '<i class="chdot" style="background:' + CHARGES_C + '"></i>' : emblem(cat(k), "em")) +
     '</span><span class="mid"><span class="d" dir="auto">' +
     esc(name) +
-    (share ? ' <span class="muted small">' + esc((small ? "<" : "") + pct) + "</span>" : "") +
-    '</span><span class="pbar"><span style="width:' +
+    ' <span class="muted small">' +
+    esc((small ? "<" : "") + pct) +
+    '</span></span><span class="pbar"><span style="width:' +
     p.toFixed(1) +
     "%;background:" +
     sliceCol(k) +
@@ -457,16 +453,43 @@ function drawSm() {
       "</div>";
   else if (!none) h += '<div class="smchart">' + smPie(split, b.v) + "</div>";
   /* details for the chosen day, week or month */
-  const [avg, cmp] = smSays(b, prev, SM.mode);
-  /* Weeks: the three top categories, then Charges or Extras; Days and Months: all of them, then that */
-  const top = ONE
-    ? split
-    : split
-        .filter(p => !smGrey(p[0]))
-        .slice(0, 3)
-        .concat(split.filter(p => smGrey(p[0])));
-  h += smFigures(ONE ? "" : b.full, b.v, avg, cmp);
-  el.innerHTML = h + smParts(top, b.v, SM.mode, { month: monthLabel(b.s.slice(0, 7)) }, ONE);
+  /* a week or month that isn't over yet is compared by its daily average, not its (still growing) total.
+     What came in has neither: pay comes once, so an average a day, one day or week against
+     another, or a part of a month against a whole one say nothing; only a month or a year that is over is compared */
+  const len = x => daysBetween(x.s, x.e) + 1,
+    part = SM.mode !== "d" && b.days < len(b),
+    inc = SM.kind === "in";
+  let cmp = "";
+  if (!inc && !b.v)
+    cmp = T("summary.noCmp"); // nothing spent: never "100% less"
+  else if (prev && prev.v > 0 && b.days > 0 && !(inc && (!M || b.e >= t))) {
+    const p = Math.round(part ? (b.v / b.days / (prev.v / len(prev)) - 1) * 100 : ((b.v - prev.v) / prev.v) * 100);
+    cmp = T("summary." + (p === 0 ? "same" : p > 0 ? "up" : "down") + "." + SM.mode, { pct: percent(Math.abs(p)) });
+  }
+  const avg =
+    !inc && SM.mode !== "d" && b.days > 0 && b.v ? T("summary.avg", { amount: money(rnd(b.v / b.days), cur) }) : "";
+  h +=
+    '<div class="smd">' +
+    (ONE ? "" : '<div class="muted small">' + esc(b.full) + "</div>") +
+    '<div class="big spent">' +
+    esc(money(b.v, cur)) +
+    "</div>" +
+    [avg, cmp] // each on its own line, so a phrase is never split between two
+      .filter(Boolean)
+      .map(x => '<div class="muted small">' + esc(x) + "</div>")
+      .join("") +
+    "</div>";
+  if (split.length) h += '<div class="list smtop">' + split.map(x => smRow(x, b.v)).join("") + "</div>";
+  else
+    h +=
+      '<div class="empty" style="padding:16px">' +
+      TH((inc ? "summary.noneIn." : "summary.none.") + SM.mode, { month: monthLabel(b.s.slice(0, 7)) }) +
+      "</div>";
+  h +=
+    '<div class="gap"></div><button class="btn tonal" data-act="sm-open">' +
+    TH("summary.open." + SM.mode) +
+    "</button>";
+  el.innerHTML = h;
   fitSmRows();
   smFitOpen(el);
 }
@@ -514,29 +537,77 @@ function fitSmRows() {
 function drawSmYear(el) {
   const t = today(),
     y = +SM.end.slice(0, 4),
-    now = y === +t.slice(0, 4),
-    items = smItems(SM.cur),
-    month = m => smFill({ m, s: m + "-01", e: monthEnd(m) }, items),
-    months = Array.from({ length: 12 }, (_, i) => month(y + "-" + pad(i + 1))),
-    max = Math.max(...months.map(x => x.v), 0),
-    was = $("#smy"),
-    at = was && was.dataset.v === String(y) ? was.scrollLeft : null; // the same year drawn again: its bars stay put
-  if (!max) SM.sel = null; // no bars to pick from
-  const one = smOne() ? months[SM.sel] : null,
-    b = one || smFill({ s: y + "-01-01", e: y + "-12-31" }, items);
-  SM.span = [b.s, b.e];
-  const words = one
-    ? [
-        capFirst(monthLabel(one.m, true)),
-        one.v,
-        ...smSays(one, SM.sel ? months[SM.sel - 1] : month(y - 1 + "-12"), "m"),
-      ]
-    : [now ? T("summary.soFar", { year: y }) : String(y), b.v, "", smYearSays(b.v, y, items)];
-  el.innerHTML =
-    smHead(String(y), !now) +
-    (max ? smBars(y, months, max) : "") +
-    smFigures(...words) +
-    smParts(catSplit(b.list), b.v, one ? "m" : "y", { year: y, month: one ? monthLabel(one.m) : "" }, true);
+    cur = SM.cur,
+    part = y === +t.slice(0, 4),
+    sp = smItems(cur),
+    sum = list => rnd(list.reduce((q, x) => q + x.amount, 0)),
+    months = Array.from({ length: 12 }, (_, i) => y + "-" + pad(i + 1)),
+    vals = months.map(m => sum(sp.filter(x => x.date.startsWith(m)))),
+    max = Math.max(...vals, 0),
+    list = sp.filter(x => x.date.startsWith(y + "-")),
+    tot = sum(list),
+    was = sum(sp.filter(x => x.date >= y - 1 + "-01-01" && x.date <= y - 1 + (part ? t.slice(4) : "-12-31")));
+  SM.span = [y + "-01-01", y + "-12-31"];
+  let cmp = "";
+  if (SM.kind !== "in" && !tot) cmp = T("summary.noCmp");
+  else if (was > 0 && tot > 0 && !(part && SM.kind === "in")) {
+    const p = Math.round(((tot - was) / was) * 100);
+    cmp = T("summary." + (p === 0 ? "same" : p > 0 ? "up" : "down") + "." + (part ? "yp" : "y"), {
+      pct: percent(Math.abs(p)),
+      year: y - 1,
+    });
+  }
+  let h =
+    '<div class="cal-h"><button class="icon" data-act="sm-nav" data-v="-1" aria-label="' +
+    TH("summary.earlier") +
+    '">' +
+    ic("left") +
+    "</button><b>" +
+    y +
+    '</b><button class="icon" data-act="sm-nav" data-v="1" aria-label="' +
+    TH("summary.later") +
+    '"' +
+    (part ? " disabled" : "") +
+    ">" +
+    ic("right") +
+    "</button></div>" +
+    (max ? '<div class="smchart smy" id="smy">' : "") +
+    (max
+      ? months
+          .map((m, k) => {
+            const v = vals[k],
+              label = capFirst(parseISO(m + "-01").toLocaleDateString(DATE_LOC, { month: "short" }));
+            return (
+              '<div class="smcol' +
+              (m === t.slice(0, 7) ? " on" : "") +
+              '" role="img" aria-label="' +
+              TH("common.labelValue", { label: capFirst(monthLabel(m)), value: money(v, cur) }) +
+              '"><span class="v">' +
+              (v ? esc(compact(v)) : "") +
+              '</span><span class="bw"><span class="b" style="height:' +
+              (v ? Math.max(2, (v / max) * 100) : 0).toFixed(1) +
+              '%"></span></span><span class="x">' +
+              esc(label) +
+              "</span></div>"
+            );
+          })
+          .join("") + "</div>"
+      : "") +
+    '<div class="smd"><div class="muted small">' +
+    esc(part ? T("summary.soFar", { year: y }) : String(y)) +
+    '</div><div class="big spent">' +
+    esc(money(tot, cur)) +
+    "</div>" +
+    (cmp ? '<div class="muted small">' + esc(cmp) + "</div>" : "") +
+    "</div>";
+  const split = catSplit(list);
+  h += split.length
+    ? '<div class="list smtop">' + split.map(x => smRow(x, tot)).join("") + "</div>"
+    : '<div class="empty" style="padding:16px">' +
+      TH(SM.kind === "in" ? "summary.noneIn.y" : "summary.none.y", { year: y }) +
+      "</div>";
+  h += '<div class="gap"></div><button class="btn tonal" data-act="sm-open">' + TH("summary.open.y") + "</button>";
+  el.innerHTML = h;
   smFitOpen(el);
   if (max) smBarsAt(now ? +t.slice(5, 7) - 1 : 11, at);
 }

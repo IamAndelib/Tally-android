@@ -396,13 +396,13 @@ const GOLD = {
     ok(s.assets[0].sold && s.assets[0].qty === 0 && s.assets[0].value === 0 && s.bal.b === 7100, "sold out");
     ok(
       (await text(page, '#app [data-act="asset-open"]')).startsWith("Laptop") &&
-        (await text(page, '#app [data-act="toggle-sold"]')) === "Show sold (1)",
+        (await text(page, '#app [data-act="toggle-sold"]')) === "Show sold · 1",
       "it leaves the list: " + (await text(page, '#app [data-act="toggle-sold"]'))
     );
     await tap(page, '#app [data-act="toggle-sold"]');
     ok(
       (await text(page, '#app [data-act="asset-open"]')).includes("Gold 22K") &&
-        (await text(page, '#app [data-act="toggle-sold"]')) === "Hide sold (1)",
+        (await text(page, '#app [data-act="toggle-sold"]')) === "Hide sold · 1",
       "shown when asked"
     );
     await row(page, "g");

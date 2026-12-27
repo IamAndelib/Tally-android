@@ -188,3 +188,7 @@ core, P2 minor, P3 cosmetic).
 - 2026-12-28 · P3 · A save vibrates once, by the tap; the second pulse is kept for what a finger drags and drops · maintainer
 - 2026-12-28 · P2 · Search reads a currency beside a number as part of the amount, and only the notebook's own currencies: "2 pen" still finds "2 pen azul" · one rule for every country, no list of all signs that would swallow words
 - 2026-12-28 · P3 · A sign alone ("$", ">", "-") searches for nothing yet · it listed every entry between two keystrokes
+- 2026-12-28 · P3 · Summary's Weeks list every category with its share · maintainer: with only the three biggest the lines didn't add up to the total above them (replaces the choice in docs/specs/charges.md)
+- 2026-12-28 · P3 · A day, week, month or year without spending says "There is nothing to compare" · maintainer's own words, instead of "↓ 100% vs the day before"
+- 2026-12-28 · P2 · Search suggests assets, which open instead of filtering · maintainer: "car" said nothing matches though a car is owned
+- 2026-12-28 · P3 · A question of one sentence has no full stop, and counts stand after a dot ("Show archived · 1") · maintainer; one rule each, as hints and Filters already did

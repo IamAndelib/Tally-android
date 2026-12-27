@@ -832,6 +832,7 @@
       "yp": "↓ {{pct}} dari bulan yang sama di {{year}}"
     },
     "avg": "Rata-rata {{amount}} per hari",
+    "noCmp": "Tidak ada yang bisa dibandingkan",
     "none": {
       "d": "Tidak ada pengeluaran hari itu",
       "w": "Tidak ada pengeluaran minggu itu",
@@ -851,7 +852,6 @@
       "y": "Buka tahun tersebut di Beranda"
     },
     "charges": "Biaya",
-    "say": "{{name}}, {{amount}}",
     "sayShare": "{{name}}, {{amount}}, {{share}}",
     "under": "kurang dari {{pct}}",
     "showAll_other": "Tampilkan semua {{count}} di Riwayat",
@@ -901,22 +901,22 @@
     "netWorth": "Kekayaan bersih",
     "noAccounts": "Belum ada akun",
     "dropShow": "Lepas di sini untuk membatalkan pengarsipan",
-    "showArchived": "Tampilkan arsip ({{count}})",
-    "hideArchived": "Sembunyikan arsip ({{count}})",
+    "showArchived": "Tampilkan arsip · {{count}}",
+    "hideArchived": "Sembunyikan arsip · {{count}}",
     "dropArchive": "Lepas di sini untuk mengarsipkan",
     "owedToYou": "Piutang",
     "owedHint": "Uang yang dipinjam orang darimu",
     "lendBtn": "Pinjamkan",
     "other": "Aset lain",
     "otherHint": "Barang milikmu, seperti mobil atau emas",
-    "showSold": "Tampilkan yang terjual ({{count}})",
-    "hideSold": "Sembunyikan yang terjual ({{count}})"
+    "showSold": "Tampilkan yang terjual · {{count}}",
+    "hideSold": "Sembunyikan yang terjual · {{count}}"
   },
   "loans": {
     "dropActive": "Lepas di sini untuk mengaktifkannya lagi",
     "dropCleared": "Lepas di sini untuk menandai lunas",
-    "showCleared": "Tampilkan yang lunas ({{count}})",
-    "hideCleared": "Sembunyikan yang lunas ({{count}})"
+    "showCleared": "Tampilkan yang lunas · {{count}}",
+    "hideCleared": "Sembunyikan yang lunas · {{count}}"
   },
   "liabs": {
     "owe": "Utangmu",

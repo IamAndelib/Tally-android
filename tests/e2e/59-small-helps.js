@@ -1,6 +1,7 @@
 // Where Tally used to say nothing: a grey button in History's selection says why it can't be used, Settings says how
-// Received's categories are changed, the account and category forms say how one's own types and colours are removed. And a
-// save vibrates once, by the tap itself.
+// Received's categories are changed, the account and category forms say how one's own types and colours are removed. A
+// save vibrates once, by the tap itself. A question of one sentence has no full stop; counts after a dot; search shows the
+// balances again and finds what is owned.
 const { chromium, appUrl, launchOptions } = require("./harness");
 let fails = 0;
 const ok = (c, m) => {
@@ -160,6 +161,163 @@ const J = x => JSON.stringify(x);
     const b = await buzzes(open, act);
     ok(b === 1, name + " saved: one vibration " + J(b));
   }
+
+  // ---- 3b. a question's words: one sentence without its full stop, in every language; two keep theirs
+  const asked = await page.evaluate(async () => {
+    seed();
+    const out = {},
+      say = () => ($("#pop .dlg-x") || {}).textContent;
+    const ask = text => {
+      askDialog("Sure?", text, "OK", () => {});
+      const a = say();
+      choiceDialog("Sure?", text, [{ role: "out", label: "Cancel" }]);
+      const b = say();
+      closePop();
+      return a === b ? a : [a, b];
+    };
+    out.texts = [
+      T("wipe.body"),
+      T("account.uses", { count: 3 }) + " " + T("account.delSpend"),
+      "昨天的记录会丢失。",
+      "先存一份。再删除。",
+      "Takes $1,200.50 from Bank.",
+      "Is it gone? Not yet.",
+      "",
+    ].map(ask);
+    return out;
+  });
+  ok(
+    J(asked.texts) ===
+      J([
+        "Every account and entry on this phone will be lost",
+        "3 entries use it. Deleting them changes past spending.",
+        "昨天的记录会丢失",
+        "先存一份。再删除。",
+        "Takes $1,200.50 from Bank",
+        "Is it gone? Not yet.",
+        null,
+      ]),
+    "a question of one sentence has no full stop, one of two keeps them " + J(asked.texts)
+  );
+
+  // ---- 3c. search: the eye while balances are hidden, with what was typed and opened kept; what is owned is found
+  const find = q =>
+    page.evaluate(w => {
+      findType(w);
+      findDraw();
+      return [...document.querySelectorAll("#hbody .sug")].map(b => [
+        b.querySelector(".sgt").textContent,
+        b.querySelector(".s").textContent, // hidden: the dots, then what TalkBack says for them
+      ]);
+    }, q);
+  await page.evaluate(() => {
+    seed();
+    S.settings.hide = true;
+    S.txns[0].note = "Car wash";
+    S.txns[0].payee = "Garage";
+    S.assets = [
+      { id: "a1", name: "Car", i: "directions_car", c: "#2a78d6", currency: "USD", value: 8500, asOf: today() },
+      { id: "a2", name: "Old car", i: "directions_car", c: "#2a78d6", currency: "USD", value: 0, qty: 0, sold: true },
+      { id: "a3", name: "Gold ring", i: "diamond", c: "#c98500", currency: "USD", value: 1635 },
+    ];
+    commit();
+    openFind();
+  });
+  await wait();
+  r = await find("car");
+  ok(
+    J(r) ===
+      J([
+        ["Car", "Asset · ••••balance hidden"],
+        ["Old car", "Asset · Sold"],
+      ]),
+    "an asset is suggested by its name, its worth hidden with the balances, one sold after it " + J(r)
+  );
+  await page.click('#hbody .tx[data-act="row-open"]');
+  await wait(80);
+  r = await page.evaluate(() => [
+    !!$('#app .appbar [data-act="eye"]'),
+    $("#find-q").getBoundingClientRect().width > 100,
+    document.documentElement.scrollWidth <= innerWidth,
+  ]);
+  ok(J(r) === J([true, true, true]), "the eye stands in the search bar, with room for the field " + J(r));
+  await page.click('#app .appbar [data-act="eye"]');
+  await wait(80);
+  r = await page.evaluate(() => [
+    $("#find-q").value,
+    !!V.open && !!document.querySelector("#hbody .txo"),
+    document.querySelector("#hbody .sug .s").textContent,
+    document.querySelector("#hbody .txo").textContent.includes("••••"),
+  ]);
+  ok(
+    J(r) === J(["car", true, "Asset · $8,500.00", false]),
+    "a tap on it shows them, the words and the opened entry staying " + J(r)
+  );
+  await page.click("#hbody .sug");
+  await wait();
+  r = await page.evaluate(() => [$("#sheet h2").textContent, recentLoad()]);
+  ok(J(r) === J(["Car", ["car"]]), "a tap opens the asset, and the words are kept as a recent search " + J(r));
+  await page.click('#sheet [data-act="close"]');
+  await wait();
+  r = await page.evaluate(() => [!!V.find, $("#find-q").value, SUGS.length]);
+  ok(J(r) === J([true, "car", 2]), "closed: the search as it was " + J(r));
+  r = await find("old car");
+  ok(J(r.map(x => x[0])) === J(["Old car"]), "every word typed is in the name " + J(r));
+  r = await find("gold");
+  const said = await page.evaluate(() => [
+    $("#find-live").textContent,
+    !!document.querySelector("#hbody .empty"),
+    !!document.querySelector("#hbody .hclear"),
+  ]);
+  ok(
+    r.length === 1 && J(said) === J(["1 suggestion", false, false]),
+    "no entry but an asset: it is the answer, and TalkBack hears of it " + J([r, said])
+  );
+  await page.evaluate(() => {
+    findBack();
+    S.settings.hide = false;
+    commit();
+    openFind();
+  });
+  ok(!(await page.$('#app .appbar [data-act="eye"]')), "balances not hidden: no eye");
+  await page.evaluate(() => findBack());
+
+  // ---- 3d. a day, week, month or year without spending: said so, never "100% less"
+  const cmpOf = (mode, dates) =>
+    page.evaluate(
+      ([m, ds]) => {
+        seed();
+        const t = S.txns[0];
+        S.txns = ds.map((d, i) => ({ ...t, id: "n" + i, date: addDays(today(), -d) }));
+        commit();
+        summarySheet();
+        SM.mode = m;
+        SM.sel = null;
+        smRender();
+        const out = [
+          $("#sm .big, #sm .smpie") ? $("#sm .smd .big").textContent : "",
+          [...document.querySelectorAll("#sm .smd .muted.small")].map(x => x.textContent),
+        ];
+        closeSheet();
+        return out;
+      },
+      [mode, dates]
+    );
+  for (const [m, dates, name] of [
+    ["d", [1], "a day after one with spending"],
+    ["d", [5], "a day after an empty one"],
+    ["w", [8], "a week"],
+    ["m", [45], "a month"],
+    ["y", [400], "a year"],
+  ]) {
+    r = await cmpOf(m, dates);
+    ok(
+      r[0] === "$0.00" && r[1].includes("There is nothing to compare") && !/%|Same/.test(J(r[1])),
+      name + " without spending: nothing to compare " + J(r)
+    );
+  }
+  r = await cmpOf("d", [0, 1, 1]);
+  ok(J(r[1]) === J(["↓ 50% vs the day before"]), "a day with spending is compared as before " + J(r));
 
   // ---- 4. large text: the day beside a note keeps its icon; a loan's figure in an opened entry keeps its size
   const big = await browser.newContext({ viewport: { width: 384, height: 800 }, locale: "en-US" });

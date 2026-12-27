@@ -858,6 +858,7 @@
       "yp": "↓ {{pct}} vs the same months of {{year}}"
     },
     "avg": "Avg {{amount}} a day",
+    "noCmp": "There is nothing to compare",
     "none": {
       "d": "Nothing spent that day",
       "w": "Nothing spent that week",
@@ -877,7 +878,6 @@
       "y": "Open this year on Home"
     },
     "charges": "Charges",
-    "say": "{{name}}, {{amount}}",
     "sayShare": "{{name}}, {{amount}}, {{share}}",
     "under": "less than {{pct}}",
     "showAll_one": "Show {{count}} entry in History",
@@ -932,22 +932,22 @@
     "netWorth": "Net worth",
     "noAccounts": "No accounts yet",
     "dropShow": "Drop here to unarchive",
-    "showArchived": "Show archived ({{count}})",
-    "hideArchived": "Hide archived ({{count}})",
+    "showArchived": "Show archived · {{count}}",
+    "hideArchived": "Hide archived · {{count}}",
     "dropArchive": "Drop here to archive",
     "owedToYou": "Owed to you",
     "owedHint": "Money people owe you",
     "lendBtn": "Lend",
     "other": "Other assets",
     "otherHint": "Things you own, like a car or gold",
-    "showSold": "Show sold ({{count}})",
-    "hideSold": "Hide sold ({{count}})"
+    "showSold": "Show sold · {{count}}",
+    "hideSold": "Hide sold · {{count}}"
   },
   "loans": {
     "dropActive": "Drop here to make it active again",
     "dropCleared": "Drop here to mark it cleared",
-    "showCleared": "Show cleared ({{count}})",
-    "hideCleared": "Hide cleared ({{count}})"
+    "showCleared": "Show cleared · {{count}}",
+    "hideCleared": "Hide cleared · {{count}}"
   },
   "liabs": {
     "owe": "You owe",

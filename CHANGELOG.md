@@ -33,6 +33,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Search reads more of what is typed: amounts with their currency ("$50", "50 kr"), "at least" and "at most" (≥50, ≤50)
   and a range (10-20); dates as Tally writes them in each language or in figures (14/06/2026), today and yesterday; other
   words for a kind ("income", "lent", "expense"); an emoji; and the note of a loan or lending.
+- Search also finds what you own: an asset is suggested by its name and opens with a tap. While balances are hidden, the
+  search bar has the eye that shows them.
+- Summary's Weeks list every category with its share, as Days, Months and Year do; only the three biggest were shown. A
+  period without spending says there is nothing to compare, not "100% less".
+- "Show archived · 1" and the like, as Filters counts; a question of a single sentence ends without a full stop.
 - Tally now needs Android 10 or newer. 1.5.11 is the last version for Android 7, 8 and 9: it keeps working there with
   your data, without further updates.
 
