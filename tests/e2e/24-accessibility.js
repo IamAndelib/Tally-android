@@ -1694,6 +1694,65 @@ const ok = (c, m) => {
     await c.close();
   }
 
+  /* Home's ring in another currency: its button keeps the focus, for a screen reader and a keyboard */
+  {
+    const c = await browser.newContext({ viewport: { width: 360, height: 740 }, locale: "en-US" }),
+      p = await c.newPage();
+    p.on("pageerror", e => errors.push(e.message));
+    await p.goto(appUrl);
+    const said = await p.evaluate(() => {
+      S.settings.cur = "USD";
+      S.accounts = ["USD", "EUR"].map(cur => ({ id: cur, name: cur, type: "cash", currency: cur, opening: 50 }));
+      S.txns = ["USD", "EUR"].map((account, i) => ({
+        id: "t" + i,
+        ts: i,
+        date: today(),
+        type: "expense",
+        amount: 5,
+        account,
+        cat: "food",
+        note: "",
+      }));
+      V.screen = "home";
+      render();
+      const b = /** @type {HTMLElement} */ ($('#ring button[data-act="cur-next"]'));
+      b.focus();
+      const was = b.textContent;
+      b.click();
+      const at = document.activeElement;
+      return [was, at.tagName, at.textContent];
+    });
+    ok(
+      said[1] === "BUTTON" && said[2] !== said[0] && /Switch to/.test(said[2]),
+      "the ring's currency switched: the focus stays on its button " + JSON.stringify(said.map(x => x.slice(0, 50)))
+    );
+    await c.close();
+  }
+
+  /* Settings' ring: a tile without room for its name still says it */
+  {
+    const c = await browser.newContext({ viewport: { width: 320, height: 640 }, locale: "en-US" }),
+      p = await c.newPage();
+    p.on("pageerror", e => errors.push(e.message));
+    await p.goto(appUrl);
+    const r = await p.evaluate(() => {
+      S.settings.cur = "USD";
+      for (let i = 0; S.cats.filter(c => c.kind !== "in" && !c.hidden && c.home !== false).length < 24 && i < 40; i++)
+        S.cats.push({ ...S.cats[0], id: "x" + i, name: "Added " + i });
+      V.screen = "settings";
+      render();
+      const all = [...document.querySelectorAll('#app .ring.edit .tile[data-act="cat-edit"]')],
+        shown = b => [...b.querySelectorAll(".cn")].some(n => /** @type {HTMLElement} */ (n).offsetWidth > 0);
+      return {
+        all: all.length,
+        bare: all.filter(b => !shown(b)).length,
+        said: all.every(b => shown(b) || b.getAttribute("aria-label")),
+      };
+    });
+    ok(r.bare > 0 && r.said, "Settings' ring, too full for names: every tile still says its own " + JSON.stringify(r));
+    await c.close();
+  }
+
   ok(errors.length === 0, "no page errors " + JSON.stringify(errors));
   await browser.close();
   console.log(fails ? fails + " FAILED" : "ALL PASSED");
