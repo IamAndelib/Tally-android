@@ -539,7 +539,7 @@ const GOLD = {
     await act(page, "lrow-open", "s1");
     await act(page, "tx-del", "s1");
     const q = await text(page, "#pop .dlg-x");
-    ok(q.includes("Deleting changes the account balance and what you have of Gold 22K."), "asked: " + q);
+    ok(q.includes("Deleting changes the account balance and what you have of Gold 22K"), "asked: " + q);
     await tap(page, '#pop .cd-btns button:text-is("Delete")');
     s = await state(page);
     ok(s.assets[0].qty === 28 && (await rows()) === "Bought 8 g", "deleted: the sheet follows: " + (await rows()));
@@ -932,7 +932,10 @@ const GOLD = {
     ok(J(r) === "[500,4150]", "a purchase put right after its worth was typed: the worth stays: " + J(r));
     await page.evaluate(() => deleteAsk(["lb"], () => {}));
     r = await text(page, "#pop");
-    ok(/changes the account balance\./.test(r) && !/Laptop/.test(r), "… and the question is about the money: " + r);
+    ok(
+      /changes the account balance(?![.s])/.test(r) && !/Laptop/.test(r),
+      "… and the question is about the money: " + r
+    );
     await page.evaluate(() => closePop());
     await del(["lb"]);
     r = await page.evaluate(() => [(S.assets[0] || {}).value, balances().b]);

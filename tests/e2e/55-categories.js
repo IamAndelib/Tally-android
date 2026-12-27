@@ -385,7 +385,7 @@ const coffee = () => [
     };
   });
   const outShown = before.cats.filter(c => c.kind === "out" && !c.hidden && c.id !== "ccoffee").map(c => c.id);
-  ok(pick.title === "Move 3 entries to" && pick.text === "Then Coffee is deleted.", "“Move 3 entries to” " + J(pick));
+  ok(pick.title === "Move 3 entries to" && pick.text === "Then Coffee is deleted", "“Move 3 entries to” " + J(pick));
   ok(J(pick.tiles) === J(outShown), "the other spending categories to pick from " + J(pick.tiles));
   ok(
     J(pick.ok) ===

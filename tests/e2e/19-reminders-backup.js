@@ -1024,7 +1024,7 @@ const stub = () => {
   await cd("keep");
   await shape(
     "Restore this backup?",
-    "This phone’s data will be replaced by the backup’s: 1 account and 0 entries.",
+    "This phone’s data will be replaced by the backup’s: 1 account and 0 entries",
     [
       ["cd-out", "Cancel"],
       ["cd-keep", "Restore"],
@@ -1042,7 +1042,7 @@ const stub = () => {
   await cd("destroy");
   await shape(
     "Overwrite this backup?",
-    "This backup’s data will be lost, replaced by this phone’s.",
+    "This backup’s data will be lost, replaced by this phone’s",
     [
       ["cd-out", "Cancel"],
       ["cd-destroy", "Overwrite"],
@@ -1106,7 +1106,7 @@ const stub = () => {
   await folder('{"v":6,"accounts":[{"id":"a"');
   await shape(
     "Can’t read the backup in this folder",
-    "It may be damaged, or made by a newer version of Tally.",
+    "It may be damaged, or made by a newer version of Tally",
     [
       ["cd-main", "Pick another folder"],
       ["cd-destroy", "Overwrite"],
@@ -1122,7 +1122,7 @@ const stub = () => {
   await cd("destroy");
   await shape(
     "Overwrite this backup?",
-    "It can’t be read, so whatever it holds will be lost.",
+    "It can’t be read, so whatever it holds will be lost",
     [
       ["cd-out", "Cancel"],
       ["cd-destroy", "Overwrite"],
@@ -1157,7 +1157,7 @@ const stub = () => {
   ok(
     rd &&
       rd.title === "Restore Tally backup.json?" &&
-      /^This phone’s data will be replaced by the backup’s: 1 account and 0 entries, saved .+\.$/.test(rd.text) &&
+      /^This phone’s data will be replaced by the backup’s: 1 account and 0 entries, saved .+[^.]$/.test(rd.text) &&
       JSON.stringify(rd.btns) ===
         JSON.stringify([
           ["cd-keep", "Restore"],
@@ -1174,7 +1174,7 @@ const stub = () => {
   await settle();
   await shape(
     "Restore this backup?",
-    "This phone’s data will be replaced by the backup’s: 1 account and 0 entries.",
+    "This phone’s data will be replaced by the backup’s: 1 account and 0 entries",
     [
       ["cd-out", "Cancel"],
       ["cd-keep", "Restore"],
@@ -1218,7 +1218,7 @@ const stub = () => {
   await cd("destroy");
   await shape(
     "Delete all data?",
-    "Every account and entry on this phone will be lost.",
+    "Every account and entry on this phone will be lost",
     [
       ["cd-out", "Cancel"],
       ["cd-destroy", "Delete"],
@@ -1283,7 +1283,7 @@ const stub = () => {
   await settle();
   await shape(
     "Delete all data?",
-    "Every account and entry on this phone will be lost.",
+    "Every account and entry on this phone will be lost",
     [
       ["cd-out", "Cancel"],
       ["cd-destroy", "Delete"],

@@ -411,7 +411,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   await page.fill("#sheet #f-amt", "5000");
   await tap('#sheet [data-act="tx-save"]');
   d = await page.evaluate(() => ({ t: ($("#pop .dlg-t") || {}).textContent, x: ($("#pop .dlg-x") || {}).textContent }));
-  ok(d.x === "This takes Cash below zero." && !/\d/.test(d.t + d.x), "the overdraw question has no figures " + J(d));
+  ok(d.x === "This takes Cash below zero" && !/\d/.test(d.t + d.x), "the overdraw question has no figures " + J(d));
   await page.evaluate(() => {
     closePop();
     closeSheet();

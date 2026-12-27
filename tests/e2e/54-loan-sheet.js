@@ -447,7 +447,7 @@ const seed = () => ({
   ok(
     d &&
       d.title === "Delete the loan from Maya?" &&
-      d.text === "Its 3 entries go too." &&
+      d.text === "Its 3 entries go too" &&
       J(d.btns.map(b => b.split("|")[0])) === J(["Cancel", "Delete"]) &&
       /cd-destroy/.test(d.btns[1]),
     "Delete loan asks, saying how many entries go: Cancel · Delete (red) " + J(d)
@@ -472,7 +472,7 @@ const seed = () => ({
   ok(
     d &&
       d.title === "Delete Sam’s lending?" &&
-      d.text === "Its 1 payment goes too." &&
+      d.text === "Its 1 payment goes too" &&
       J(d.btns.map(b => b.split("|")[0])) === J(["Cancel", "Delete"]),
     "the only draw: Delete Sam’s lending? / what goes / Cancel · Delete " + J(d)
   );

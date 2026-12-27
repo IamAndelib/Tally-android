@@ -325,11 +325,11 @@ const ok = (c, m) => {
     return t.trim();
   };
   const tr = await page.evaluate(() => S.txns.find(t => t.type === "transfer").id);
-  ok((await ask([tr])) === "Deleting changes both accounts’ balances.", "a transfer: both accounts’ balances");
+  ok((await ask([tr])) === "Deleting changes both accounts’ balances", "a transfer: both accounts’ balances");
   await page.evaluate(() => {
     S.txns.push({ id: "sp", ts: 1, date: today(), type: "expense", amount: 5, account: "a", cat: "food", note: "" });
   });
-  ok((await ask(["sp"])) === "Deleting changes the account balance.", "Spending: the account balance");
+  ok((await ask(["sp"])) === "Deleting changes the account balance", "Spending: the account balance");
 
   // ---- 7. an edit of a transfer with a charge
   await page.evaluate(id => trSheet(id), tr);

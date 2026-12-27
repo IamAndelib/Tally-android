@@ -2703,7 +2703,7 @@ const ok = (c, m) => {
     const sh = await shape();
     ok(
       sh.title === "Delete this entry?" &&
-        sh.text === "Deleting changes the account balance." &&
+        sh.text === "Deleting changes the account balance" &&
         same(sh.btns, ["cd-destroy:Delete", "cd-out:Cancel", "cd-alt:Archive"]),
       "an opened row's Delete asks: " + JSON.stringify(sh)
     );
@@ -2827,7 +2827,7 @@ const ok = (c, m) => {
       const sh2 = await shape();
       ok(
         sh2.title === "Delete these 6 entries?" &&
-          sh2.text === "Deleting changes the account balances." &&
+          sh2.text === "Deleting changes the account balances" &&
           sh2.btns.length === 3,
         "a selection is asked once, in the plural: " + JSON.stringify(sh2)
       );
