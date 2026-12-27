@@ -709,7 +709,7 @@ function inspect() {
     const t = "'" + e.textContent.trim().slice(0, 30) + "'";
     if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== "visible")
       out.push("words cut " + name(e) + " " + t);
-    else if (/-webkit-box/.test(getComputedStyle(e).display) && e.scrollHeight > e.clientHeight + 2)
+    else if (getComputedStyle(e).webkitLineClamp !== "none" && e.scrollHeight > e.clientHeight + 2)
       out.push("lines cut " + name(e) + " " + t);
     if (e.style.fontSize) out.push("words set smaller " + name(e) + " " + t);
   }
