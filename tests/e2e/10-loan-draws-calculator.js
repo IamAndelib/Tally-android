@@ -95,7 +95,15 @@ const ok = (c, m) => {
       });
       return b;
     });
-  const settle = () => page.waitForTimeout(150);
+  /* and until what moves has arrived: on a busy computer 150 ms can end before a sheet's 220 ms do */
+  const settle = async () => {
+    await page.waitForTimeout(150);
+    await page.waitForFunction(() =>
+      document
+        .getAnimations()
+        .every(a => a.effect.getComputedTiming().iterations === Infinity || a.playState !== "running")
+    );
+  };
   async function pickDate(id, v) {
     await page.click("#" + id);
     await page.waitForSelector("#dp");
