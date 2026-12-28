@@ -1927,12 +1927,13 @@ input {
     0 0 0 5px var(--primary);
 }
 /* the chooser of what is on Home (homeSheet): a ticked one has its ring and a ✓ on its corner, the others are faded, also
-   behind Inside More's pencil (.cgrid .off) */
+   behind Inside More's pencil (.cgrid .off), and lifted from there (.ghost.off: the copy is outside the grid) */
 .pickgrid .cat {
   position: relative;
 }
 .pickgrid:not(.inuse) .cat[aria-pressed="false"] .ci,
-.cgrid .off .ci {
+.cgrid .off .ci,
+.ghost.off .ci {
   filter: grayscale(1);
   opacity: 0.45;
 }

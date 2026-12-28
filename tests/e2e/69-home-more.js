@@ -1244,6 +1244,38 @@ const RARE = ["travel", "carrepair", "vet", "insurance", "taxes", "haircut", "fu
       "Done: only what was unticked goes " + J(r)
     );
 
+    // a faded one stays faded in the hand: the lifted copy is outside the sheet
+    for (const kind of ["out", "in"]) {
+      await start({});
+      const id = await page.evaluate(kind => {
+        const c = S.cats.filter(c => c.kind === kind).pop();
+        c.hidden = true;
+        commit();
+        moreSheet(kind);
+        return c.id;
+      }, kind);
+      if (await page.$('#sheet [data-act="more-edit"]')) await pen();
+      await page.waitForTimeout(350);
+      const look = s =>
+        page.evaluate(s => {
+          const c = getComputedStyle($(s + " .ci"));
+          return [c.filter, c.opacity];
+        }, s);
+      const still = await look('#sheet .cgrid [data-v="' + id + '"]'),
+        [x, y] = await at(id);
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.waitForTimeout(450);
+      await page.mouse.move(x - 6, y - 14, { steps: 4 });
+      const held = await look(".ghost");
+      await page.mouse.up();
+      await page.waitForSelector(".ghost", { state: "detached" });
+      ok(
+        /grayscale/.test(still[0]) && J(held) === J(still),
+        kind + ": a faded one held stays faded " + J([still, held])
+      );
+    }
+
     // deleted, with Undo; the last one gone: the ticks again
     await start({ family: OFF });
     await noRare();
