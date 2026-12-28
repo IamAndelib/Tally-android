@@ -69,8 +69,7 @@ function summarySheet(keep) {
 }
 /* the buckets on screen, oldest first, plus one before them (for "vs last ..."): Days and Months show one */
 function smBuckets() {
-  const t = today(),
-    e = SM.end,
+  const e = SM.end,
     out = /** @type {any[]} */ ([]); // each bucket gains its list, value and days below
   if (SM.mode === "d")
     for (let i = 1; i >= 0; i--) {
@@ -103,13 +102,16 @@ function smBuckets() {
     }
   }
   const sp = smItems(SM.cur);
-  out.forEach(b => {
-    b.list = sp.filter(x => x.date >= b.s && x.date <= b.e);
-    b.v = rnd(b.list.reduce((q, x) => q + x.amount, 0));
-    const last = b.e < t ? b.e : t;
-    b.days = last < b.s ? 0 : daysBetween(b.s, last) + 1;
-  });
-  return out;
+  return out.map(b => smFill(b, sp));
+}
+/* the days b.s to b.e with what Summary adds up in them: the items, their sum, and how many of the days have been */
+function smFill(b, items) {
+  const t = today(),
+    last = b.e < t ? b.e : t;
+  b.list = items.filter(x => x.date >= b.s && x.date <= b.e);
+  b.v = rnd(b.list.reduce((q, x) => q + x.amount, 0));
+  b.days = last < b.s ? 0 : daysBetween(b.s, last) + 1;
+  return b;
 }
 /* the parts of a set of items (smItems()) as [id, amount]: its categories, biggest first, then CHARGES (the charges
    outside purchases) or EXTRAS, whatever its size (docs/specs/charges.md, Summary) */
@@ -344,6 +346,62 @@ function smRender() {
   V.open = "";
   keepFocus($("#sm"), drawSm);
 }
+/* ‹ the days on screen ›; later: there are days after them */
+const smHead = (label, later) =>
+  '<div class="cal-h"><button class="icon" data-act="sm-nav" data-v="-1" aria-label="' +
+  TH("summary.earlier") +
+  '">' +
+  ic("left") +
+  "</button><b>" +
+  esc(label) +
+  '</b><button class="icon" data-act="sm-nav" data-v="1" aria-label="' +
+  TH("summary.later") +
+  '"' +
+  (later ? "" : " disabled") +
+  ">" +
+  ic("right") +
+  "</button></div>";
+/* the average a day of b (a day, week or month: mode) and how it compares with prev, the one before ("" where it says nothing).
+   A week or month that isn't over yet is compared by its daily average, not its (still growing) total.
+   What came in has neither: pay comes once, so an average a day, one day or week against
+   another, or a part of a month against a whole one say nothing; only a month or a year that is over is compared */
+function smSays(b, prev, mode) {
+  const len = x => daysBetween(x.s, x.e) + 1,
+    part = mode !== "d" && b.days < len(b),
+    inc = SM.kind === "in",
+    avg = !inc && mode !== "d" && b.days > 0 && b.v;
+  let cmp = "";
+  if (prev && prev.v > 0 && b.days > 0 && !(inc && (mode !== "m" || b.e >= today()))) {
+    const p = Math.round(part ? (b.v / b.days / (prev.v / len(prev)) - 1) * 100 : ((b.v - prev.v) / prev.v) * 100);
+    cmp = T("summary." + (p === 0 ? "same" : p > 0 ? "up" : "down") + "." + mode, { pct: percent(Math.abs(p)) });
+  }
+  return [avg ? T("summary.avg", { amount: money(rnd(b.v / b.days), SM.cur) }) : "", cmp];
+}
+/* the total, each thing on its own line, so a phrase is never split between two */
+function smFigures(label, v, avg, cmp) {
+  const small = x => (x ? '<div class="muted small">' + esc(x) + "</div>" : "");
+  return (
+    '<div class="smd">' +
+    small(label) +
+    '<div class="big spent">' +
+    esc(money(v, SM.cur)) +
+    "</div>" +
+    small(avg) +
+    small(cmp) +
+    "</div>"
+  );
+}
+/* the parts of a total v (share: each with its part of it), or that there are none, and the way to the same days on Home;
+   mode: which words */
+const smParts = (split, v, mode, when, share) =>
+  (split.length
+    ? '<div class="list smtop">' + split.map(x => smRow(x, v, share)).join("") + "</div>"
+    : '<div class="empty" style="padding:16px">' +
+      TH((SM.kind === "in" ? "summary.noneIn." : "summary.none.") + mode, when) +
+      "</div>") +
+  '<div class="gap"></div><button class="btn tonal" data-act="sm-open">' +
+  TH("summary.open." + mode) +
+  "</button>";
 function drawSm() {
   const el = $("#sm");
   if (!el || !SM) return;
@@ -366,20 +424,7 @@ function drawSm() {
     cur = SM.cur;
   SM.span = [b.s, b.e];
   const later = bars[n - 1].e < t;
-  let h =
-    '<div class="cal-h"><button class="icon" data-act="sm-nav" data-v="-1" aria-label="' +
-    TH("summary.earlier") +
-    '">' +
-    ic("left") +
-    "</button><b>" +
-    esc(capFirst(M ? monthLabel(b.s.slice(0, 7), true) : ONE ? b.full : smSpan(bars))) +
-    '</b><button class="icon" data-act="sm-nav" data-v="1" aria-label="' +
-    TH("summary.later") +
-    '"' +
-    (later ? "" : " disabled") +
-    ">" +
-    ic("right") +
-    "</button></div>";
+  let h = smHead(capFirst(M ? monthLabel(b.s.slice(0, 7), true) : ONE ? b.full : smSpan(bars)), later);
   const split = catSplit(b.list),
     /* nothing spent in all that the chart shows: no chart (the total, the message and the button say it) */
     none = ONE ? !b.v : !max;
@@ -412,19 +457,7 @@ function drawSm() {
       "</div>";
   else if (!none) h += '<div class="smchart">' + smPie(split, b.v) + "</div>";
   /* details for the chosen day, week or month */
-  /* a week or month that isn't over yet is compared by its daily average, not its (still growing) total.
-     What came in has neither: pay comes once, so an average a day, one day or week against
-     another, or a part of a month against a whole one say nothing; only a month or a year that is over is compared */
-  const len = x => daysBetween(x.s, x.e) + 1,
-    part = SM.mode !== "d" && b.days < len(b),
-    inc = SM.kind === "in";
-  let cmp = "";
-  if (prev && prev.v > 0 && b.days > 0 && !(inc && (!M || b.e >= t))) {
-    const p = Math.round(part ? (b.v / b.days / (prev.v / len(prev)) - 1) * 100 : ((b.v - prev.v) / prev.v) * 100);
-    cmp = T("summary." + (p === 0 ? "same" : p > 0 ? "up" : "down") + "." + SM.mode, { pct: percent(Math.abs(p)) });
-  }
-  const avg =
-    !inc && SM.mode !== "d" && b.days > 0 && b.v ? T("summary.avg", { amount: money(rnd(b.v / b.days), cur) }) : "";
+  const [avg, cmp] = smSays(b, prev, SM.mode);
   /* Weeks: the three top categories, then Charges or Extras; Days and Months: all of them, then that */
   const top = ONE
     ? split
@@ -432,28 +465,8 @@ function drawSm() {
         .filter(p => !smGrey(p[0]))
         .slice(0, 3)
         .concat(split.filter(p => smGrey(p[0])));
-  h +=
-    '<div class="smd">' +
-    (ONE ? "" : '<div class="muted small">' + esc(b.full) + "</div>") +
-    '<div class="big spent">' +
-    esc(money(b.v, cur)) +
-    "</div>" +
-    [avg, cmp] // each on its own line, so a phrase is never split between two
-      .filter(Boolean)
-      .map(x => '<div class="muted small">' + esc(x) + "</div>")
-      .join("") +
-    "</div>";
-  if (top.length) h += '<div class="list smtop">' + top.map(x => smRow(x, b.v, ONE)).join("") + "</div>";
-  else
-    h +=
-      '<div class="empty" style="padding:16px">' +
-      TH((inc ? "summary.noneIn." : "summary.none.") + SM.mode, { month: monthLabel(b.s.slice(0, 7)) }) +
-      "</div>";
-  h +=
-    '<div class="gap"></div><button class="btn tonal" data-act="sm-open">' +
-    TH("summary.open." + SM.mode) +
-    "</button>";
-  el.innerHTML = h;
+  h += smFigures(ONE ? "" : b.full, b.v, avg, cmp);
+  el.innerHTML = h + smParts(top, b.v, SM.mode, { month: monthLabel(b.s.slice(0, 7)) }, ONE);
   fitSmRows();
   smFitOpen(el);
 }
@@ -519,20 +532,8 @@ function drawSmYear(el) {
       year: y - 1,
     });
   }
-  let h =
-    '<div class="cal-h"><button class="icon" data-act="sm-nav" data-v="-1" aria-label="' +
-    TH("summary.earlier") +
-    '">' +
-    ic("left") +
-    "</button><b>" +
-    y +
-    '</b><button class="icon" data-act="sm-nav" data-v="1" aria-label="' +
-    TH("summary.later") +
-    '"' +
-    (part ? " disabled" : "") +
-    ">" +
-    ic("right") +
-    "</button></div>" +
+  el.innerHTML =
+    smHead(String(y), !part) +
     (max ? '<div class="smchart smy" id="smy">' : "") +
     (max
       ? months
@@ -555,21 +556,8 @@ function drawSmYear(el) {
           })
           .join("") + "</div>"
       : "") +
-    '<div class="smd"><div class="muted small">' +
-    esc(part ? T("summary.soFar", { year: y }) : String(y)) +
-    '</div><div class="big spent">' +
-    esc(money(tot, cur)) +
-    "</div>" +
-    (cmp ? '<div class="muted small">' + esc(cmp) + "</div>" : "") +
-    "</div>";
-  const split = catSplit(list);
-  h += split.length
-    ? '<div class="list smtop">' + split.map(x => smRow(x, tot, true)).join("") + "</div>"
-    : '<div class="empty" style="padding:16px">' +
-      TH(SM.kind === "in" ? "summary.noneIn.y" : "summary.none.y", { year: y }) +
-      "</div>";
-  h += '<div class="gap"></div><button class="btn tonal" data-act="sm-open">' + TH("summary.open.y") + "</button>";
-  el.innerHTML = h;
+    smFigures(part ? T("summary.soFar", { year: y }) : String(y), tot, "", cmp) +
+    smParts(catSplit(list), tot, "y", { year: y }, true);
   smFitOpen(el);
   /* this month at the right edge (a past year: December); an edge fades while months that have been are past it, so
      this year's months still to come don't fade this one */
