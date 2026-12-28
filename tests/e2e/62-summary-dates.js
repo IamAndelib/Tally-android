@@ -216,6 +216,23 @@ const notebook = (settings = {}) => ({
       $("#pd").classList.contains("rg"),
     ]);
   ok(J(await band()) === J(["2026-06-15", "2026-06-21", 5, false]), "its seven days are a band " + J(await band()));
+  /* today is its Wednesday: the days still to come fade their number alone, so the band is whole, as any other week's */
+  const faded = () =>
+    ev(() => {
+      const days = [...document.querySelectorAll("#pd .dd")],
+        see = e => +getComputedStyle(e).opacity,
+        num = d => see(d) * see(d.querySelector("span") || d),
+        of = list => list.filter(d => num(d) < 1).map(d => +d.dataset.v.slice(8));
+      return {
+        boxes: days.filter(d => see(d) < 1).length,
+        band: of(days.filter(d => d.matches(".in, .rs, .re"))),
+        after: of(days.filter(d => d.dataset.v > "2026-06-21")).length,
+        off: days.filter(d => d.disabled).length,
+      };
+    });
+  const f = await faded();
+  ok(f.boxes === 0 && J(f.band) === "[18,19,20]", "the band of a week still running is in one piece " + J(f));
+  ok(f.after === 14 && f.off === 18, "the days to come are faint, and not to be picked " + J(f));
   await tap('#pd [data-act="pd-mon"][data-v="-1"]');
   await tap('#pd [data-v="2026-05-14"]');
   const w1 = await weeks();

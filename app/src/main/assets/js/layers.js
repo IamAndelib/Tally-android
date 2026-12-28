@@ -93,8 +93,9 @@ function calGrid(m, o) {
         (d === t ? ' aria-current="date"' : "") +
         (o.sel && d === o.sel ? ' aria-pressed="true"' : "") +
         (off2 ? " disabled" : "") +
-        ">" +
+        "><span>" +
         parseISO(d).getDate() +
+        "</span>" +
         (has.has(d) ? '<i class="dt"></i>' : "") +
         "</button>";
       d = addDays(d, 1);

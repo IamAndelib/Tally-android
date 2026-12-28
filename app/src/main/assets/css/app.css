@@ -4059,6 +4059,17 @@ html.lock {
   background: var(--primary);
   box-shadow: none;
 }
+/* a day that can't be picked fades its number, not its box: the band of a week still running stays whole */
+.dd:disabled {
+  opacity: 1;
+}
+.dd:disabled > span {
+  opacity: 0.38;
+}
+.dd.re:disabled > span,
+.dd.sel:disabled > span {
+  opacity: 1; /* on the full circle it is read as any other */
+}
 .dd .dt {
   position: absolute;
   bottom: 5px;
