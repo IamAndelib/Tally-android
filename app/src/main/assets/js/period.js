@@ -173,14 +173,16 @@ const periodBtn = (act, label) =>
   "</button>";
 /* period picker: Day / Range / Month / Year. yEnd: the last of the 12 years the Year tab shows (this year's page first).
    take: whoever opened it for itself (Summary, smDates) gets the date picked and p stays as it is; it has tabs of its own,
-   so p.period is the only one here, and may be "week": a tap on a day, the week p.rs to p.re marked */
+   so p.period is the only one here, and may be "week": a tap on a day, the week p.rs to p.re marked; days: those with
+   something it shows (their dots, and the years not faded) */
 let PD = /** @type {any} */ (null); // the period dialog while it is open
-function periodDialog(p, take) {
+function periodDialog(p, take, days = entryDays()) {
   const ref = p.period === "range" ? p.re : p.anchor,
     now = +today().slice(0, 4);
   PD = {
     p,
     take,
+    days,
     tab: p.period === "all" ? "month" : p.period,
     month: ref.slice(0, 7),
     year: +ref.slice(0, 4),
@@ -255,7 +257,7 @@ function drawPd() {
   } else if (PD.tab === "year") {
     /* 12 years like the month grid: this one ringed, the one shown picked, years with nothing written down faded */
     const now = +t.slice(0, 4),
-      used = new Set(S.txns.map(x => +x.date.slice(0, 4)));
+      used = new Set([...PD.days].map(d => +d.slice(0, 4)));
     h +=
       '<div class="cal-h"><button class="icon" data-act="pd-years" data-v="-12" aria-label="' +
       TH("period.earlierYears") +
@@ -321,6 +323,7 @@ function calendar() {
   return calGrid(PD.month, {
     act: rg ? "pd-rday" : "pd-day",
     monAct: "pd-mon",
+    days: PD.days,
     max: today(),
     sel: PD.tab === "day" && p.period === "day" ? p.anchor : null,
     hs: PD.pick || (band ? p.rs : null),

@@ -149,6 +149,65 @@ const notebook = (settings = {}) => ({
     await ev(() => closePop());
   }
 
+  /* ---- its dots: the days with something Summary shows; on Home every day with an entry to see */
+  const dots = () =>
+    ev(() => {
+      PD.month = "2026-04";
+      pdRender();
+      const marked = [...document.querySelectorAll("#pd .dd:not(.other)")].filter(b => b.querySelector(".dt")),
+        told = [...document.querySelectorAll("#pd .dd:not(.other)")].filter(b => /has entries/.test(b.ariaLabel));
+      const days = l => l.map(b => +b.dataset.v.slice(8)).join(" ");
+      return days(marked) === days(told) ? days(marked) : "said " + days(told) + ", shown " + days(marked);
+    });
+  const kinds = side =>
+    ev(side => {
+      const one = (id, day, o) => ({ id, ts: 1, date: "2026-04-" + day, amount: 5, account: "a", cat: "", ...o });
+      closePop();
+      closeSheet();
+      S.txns.push(
+        one("k1", "07", { type: "adjust", was: 5 }),
+        one("k2", "10", { type: "adjust", was: 5, archived: true }),
+        one("k3", "12", { type: "expense", cat: "food", archived: true }),
+        one("k4", "14", { type: "income", cat: "income", archived: true }),
+        { ...one("k5", "14", { type: "adjust", was: 5 }), date: "2024-04-14" }
+      );
+      commit();
+      V.ring = side;
+      V.anchor = "2026-04-20";
+      render();
+    }, side);
+  const yearFaded = () =>
+    ev(() => {
+      PD.tab = PD.p.period = "year";
+      pdRender();
+      return ["2024", "2025", "2026"].filter(y => $('#pd [data-v="' + y + '"]').classList.contains("dim")).join(" ");
+    });
+  for (const [side, days, faded] of [
+    ["out", "1 12 20 30", "2024"],
+    ["in", "5 14", "2024 2025"],
+  ]) {
+    await open("d");
+    await kinds(side);
+    await ev(() => {
+      summarySheet();
+      smDates();
+    });
+    const is = await dots();
+    ok(is === days, "Summary's calendar, " + side + ": dots on its own days only: " + is);
+    ok((await yearFaded()) === faded, "and the years without any are faded: " + (await yearFaded()));
+  }
+  await ev(() => {
+    closePop();
+    closeSheet();
+    periodDialog(V);
+  });
+  const all = await dots();
+  ok(all === "1 5 7 12 14 20 30", "Home's: every day with an entry to see, not one with only an archived fix: " + all);
+  await ev(() => {
+    closePop();
+    V.ring = "out";
+  });
+
   /* ---- Day */
   await open("d");
   ok((await title()) === "Today", "Day: " + (await title()));

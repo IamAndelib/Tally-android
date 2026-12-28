@@ -620,12 +620,13 @@ function smNav(d) {
   SM.open = null; // other days: an opened row closes (also on a swipe)
   smRender();
 }
-/* the calendar behind the title: Home's, on the tab that is open and on the days shown */
+/* the calendar behind the title: Home's, on the tab that is open and on the days shown; its dots are the days with
+   something in this Summary, not with any entry */
 function smDates() {
   const [s, e] = SM.span,
     t = today(),
     period = { d: "day", w: "week", m: "month", y: "year" }[SM.mode];
-  periodDialog({ period, anchor: e < t ? e : t, rs: s, re: e }, smTo);
+  periodDialog({ period, anchor: e < t ? e : t, rs: s, re: e }, smTo, new Set(smItems(SM.cur).map(x => x.date)));
 }
 /* the day, week, month or year that date d is in. A week that is on screen is picked there, another one is the last of
    the eight; a year is the whole of it */
