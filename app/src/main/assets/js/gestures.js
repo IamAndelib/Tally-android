@@ -621,12 +621,23 @@ function pressOff(now) {
 const pressMoved = (x, y) => {
   if (PRESS && pressXY && Math.hypot(x - pressXY[0], y - pressXY[1]) > 10) pressOff(true);
 };
+/* A swipe sideways over what takes it itself (css: touch-action pan-y) is claimed at its first move. Left to the web view
+   it "coasts" for most of a second after a flick, though nothing moves, and the next tap only stops that: the first tap
+   after a swipe over Home's ring did nothing (Android's web view; no browser on a computer does it) */
+const SIDEWAYS = ".ring, .smchart:not(.smy), .cal, .mslider";
+let SIDE = /** @type {any} */ (null); // where a finger came down on one of them
+function sideways(x, y, e) {
+  if (SIDE && e.cancelable && Math.abs(x - SIDE.x) > Math.abs(y - SIDE.y)) e.preventDefault();
+}
 document.addEventListener(
   "touchstart",
   e => {
     lastTouch = Date.now();
     if (e.touches.length === 1) pressOn(e.target, e.touches[0].clientX, e.touches[0].clientY);
     else pressOff(true);
+    const f = e.touches[0],
+      on = /** @type {Element} */ (e.target);
+    SIDE = e.touches.length === 1 && on.closest(SIDEWAYS) ? { x: f.clientX, y: f.clientY } : null;
     if (e.touches.length === 1) {
       pressStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
       sheetDragStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
@@ -649,6 +660,7 @@ document.addEventListener(
     if (t) pressMoved(t.clientX, t.clientY);
     if (t) pressMove(t.clientX, t.clientY, e);
     if (t) sheetDragMove(t.clientX, t.clientY, e);
+    if (t) sideways(t.clientX, t.clientY, e);
   },
   { passive: false }
 );

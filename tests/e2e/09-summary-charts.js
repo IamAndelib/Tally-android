@@ -163,8 +163,26 @@ const ok = (c, m) => {
   ok(await page.evaluate(() => document.body.classList.contains("lock")), "page locked while the sheet is open");
   const c = await (await page.$("#sm .smchart")).boundingBox();
   const span0 = await txt("#sm .cal-h .plabel");
+  await page.evaluate(() => {
+    window.__moves = [];
+    addEventListener("touchmove", e => window.__moves.push(e.defaultPrevented));
+  });
   await swipe(c.x + 60, c.y + c.height / 2, c.x + c.width - 30, c.y + c.height / 2);
   ok((await txt("#sm .cal-h .plabel")) !== span0, "swiping the chart moves the summary window");
+  /* in a sheet long enough to scroll too: claimed, or the tap after a flick is lost on phones (gestures.js, SIDEWAYS) */
+  await page.evaluate(() => {
+    $("#sheet .p").style.maxHeight = "340px";
+    window.__moves = [];
+  });
+  const c2 = await (await page.$("#sm .smchart")).boundingBox();
+  await swipe(c2.x + 60, c2.y + 20, c2.x + 110, c2.y + 24);
+  const own = await page.evaluate(() => {
+    const p = $("#sheet .p"),
+      long = p.scrollHeight > p.clientHeight;
+    p.style.maxHeight = "";
+    return [long, ...window.__moves];
+  });
+  ok(own.length > 1 && own.every(Boolean), "a swipe over the chart is its own in a long sheet " + JSON.stringify(own));
   /* a pinch: a second finger lands, the first slides away and lifts; nothing moves */
   const span1 = await txt("#sm .cal-h .plabel");
   await page.evaluate(

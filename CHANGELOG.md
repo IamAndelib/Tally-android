@@ -53,6 +53,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - A search's "Search “coffee”" for a misspelt word is offered also with an amount beside it, like ">50".
 - Opened a second time by another app or in a new window, Tally shows the one already open; before, two notebooks ran
   side by side and the last one used could save over the other's entries.
+- The first tap after a swipe over Home's ring or Spending's chart works at once; Today and the date above took two.
 - A double tap no longer goes through to what its first tap opened: it could change the main currency, an entry's date or
   the day Home shows.
 - A tap that leaves a loan's name field does what it was aimed at, and the name is still saved.
