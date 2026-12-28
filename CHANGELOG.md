@@ -19,6 +19,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - A tap on the middle of the ring opens what came in while Home shows Received: by category, for a day, 8 weeks, a
   month or a year, in green (#71).
 - The eye is in History too while Hide balances is on, so a balance can be looked at without going back to Home (#92).
+- In Spending, tap the date for the calendar and pick any day, week, month or year.
+- A tap on a month's bar in Spending's Year shows that month alone, its entries too. Tap it again for the whole year.
 
 ### Changed
 
@@ -45,6 +47,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - A balance check or evening reminder missed while the phone was off for days comes once it is on again, on a day for it.
 - The balance check opened from its notification starts at its heading, with many accounts too.
 - Duplicate is for today also while Home shows an earlier day or month.
+- This week, opened from Summary in History, ends today and not on the week's last day.
 - A sum begun on the phone's keyboard, like 100-25, goes on in the calculator keypad.
 - After a question that closes its form too, TalkBack and a keyboard go on where the form was opened.
 - A search's "Search “coffee”" for a misspelt word is offered also with an amount beside it, like ">50".

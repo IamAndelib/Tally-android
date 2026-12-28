@@ -282,13 +282,7 @@ function homeView() {
     '">' +
     ic("left") +
     "</button>" +
-    '<button class="plabel' +
-    (periodLabel().length > 11 ? " long" : "") +
-    '" data-act="period-open" aria-haspopup="dialog"><span>' +
-    esc(periodLabel()) +
-    "</span>" +
-    ic("down") +
-    "</button>" +
+    periodBtn("period-open", periodLabel()) +
     '<button class="icon" data-act="next" aria-label="' +
     TH("common.next") +
     '"' +

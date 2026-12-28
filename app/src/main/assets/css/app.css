@@ -238,7 +238,8 @@ a {
   min-width: 0;
   padding: 0 12px 0 16px;
   border-radius: 24px;
-  font-size: 1.25rem;
+  /* on the narrowest phones a little smaller, with Search, History and Settings beside it (320px: Today still whole) */
+  font-size: clamp(0.9rem, 4.5vw, 1.25rem);
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -266,9 +267,7 @@ a {
 .pnav > .icon:last-child {
   margin-left: -12px;
 }
-/* with Search, History and Settings beside it, a little smaller on the narrowest phones (320px: Today still whole) */
 .pnav .plabel {
-  font-size: clamp(0.9rem, 4.5vw, 1.25rem);
   padding: 0 4px 0 8px;
 }
 /* no ‹ › on a phone held sideways (its narrow right side has no room for them beside the icons), nor where the date
@@ -281,13 +280,13 @@ body.land .pnav > .icon,
   padding-left: 12px;
 }
 /* a phone held sideways: the upright phone's size (vw is the long side there) */
-body.land .pnav .plabel {
+body.land .plabel {
   font-size: 1.05rem;
 }
-body.land .pnav .plabel.long {
+body.land .plabel.long {
   font-size: 0.9rem;
 }
-.pnav .plabel.long {
+.plabel.long {
   font-size: clamp(0.9rem, 4vw, 1.15rem);
   letter-spacing: -0.02em;
 }
@@ -1133,7 +1132,8 @@ html[dir="rtl"] .strip.fade {
   color: var(--on-surface-variant);
   white-space: nowrap;
 }
-.smcol.on .b {
+.smcol.on .b,
+.smy.all .b {
   opacity: 1;
 }
 .smcol.on .v,
@@ -1176,6 +1176,7 @@ html[dir="rtl"] .strip.fade {
 .smy .smcol {
   flex: 0 0 calc((100% - 16px) / 5);
   padding: 8px 0;
+  overflow: visible; /* a long figure at a large text size */
 }
 .smy .smcol .v {
   font-size: 0.78rem;
@@ -3958,6 +3959,15 @@ html.lock {
 }
 .cal-h b {
   font-weight: 600;
+}
+/* a calendar without tabs over it (Summary's) starts at the top of its dialog */
+#pd > .cal-h:first-child {
+  margin-top: 0;
+}
+/* the button between Summary's ‹ and ›: in the middle, on as many lines as it takes */
+.cal-h .plabel {
+  text-align: center;
+  white-space: normal;
 }
 .cal-wd,
 .wk {

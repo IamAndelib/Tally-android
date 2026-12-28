@@ -411,8 +411,11 @@ document.addEventListener(
       case "sm-nav":
         smNav(+v);
         break;
+      case "sm-dates":
+        smDates();
+        break;
       case "sm-pick":
-        SM.sel = +v;
+        SM.sel = smOne() && SM.sel === +v ? null : +v; // a month tapped again: the whole year
         SM.open = null;
         smRender();
         break;

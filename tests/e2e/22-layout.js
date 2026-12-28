@@ -1966,6 +1966,18 @@ function inspect() {
       await page.evaluate(() => summarySheet());
       await page.click('#sheet [data-act="sm-mode"][data-v="y"]');
     });
+    /* one of its months picked, and the calendar over Summary: a week's days, and the twelve months */
+    await shot("summary-year-month", async () => {
+      await page.evaluate(() => summarySheet());
+      await page.click('#sheet [data-act="sm-mode"][data-v="y"]');
+      await page.click("#smy .smcol.on");
+    });
+    for (const m of ["w", "m"])
+      await shot("summary-dates-" + m, async () => {
+        await page.evaluate(() => summarySheet());
+        await page.click('#sheet [data-act="sm-mode"][data-v="' + m + '"]');
+        await page.click('#sm [data-act="sm-dates"]');
+      });
     await shot(
       "entries",
       ev(() => entriesSheet())

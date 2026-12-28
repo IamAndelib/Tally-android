@@ -160,12 +160,32 @@ function periodTxns() {
   const [s, e] = range();
   return S.txns.filter(t => t.date >= s && t.date <= e);
 }
-/* period picker: Day / Range / Month / Year. yEnd: the last of the 12 years the Year tab shows (this year's page first) */
+/* the button that opens it, in Home's bar and between Summary's ‹ › */
+const periodBtn = (act, label) =>
+  '<button class="plabel' +
+  (label.length > 11 ? " long" : "") +
+  '" data-act="' +
+  act +
+  '" aria-haspopup="dialog"><span>' +
+  esc(label) +
+  "</span>" +
+  ic("down") +
+  "</button>";
+/* period picker: Day / Range / Month / Year. yEnd: the last of the 12 years the Year tab shows (this year's page first).
+   take: whoever opened it for itself (Summary, smDates) gets the date picked and p stays as it is; it has tabs of its own,
+   so p.period is the only one here, and may be "week": a tap on a day, the week p.rs to p.re marked */
 let PD = /** @type {any} */ (null); // the period dialog while it is open
-function periodDialog(p) {
+function periodDialog(p, take) {
   const ref = p.period === "range" ? p.re : p.anchor,
     now = +today().slice(0, 4);
-  PD = { p, tab: p.period === "all" ? "month" : p.period, month: ref.slice(0, 7), year: +ref.slice(0, 4), pick: null };
+  PD = {
+    p,
+    take,
+    tab: p.period === "all" ? "month" : p.period,
+    month: ref.slice(0, 7),
+    year: +ref.slice(0, 4),
+    pick: null,
+  };
   PD.yEnd = now - Math.floor(Math.max(0, now - PD.year) / 12) * 12;
   $("#pop").innerHTML =
     '<div class="pop scrim" data-act="pop-bg"><div class="dialog" id="pd" role="dialog" aria-modal="true" aria-label="' +
@@ -176,26 +196,27 @@ function periodDialog(p) {
 function pdRender() {
   keepFocus($("#pd"), drawPd);
 }
+const pdTabs = () =>
+  '<div class="seg">' +
+  ["day", "range", "month", "year"]
+    .map(
+      k =>
+        '<button data-act="pd-tab" data-v="' +
+        k +
+        '" aria-pressed="' +
+        (PD.tab === k) +
+        '">' +
+        TH("period." + k) +
+        "</button>"
+    )
+    .join("") +
+  "</div>";
 function drawPd() {
   const el = $("#pd");
   if (!el) return;
   const t = today(),
     tm = t.slice(0, 7);
-  let h =
-    '<div class="seg">' +
-    ["day", "range", "month", "year"]
-      .map(
-        k =>
-          '<button data-act="pd-tab" data-v="' +
-          k +
-          '" aria-pressed="' +
-          (PD.tab === k) +
-          '">' +
-          TH("period." + k) +
-          "</button>"
-      )
-      .join("") +
-    "</div>";
+  let h = PD.take ? "" : pdTabs();
   if (PD.tab === "month") {
     h +=
       '<div class="cal-h"><button class="icon" data-act="pd-year" data-v="-1" aria-label="' +
@@ -295,14 +316,15 @@ function drawPd() {
 }
 function calendar() {
   const rg = PD.tab === "range",
-    p = PD.p;
+    p = PD.p,
+    band = (rg || PD.tab === "week") && p.period === PD.tab;
   return calGrid(PD.month, {
     act: rg ? "pd-rday" : "pd-day",
     monAct: "pd-mon",
     max: today(),
-    sel: !rg && p.period === "day" ? p.anchor : null,
-    hs: rg ? PD.pick || (p.period === "range" ? p.rs : null) : null,
-    he: rg ? PD.pick || (p.period === "range" ? p.re : null) : null,
+    sel: PD.tab === "day" && p.period === "day" ? p.anchor : null,
+    hs: PD.pick || (band ? p.rs : null),
+    he: PD.pick || (band ? p.re : null),
   });
 }
 /* live range highlight while dragging, without rebuilding the dialog */
@@ -318,7 +340,12 @@ function pdPaint(s, e) {
 }
 /* apply a choice from the dialog to the period it was opened for */
 function setPeriod(o) {
-  const p = PD.p;
+  const { p, take } = PD;
+  if (take) {
+    closePop();
+    take(o.anchor);
+    return;
+  }
   Object.assign(p, o);
   closePop();
   if (V.sel) V.sel = new Set();

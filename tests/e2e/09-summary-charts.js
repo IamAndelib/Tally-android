@@ -162,11 +162,11 @@ const ok = (c, m) => {
   );
   ok(await page.evaluate(() => document.body.classList.contains("lock")), "page locked while the sheet is open");
   const c = await (await page.$("#sm .smchart")).boundingBox();
-  const span0 = await txt("#sm .cal-h b");
+  const span0 = await txt("#sm .cal-h .plabel");
   await swipe(c.x + 60, c.y + c.height / 2, c.x + c.width - 30, c.y + c.height / 2);
-  ok((await txt("#sm .cal-h b")) !== span0, "swiping the chart moves the summary window");
+  ok((await txt("#sm .cal-h .plabel")) !== span0, "swiping the chart moves the summary window");
   /* a pinch: a second finger lands, the first slides away and lifts; nothing moves */
-  const span1 = await txt("#sm .cal-h b");
+  const span1 = await txt("#sm .cal-h .plabel");
   await page.evaluate(
     ([x0, x1, y]) => {
       const el = document.querySelector("#sm .smchart"),
@@ -187,7 +187,7 @@ const ok = (c, m) => {
     [c.x + 60, c.x + c.width - 30, c.y + c.height / 2]
   );
   await page.waitForTimeout(200);
-  ok((await txt("#sm .cal-h b")) === span1, "a pinch (two fingers) on the chart doesn't move it");
+  ok((await txt("#sm .cal-h .plabel")) === span1, "a pinch (two fingers) on the chart doesn't move it");
   const sheetP = await (await page.$("#sheet .p")).boundingBox();
   await swipe(sheetP.x + 40, sheetP.y + 120, sheetP.x + sheetP.width - 20, sheetP.y + 130);
   ok(
@@ -245,7 +245,7 @@ const ok = (c, m) => {
       slices,
       rows: rowsEl.length,
       sum: pct.reduce((a, b) => a + b, 0),
-      label: document.querySelector("#sm .cal-h b").textContent,
+      label: document.querySelector("#sm .cal-h .plabel").textContent,
       hub: !!document.querySelector("#sm .smpie .c, #sm .smpie circle[stroke]"),
       lastFill: paths.length ? paths[paths.length - 1].getAttribute("fill") : "",
       lastRow: rowsEl.length ? rowsEl[rowsEl.length - 1].querySelector(".d").textContent : "",
@@ -261,7 +261,7 @@ const ok = (c, m) => {
   );
   await page.screenshot({ path: OUT + "/months.png" });
   await tap('#sm [data-act="sm-nav"][data-v="-1"]');
-  const lbl2 = await txt("#sm .cal-h b");
+  const lbl2 = await txt("#sm .cal-h .plabel");
   ok(lbl2 !== m.label && /\d{4}/.test(lbl2), "‹ moves one month: " + lbl2);
   for (let k = 0; k < 4; k++) await tap('#sm [data-act="sm-nav"][data-v="-1"]');
   ok((await txt("#sm")).includes("Nothing spent in"), "empty month says so");
@@ -284,7 +284,7 @@ const ok = (c, m) => {
     SM.mode = "d";
     smRender();
     const at = () => [
-      $("#sm .cal-h b").textContent,
+      $("#sm .cal-h .plabel").textContent,
       $('#sm [data-act="sm-nav"][data-v="1"]').disabled,
       document.querySelectorAll("#sm .smcol, #sm .smrow").length,
     ];
@@ -514,7 +514,7 @@ const ok = (c, m) => {
       await open([], mode);
       const e = await page.evaluate(() => ({
         chart: document.querySelectorAll("#sm .smchart, #sm .smpie").length,
-        nav: !!document.querySelector("#sm .cal-h b"),
+        nav: !!document.querySelector("#sm .cal-h .plabel"),
         big: !!document.querySelector("#sm .smd .big"),
         msg: !!document.querySelector("#sm .empty"),
         btn: !!document.querySelector('#sm [data-act="sm-open"]'),
@@ -569,7 +569,7 @@ const ok = (c, m) => {
       return {
         home,
         mode: SM.mode,
-        head: $("#sm .cal-h b").textContent,
+        head: $("#sm .cal-h .plabel").textContent,
         later: $('#sm [data-act="sm-nav"][data-v="1"]').disabled,
         big: $("#sm .smd .big").textContent.replace(/\u2060/g, ""),
         rows: rows.map(r => r.querySelector(".d").textContent.replace(/\s+/g, " ").trim()),
@@ -808,7 +808,7 @@ const ok = (c, m) => {
     const wk = await page.evaluate(() => [weekStart(today()), addDays(weekStart(today()), 6)]);
     for (const [mode, want] of [
       ["d", h => h.hp.period === "day" && h.hp.anchor === h.t],
-      ["w", h => h.hp.period === "range" && h.hp.rs === wk[0] && h.hp.re === wk[1]],
+      ["w", h => h.hp.period === "range" && h.hp.rs === wk[0] && h.hp.re === (wk[1] > h.t ? h.t : wk[1])], // never past today
       ["m", h => h.hp.period === "month" && h.hp.anchor === h.t.slice(0, 8) + "01"],
       ["y", h => h.hp.period === "year" && h.hp.anchor === h.t.slice(0, 5) + "01-01"],
     ]) {

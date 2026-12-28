@@ -71,7 +71,8 @@ History gets a line saying so), to delete them too, or to archive it; one that a
 A new screen uses the app's own patterns (sheets, chips, rows, figure boxes, `askDialog`, `choiceDialog`) before
 inventing one, and
 those patterns follow Material 3.
-*Example:* History's period chip opens the same Day | Range | Month | Year dialog as Home.
+*Example:* History's period chip opens the same Day | Range | Month | Year dialog as Home, and so does the date in Summary,
+without the row of tabs, as Summary has its own.
 
 **11. Works for everyone who might install it.**
 Any currency, number format, first weekday and clock; nine languages; 360 px phones to tablets; large text; light
