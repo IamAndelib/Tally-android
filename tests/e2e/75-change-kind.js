@@ -125,6 +125,7 @@ const base = {
     if (!(await page.$('#pop [data-act="kind-pick"]'))) await kinds();
     await page.waitForTimeout(400); // a tap where one just closed a layer is dropped
     await tap('#pop [data-v="' + k + '"]');
+    await page.waitForTimeout(320); // the form of that kind slides in: a click could aim at a button still on its way
   };
   const save = () => tap("#sheet .efoot .btn:not(.danger)");
   const snack = () => page.evaluate(() => $("#snack").innerText.replace(/\s+/g, " ").trim());

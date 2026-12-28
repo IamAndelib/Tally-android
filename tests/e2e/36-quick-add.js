@@ -346,7 +346,8 @@ const ok = (c, m) => {
       r2.gridHidden && r2.cat && r2.chip !== "Income",
       "Received: picking another category closes the grid and shows it on the chip"
     );
-    // quick add and a typed payee still work
+    // quick add and a typed payee still work (once the amount has the focus, which a pick gives it a moment later)
+    await page.waitForFunction(() => document.activeElement.id === "f-amt");
     await page.fill("#f-payee", "Employer");
     await page.fill("#f-amt", "10");
     await page.click('#sheet [data-act="tx-save"]');
