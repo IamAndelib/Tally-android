@@ -192,3 +192,5 @@ core, P2 minor, P3 cosmetic).
 - 2026-12-28 · P3 · A day, week, month or year without spending says "There is nothing to compare" · maintainer's own words, instead of "↓ 100% vs the day before"
 - 2026-12-28 · P2 · Search suggests assets, which open instead of filtering · maintainer: "car" said nothing matches though a car is owned
 - 2026-12-28 · P3 · A question of one sentence has no full stop, and counts stand after a dot ("Show archived · 1") · maintainer; one rule each, as hints and Filters already did
+- 2026-12-28 · P2 · Summary: the date between ‹ and › is Home's button and opens Home's calendar for Day, Weeks (any day's week), Month and Year, without its row of tabs, as Summary has its own; Today keeps the tab · maintainer, from the drawings
+- 2026-12-28 · P2 · Summary Year: a tap on a month's bar shows that month alone (its total, daily average, comparison and parts, as the Month tab does), the same bar again the whole year; the bars were for looking only since 2026-11-03 · maintainer, from the drawings (B): week bars could be tapped, month bars not

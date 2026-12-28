@@ -341,7 +341,7 @@ const notebook = (settings = {}) => ({
   await ev(() => ($("#smy").scrollLeft = 0));
   await tap('#smy [data-v="1"]');
   ok(
-    (await year()).head === "February 2026 | $0.00 | ↓ 100% vs last month" &&
+    (await year()).head === "February 2026 | $0.00 | There is nothing to compare" &&
       (await page.textContent("#sm .empty")) === "Nothing spent in February",
     "a month with nothing spent says so: " + (await year()).head
   );

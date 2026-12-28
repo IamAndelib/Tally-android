@@ -54,7 +54,6 @@ and versions follow [Semantic Versioning](https://semver.org/).
   by hand, counts in Other on Home too.
 - While the day of a loan or lending is changed, its due day's calendar follows: no due day before it.
 - A time tapped on the wheel counts at once, also when OK follows before the wheel has come to rest.
-- This week, opened from Summary in History, ends today and not on the week's last day.
 - Android's Back while a loan's note or name is typed leaves only that field, and the keyboard's Enter in a note is done
   with the note: neither closes the page any more.
 - The day beside a note is no longer cut off at a large text size.
