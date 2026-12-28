@@ -29,7 +29,10 @@ function fitCal(el) {
     n = el.querySelectorAll(".wk").length;
   if (over > 0 && n) el.style.setProperty("--row", Math.max(36, 48 - Math.ceil(over / n)) + "px");
 }
-/* month grid shared by the period dialog and the date picker */
+/* the days with something written down that shows: an archived entry only where it still counts, as spent or received */
+const entryDays = () =>
+  new Set([...S.txns.filter(t => !t.archived || isSpend(t) || t.type === "income"), ...loanParts()].map(x => x.date));
+/* month grid shared by the period dialog and the date picker; o.days: the days with a dot, when not entryDays() */
 function calGrid(m, o) {
   const t = today(),
     first = m + "-01";
@@ -38,7 +41,7 @@ function calGrid(m, o) {
     rows = Math.ceil((off + monthDays(m)) / 7);
   const long = x =>
     parseISO(x).toLocaleDateString(DATE_LOC, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  const has = new Set(S.txns.map(x => x.date)),
+  const has = o.days || entryDays(),
     minM = o.min ? o.min.slice(0, 7) : "",
     maxM = o.max ? o.max.slice(0, 7) : "";
   let h =
