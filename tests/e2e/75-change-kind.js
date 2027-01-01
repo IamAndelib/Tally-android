@@ -443,6 +443,24 @@ const base = {
   r = await amounts();
   ok(J(r) === J(["", "250"]), "to received and back to a transfer: still what arrived " + J(r));
 
+  // ---- a transfer whose From isn't picked yet: the entry's own account (To) still counts, for the kinds and the next form
+  await load();
+  await open("i");
+  await pick("tr");
+  r = await page.evaluate(() => [F.from, F.to, kindsFor(kindId(), kindAcc()).includes("got")]);
+  ok(J(r) === J(["", "c", true]), "From not picked: Got back is offered as before " + J(r));
+  await page.fill("#f-amt", "150");
+  await pick("out");
+  r = await page.evaluate(() => [F.account, $("#f-amt").value]);
+  ok(J(r) === J(["c", "150"]), "From not picked, then spending: its account, and what was typed " + J(r));
+  await load();
+  await open("g");
+  await pick("tr");
+  await tap('#sheet [data-act="tr-swap"]'); // now From is the side not picked
+  await pick("lent");
+  r = await page.evaluate(() => [F.kind, F.account]);
+  ok(J(r) === J(["loanf", "c"]), "spending, a transfer turned round, then lent: its account " + J(r));
+
   // ---- every account archived: an entry on one can still become a loan
   await load({ accounts: base.accounts.map(a => ({ ...a, archived: true })) });
   await open("g");
