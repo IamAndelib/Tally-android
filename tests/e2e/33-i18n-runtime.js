@@ -119,6 +119,14 @@ const EN = {
     await ctx.close();
   }
 
+  {
+    // Greek says "May" alone as "of May" (Μαΐου): this year's months carry their year there, and read "Μάιος 2026"
+    const { ctx, page } = await open({ locale: "el-GR" }, { ui: "el", fmt: "el-GR" });
+    const r = await page.evaluate(() => monthLabel(today().slice(0, 4) + "-05"));
+    ok(/^Μάιος \d{4}$/.test(r), "android: a Greek month standing alone: " + r);
+    await ctx.close();
+  }
+
   // ---- 3. values, plurals, escaping, fallbacks
   {
     const { ctx, page } = await open({ uiLang: "ru", locale: "ru-RU" });

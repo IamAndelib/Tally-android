@@ -461,6 +461,40 @@ const base = {
   r = await page.evaluate(() => [F.kind, F.account]);
   ok(J(r) === J(["loanf", "c"]), "spending, a transfer turned round, then lent: its account " + J(r));
 
+  // ---- received on Bank as part of its fix, really a transfer into Bank, and back: Bank gets the same, so it stays part
+  const fx = {
+    ...base,
+    txns: [
+      x("r", 10, "income", 100, "b", { cat: "income", fromFix: "fy", fixAmt: 80 }),
+      x("fy", 13, "adjust", 20, "b", { was: 100 }),
+    ],
+  };
+  await page.evaluate(s => {
+    closeSheet();
+    S = migrate(s);
+    commit();
+    b0 = balances();
+  }, fx);
+  const part = () =>
+    page.evaluate(() => [
+      moved(),
+      entry("r").type,
+      entry("r").fromFix || entry("r").fromFix2,
+      entry("r").fixAmt || entry("r").fixAmt2,
+      entry("fy").amount,
+    ]);
+  await open("r");
+  await pick("tr");
+  await tap('#sheet [data-act="tr-from"][data-v="c"]');
+  await save();
+  r = await part();
+  ok(J(r) === J([{ c: -100 }, "transfer", "fy", 80, 20]), "received to a transfer: still part of the fix " + J(r));
+  await open("r");
+  await pick("in");
+  await save();
+  r = await part();
+  ok(J(r) === J([{}, "income", "fy", 80, 20]), "and back to received " + J(r));
+
   // ---- every account archived: an entry on one can still become a loan
   await load({ accounts: base.accounts.map(a => ({ ...a, archived: true })) });
   await open("g");

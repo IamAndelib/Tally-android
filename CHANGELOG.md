@@ -55,7 +55,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - An entry whose category is missing, in a backup changed by hand, counts in Other on Home too. A category's long name
   keeps its last line at a large text size.
 - A sum begun on the phone's keyboard, like 100-25, goes on in the calculator keypad.
-- After a question that closes its form too, TalkBack and a keyboard go on where the form was opened.
+- After a question that closes its form too, TalkBack and a keyboard go on where the form was opened, and on a button of
+  the screen when what opened it is gone, like a deleted loan.
+- An entry that is part of a balance fix keeps its part when only its note or category changes. Before, the balance could
+  move when that fix had been changed since.
+- In Greek, a month standing alone is named Μάιος and no longer Μαΐου.
 - A search's "Search “coffee”" for a misspelt word is offered also with an amount beside it, like ">50".
 - On Android 9 to 11 a direct phone-to-phone transfer brings Tally's data along, as it does on newer versions.
 - Picking a backup folder in a slow cloud drive no longer makes Tally wait, and one that is still loading its files isn't
@@ -66,8 +70,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - TalkBack names every category in Settings' ring, also when it is too full to show names, and says what the times,
   Change and Allow in Settings are for. The currency button on Home's ring keeps its place.
 - Deleting an account that has both spending and money received names both.
-- Opened a second time by another app or in a new window, Tally shows the one already open; before, two notebooks ran
-  side by side and the last one used could save over the other's entries.
+- Opened a second time by another app or in a new window, only one Tally stays open; before, two notebooks ran side by
+  side and the last one used could save over the other's entries.
 - The first tap after a swipe over Home's ring or Spending's chart works at once; Today and the date above took two.
 - A double tap no longer goes through to what its first tap opened: it could change the main currency, an entry's date or
   the day Home shows.

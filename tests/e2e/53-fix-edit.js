@@ -426,6 +426,28 @@ const seed = more => ({
   const gt = await page.evaluate(() => S.txns.filter(t => srAmtHit(t, "gt:12")).map(t => t.id));
   ok(gt.includes("fx") && gt.includes("fs"), "more than 12: the fixes of −20.00 and −12.50 " + J(gt));
 
+  // 13. An entry bigger than what its fix had left took a part of it, and the fix has grown since: saved with nothing but
+  //     a note typed, it takes what it took, and no balance moves. Another amount is a new sum: as much as fits
+  const grown = x("k", 50, "2026-06-10", "expense", 100, "c", { cat: "food", fromFix: "fx", fixAmt: 50 });
+  for (const [what, field, text, took] of [
+    ["a note", "#f-note", "milk", 50],
+    ["another amount", "#f-amt", "70", 70],
+  ]) {
+    const st = seed([grown]);
+    Object.assign(st.txns[0], { amount: -30, was: -80 });
+    await load(st);
+    const b0 = (await db()).bal.c;
+    await page.evaluate(() => txSheet("k"));
+    await page.fill(field, text);
+    await tap("#sheet .efoot .btn:not(.danger)");
+    const d = await db(),
+      got = [d.sheet, d.bal.c, byId(d, "k").fixAmt, byId(d, "fx").amount];
+    ok(
+      J(got) === J([false, took === 50 ? b0 : 114.5 - 80, took, took - 80]),
+      "an entry with a part of a fix that grew, " + what + ": " + J([b0, ...got])
+    );
+  }
+
   ok(errors.length === 0, "no page errors " + J(errors));
 
   await browser.close();
