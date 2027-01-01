@@ -9,6 +9,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Looper;
 
 import org.junit.After;
 import org.junit.Test;
@@ -20,7 +21,9 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 
 import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.List;
 
 /** One Tally at a time: a second copy over the first would hold a notebook of its own, and the older one would win. */
 @RunWith(RobolectricTestRunner.class)
@@ -49,6 +52,21 @@ public class MainActivityTest {
         assertEquals("add:out", on.getStringExtra("open"));
         assertTrue(Robolectric.buildActivity(Elsewhere.class).create(new Bundle()).get().isFinishing()); // brought back from Recents, after an older version left two
         assertFalse(first.get().isFinishing());
+        first.destroy();
+    }
+
+    /** Giving way is no trip of Tally's own (a picker, a settings page): the lock asks as it does after any absence. */
+    @Test
+    public void givingWayDoesNotExcuseTheLock() throws Exception {
+        Field trip = MainActivity.class.getDeclaredField("ownTrip");
+        trip.setAccessible(true);
+        ActivityController<MainActivity> first = Robolectric.buildActivity(MainActivity.class).create();
+        for (boolean was : new boolean[] { false, true }) { // a trip that was under way stays one
+            trip.setBoolean(null, was);
+            assertTrue(Robolectric.buildActivity(Elsewhere.class).create().get().isFinishing());
+            assertEquals(was, trip.getBoolean(null));
+        }
+        trip.setBoolean(null, false);
         first.destroy();
     }
 
@@ -94,6 +112,26 @@ public class MainActivityTest {
     @Test
     public void nothingToCopyIsNoCopy() throws Exception {
         assertEquals(0, copy(null));
+    }
+
+    /** A slow cloud folder is asked its name on a thread, and Android makes the activity anew meanwhile. */
+    @Test
+    public void aFolderPickedReachesThePageOfTheActivityOnScreen() throws Exception {
+        open = Robolectric.buildActivity(MainActivity.class).create();
+        MainActivity before = open.get();
+        open.recreate();
+        assertTrue(before.isDestroyed());
+        before.folderPicked("");
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(String.join(" ", waiting(open.get())).contains("tallyFolder(\"\")"));
+    }
+
+    /** What the page hasn't been told yet. */
+    @SuppressWarnings("unchecked")
+    private static List<String> waiting(MainActivity a) throws Exception {
+        Field f = MainActivity.class.getDeclaredField("queued");
+        f.setAccessible(true);
+        return (List<String>) f.get(a);
     }
 
     private ActivityController<MainActivity> open;
