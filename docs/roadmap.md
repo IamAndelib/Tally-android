@@ -60,7 +60,7 @@ demo.
   - income on the same ring, one tap from Spent;
   - a new notebook picks its everyday categories in two steps, with rarer ones ready under More;
   - the balance check comes on the weekdays you pick.
-- **1.5.11** · Change what you already wrote (#82) (2026-12-26)
+- **1.5.11** · Change what you already wrote (#82) (2027-01-01)
   - an entry can become another kind (spending to received, a transfer or a loan), and several can move to one category
     or account at once;
   - one person written two ways joined, and an account made in the wrong currency put right;
