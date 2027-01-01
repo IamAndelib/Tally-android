@@ -1174,6 +1174,11 @@
     "done": "All data deleted",
     "noBackup": "Delete without a backup"
   },
+  "oldView": {
+    "say": "Tally needs a newer Android System WebView. Update it, then open Tally again. Your notes are safe.",
+    "chrome": "Tally needs a newer version of Google Chrome. Update it, then open Tally again. Your notes are safe.",
+    "update": "Update"
+  },
   "native": {
     "err": {
       "no_folder": "No folder picked",

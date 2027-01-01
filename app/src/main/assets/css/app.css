@@ -497,7 +497,7 @@ html[dir="rtl"] .strip.fade {
   hyphens: auto;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   overflow: hidden;
 }
 .cat .cp {
@@ -1951,7 +1951,7 @@ input {
 }
 /* a category's share after its name (catBtns), on a third line where the name fills two */
 .cat .cn.sh {
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 4;
 }
 .cat .cs {
   white-space: nowrap;
@@ -2567,6 +2567,17 @@ mark.hl {
   text-align: center;
   padding: 28px 12px;
   color: var(--on-surface-variant);
+}
+/* a web view too old for Tally says so (js/oldview.js) */
+.oldview {
+  max-width: 420px;
+  margin: 24vh auto 0;
+  padding: 0 24px;
+  text-align: center;
+}
+.oldview .btn {
+  margin-top: 24px;
+  text-decoration: none;
 }
 .sec {
   font-size: 0.85rem;

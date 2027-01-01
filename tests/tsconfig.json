@@ -48,6 +48,7 @@
     "../app/src/main/assets/js/backup.js",
     "../app/src/main/assets/js/gestures.js",
     "../app/src/main/assets/js/events.js",
-    "../app/src/main/assets/js/main.js"
+    "../app/src/main/assets/js/main.js",
+    "../app/src/main/assets/js/oldview.js"
   ]
 }
