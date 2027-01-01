@@ -58,7 +58,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - After a question that closes its form too, TalkBack and a keyboard go on where the form was opened.
 - A search's "Search “coffee”" for a misspelt word is offered also with an amount beside it, like ">50".
 - On Android 9 to 11 a direct phone-to-phone transfer brings Tally's data along, as it does on newer versions.
-- Picking a backup folder in a slow cloud drive no longer makes Tally wait.
+- Picking a backup folder in a slow cloud drive no longer makes Tally wait, and one that is still loading its files isn't
+  taken for an empty one: Tally asks before it writes there.
+- On Android 7, pressing Back and at once Home while Tally was still opening could stop it.
 - On a phone whose Google Chrome or Android System WebView is too old to run Tally, the page stayed empty: now it says
   what to update, and that your notes are safe.
 - TalkBack names every category in Settings' ring, also when it is too full to show names, and says what the times,

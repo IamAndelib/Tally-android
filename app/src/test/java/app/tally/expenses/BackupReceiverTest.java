@@ -470,6 +470,18 @@ public class BackupReceiverTest {
         assertEquals(Arrays.asList(day(now), NAME), folder.names()); // no second file beside it
     }
 
+    /** Ten looks and still loading: a backup may be there, so the folder isn't called empty (the page then asks). */
+    @Test
+    public void aFolderThatNeverStopsLoadingIsNotAnEmptyOne() throws Exception {
+        BackupReceiver.loadWait = 1;
+        folder.loading = 100000;
+        JSONObject o = readAuto();
+        folder.loading = 0;
+        assertFalse(o.has("none"));
+        assertEquals(BackupReceiver.E_READ, o.getString("error"));
+        assertTrue(readAuto().getBoolean("none")); // loaded, and really empty
+    }
+
     @Test
     public void aFolderWhoseAppDoesNotAnswerIsNotAnEmptyOne() throws Exception {
         folder.silent = true;

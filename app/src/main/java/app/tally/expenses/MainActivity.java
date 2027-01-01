@@ -183,6 +183,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // the open one sits in the task of the app that started it: Android can't bring that one forward for a launch
+        // (giveWay would open one after another), so it closes and this one is the Tally
+        if (live != null && live.getTaskId() != getTaskId() && !live.isTaskRoot()) live.finish();
         if (alreadyOpen(savedInstanceState == null)) {
             giveWay(savedInstanceState == null);
             return;
@@ -391,7 +394,7 @@ public class MainActivity extends Activity {
     private void sleep() {
         if (paused && !isDestroyed() && web != null) {
             web.onPause();
-            web.pauseTimers();
+            if (live == this) web.pauseTimers(); // every page's: not those of a newer Tally already on the screen
         }
     }
 
@@ -729,7 +732,12 @@ public class MainActivity extends Activity {
             return;
         }
         web.evaluateJavascript("window.tallyBack?window.tallyBack():false", value -> {
-            if (!"true".equals(value)) MainActivity.super.onBackPressed();
+            if ("true".equals(value)) return;
+            try {
+                MainActivity.super.onBackPressed();
+            } catch (IllegalStateException e) { // Android 7, and the page answered only after Home was pressed
+                finish();
+            }
         });
     }
 
