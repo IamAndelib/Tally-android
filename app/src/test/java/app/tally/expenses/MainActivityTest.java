@@ -113,6 +113,24 @@ public class MainActivityTest {
         next.destroy();
     }
 
+    /** The same late stop is no leaving of Tally: the new one on the screen must not lock for it. */
+    @Test
+    public void anOldScreenThatStopsLateIsNoLeaving() throws Exception {
+        Field left = MainActivity.class.getDeclaredField("leftAt");
+        left.setAccessible(true);
+        ActivityController<Guest> old = Robolectric.buildActivity(Guest.class).create().start().resume();
+        ActivityController<MainActivity> next = Robolectric.buildActivity(MainActivity.class).create().start().resume();
+        long before = left.getLong(null);
+        android.os.SystemClock.setCurrentTimeMillis(android.os.SystemClock.uptimeMillis() + 5000);
+        old.pause().stop();
+        assertEquals(before, left.getLong(null));
+        next.pause().stop(); // leaving the one on the screen is
+        assertTrue(left.getLong(null) > before);
+        old.destroy();
+        next.destroy();
+        left.setLong(null, before);
+    }
+
     /** A page that counts how often its timers were stopped. */
     private static class Page extends WebView {
         int stopped;

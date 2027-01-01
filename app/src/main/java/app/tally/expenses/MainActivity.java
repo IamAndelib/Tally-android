@@ -382,7 +382,8 @@ public class MainActivity extends Activity {
     protected void onStop() {
         super.onStop();
         started = false;
-        if (!isChangingConfigurations() && !locked) { // a rotation isn't leaving Tally
+        // a rotation isn't leaving Tally, nor is an old screen that stops once a newer Tally is open
+        if (live == this && !isChangingConfigurations() && !locked) {
             leftAt = SystemClock.elapsedRealtime();
             // the Lock Tally switch's prompt took the screen (Android 7-10's confirm screen): a trip of Tally's own,
             // so a quick one doesn't lock, but leaving it waiting for an hour does (authDone)
