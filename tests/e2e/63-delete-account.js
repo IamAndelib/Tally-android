@@ -503,6 +503,12 @@ const wallet = (t1 = T1, more = []) => [t1, ...SPENT, E5, ...more].filter(Boolea
     (await pop()).x === "2 entries use it. Deleting them changes what you received.",
     "received only: " + (await pop()).x
   );
+  await load([SPENT[0], x("i1", 1, "2026-06-02", "income", 9, "o", { cat: "salary" })]);
+  await del("o");
+  ok(
+    (await pop()).x === "2 entries use it. Deleting them changes past spending and what you received.",
+    "spent and received: both are named: " + (await pop()).x
+  );
   await load([T1]);
   await del("o");
   ok(

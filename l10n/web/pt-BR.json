@@ -94,6 +94,7 @@
     "delSpend": "Excluí-los altera seus gastos passados.",
     "delGotOne": "Excluí-lo altera suas entradas passadas.",
     "delGot": "Excluí-los altera suas entradas passadas.",
+    "delBoth": "Excluí-los altera seus gastos e suas entradas passadas.",
     "usedByLend": "O empréstimo a {{who}} usa essa conta, então os lançamentos não podem ser excluídos",
     "usedByLoan": "A dívida com {{who}} usa essa conta, então os lançamentos não podem ser excluídos",
     "usedByLoans_one": "{{count}} empréstimo ou dívida usa essa conta, então os lançamentos não podem ser excluídos",
@@ -1128,7 +1129,7 @@
     "stay_many": "{{count}} lançamentos ficam como estão",
     "stay_other": "{{count}} lançamentos ficam como estão",
     "stayTransfer": "A transferência fica como está",
-    "oneCur": "Escolha só uma moeda"
+    "oneCur": "Selecione lançamentos em uma só moeda"
   },
   "kind": {
     "button": "Tipo: {{kind}}, mudar",

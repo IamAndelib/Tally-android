@@ -93,6 +93,7 @@
     "delSpend": "Deleting them changes past spending.",
     "delGotOne": "Deleting it changes what you received.",
     "delGot": "Deleting them changes what you received.",
+    "delBoth": "Deleting them changes past spending and what you received.",
     "usedByLend": "{{who}}’s lending uses it, so its entries can’t be deleted",
     "usedByLoan": "{{who}}’s loan uses it, so its entries can’t be deleted",
     "usedByLoans_one": "{{count}} loan uses it, so its entries can’t be deleted",
@@ -1088,7 +1089,7 @@
     "stay_one": "{{count}} entry stays as it is",
     "stay_other": "{{count}} entries stay as they are",
     "stayTransfer": "The transfer stays as it is",
-    "oneCur": "Pick one currency"
+    "oneCur": "Select entries of one currency"
   },
   "kind": {
     "button": "Kind: {{kind}}, change",

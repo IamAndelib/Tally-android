@@ -93,6 +93,7 @@
     "delSpend": "Löschen ändert deine bisherigen Ausgaben.",
     "delGotOne": "Löschen ändert deine bisherigen Einnahmen.",
     "delGot": "Löschen ändert deine bisherigen Einnahmen.",
+    "delBoth": "Löschen ändert deine bisherigen Ausgaben und Einnahmen.",
     "usedByLend": "Das Darlehen an {{who}} nutzt es, darum lassen sich die Einträge nicht löschen",
     "usedByLoan": "Die Schuld bei {{who}} nutzt es, darum lassen sich die Einträge nicht löschen",
     "usedByLoans_one": "{{count}} Darlehen oder Schuld nutzt es, darum lassen sich die Einträge nicht löschen",
@@ -1088,7 +1089,7 @@
     "stay_one": "{{count}} Eintrag bleibt, wie er ist",
     "stay_other": "{{count}} Einträge bleiben, wie sie sind",
     "stayTransfer": "Die Umbuchung bleibt, wie sie ist",
-    "oneCur": "Wähle nur eine Währung"
+    "oneCur": "Wähle Einträge in einer einzigen Währung"
   },
   "kind": {
     "button": "Art: {{kind}}, ändern",

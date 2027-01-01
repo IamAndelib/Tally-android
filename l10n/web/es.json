@@ -94,6 +94,7 @@
     "delSpend": "Al eliminarlos, cambian tus gastos pasados.",
     "delGotOne": "Al eliminarlo, cambian tus ingresos pasados.",
     "delGot": "Al eliminarlos, cambian tus ingresos pasados.",
+    "delBoth": "Al eliminarlos, cambian tus gastos e ingresos pasados.",
     "usedByLend": "El préstamo a {{who}} la usa, así que sus movimientos no se pueden eliminar",
     "usedByLoan": "La deuda con {{who}} la usa, así que sus movimientos no se pueden eliminar",
     "usedByLoans_one": "{{count}} préstamo o deuda la usa, así que sus movimientos no se pueden eliminar",
@@ -1128,7 +1129,7 @@
     "stay_many": "{{count}} movimientos quedan como están",
     "stay_other": "{{count}} movimientos quedan como están",
     "stayTransfer": "La transferencia queda como está",
-    "oneCur": "Elige una sola moneda"
+    "oneCur": "Selecciona movimientos de una sola moneda"
   },
   "kind": {
     "button": "Tipo: {{kind}}, cambiar",

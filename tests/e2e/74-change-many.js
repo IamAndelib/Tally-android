@@ -335,7 +335,10 @@ const J = x => JSON.stringify(x);
   r = await page.evaluate(() => $('[data-act="sel-acc"]').getAttribute("aria-disabled"));
   await page.evaluate(() => $('[data-act="sel-acc"]').click());
   const cur = await page.evaluate(() => ({ s: !!$("#sheet").innerHTML, say: txt("#snack .snack span")[0] }));
-  ok(r === "true" && !cur.s && cur.say === "Pick one currency", "two currencies: off, and it says why " + J(cur));
+  ok(
+    r === "true" && !cur.s && cur.say === "Select entries of one currency",
+    "two currencies: off, and it says why " + J(cur)
+  );
   await tap(page, '[data-act="sel-cat"]');
   ok((await page.evaluate(() => txt("#sheet .h h2")[0])) === "Category for 2 entries", "their category still changes");
   await page.evaluate(() => closeSheet());
