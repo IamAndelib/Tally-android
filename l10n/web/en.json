@@ -78,7 +78,6 @@
     "owedStart": "Owed at the start",
     "openingHint": "Before your first entry here",
     "owedNowHint": "What the card says you owe now",
-    "curLockedAria": "Currency: {{currency}}. Locked: this account has entries",
     "add": "Add account",
     "nameIt": "Give the account a name",
     "notNumber": "That balance isn’t a number",
@@ -94,6 +93,7 @@
     "delSpend": "Deleting them changes past spending.",
     "delGotOne": "Deleting it changes what you received.",
     "delGot": "Deleting them changes what you received.",
+    "delBoth": "Deleting them changes past spending and what you received.",
     "usedByLend": "{{who}}’s lending uses it, so its entries can’t be deleted",
     "usedByLoan": "{{who}}’s loan uses it, so its entries can’t be deleted",
     "usedByLoans_one": "{{count}} loan uses it, so its entries can’t be deleted",
@@ -119,7 +119,16 @@
     "moveHas": "The {{amount}} in {{name}} moves too, then {{name}} is deleted",
     "moveOwes": "The {{amount}} {{name}} owes moves too, then {{name}} is deleted",
     "moveThen": "Then {{name}} is deleted",
-    "archivedSt": "Archived"
+    "archivedSt": "Archived",
+    "curQ": "Change {{name}} to {{cur}}?",
+    "curLoans_one": "{{count}} loan",
+    "curLoans_other": "{{count}} loans",
+    "curCheck_one": "{{count}} transfer to check",
+    "curCheck_other": "{{count}} transfers to check",
+    "curCents": "cents stay saved",
+    "curCleared": "{{who}}’s loan reads as cleared",
+    "curStop": "{{who}}’s loan also uses {{account}}",
+    "curStopFix": "Move that entry first"
   },
   "asset": {
     "fallbackName": "Asset",
@@ -541,6 +550,19 @@
     "onlyBorrowPays_other": "It’s its only entry: the loan and its {{count}} payments go.",
     "editEntry": "Edit entry",
     "rename": "Rename",
+    "join": {
+      "sameAs": "Same person as",
+      "title": "Join {{a}} and {{b}}?",
+      "lend": "{{who}} owes you {{amount}} in all",
+      "borrow": "You owe {{who}} {{amount}} in all",
+      "names": "{{from}} becomes {{to}} everywhere",
+      "extras": "Extras: {{before}} → {{after}}",
+      "charges": "Charges: {{before}} → {{after}}",
+      "extrasDays": "Extras move to other days",
+      "chargesDays": "Charges move to other days",
+      "keep": "Keep both",
+      "join": "Join"
+    },
     "dueBefore": "That date is before the money was lent or borrowed",
     "payBefore": "A payment on {{date}} comes before that",
     "alreadyPaid": "Already paid back {{amount}}",
@@ -555,8 +577,8 @@
       "lentOwes": "Lent {{amount}} to {{who}} · {{who}} owes you {{owed}}",
       "borrowed": "Borrowed {{amount}} from {{who}}",
       "borrowedOwe": "Borrowed {{amount}} from {{who}} · you owe {{owed}}",
-      "writtenOff": "Written off",
-      "forgiven": "Marked as forgiven",
+      "writtenOff": "{{amount}} to {{who}} written off",
+      "forgiven": "{{amount}} from {{who}} forgiven",
       "gotBack": "Got back {{amount}}",
       "gotBackTip": "Got back {{amount}} + {{extra}} extra",
       "gotBackIncl": "Got back {{amount}}, incl. {{extra}} extra",
@@ -606,7 +628,11 @@
     "editOut": "Edit spending",
     "newIn": "Received",
     "newOut": "Spending",
-    "pickCat": "Pick a category"
+    "pickCat": "Pick a category",
+    "copy": "Copy",
+    "duplicate": "Duplicate",
+    "copied": "Copied",
+    "notCopied": "Couldn’t copy"
   },
   "entries": {
     "fullHistory": "Open History",
@@ -838,6 +864,12 @@
       "m": "Nothing spent in {{month}}",
       "y": "Nothing spent in {{year}}"
     },
+    "noneIn": {
+      "d": "Nothing received that day",
+      "w": "Nothing received that week",
+      "m": "Nothing received in {{month}}",
+      "y": "Nothing received in {{year}}"
+    },
     "open": {
       "d": "Open this day on Home",
       "w": "Open this week on Home",
@@ -1044,6 +1076,33 @@
     "swap": "Swap from and to",
     "savedGone": "Saved · no longer in this list"
   },
+  "many": {
+    "bar": "Change what is selected",
+    "catTitle_one": "Category for {{count}} entry",
+    "catTitle_other": "Category for {{count}} entries",
+    "accTitle_one": "Account for {{count}} entry",
+    "accTitle_other": "Account for {{count}} entries",
+    "move_one": "Move {{count}} entry to {{account}}",
+    "move_other": "Move {{count}} entries to {{account}}",
+    "changed_one": "Changed {{count}} entry",
+    "changed_other": "Changed {{count}} entries",
+    "stay_one": "{{count}} entry stays as it is",
+    "stay_other": "{{count}} entries stay as they are",
+    "stayTransfer": "The transfer stays as it is",
+    "oneCur": "Select entries of one currency"
+  },
+  "kind": {
+    "button": "Kind: {{kind}}, change",
+    "menu": "Kind of entry",
+    "owesNoMore": "{{who}} no longer owes you {{amount}}",
+    "oweNoMore": "You no longer owe {{who}} {{amount}}",
+    "chargeStays": "The {{amount}} charge stays",
+    "extraStays": "The {{amount}} extra stays",
+    "extraFirst": "Take off the extra first",
+    "chargesFirst": "Take off the charges first",
+    "whoPaid": "Who did you pay back?",
+    "whoGot": "Who paid you back?"
+  },
   "archive": {
     "title": "Archived",
     "open": "Archived entries",
@@ -1114,6 +1173,11 @@
     "body": "Every account and entry on this phone will be lost.",
     "done": "All data deleted",
     "noBackup": "Delete without a backup"
+  },
+  "oldView": {
+    "say": "Tally needs a newer Android System WebView. Update it, then open Tally again. Your notes are safe.",
+    "chrome": "Tally needs a newer version of Google Chrome. Update it, then open Tally again. Your notes are safe.",
+    "update": "Update"
   },
   "native": {
     "err": {

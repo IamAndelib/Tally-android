@@ -99,7 +99,7 @@ const ok = (c, m) => {
     cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
   const tap = async sel => {
     await page.tap(sel);
-    await page.waitForTimeout(90);
+    await page.waitForTimeout(330); // sooner, a tap where the last one was is the second of a double tap
   };
   const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("tally:v1")));
   const txt = sel => page.textContent(sel);

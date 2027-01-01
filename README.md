@@ -52,7 +52,7 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
   transfer in History and counts as spending, in Charges.
 - **Balance fixes.** When an account doesn't match reality, type what it really holds and Tally records the difference.
   Missed a few days? Fix the balance today and add the receipts as you find them.
-- **Hide balances.** Settings → Privacy shows dots instead of balances and totals; the eye shows them until you leave.
+- **Hide balances.** Settings → Privacy shows dots instead of balances and totals; the eye, on Home and in History too, shows them until you leave.
 - **Built-in calculator** on amount fields (`12+4.50`, `3×2.75`), grouping numbers as you type, with a cursor you can
   move.
 - **Overdraw warning.** Accounts other than credit cards warn before a save takes them below zero.
@@ -75,7 +75,10 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
   between, each option showing how many entries it leaves. Entries are two lines with the account marked by a dot of
   its colour; a charge or extra sits inside its entry. Months and days carry what was received over what was spent, and
   the bar, Filters and the month you're in stay at the top as you scroll. Tap an entry to open it in place; hold one to
-  select several and delete or archive them together.
+  select several and give them one category or account, or delete or archive them together.
+- **Put right what is written:** an entry becomes another kind (spending, received, a transfer, a loan or its payment)
+  from its form's title, a person written two ways is joined, an account made in the wrong currency is changed with
+  every figure kept, and an opened entry can be copied as text or written again for today. All with Undo.
 - **Delete or archive an account.** Deleting one asks whether its entries move to another account, with its money, or go
   too; a switch keeps your other accounts' balances as they are. With Undo.
 - **Archive instead of deleting:** an archived entry leaves History's list and changes nothing else; every balance,
@@ -86,8 +89,9 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
   empty field. They stay on this phone only, never in backups. Archived entries are left out, unless **Settings →
   History → Archived entries in search** is on.
 - **Spending summary:** tap the donut for a day or a month as a pie of its categories, the last 8 weeks, or a year's 12
-  months, compared with the period before; the bars show whole amounts. A category's row opens to its newest entries, each
-  opening as in History, then "Show in History".
+  months, compared with the period before; the bars show whole amounts. The date opens the calendar for another day, week,
+  month or year, and a tap on a month's bar shows that month alone. A category's row opens to its newest entries, each
+  opening as in History, then "Show in History". From Home's **Received** it shows what came in instead.
 
 **Around the phone**
 

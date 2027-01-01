@@ -124,36 +124,38 @@ const ok = (c, m) => {
       !!(await tp.$('[data-act="go-today"]')) && !(await tp.textContent(".pnav .plabel")).includes("Today"),
       "chip appears after swiping to another day: " + (await tp.textContent(".pnav .plabel"))
     );
-    await tp.evaluate(() => {
-      window.__ev = [];
-      ["pointerdown", "touchstart", "touchend", "click"].forEach(t =>
-        document.addEventListener(
-          t,
-          e =>
-            window.__ev.push(
-              t + ":" + (e.target.className || e.target.tagName) + (t === "click" ? ":" + e.defaultPrevented : "")
-            ),
-          true
-        )
-      );
-    });
+    /* one tap, never a second try: the first one after a swipe got lost on phones (gestures.js, SIDEWAYS) */
     await tp.tap('[data-act="go-today"]');
     // the click follows the touch a moment later (longer on a busy machine): wait for its effect, not a fixed time
     await tp
       .waitForFunction(() => document.querySelector(".pnav .plabel").textContent.includes("Today"), null, {
-        timeout: 1500,
+        timeout: 5000,
       })
       .catch(() => {});
-    console.log(
-      "DBG",
-      JSON.stringify(await tp.evaluate(() => window.__ev)),
-      await tp.textContent(".pnav .plabel"),
-      !!(await tp.$('[data-act="go-today"]')),
-      await tp.evaluate(() => document.querySelectorAll('[data-act="go-today"]').length)
-    );
     ok(
       (await tp.textContent(".pnav .plabel")).includes("Today") && !(await tp.$('[data-act="go-today"]')),
-      "tapping the chip (touch) returns to Today"
+      "one tap on the chip (touch) returns to Today"
+    );
+    /* a flick sideways is claimed at its first move, or Android's web view coasts on after it and eats the next tap */
+    await tp.evaluate(() => {
+      window.__moves = [];
+      addEventListener("touchmove", e => window.__moves.push(e.defaultPrevented));
+    });
+    const flick = async (sel, dx, dy) => {
+      const b = await (await tp.$(sel)).boundingBox(),
+        [cx, cy] = [b.x + b.width / 2, b.y + b.height / 2];
+      await tp.evaluate(() => (window.__moves = []));
+      await T("touchStart", cx - dx / 2, cy - dy / 2);
+      for (const k of [0.3, 0.6, 1]) await T("touchMove", cx - dx / 2 + dx * k, cy - dy / 2 + dy * k);
+      await T("touchEnd");
+      await tp.waitForTimeout(400);
+      return tp.evaluate(() => window.__moves);
+    };
+    const across = await flick("#ring .dwrap", 120, 8),
+      down = await flick("#ring .dwrap", 8, -60);
+    ok(
+      across.length && across.every(Boolean) && down.length && !down.some(Boolean),
+      "a swipe over the ring is its own, up and down the page's " + JSON.stringify([across, down])
     );
     await tc.close();
   }

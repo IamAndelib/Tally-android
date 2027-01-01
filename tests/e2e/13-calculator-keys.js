@@ -151,6 +151,24 @@ const ok = (c, m) => {
     "the real input's text is visible again after closing: " + afterState.inputColor
   );
   ok((await page.inputValue("#f-amt")) === "12", "the applied result (12) is in the field");
+
+  /* a sum begun on the phone's keyboard, whose − is written - */
+  for (const [typed, keys, eq] of [
+    ["100-25", [], "= 75"],
+    ["100-", ["+", "2", "5"], "= 125"],
+    ["10*2", [], "= 20"],
+    ["10/4", [], "= 2.5"],
+  ]) {
+    await page.fill("#f-amt", "");
+    await page.locator("#f-amt").pressSequentially(typed);
+    await act("calc-toggle", "f-amt");
+    await settle();
+    for (const k of keys) await page.click(`.calc [data-v="${k}"]`);
+    const said = await page.evaluate(() => $("#cr-f-amt").textContent);
+    ok(said === eq, `“${typed}” typed, then the keypad${keys.length ? " " + keys.join("") : ""}: ${said || "nothing"}`);
+    await act("calc-toggle", "f-amt");
+    await settle();
+  }
   await act("close");
 
   ok(errors.length === 0, "no page errors " + JSON.stringify(errors));

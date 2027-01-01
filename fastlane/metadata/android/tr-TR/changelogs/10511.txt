@@ -1,0 +1,5 @@
+- Bir kaydın türü değişebilir: formun başlığındaki türe dokun.
+- Birden çok kayıt birden: hepsine tek kategori ya da hesap.
+- İki türlü yazılmış bir kişiyi birleştir, hesabın para birimini düzelt.
+- Kaydı metin olarak kopyala ya da bugün için çoğalt.
+- Hatırlatmalar vadesi gelen her tutarı söyler.

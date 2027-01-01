@@ -1,0 +1,5 @@
+- Um lançamento pode mudar de tipo: toque nele no título do formulário.
+- Vários lançamentos de uma vez: uma categoria ou conta para todos.
+- Junte uma pessoa escrita de dois jeitos e corrija a moeda de uma conta.
+- Copie um lançamento como texto ou duplique para hoje.
+- Os lembretes citam cada valor que vence.

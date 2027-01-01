@@ -30,6 +30,9 @@
     <string name="n_due_was">Échéance du %1$s dépassée</string>
     <!-- %1$s : tout ce qui reste dû -->
     <string name="n_in_all">%1$s au total</string>
+    <string name="n_line_was">%1$s, échéance du %2$s dépassée</string>
+    <string name="n_line_today">%1$s, échéance aujourd’hui</string>
+    <string name="n_line_more">+ %1$s de plus</string>
     <string name="n_record">Noter le remboursement</string>
     <string name="n_plus_day">+1 jour</string>
     <string name="n_plus_week">+1 semaine</string>

@@ -102,6 +102,21 @@ const ok = (c, m) => {
     ),
     "closing the sheet gives it back to the button that opened it"
   );
+  /* a question over the sheet whose answer closes both ("Save anyway", Archive) */
+  await page.keyboard.press("Enter");
+  await settle();
+  await page.evaluate(() => {
+    $('#sheet [data-act="tx-save"]').focus();
+    askDialog("Sure?", "", "Save", () => closeSheet());
+  });
+  await settle();
+  await page.evaluate(() => $('#pop [data-act="ask-ok"]').click());
+  await settle();
+  ok(
+    await page.evaluate(() => !$("#sheet").innerHTML && document.activeElement.dataset.act === "add-out"),
+    "both closed at once: still that button " +
+      (await page.evaluate(() => document.activeElement.outerHTML.slice(0, 60)))
+  );
 
   // ---- 2. calendar days read as dates; today and the chosen day marked
   await page.evaluate(() => txSheet(null, "expense"));
@@ -814,6 +829,36 @@ const ok = (c, m) => {
   await page.evaluate(() => closeSheet());
   await settle();
 
+  // the loan's sheet was opened from its row, and the loan goes: the focus lands on a button, never on the page itself
+  const kept = await page.evaluate(() => {
+    closeSheet();
+    const s = JSON.stringify(S);
+    V.screen = loan("L").kind === "lend" ? "assets" : "liabs";
+    render();
+    const row = /** @type {HTMLElement} */ (document.querySelector('#app [data-act="loan-open"][data-v="L"]'));
+    row.focus();
+    row.click();
+    return s;
+  });
+  await settle();
+  await page.click('#sheet [data-act="loan-del"]');
+  await settle();
+  await page.evaluate(() =>
+    /** @type {HTMLElement} */ (
+      [...document.querySelectorAll("#pop button")].find(b => b.textContent.trim() === "Delete")
+    ).click()
+  );
+  await settle();
+  const gone = await page.evaluate(() => [!loan("L"), $("#sheet").innerHTML, document.activeElement.tagName]);
+  ok(JSON.stringify(gone) === '[true,"","BUTTON"]', "a loan deleted in its sheet: the focus is on a button " + gone);
+  await page.evaluate(s => {
+    S = migrate(JSON.parse(s));
+    V.screen = "home";
+    commit();
+    render();
+  }, kept);
+  await settle();
+
   // ---- 7f. chips (a draw's parts in History's opened row and under the loan sheet's figure): each its words over its
   // figure, read as text, nothing hidden from TalkBack
   for (const [where, open, sel] of [
@@ -1277,7 +1322,7 @@ const ok = (c, m) => {
         ar.day.length === 1 &&
         ar.day.every(d => d === "heading3") &&
         ar.open === "true" &&
-        JSON.stringify(ar.acts) === JSON.stringify(["Unarchive", "Delete"]),
+        JSON.stringify(ar.acts) === JSON.stringify(["Unarchive", "Copy", "Delete"]),
       "the Archived screen: Back, its title, month and day headings, the opened row and its actions " +
         JSON.stringify(ar)
     );
@@ -1657,6 +1702,7 @@ const ok = (c, m) => {
         return { x: t.left + t.width / 2, y: t.top + t.height / 2, pad, ring: ring.getBoundingClientRect().top };
       });
       const y0 = await sp.evaluate(() => scrollY);
+      await sp.waitForTimeout(200); // at rest: a touch that stops a rolling list lifts nothing
       await T("touchStart", at.x, at.y);
       await sp.waitForTimeout(450);
       for (let k = 1; k <= 6; k++) {
@@ -1675,6 +1721,122 @@ const ok = (c, m) => {
         tag + "a category dragged up to a ring under the pinned part scrolls the page " + JSON.stringify([at, drag])
       );
     }
+    await c.close();
+  }
+
+  /* Home's ring in another currency: its button keeps the focus, for a screen reader and a keyboard */
+  {
+    const c = await browser.newContext({ viewport: { width: 360, height: 740 }, locale: "en-US" }),
+      p = await c.newPage();
+    p.on("pageerror", e => errors.push(e.message));
+    await p.goto(appUrl);
+    const said = await p.evaluate(() => {
+      S.settings.cur = "USD";
+      S.accounts = ["USD", "EUR"].map(cur => ({ id: cur, name: cur, type: "cash", currency: cur, opening: 50 }));
+      S.txns = ["USD", "EUR"].map((account, i) => ({
+        id: "t" + i,
+        ts: i,
+        date: today(),
+        type: "expense",
+        amount: 5,
+        account,
+        cat: "food",
+        note: "",
+      }));
+      V.screen = "home";
+      render();
+      const b = /** @type {HTMLElement} */ ($('#ring button[data-act="cur-next"]'));
+      b.focus();
+      const was = b.textContent;
+      b.click();
+      const at = document.activeElement;
+      return [was, at.tagName, at.textContent];
+    });
+    ok(
+      said[1] === "BUTTON" && said[2] !== said[0] && /Switch to/.test(said[2]),
+      "the ring's currency switched: the focus stays on its button " + JSON.stringify(said.map(x => x.slice(0, 50)))
+    );
+    await c.close();
+  }
+
+  /* Settings' small buttons say what they are for: a time, Change and Allow say nothing on their own. And the chip back
+     to today can be tapped 48px high */
+  {
+    const c = await browser.newContext({ viewport: { width: 360, height: 740 }, locale: "en-US", hasTouch: true }),
+      p = await c.newPage();
+    p.on("pageerror", e => errors.push(e.message));
+    await p.goto(appUrl);
+    const said = await p.evaluate(() => {
+      S.settings.cur = "USD";
+      S.settings.clock = "24";
+      const box = document.createElement("div");
+      box.innerHTML = permRow(["notif"], false) + permRow(["battery"], false);
+      const bk = document.createElement("div");
+      S.settings.backup = { on: true, time: "23:00" };
+      window["backupStatus"] = () => ({ usable: true, folder: "Notes" });
+      bk.innerHTML = autoBackupHtml();
+      window["backupStatus"] = () => null;
+      V.screen = "settings";
+      render();
+      const say = l => [...l].map(b => b.getAttribute("aria-label") || b.textContent);
+      return {
+        allow: say(box.querySelectorAll("button")),
+        backup: say(bk.querySelectorAll('[data-act="pick-time"], [data-act="bk-folder"]')),
+        times: say(document.querySelectorAll('#app [data-act="pick-time"]')),
+      };
+    });
+    ok(
+      new Set(said.allow).size === 2 && said.allow.every(x => /, Allow$/.test(x) && x.length > 12),
+      "each Allow says what it allows " + JSON.stringify(said.allow)
+    );
+    ok(
+      /backup.*23:00/i.test(said.backup[0]) && /Tally backup.*Notes.*Change/.test(said.backup[1]),
+      "auto backup's time and folder say so " + JSON.stringify(said.backup)
+    );
+    ok(
+      said.times.length === 2 && said.times.every(x => x.length > 12),
+      "the reminders' times too " + JSON.stringify(said.times)
+    );
+    const chip = await p.evaluate(async () => {
+      S.settings.home = "day";
+      S.accounts = [{ id: "a", name: "Cash", type: "cash", currency: "USD", opening: 50 }];
+      V.screen = "home";
+      render();
+      $('#app [data-act="prev"]').click();
+      await new Promise(f => setTimeout(f, 700));
+      const b = $("#app .todaychip"),
+        r = b.getBoundingClientRect(),
+        x = r.left + r.width / 2,
+        hit = [];
+      for (let y = Math.floor(r.top) - 20; y < r.bottom + 20; y++)
+        if (b.contains(document.elementFromPoint(x, y))) hit.push(y);
+      return { high: Math.round(r.height), tap: hit.length, row: hit[hit.length - 1] - hit[0] + 1 };
+    });
+    ok(chip.tap >= 47 && chip.tap === chip.row, "the chip back to today: 48px to tap " + JSON.stringify(chip));
+    await c.close();
+  }
+
+  /* Settings' ring: a tile without room for its name still says it */
+  {
+    const c = await browser.newContext({ viewport: { width: 320, height: 640 }, locale: "en-US" }),
+      p = await c.newPage();
+    p.on("pageerror", e => errors.push(e.message));
+    await p.goto(appUrl);
+    const r = await p.evaluate(() => {
+      S.settings.cur = "USD";
+      for (let i = 0; S.cats.filter(c => c.kind !== "in" && !c.hidden && c.home !== false).length < 24 && i < 40; i++)
+        S.cats.push({ ...S.cats[0], id: "x" + i, name: "Added " + i });
+      V.screen = "settings";
+      render();
+      const all = [...document.querySelectorAll('#app .ring.edit .tile[data-act="cat-edit"]')],
+        shown = b => [...b.querySelectorAll(".cn")].some(n => /** @type {HTMLElement} */ (n).offsetWidth > 0);
+      return {
+        all: all.length,
+        bare: all.filter(b => !shown(b)).length,
+        said: all.every(b => shown(b) || b.getAttribute("aria-label")),
+      };
+    });
+    ok(r.bare > 0 && r.said, "Settings' ring, too full for names: every tile still says its own " + JSON.stringify(r));
     await c.close();
   }
 

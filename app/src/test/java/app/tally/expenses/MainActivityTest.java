@@ -1,15 +1,31 @@
 package app.tally.expenses;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
+import android.os.Looper;
+import android.webkit.WebView;
 
+import org.junit.After;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.List;
 
 /** One Tally at a time: a second copy over the first would hold a notebook of its own, and the older one would win. */
 @RunWith(RobolectricTestRunner.class)
@@ -24,6 +40,117 @@ public class MainActivityTest {
         // the first is still the one: the next launch over it closes too
         assertTrue(Robolectric.buildActivity(MainActivity.class).create().get().isFinishing());
         first.destroy();
+    }
+
+    /** Another app, or a phone's "open in a new window", can ask for a Tally in a task of its own. */
+    @Test
+    public void aSecondLaunchInATaskOfItsOwnGivesWayToTheFirst() {
+        ActivityController<MainActivity> first = Robolectric.buildActivity(MainActivity.class).create();
+        Intent asked = new Intent().putExtra("open", "add:out");
+        Activity second = Robolectric.buildActivity(Elsewhere.class, asked).create().get();
+        assertTrue(second.isFinishing());
+        Intent on = Shadows.shadowOf(second).getNextStartedActivity(); // the first one opens, with what this one was asked
+        assertEquals(MainActivity.class.getName(), on.getComponent().getClassName());
+        assertEquals("add:out", on.getStringExtra("open"));
+        assertTrue(Robolectric.buildActivity(Elsewhere.class).create(new Bundle()).get().isFinishing()); // brought back from Recents, after an older version left two
+        assertFalse(first.get().isFinishing());
+        first.destroy();
+    }
+
+    /** Giving way is no trip of Tally's own (a picker, a settings page): the lock asks as it does after any absence. */
+    @Test
+    public void givingWayDoesNotExcuseTheLock() throws Exception {
+        Field trip = MainActivity.class.getDeclaredField("ownTrip");
+        trip.setAccessible(true);
+        ActivityController<MainActivity> first = Robolectric.buildActivity(MainActivity.class).create();
+        for (boolean was : new boolean[] { false, true }) { // a trip that was under way stays one
+            trip.setBoolean(null, was);
+            assertTrue(Robolectric.buildActivity(Elsewhere.class).create().get().isFinishing());
+            assertEquals(was, trip.getBoolean(null));
+        }
+        trip.setBoolean(null, false);
+        first.destroy();
+    }
+
+    /**
+     * Another app opened Tally inside its own task: Android can't bring that one back for the launcher's tap, so giving
+     * way would open the next, and the next. The new one stays and the one inside the other app closes.
+     */
+    @Test
+    public void aTallyInsideAnotherAppsTaskGivesWayToTheNewOne() {
+        ActivityController<Guest> first = Robolectric.buildActivity(Guest.class).create();
+        ActivityController<MainActivity> second = Robolectric.buildActivity(MainActivity.class).create();
+        assertFalse(second.get().isFinishing());
+        assertNull(Shadows.shadowOf(second.get()).getNextStartedActivity());
+        assertTrue(first.get().isFinishing());
+        first.destroy();
+        assertTrue(Robolectric.buildActivity(MainActivity.class).create().get().isFinishing()); // the second is the one now
+        second.destroy();
+    }
+
+    /** A Tally that another app holds in its own task, under which Tally isn't the root. */
+    public static class Guest extends Elsewhere {
+        @Override
+        public boolean isTaskRoot() { return false; }
+    }
+
+    /** Before Android 10 the old screen may stop after the new one is open: the new page's clock must go on. */
+    @Test
+    @Config(sdk = 24)
+    public void anOldScreenThatStopsLateLeavesTheNewOnesTimers() throws Exception {
+        ActivityController<MainActivity> old = Robolectric.buildActivity(MainActivity.class).create().start().resume();
+        Page page = new Page(old.get());
+        page(old.get(), page);
+        old.get().finish();
+        old.pause();
+        ActivityController<MainActivity> next = Robolectric.buildActivity(MainActivity.class).create().start().resume();
+        old.stop();
+        assertEquals(0, page.stopped);
+        page(next.get(), page = new Page(next.get()));
+        next.pause().stop(); // left: its own timers do stop
+        assertEquals(1, page.stopped);
+        old.destroy();
+        next.destroy();
+    }
+
+    /** The same late stop is no leaving of Tally: the new one on the screen must not lock for it. */
+    @Test
+    public void anOldScreenThatStopsLateIsNoLeaving() throws Exception {
+        Field left = MainActivity.class.getDeclaredField("leftAt");
+        left.setAccessible(true);
+        ActivityController<Guest> old = Robolectric.buildActivity(Guest.class).create().start().resume();
+        ActivityController<MainActivity> next = Robolectric.buildActivity(MainActivity.class).create().start().resume();
+        long before = left.getLong(null);
+        android.os.SystemClock.setCurrentTimeMillis(android.os.SystemClock.uptimeMillis() + 5000);
+        old.pause().stop();
+        assertEquals(before, left.getLong(null));
+        next.pause().stop(); // leaving the one on the screen is
+        assertTrue(left.getLong(null) > before);
+        old.destroy();
+        next.destroy();
+        left.setLong(null, before);
+    }
+
+    /** A page that counts how often its timers were stopped. */
+    private static class Page extends WebView {
+        int stopped;
+
+        Page(Context ctx) { super(ctx); }
+
+        @Override
+        public void pauseTimers() { stopped++; }
+    }
+
+    private static void page(MainActivity a, WebView w) throws Exception {
+        Field web = MainActivity.class.getDeclaredField("web");
+        web.setAccessible(true);
+        web.set(a, w);
+    }
+
+    /** A Tally in another task than the others here. */
+    public static class Elsewhere extends MainActivity {
+        @Override
+        public int getTaskId() { return 4711; }
     }
 
     @Test
@@ -43,5 +170,66 @@ public class MainActivityTest {
         assertFalse(again.get().isFinishing());
         first.destroy();
         again.destroy();
+    }
+
+    @Test
+    @Config(sdk = 24)
+    public void copyPutsTheTextOnTheClipboard() throws Exception {
+        assertEquals(1, copy("Amount: $4.50")); // the page says "Copied"
+        assertEquals("Amount: $4.50", clipped());
+    }
+
+    @Test
+    @Config(sdk = 35)
+    public void copyLeavesItToThePhoneToSaySo() throws Exception {
+        assertEquals(2, copy("Date: Jun 3")); // Android 13 on shows the copied text itself
+        assertEquals("Date: Jun 3", clipped());
+    }
+
+    @Test
+    public void nothingToCopyIsNoCopy() throws Exception {
+        assertEquals(0, copy(null));
+    }
+
+    /** A slow cloud folder is asked its name on a thread, and Android makes the activity anew meanwhile. */
+    @Test
+    public void aFolderPickedReachesThePageOfTheActivityOnScreen() throws Exception {
+        open = Robolectric.buildActivity(MainActivity.class).create();
+        MainActivity before = open.get();
+        open.recreate();
+        assertTrue(before.isDestroyed());
+        before.folderPicked("");
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(String.join(" ", waiting(open.get())).contains("tallyFolder(\"\")"));
+    }
+
+    /** What the page hasn't been told yet. */
+    @SuppressWarnings("unchecked")
+    private static List<String> waiting(MainActivity a) throws Exception {
+        Field f = MainActivity.class.getDeclaredField("queued");
+        f.setAccessible(true);
+        return (List<String>) f.get(a);
+    }
+
+    private ActivityController<MainActivity> open;
+
+    @After
+    public void close() {
+        if (open != null) open.destroy(); // one Tally at a time: the next test opens its own
+    }
+
+    private int copy(String text) throws Exception {
+        open = Robolectric.buildActivity(MainActivity.class).create();
+        Class<?> c = Class.forName(MainActivity.class.getName() + "$Bridge");
+        Constructor<?> make = c.getDeclaredConstructor(MainActivity.class);
+        make.setAccessible(true);
+        Method m = c.getMethod("copyText", String.class);
+        m.setAccessible(true);
+        return (int) m.invoke(make.newInstance(open.get()), text);
+    }
+
+    private String clipped() {
+        ClipboardManager c = (ClipboardManager) open.get().getSystemService(Context.CLIPBOARD_SERVICE);
+        return c.getPrimaryClip().getItemAt(0).getText().toString();
     }
 }

@@ -545,7 +545,7 @@ function findTypo() {
   for (let i = 0; i < terms.length; i++) {
     const w = terms[i];
     if (w.length < 5 || NO_SPACES.test(w) || srNum(w) != null) continue;
-    const others = terms.filter((x, j) => j !== i && x).join(" "),
+    const others = toks.filter((x, j) => j !== i && terms[j]).join(" "), // as typed: ">50" stays more than 50
       seen = new Map(); // folded word -> {raw, n (entries with it)}
     histPick({ ...HF, q: others }).forEach(t => {
       if (t.archived && !findArch()) return; // search leaves an archived entry out, unless Settings says otherwise

@@ -4,31 +4,48 @@
  */
 "use strict";
 
-/* A second tap right where a tap just closed a sheet or dialog (a double tap on Save), or swapped the sheet for another
-   (Add category from the entry form, and back), would land on whatever is there now: such a tap is dropped. Keyboard
-   and script clicks (detail 0) always go through. */
-let ghostTap = null,
-  tapLayers = 0, // layers open when the tap began
-  sheetSwap = false; // this tap swapped the entry form for Add category / Add account, or back (txQuickAdd)
-const layersUp = () => ["#sheet", "#sheet2", "#pop"].filter(id => $(id).innerHTML).length;
+/* A second tap right where a tap just changed what is there (a double tap on Save, on a field that opens a picker, on
+   the arrow back to Home) would land on whatever is there now: such a tap is dropped. Keyboard and script clicks
+   (detail 0) always go through. */
+let ghostTap = /** @type {any} */ (null),
+  tapWas = "", // what was open when the tap began
+  sheetSwap = false; // this tap swapped a sheet or dialog for another of its kind (Add category from the entry form)
+const layersUp = () => ["#sheet", "#sheet2", "#pop"].filter(id => $(id).innerHTML).length,
+  whatsUp = () => [layersUp(), V.screen, !!V.sel, !!V.find, CALC ? CALC.id : "", F ? F.kind : ""].join();
 /* where the press of a tap began: a backdrop closes its layer only when the tap began on it too. A tap on a field can
    end on the backdrop when the layout moves under the finger (the calculator closing as the field takes the focus
    shrinks the sheet), and that must not close the form and lose what was typed */
 let tapFrom = null;
 ["pointerdown", "mousedown"].forEach(t => document.addEventListener(t, ev => (tapFrom = ev.target), true));
 const bgTap = (ev, el) => ev.target === el && (!ev.detail || tapFrom === el);
+/* fn once the tap under way has done its own part (a field is left at its press, before its click): moving things
+   meanwhile would take its target from under the finger. At once when there is no tap */
+let tapDown = false;
+document.addEventListener(
+  "mousedown",
+  () => {
+    tapDown = true;
+    tapWas = whatsUp(); // before the field the tap is on takes the focus, which may close the keypad
+  },
+  true
+);
+document.addEventListener("mouseup", () => (tapDown = false), true);
+function afterTap(fn) {
+  if (tapDown) document.addEventListener("mouseup", () => setTimeout(fn), { once: true });
+  else fn();
+}
 document.addEventListener(
   "click",
   ev => {
     if (!ev.detail) return;
     const g = ghostTap;
     ghostTap = null;
-    if (g && ev.timeStamp - g.t < 300 && Math.abs(ev.clientX - g.x) < 24 && Math.abs(ev.clientY - g.y) < 24) {
+    const same = g && g.up === tapWas; // else something happened since (Back, a notification): a new tap
+    if (same && ev.timeStamp - g.t < 300 && Math.abs(ev.clientX - g.x) < 24 && Math.abs(ev.clientY - g.y) < 24) {
       ev.preventDefault();
       ev.stopImmediatePropagation();
       return;
     }
-    tapLayers = layersUp();
     sheetSwap = false;
   },
   true
@@ -89,11 +106,27 @@ document.addEventListener(
       case "loan-new":
         loanForm(v);
         break;
+      case "kind":
+        kindMenu(el);
+        break;
+      case "kind-pick":
+        pickKind(v);
+        break;
+      case "pay-loan":
+        payPick(v);
+        break;
+      case "pay-save":
+        savePay();
+        break;
       case "loan-save":
         saveLoan();
         break;
       case "loan-open":
         loanOpen(v);
+        break;
+      case "loan-join": // "Same person as": a name tapped
+        $("#l-person").value = (loan(v) || {}).person || "";
+        loanRenameDone(true);
         break;
       case "loan-rename":
         loanRename();
@@ -305,6 +338,9 @@ document.addEventListener(
         if (f) f();
         break;
       }
+      case "many-side":
+        manySide(v);
+        break;
       case "ring-side":
         V.ring = v;
         render();
@@ -375,8 +411,11 @@ document.addEventListener(
       case "sm-nav":
         smNav(+v);
         break;
+      case "sm-dates":
+        smDates();
+        break;
       case "sm-pick":
-        SM.sel = +v;
+        SM.sel = smOne() && SM.sel === +v ? null : +v; // a month tapped again: the whole year
         SM.open = null;
         smRender();
         break;
@@ -404,6 +443,12 @@ document.addEventListener(
         break;
       case "tx-open":
         openEntry(v);
+        break;
+      case "tx-dup":
+        dupEntry(v);
+        break;
+      case "tx-copy":
+        copyEntry(v);
         break;
       case "row-open":
         if (V.find && V.open !== v) recentSession(true); // an entry opened from a search: the search is kept
@@ -441,25 +486,29 @@ document.addEventListener(
         break;
       }
       case "f-cat":
-        pickCat(v);
+        if (F.kind === "many") manyCat(v);
+        else pickCat(v);
         break;
       case "f-catpage":
         catPage(v, true);
         break;
       case "f-cat-new":
-        txQuickAdd("cat");
+        if (F.kind === "many") manyCatNew();
+        else txQuickAdd("cat");
         break;
       case "f-acc-new":
         txQuickAdd("acc");
         break;
       case "f-acc":
-        pickAccount(v);
+        if (F.kind === "many") manyAcc(v);
+        else pickAccount(v);
         break;
       case "tx-save":
         saveTx();
         break;
       case "tx-del":
-      case "tr-del": {
+      case "tr-del":
+      case "kind-del": {
         if (el.closest(".txo")) {
           rowDelete(v);
           break;
@@ -496,6 +545,10 @@ document.addEventListener(
         F.from = F.to;
         F.to = x;
         if (!$("#recv-wrap").hidden) [sent.value, got.value] = [got.value, sent.value];
+        else if (F.arrived || F.turned) {
+          [F.arrived, F.turned] = [F.turned, F.arrived]; // turned round, what is typed is what was sent; and back
+          got.value = "";
+        }
         trSync();
         break;
       }
@@ -723,7 +776,7 @@ document.addEventListener(
       case "hfs-pick":
         if (!HFD || el.getAttribute("aria-disabled") === "true") break; // a dimmed option has nothing to leave
         if (act === "hfs-acc") Object.assign(HFD, { acc: v, from: "", to: "" });
-        else if (act === "hfs-kind") Object.assign(HFD, { kind: v, cat: "", who: "", from: "", to: "" });
+        else if (act === "hfs-kind") HFD = hfAs(HFD, v);
         else if (act === "hfs-sub") HFD[el.dataset.k] = v;
         else {
           Object.assign(HFD, hfSide(HFD, HFSIDE, v));
@@ -731,6 +784,8 @@ document.addEventListener(
         }
         HFD = histNorm(HFD);
         hfsDraw();
+        /* its part went with the choice (what a search picked): the focus goes to the kinds */
+        if (act === "hfs-sub" && !hfPart(HFD)) refocus($("#hfs-body"), { act: "hfs-kind", v: "" });
         break;
       case "hfs-from":
       case "hfs-to":
@@ -789,6 +844,16 @@ document.addEventListener(
         render();
         break;
       }
+      case "sel-cat":
+        manyCatSheet([...V.sel]);
+        break;
+      case "sel-acc":
+        if (el.getAttribute("aria-disabled")) snack(T("many.oneCur"));
+        else manyAccSheet([...V.sel]);
+        break;
+      case "many-move":
+        manyMove();
+        break;
       /* archiving asks nothing and is never refused (it changes no balance or loan): the selection goes, with Undo */
       case "sel-arch": {
         if (!V.sel || !V.sel.size) return;
@@ -971,10 +1036,10 @@ document.addEventListener(
     }
   }
 );
-/* after the tap has been handled (this listener comes after the one above): did it close a layer? */
+/* after the tap has been handled (this listener comes after the one above): is something else there now? */
 document.addEventListener("click", ev => {
-  if (ev.detail && (layersUp() < tapLayers || sheetSwap)) ghostTap = { x: ev.clientX, y: ev.clientY, t: ev.timeStamp };
-  tapLayers = 0;
+  const up = whatsUp();
+  if (ev.detail && (up !== tapWas || sheetSwap)) ghostTap = { x: ev.clientX, y: ev.clientY, t: ev.timeStamp, up };
   sheetSwap = false;
 });
 /* the calculator and the system keyboard never show together: a text field that isn't the calculator's own closes it */
@@ -1017,7 +1082,8 @@ document.addEventListener(
       formPreview(); // the hint and the preview, which names the person
       personSuggest(ev.target.value);
     } else if (id === "f-payee" && F && F.kind === "tx") payeeSuggest(ev.target.value);
-    else if (F && F.kind === "loanf" && ["f-amt", "f-charge", "f-extra"].includes(id)) formPreview();
+    else if (F && (F.kind === "loanf" || F.kind === "payf") && ["f-amt", "f-charge", "f-extra"].includes(id))
+      formPreview();
   }
 );
 document.addEventListener(
@@ -1032,7 +1098,8 @@ document.addEventListener(
 );
 /* the loan sheet's name field left: the rename is done (loanRenameDone) */
 document.addEventListener("focusout", ev => {
-  if (/** @type {HTMLElement} */ (ev.target).id === "l-person") {
+  const in_ = e => !!e && !!e.closest && !!e.closest("#l-person, #sheet .joinrow"); // the names to pick are part of it
+  if (in_(ev.target) && !in_(ev.relatedTarget)) {
     loanRenameDone(true, true);
     snackLetThrough();
   }
@@ -1082,6 +1149,7 @@ document.addEventListener(
         accf: "acc-save",
         catf: "cat-save",
         loanf: "loan-save",
+        payf: "pay-save",
         loan: "loan-pay",
         assetf: "asset-save",
         asset: "asset-price",
@@ -1126,7 +1194,7 @@ function layerFocus() {
       if (undoFn && Date.now() - SNACK_AT > 300) hideSnack();
     } else if (!on && el.dataset.up) {
       delete el.dataset.up;
-      back = focusBack[id] || back;
+      back = back || focusBack[id]; // several closed at once: the lowest one's, as what the others had is gone too
       focusBack[id] = null;
     }
   });
@@ -1145,7 +1213,8 @@ function layerFocus() {
   if (back && back.el.isConnected) back.el.focus({ preventScroll: true });
   else if (back) refocus(document, back.k);
   if (top < 0) {
-    if (land && document.activeElement === document.body) landNow([], true); // never the page
+    /* never the page: what had the focus is gone, or what opened the layer (a loan's row, the loan deleted) */
+    if ((land || back) && document.activeElement === document.body) landNow([], true);
     return;
   }
   const t = $(LAYERS[top]);
@@ -1162,8 +1231,15 @@ function layerFocus() {
 let lastW = innerWidth,
   lastH = innerHeight;
 const sizeClass = () => (phoneLand() ? 3 : innerWidth >= PANES_AT ? 2 : innerWidth >= RAIL_AT ? 1 : 0);
-let lastC = sizeClass();
-addEventListener("resize", () => {
+let lastC = sizeClass(),
+  resizeT = 0;
+addEventListener("resize", resized);
+function resized() {
+  clearTimeout(resizeT);
+  if (LP) {
+    resizeT = setTimeout(resized, 150); // a finger holds something: once it lets go
+    return;
+  }
   const c = sizeClass(),
     w = innerWidth !== lastW,
     hh = innerHeight !== lastH,
@@ -1171,7 +1247,7 @@ addEventListener("resize", () => {
   lastW = innerWidth;
   lastH = innerHeight;
   lastC = c;
-  if (LP) return;
+  if (w && $("#pop .hmenu")) closePop(); // a menu sits by its button, which has moved
   if (crossed || (w && (V.screen === "home" || V.screen === "settings"))) render();
   else if (hh && c === 3 && V.screen === "home" && !$("#sheet").innerHTML) render();
   else if (pinLike()) histPinSet(); // a new height (search's keyboard): what History or Settings can keep pinned
@@ -1183,7 +1259,7 @@ addEventListener("resize", () => {
     setTimeout(() => {
       if (CALC && CALC.inp.isConnected) calcKeepFieldVisible(CALC.inp, $("#calc-" + CALC.id));
     }, 0);
-});
+}
 /* Tally left the screen: balances the eye showed, or a tapped account, loan or asset showed in its own sheet (PEEK), are
    hidden again: on the screen, in an open account's or loan's sheet (drawn anew, with what was typed in it put back),
    in an account's or asset's form (a stored figure not changed yet is emptied: Save keeps it), in the entry and lend
@@ -1200,6 +1276,8 @@ function hideAgain() {
   if (!SHOW_HIDDEN && !PEEK) return;
   SHOW_HIDDEN = false;
   PEEK = "";
+  const said = $("#snack .snack span"); // "Sam owes you $50.00", written while it could be seen; its Undo stays
+  if (said && /\p{Nd}/u.test(said.textContent)) said.textContent = T("common.saved");
   closePop();
   if ($("#sheet .txo")) {
     V.open = "";
@@ -1221,8 +1299,11 @@ function hideAgain() {
       F.keep = true;
     }
   } else if (F.kind === "trade") tradeHide();
-  else if (F.kind === "tx" || F.kind === "tr") fixOptSync();
-  else formPreview();
+  else if (F.kind === "many" && $("#many-sum")) manyAcc(F.account);
+  else {
+    if (F.kind === "payf") payNames();
+    formPreview(); // a spending's or transfer's: its fix option and what the change of kind says, too
+  }
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {

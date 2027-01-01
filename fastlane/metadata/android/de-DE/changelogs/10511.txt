@@ -1,0 +1,5 @@
+- Ein Eintrag kann eine andere Art werden: tippe im Titel des Formulars darauf.
+- Mehrere Einträge auf einmal: eine Kategorie oder ein Konto für alle.
+- Eine doppelt geschriebene Person zusammenführen, die Währung eines Kontos berichtigen.
+- Einen Eintrag als Text kopieren oder für heute duplizieren.
+- Erinnerungen nennen jeden fälligen Betrag.

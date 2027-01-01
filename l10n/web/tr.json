@@ -78,7 +78,6 @@
     "owedStart": "Başlangıçtaki borç",
     "openingHint": "Buradaki ilk kayıttan önce",
     "owedNowHint": "Kartın şu an gösterdiği borç",
-    "curLockedAria": "Para birimi: {{currency}}. Kilitli: bu hesapta kayıt var",
     "add": "Hesap ekle",
     "nameIt": "Hesaba bir ad ver",
     "notNumber": "Bu bakiye bir sayı değil",
@@ -94,6 +93,7 @@
     "delSpend": "Silmek geçmiş harcamalarını değiştirir.",
     "delGotOne": "Silmek geçmiş gelirlerini değiştirir.",
     "delGot": "Silmek geçmiş gelirlerini değiştirir.",
+    "delBoth": "Silmek geçmiş harcamalarını ve gelirlerini değiştirir.",
     "usedByLend": "{{who}}: alacak bu hesabı kullanıyor, bu yüzden kayıtları silinemez",
     "usedByLoan": "{{who}}: borç bu hesabı kullanıyor, bu yüzden kayıtları silinemez",
     "usedByLoans_one": "{{count}} borç veya alacak bu hesabı kullanıyor, bu yüzden kayıtları silinemez",
@@ -119,7 +119,16 @@
     "moveHas": "{{name}} hesabındaki {{amount}} da taşınır, sonra {{name}} silinir",
     "moveOwes": "{{name}} hesabının {{amount}} borcu da taşınır, sonra {{name}} silinir",
     "moveThen": "Sonra {{name}} silinir",
-    "archivedSt": "Arşivde"
+    "archivedSt": "Arşivde",
+    "curQ": "{{name}} {{cur}} olsun mu?",
+    "curLoans_one": "{{count}} borç veya alacak",
+    "curLoans_other": "{{count}} borç veya alacak",
+    "curCheck_one": "{{count}} transferi kontrol et",
+    "curCheck_other": "{{count}} transferi kontrol et",
+    "curCents": "kuruşlar kayıtlı kalır",
+    "curCleared": "{{who}}: borç kapandı görünecek",
+    "curStop": "{{who}}: borç {{account}} hesabını da kullanıyor",
+    "curStopFix": "Önce o kaydı taşı"
   },
   "asset": {
     "fallbackName": "Varlık",
@@ -541,6 +550,19 @@
     "onlyBorrowPays_other": "Borcun tek kaydı bu: borç ve {{count}} ödemesi de silinir.",
     "editEntry": "Kaydı düzenle",
     "rename": "Yeniden adlandır",
+    "join": {
+      "sameAs": "Aynı kişi:",
+      "title": "{{a}} ve {{b}} birleştirilsin mi?",
+      "lend": "{{who}} sana toplam {{amount}} borçlu",
+      "borrow": "{{who}} için toplam borcun {{amount}}",
+      "names": "{{from}} her yerde {{to}} olur",
+      "extras": "Ekstralar: {{before}} → {{after}}",
+      "charges": "Masraflar: {{before}} → {{after}}",
+      "extrasDays": "Ekstralar başka günlere geçer",
+      "chargesDays": "Masraflar başka günlere geçer",
+      "keep": "İkisi de kalsın",
+      "join": "Birleştir"
+    },
     "dueBefore": "Bu tarih, paranın verildiği ya da alındığı günden önce",
     "payBefore": "{{date}} tarihli bir ödeme bundan önce geliyor",
     "alreadyPaid": "Zaten {{amount}} geri ödendi",
@@ -555,8 +577,8 @@
       "lentOwes": "{{who}} kişisine {{amount}} borç verdin · {{who}} sana {{owed}} borçlu",
       "borrowed": "{{who}} kişisinden {{amount}} borç aldın",
       "borrowedOwe": "{{who}} kişisinden {{amount}} borç aldın · {{owed}} borçlusun",
-      "writtenOff": "Vazgeçildi",
-      "forgiven": "Affedildi",
+      "writtenOff": "{{who}} kişisindeki {{amount}} alacaktan vazgeçildi",
+      "forgiven": "{{who}} kişisine olan {{amount}} borç affedildi",
       "gotBack": "{{amount}} geri aldın",
       "gotBackTip": "{{amount}} + {{extra}} ekstra geri aldın",
       "gotBackIncl": "{{amount}} geri aldın, {{extra}} ekstra dahil",
@@ -606,7 +628,11 @@
     "editOut": "Harcamayı düzenle",
     "newIn": "Gelir",
     "newOut": "Harcama",
-    "pickCat": "Bir kategori seç"
+    "pickCat": "Bir kategori seç",
+    "copy": "Kopyala",
+    "duplicate": "Çoğalt",
+    "copied": "Kopyalandı",
+    "notCopied": "Kopyalanamadı"
   },
   "entries": {
     "fullHistory": "Geçmiş’i aç",
@@ -838,6 +864,12 @@
       "m": "{{month}}: hiç harcama yok",
       "y": "{{year}}: hiç harcama yok"
     },
+    "noneIn": {
+      "d": "O gün hiç gelir yok",
+      "w": "O hafta hiç gelir yok",
+      "m": "{{month}}: hiç gelir yok",
+      "y": "{{year}}: hiç gelir yok"
+    },
     "open": {
       "d": "Bu günü Ana sayfada aç",
       "w": "Bu haftayı Ana sayfada aç",
@@ -1044,6 +1076,33 @@
     "swap": "Nereden ile Nereyi değiştir",
     "savedGone": "Kaydedildi · artık bu listede değil"
   },
+  "many": {
+    "bar": "Seçilenleri değiştir",
+    "catTitle_one": "{{count}} kaydın kategorisi",
+    "catTitle_other": "{{count}} kaydın kategorisi",
+    "accTitle_one": "{{count}} kaydın hesabı",
+    "accTitle_other": "{{count}} kaydın hesabı",
+    "move_one": "{{count}} kaydı taşı: {{account}}",
+    "move_other": "{{count}} kaydı taşı: {{account}}",
+    "changed_one": "{{count}} kayıt değişti",
+    "changed_other": "{{count}} kayıt değişti",
+    "stay_one": "{{count}} kayıt olduğu gibi kalır",
+    "stay_other": "{{count}} kayıt olduğu gibi kalır",
+    "stayTransfer": "Transfer olduğu gibi kalır",
+    "oneCur": "Tek para birimindeki kayıtları seç"
+  },
+  "kind": {
+    "button": "Tür: {{kind}}, değiştir",
+    "menu": "Kayıt türü",
+    "owesNoMore": "{{who}} artık sana {{amount}} borçlu değil",
+    "oweNoMore": "{{who}}: artık {{amount}} borcun yok",
+    "chargeStays": "{{amount}} masraf kalır",
+    "extraStays": "{{amount}} ekstra kalır",
+    "extraFirst": "Önce ekstrayı kaldır",
+    "chargesFirst": "Önce masrafları kaldır",
+    "whoPaid": "Kime geri ödedin?",
+    "whoGot": "Sana kim geri ödedi?"
+  },
   "archive": {
     "title": "Arşiv",
     "open": "Arşivdeki kayıtlar",
@@ -1114,6 +1173,11 @@
     "body": "Bu telefondaki tüm hesaplar ve kayıtlar kaybolacak.",
     "done": "Tüm veriler silindi",
     "noBackup": "Yedeksiz sil"
+  },
+  "oldView": {
+    "say": "Tally için daha yeni bir Android System WebView gerekiyor. Güncelle, sonra Tally’yi yeniden aç. Notların güvende.",
+    "chrome": "Tally için Google Chrome’un daha yeni bir sürümü gerekiyor. Güncelle, sonra Tally’yi yeniden aç. Notların güvende.",
+    "update": "Güncelle"
   },
   "native": {
     "err": {

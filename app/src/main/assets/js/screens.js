@@ -47,6 +47,7 @@ function render() {
     DRAWAT = null;
   }
   drawnScreen = V.screen;
+  if (LP && LP.el && !LP.el.isConnected) pressDrop();
   if (f) findRestore(f);
   if (a) toAnchor(a, $("#app"));
 }
@@ -185,11 +186,13 @@ function drawScreen() {
   } else app.innerHTML = homeView();
   dayWatch("#app"); // Home's pane: its period's rows past the first chunk
   fitFigures(app);
+  fitSelBar();
   histCenter(app);
   histPin();
   if (document.fonts.status === "loading")
     document.fonts.ready.then(() => {
       fitFigures(app);
+      fitSelBar();
       histCenter(app);
       histPinSet(); // the month headings' height in the web font
     });
@@ -279,13 +282,7 @@ function homeView() {
     '">' +
     ic("left") +
     "</button>" +
-    '<button class="plabel' +
-    (periodLabel().length > 11 ? " long" : "") +
-    '" data-act="period-open" aria-haspopup="dialog"><span>' +
-    esc(periodLabel()) +
-    "</span>" +
-    ic("down") +
-    "</button>" +
+    periodBtn("period-open", periodLabel()) +
     '<button class="icon" data-act="next" aria-label="' +
     TH("common.next") +
     '"' +
@@ -597,6 +594,11 @@ function fitFigures(root) {
     g.classList.remove("two");
     if (g.children.length === 4 && g.scrollWidth > g.clientWidth + 1) g.classList.add("two");
   });
+  /* an opened row's actions: a word too long for its share of the row puts them all two by two */
+  root.querySelectorAll(".txo .acts").forEach(g => {
+    g.classList.remove("two");
+    if ([...g.children].some(b => b.scrollWidth > b.clientWidth + 1)) g.classList.add("two");
+  });
   const shrink = (el, over) => {
     if (!over()) return;
     const f = parseFloat(getComputedStyle(el).fontSize);
@@ -753,7 +755,7 @@ const dropBox = (z, label, icon) =>
   '<div class="dropbox" data-zone="' + z + '">' + (icon || "") + esc(label) + "</div>";
 const zoneList = (z, rows) => '<div class="list" data-src="' + z + '">' + rows + "</div>";
 const dragTip = () =>
-  S.settings.dragTip ? "" : '<p class="hint" style="margin:8px 4px 0">' + TH("assets.dragTip") + "</p>";
+  S.settings.dragTip ? "" : '<p class="hint" style="margin:8px 14px 0">' + TH("assets.dragTip") + "</p>";
 /* a section's "+ Add …" button under its rows (act, v: what it opens), or (tonal) in its starter card */
 const addBtn = (act, v, label, tonal) =>
   '<button class="btn ' +
@@ -1013,8 +1015,7 @@ function txLine(t, o = {}) {
     cls = "xfer";
     amt = esc(money(t.amount, cur));
     sub += ' <span class="ar">\u2192</span> ' + accTag(to);
-    if (t.toAmount != null && to && to.currency !== cur)
-      small += "<small>\u2192 " + esc(money(t.toAmount, to.currency)) + "</small>";
+    if (to && arrivedOwn(t)) small += "<small>\u2192 " + esc(money(t.toAmount, to.currency)) + "</small>";
   } else if (isMoved(t)) {
     em = XFER_EMB;
     cls = "xfer";
@@ -1058,19 +1059,12 @@ function txLine(t, o = {}) {
     amt = esc(signed(out ? -sum : sum, cur));
     cls = out ? "spent" : "got";
   }
-  /* what is inside the amount (charges or an extra a payment covered, a purchase's charge), then what is on top of it */
-  const top = t.type === "loan" && !t.principal ? topPaidOf(t.id) : 0,
-    line = (key, amount, extra) => "<small" + (extra ? ' class="xtra"' : "") + ">" + TH(key, { amount }) + "</small>";
-  if (top > 0) small += line(lk ? "tx.extraIncl" : "tx.chargesIncl", money(top, cur), lk);
-  if (f) {
-    const fm = money(f.amount, (acc(f.account) || a || {}).currency || cur);
-    if (f.type === "income") small += line("tx.extraOn", fm, true);
-    else if (t.type === "expense") small += line("tx.chargeIncl", fm);
-    else if (isTrade(t)) small += line("tx.chargeOn", fm);
-    else if (t.type === "loan" && t.dir === "in")
-      small += line("tx.chargeOff", fm); // a lending payment's older fee
-    else small += line("tx.xchargeOn", fm);
-  }
+  /* what is inside the amount, then what is on top of it (amtNotes); money received on top in green */
+  const fcur = (f && (acc(f.account) || a || {}).currency) || cur;
+  amtNotes(t, f).forEach(([key, n]) => {
+    const green = key === "tx.extraIncl" || key === "tx.extraOn";
+    small += "<small" + (green ? ' class="xtra"' : "") + ">" + TH(key, { amount: money(n, fcur) }) + "</small>";
+  });
   const marked = (HARCH || lr) && t.archived, // an archived entry that search (Settings → History) or a loan lists
     selMode = !lr && !!V.sel && V.screen === "history",
     noSel = selMode && marked, // never selected (selRows): in sight, but a tap does nothing
@@ -1217,6 +1211,18 @@ function txOpenView(t, inLoan) {
   const bal = (x, v) =>
     x && v != null ? box(TH("tx.accAfter", { account: { html: accTag(x) } }), H(v, x.currency)) : "";
   const row = boxes => (boxes ? '<div class="frow">' + boxes + "</div>" : "");
+  const act = (what, icon, key, del) =>
+    '<button class="btn ' +
+    (del ? "text dng" : "tonal") +
+    '" data-act="' +
+    what +
+    '" data-v="' +
+    t.id +
+    '">' +
+    icon +
+    "<span>" +
+    TH(key) +
+    "</span></button>";
   let h = "";
   if (t.ts) {
     const w = new Date(t.ts),
@@ -1341,25 +1347,18 @@ function txOpenView(t, inLoan) {
     t.id +
     '">' +
     h +
-    /* an archived entry (the Archived screen, or search) is unarchived or deleted, not edited */
+    /* its actions, side by side (two by two where a word doesn't fit: fitFigures). An archived entry (the Archived
+       screen, or search) is unarchived, copied or deleted, not edited; a move's record has nothing to edit */
     '<div class="acts">' +
-    (isMoved(t) && !t.archived // a move's record has nothing to edit
-      ? ""
-      : '<button class="btn tonal" data-act="' +
-        (t.archived ? "unarchive" : inLoan ? "loandraw-edit" : "tx-open") +
-        '" data-v="' +
-        t.id +
-        '">' +
-        (t.archived ? icUnarchive() + TH("archive.unarchive") : ic("edit") + TH("common.edit")) +
-        "</button>") +
-    '<button class="btn text dng" data-act="' +
-    (inLoan ? "loanpay-del" : "tx-del") +
-    '" data-v="' +
-    t.id +
-    '">' +
-    ic("delete") +
-    TH("common.delete") +
-    "</button></div></div>"
+    (t.archived
+      ? act("unarchive", icUnarchive(), "archive.unarchive")
+      : isMoved(t)
+        ? ""
+        : act(inLoan ? "loandraw-edit" : "tx-open", ic("edit"), "common.edit")) +
+    (canDup(t) ? act("tx-dup", icDuplicate(), "entry.duplicate") : "") +
+    act("tx-copy", icCopy(), "entry.copy") +
+    act(inLoan ? "loanpay-del" : "tx-del", ic("delete"), "common.delete", true) +
+    "</div></div>"
   );
 }
 /* the entry rows opened in a list, closed (not V.open: the caller says which one stays); not the Summary's opened part
@@ -1469,7 +1468,15 @@ function dayGroups(list, hist) {
   });
   return cur ? h + "</div>" : h;
 }
-/* a row ticked or unticked in History's selection: that row and the count change, not the whole (long) list */
+/* the selection's actions: two by two where a word doesn't fit; the list's end and the snackbar stay above them */
+function fitSelBar() {
+  const b = /** @type {HTMLElement} */ ($("#app .selbar"));
+  document.body.classList.toggle("selecting", !!b);
+  if (!b) return;
+  if ([...b.children].some(x => x.scrollWidth > x.clientWidth + 1)) b.classList.add("two");
+  document.body.style.setProperty("--selbar", b.offsetHeight + "px");
+}
+/* a row ticked or unticked in History's selection: that row, the count and the actions change, not the whole (long) list */
 function selSync(b) {
   const on = V.sel.has(b.dataset.v),
     n = V.sel.size;
@@ -1477,7 +1484,8 @@ function selSync(b) {
   b.setAttribute("aria-pressed", on);
   b.querySelector(".em.pick").innerHTML = ic(on ? "checked" : "unchecked");
   $("#app .appbar h1").outerHTML = selTitle(n);
-  $('#app [data-act="sel-del"]').disabled = $('#app [data-act="sel-arch"]').disabled = !n;
+  $("#app .selbar").outerHTML = selBar();
+  fitSelBar();
   const all = $('#app [data-act="sel-all"]'),
     every = histAllSelected();
   all.setAttribute("aria-label", T(every ? "history.clearSel" : "history.selAll"));
@@ -1497,7 +1505,7 @@ const catBar = kind =>
   '">' +
   ic("add") +
   TH("settings.addNew") +
-  '</button></div><p class="hint" style="margin:12px 4px 8px">' +
+  '</button></div><p class="hint" style="margin:12px 14px 8px">' +
   TH(kind === "in" ? "settings.moreAbove" : "settings.moreRing") +
   "</p>";
 /* the More tile in Settings, to TalkBack: how many it holds */
@@ -1722,7 +1730,7 @@ function settingsView() {
       '</div></span><button class="fieldbtn tbtn" ' +
       (k === "check"
         ? 'data-act="check-form" aria-label="' + esc([title, sub, timeLabel(time)].join(", ")) + '"'
-        : 'data-act="pick-time" data-v="' + k + '"') +
+        : 'data-act="pick-time" data-v="' + k + '" aria-label="' + esc([title, timeLabel(time)].join(", ")) + '"') +
       (on ? "" : " disabled") +
       "><span>" +
       esc(timeLabel(time)) +
@@ -1749,7 +1757,7 @@ function settingsView() {
     swRow("search-arch", "settings.searchArch", "settings.searchArchHint", S.settings.searchArch === true);
   h +=
     sec(TH("settings.outCats")) +
-    '<p class="hint" style="margin:0 4px 8px">' +
+    '<p class="hint" style="margin:0 14px 8px">' +
     TH("settings.outCatsHint") +
     "</p>" +
     ringHTML(ringCats("out", true), { mode: "edit", kind: "out" }) +
@@ -1761,7 +1769,7 @@ function settingsView() {
   const autoOn = canBackup() && S.settings.backup.on;
   h +=
     sec(TH("settings.data")) +
-    '<p class="muted small" style="margin:0 4px 12px">' +
+    '<p class="muted small" style="margin:0 14px 12px">' +
     TH(autoOn ? "settings.dataAuto" : "settings.dataLocal") +
     "</p>" +
     autoBackupHtml() +
@@ -1906,7 +1914,9 @@ function autoBackupHtml() {
     sub +
     "</div></span>" +
     (b.on && !lost
-      ? '<button class="fieldbtn tbtn" data-act="pick-time" data-v="backup"><span>' +
+      ? '<button class="fieldbtn tbtn" data-act="pick-time" data-v="backup" aria-label="' +
+        esc([T("backup.auto"), timeLabel(b.time)].join(", ")) +
+        '"><span>' +
         esc(timeLabel(b.time)) +
         "</span>" +
         ic("schedule") +
@@ -1926,7 +1936,9 @@ function autoBackupHtml() {
           BACKUP_FILE +
           '</div><div class="s">' +
           esc(bs.folder || T("backup.noFolder")) +
-          '</div></span><button class="btn text" data-act="bk-folder">' +
+          '</div></span><button class="btn text" data-act="bk-folder" aria-label="' +
+          esc([BACKUP_FILE, bs.folder || T("backup.noFolder"), T("common.change")].join(", ")) +
+          '">' +
           TH("common.change") +
           "</button></div>" +
           '<div class="setrow"><button class="btn text" data-act="bk-now">' +

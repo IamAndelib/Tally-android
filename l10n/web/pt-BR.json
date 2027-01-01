@@ -78,7 +78,6 @@
     "owedStart": "Devido no início",
     "openingHint": "Antes do seu primeiro lançamento aqui",
     "owedNowHint": "Quanto a fatura diz que você deve agora",
-    "curLockedAria": "Moeda: {{currency}}. Travada: esta conta tem lançamentos",
     "add": "Adicionar conta",
     "nameIt": "Dê um nome à conta",
     "notNumber": "Esse saldo não é um número",
@@ -95,6 +94,7 @@
     "delSpend": "Excluí-los altera seus gastos passados.",
     "delGotOne": "Excluí-lo altera suas entradas passadas.",
     "delGot": "Excluí-los altera suas entradas passadas.",
+    "delBoth": "Excluí-los altera seus gastos e suas entradas passadas.",
     "usedByLend": "O empréstimo a {{who}} usa essa conta, então os lançamentos não podem ser excluídos",
     "usedByLoan": "A dívida com {{who}} usa essa conta, então os lançamentos não podem ser excluídos",
     "usedByLoans_one": "{{count}} empréstimo ou dívida usa essa conta, então os lançamentos não podem ser excluídos",
@@ -126,7 +126,18 @@
     "moveHas": "O saldo de {{amount}} de {{name}} também vai; depois, {{name}} é excluída",
     "moveOwes": "A dívida de {{amount}} de {{name}} também vai; depois, {{name}} é excluída",
     "moveThen": "Depois, {{name}} é excluída",
-    "archivedSt": "Arquivada"
+    "archivedSt": "Arquivada",
+    "curQ": "Mudar {{name}} para {{cur}}?",
+    "curLoans_one": "{{count}} empréstimo ou dívida",
+    "curLoans_many": "{{count}} empréstimos ou dívidas",
+    "curLoans_other": "{{count}} empréstimos ou dívidas",
+    "curCheck_one": "{{count}} transferência para conferir",
+    "curCheck_many": "{{count}} transferências para conferir",
+    "curCheck_other": "{{count}} transferências para conferir",
+    "curCents": "os centavos ficam salvos",
+    "curCleared": "{{who}}: vai aparecer como quitado",
+    "curStop": "{{who}}: também usa a conta {{account}}",
+    "curStopFix": "Mova primeiro esse lançamento"
   },
   "asset": {
     "fallbackName": "Bem",
@@ -554,6 +565,19 @@
     "onlyBorrowPays_other": "É o único lançamento: a dívida e seus {{count}} pagamentos são excluídos.",
     "editEntry": "Editar lançamento",
     "rename": "Renomear",
+    "join": {
+      "sameAs": "A mesma pessoa que",
+      "title": "Juntar {{a}} e {{b}}?",
+      "lend": "{{who}} deve {{amount}} no total a você",
+      "borrow": "Você deve {{amount}} no total a {{who}}",
+      "names": "{{from}} vira {{to}} em todo lugar",
+      "extras": "Extras: {{before}} → {{after}}",
+      "charges": "Taxas: {{before}} → {{after}}",
+      "extrasDays": "Os extras passam para outros dias",
+      "chargesDays": "As taxas passam para outros dias",
+      "keep": "Manter as duas",
+      "join": "Juntar"
+    },
     "dueBefore": "Essa data vem antes de o dinheiro ser emprestado",
     "payBefore": "Um pagamento em {{date}} vem antes disso",
     "alreadyPaid": "Já foram devolvidos {{amount}}",
@@ -568,8 +592,8 @@
       "lentOwes": "Você emprestou {{amount}} a {{who}} · {{who}} deve {{owed}} a você",
       "borrowed": "Você pegou {{amount}} emprestado de {{who}}",
       "borrowedOwe": "Você pegou {{amount}} emprestado de {{who}} · você deve {{owed}}",
-      "writtenOff": "Dado como perdido",
-      "forgiven": "Marcada como perdoada",
+      "writtenOff": "{{amount}} de {{who}} dado como perdido",
+      "forgiven": "{{who}} perdoou {{amount}}",
       "gotBack": "{{amount}} recebido de volta",
       "gotBackTip": "{{amount}} recebido de volta + {{extra}} de extra",
       "gotBackIncl": "{{amount}} recebido de volta, incl. {{extra}} de extra",
@@ -619,7 +643,11 @@
     "editOut": "Editar gasto",
     "newIn": "Entrada",
     "newOut": "Gasto",
-    "pickCat": "Escolha uma categoria"
+    "pickCat": "Escolha uma categoria",
+    "copy": "Copiar",
+    "duplicate": "Duplicar",
+    "copied": "Copiado",
+    "notCopied": "Não foi possível copiar"
   },
   "entries": {
     "fullHistory": "Abrir Histórico",
@@ -862,6 +890,12 @@
       "m": "Nada gasto em {{month}}",
       "y": "Nada gasto em {{year}}"
     },
+    "noneIn": {
+      "d": "Nada recebido nesse dia",
+      "w": "Nada recebido nessa semana",
+      "m": "Nada recebido em {{month}}",
+      "y": "Nada recebido em {{year}}"
+    },
     "open": {
       "d": "Abrir este dia no Início",
       "w": "Abrir esta semana no Início",
@@ -1077,6 +1111,38 @@
     "show_other": "Mostrar {{count}} lançamentos",
     "savedGone": "Salvo · não está mais nesta lista"
   },
+  "many": {
+    "bar": "Alterar selecionados",
+    "catTitle_one": "Categoria para {{count}} lançamento",
+    "catTitle_many": "Categoria para {{count}} lançamentos",
+    "catTitle_other": "Categoria para {{count}} lançamentos",
+    "accTitle_one": "Conta para {{count}} lançamento",
+    "accTitle_many": "Conta para {{count}} lançamentos",
+    "accTitle_other": "Conta para {{count}} lançamentos",
+    "move_one": "Mover {{count}} lançamento para {{account}}",
+    "move_many": "Mover {{count}} lançamentos para {{account}}",
+    "move_other": "Mover {{count}} lançamentos para {{account}}",
+    "changed_one": "{{count}} lançamento alterado",
+    "changed_many": "{{count}} lançamentos alterados",
+    "changed_other": "{{count}} lançamentos alterados",
+    "stay_one": "{{count}} lançamento fica como está",
+    "stay_many": "{{count}} lançamentos ficam como estão",
+    "stay_other": "{{count}} lançamentos ficam como estão",
+    "stayTransfer": "A transferência fica como está",
+    "oneCur": "Selecione lançamentos em uma só moeda"
+  },
+  "kind": {
+    "button": "Tipo: {{kind}}, mudar",
+    "menu": "Tipo de lançamento",
+    "owesNoMore": "{{who}} não deve mais {{amount}} a você",
+    "oweNoMore": "Você não deve mais {{amount}} a {{who}}",
+    "chargeStays": "A taxa de {{amount}} fica",
+    "extraStays": "O extra de {{amount}} fica",
+    "extraFirst": "Remova primeiro o extra",
+    "chargesFirst": "Remova primeiro as taxas",
+    "whoPaid": "Quem você pagou de volta?",
+    "whoGot": "Quem pagou você de volta?"
+  },
   "archive": {
     "title": "Arquivados",
     "open": "Lançamentos arquivados",
@@ -1151,6 +1217,11 @@
     "body": "Todas as contas e lançamentos deste celular serão perdidos.",
     "done": "Todos os dados foram excluídos",
     "noBackup": "Excluir sem backup"
+  },
+  "oldView": {
+    "say": "O Tally precisa de uma versão mais nova do Android System WebView. Atualize e abra o Tally de novo. Suas anotações estão seguras.",
+    "chrome": "O Tally precisa de uma versão mais nova do Google Chrome. Atualize e abra o Tally de novo. Suas anotações estão seguras.",
+    "update": "Atualizar"
   },
   "native": {
     "err": {

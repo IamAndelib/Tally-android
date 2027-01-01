@@ -104,11 +104,12 @@ The rule, in code terms:
     two-pane list and the entries sheet (History's, `histLines()` with every kind and every worked-out part of the
     day);
   - History's headings (`histLines()`): charges and worked-out spending inside "spent", extras inside "received";
-  - Summary (spending only): every tab's bars, totals, comparisons, averages, category list and pie;
+  - Summary (spending; from 1.5.11 what was received, when Home's ring shows it): every tab's bars, totals, comparisons, averages, category list and pie;
   - search: the headings and counts follow History.
-- Extras are never on Home's donut on Spent or in Summary, which show spending only; Home's received figure (the "+" in
+- Extras are never on Home's donut on Spent or in the Summary it opens, which show spending only; Home's received figure (the "+" in
   the hole) counts them, as History does. On Received (1.5.10) those with no category of their own are one grey part of
-  the ring, as charges are on Spent.
+  the ring, as charges are on Spent, and the last row of its Summary. That one says no average a day and compares
+  only a month or a year that is over: pay comes once, so weeks or a running month gave odd figures (↑ 1,283%).
 
 Totals then agree everywhere: Home's figures = Summary's = History's default heading = the widget, for the same period
 and currency.
@@ -322,7 +323,9 @@ opens, then at the bottom of the card** (never twice):
   - paying back a loan: "Paid back ৳5,000.00 + ৳200.00 transfer charge"; covering charges: "Paid back ৳1,100.00, incl.
     ৳100.00 charges";
   - being paid back: covering the extra, "Got back ৳1,250.00, incl. ৳150.00 extra"; with a tip, "Got back ৳3,000.00 +
-    ৳150.00 extra"; either with " · all cleared" when it clears the lending, as today;
+    ৳150.00 extra";
+  - after either, what it leaves (1.5.11): " · Rafi owes you ৳500.00", " · you owe Rafi ৳500.00", or " · all cleared";
+  - writing off or forgiving (1.5.11): "৳500.00 to Rafi written off", "৳500.00 from Rafi forgiven";
   - a lend with a transfer charge or an extra: "Lent ৳1,000.00 to Rafi · Rafi owes ৳1,250.00" (without either, as
     today: "Lent ৳1,000.00 to Rafi");
   - a borrow with charges: "Borrowed ৳1,000.00 from Rafi · you owe ৳1,100.00" (without, as today);

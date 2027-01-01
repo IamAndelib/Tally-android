@@ -7,6 +7,8 @@ import android.app.AlarmManager;
 import android.app.KeyguardManager;
 import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -152,19 +154,40 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Whether this launch lies over a Tally already open in the same task: opened from App info or a store, with a
-     * screen of its own on top (Restore's file picker), an older Android answers the launcher's tap with a second copy.
-     * Each would hold a notebook of its own, and the one used last would save over the other's entries.
+     * Whether another Tally is open already. In the same task: opened from App info or a store, with a screen of its own
+     * on top (Restore's file picker), an older Android answers the launcher's tap with a second copy. In a task of its
+     * own: another app, or a phone's "open in a new window", asked for one. Each would hold a notebook of its own, and
+     * the one used last would save over the other's entries.
      */
-    private boolean alreadyOpen() {
-        return live != null && !live.isFinishing() && !live.isDestroyed() && live.getTaskId() == getTaskId();
+    private boolean alreadyOpen(boolean fresh) {
+        return live != null && !live.isFinishing() && !live.isDestroyed()
+                && (fresh || live.getTaskId() != getTaskId()); // a recreate stays in its task
+    }
+
+    /**
+     * This launch gives way to the Tally already open. From a task of its own, that one is opened as the launcher does
+     * it, with what this one was asked to open; closed first, or Android would hand the intent back to this one.
+     */
+    private void giveWay(boolean fresh) {
+        if (live.getTaskId() == getTaskId()) {
+            finish();
+            return;
+        }
+        boolean asked = fresh && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0;
+        boolean trip = ownTrip;
+        finishAndRemoveTask();
+        startActivity(openIntent(this, asked ? openExtra(getIntent()) : null));
+        ownTrip = trip; // opening the other one is no trip of Tally's own: it locks as after any absence
     }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (savedInstanceState == null && alreadyOpen()) {
-            finish();
+        // the open one sits in the task of the app that started it: Android can't bring that one forward for a launch
+        // (giveWay would open one after another), so it closes and this one is the Tally
+        if (live != null && live.getTaskId() != getTaskId() && !live.isTaskRoot()) live.finish();
+        if (alreadyOpen(savedInstanceState == null)) {
+            giveWay(savedInstanceState == null);
             return;
         }
         live = this;
@@ -275,7 +298,7 @@ public class MainActivity extends Activity {
                 if ("https".equals(scheme) || "http".equals(scheme)) {
                     try {
                         startActivity(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE));
-                    } catch (ActivityNotFoundException ignored) { }
+                    } catch (ActivityNotFoundException | SecurityException ignored) { }
                 }
                 return true;
             }
@@ -359,7 +382,8 @@ public class MainActivity extends Activity {
     protected void onStop() {
         super.onStop();
         started = false;
-        if (!isChangingConfigurations() && !locked) { // a rotation isn't leaving Tally
+        // a rotation isn't leaving Tally, nor is an old screen that stops once a newer Tally is open
+        if (live == this && !isChangingConfigurations() && !locked) {
             leftAt = SystemClock.elapsedRealtime();
             // the Lock Tally switch's prompt took the screen (Android 7-10's confirm screen): a trip of Tally's own,
             // so a quick one doesn't lock, but leaving it waiting for an hour does (authDone)
@@ -371,7 +395,7 @@ public class MainActivity extends Activity {
     private void sleep() {
         if (paused && !isDestroyed() && web != null) {
             web.onPause();
-            web.pauseTimers();
+            if (live == this) web.pauseTimers(); // every page's: not those of a newer Tally already on the screen
         }
     }
 
@@ -424,9 +448,9 @@ public class MainActivity extends Activity {
                 ? new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())
                 : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg);
         try { startActivity(i); }
-        catch (ActivityNotFoundException e) {
+        catch (ActivityNotFoundException | SecurityException e) {
             try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)); }
-            catch (ActivityNotFoundException ignored) { }
+            catch (ActivityNotFoundException | SecurityException ignored) { }
         }
     }
 
@@ -649,8 +673,12 @@ public class MainActivity extends Activity {
                 return;
             }
             // remembered and marked not backed up yet: the first backup comes at the set time (Back up now: at once)
-            BackupReceiver.setFolder(this, tree);
-            folderPicked("");
+            // on a thread: its app is asked for its name, which a slow cloud drive may take seconds over
+            Context app = getApplicationContext();
+            new Thread(() -> {
+                BackupReceiver.setFolder(app, tree);
+                folderPicked("");
+            }).start();
         }
     }
 
@@ -692,10 +720,9 @@ public class MainActivity extends Activity {
     }
 
     /** Tells the page how picking a backup folder went: null = cancelled, "" = picked, else the problem's code. */
-    private void folderPicked(String err) {
-        if (isDestroyed()) return;
+    void folderPicked(String err) {
         String arg = err == null ? "null" : JSONObject.quote(err);
-        callPage("window.tallyFolder&&window.tallyFolder(" + arg + ")");
+        deliver("window.tallyFolder&&window.tallyFolder(" + arg + ")");
     }
 
     @Override
@@ -706,7 +733,12 @@ public class MainActivity extends Activity {
             return;
         }
         web.evaluateJavascript("window.tallyBack?window.tallyBack():false", value -> {
-            if (!"true".equals(value)) MainActivity.super.onBackPressed();
+            if ("true".equals(value)) return;
+            try {
+                MainActivity.super.onBackPressed();
+            } catch (IllegalStateException e) { // Android 7, and the page answered only after Home was pressed
+                finish();
+            }
         });
     }
 
@@ -914,7 +946,7 @@ public class MainActivity extends Activity {
             }
             try {
                 startActivityForResult(i, CONFIRM_REQ);
-            } catch (ActivityNotFoundException e) {
+            } catch (ActivityNotFoundException | SecurityException e) {
                 authDone(what, false);
             }
         }
@@ -1043,6 +1075,22 @@ public class MainActivity extends Activity {
                 if (Build.VERSION.SDK_INT >= 26) play(v, effect(v, n));
                 else v.vibrate(PULSE_MS[n - 1]);
             } catch (RuntimeException ignored) { } // a vibrator that refuses must never break the page
+        }
+
+        /**
+         * Copy in an opened entry: its text on the clipboard. Returns 0 when it couldn't be put there, 1 when it is, 2
+         * when it is and the phone shows so itself (Android 13 on), so the page needn't.
+         */
+        @JavascriptInterface
+        public int copyText(final String text) {
+            ClipboardManager c = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (c == null || text == null) return 0;
+            try {
+                c.setPrimaryClip(ClipData.newPlainText("Tally", text));
+            } catch (RuntimeException e) { // a phone's own clipboard service can refuse
+                return 0;
+            }
+            return Build.VERSION.SDK_INT >= 33 ? 2 : 1;
         }
 
         /** The page has rendered and installed its hooks: end the launch screen and hand over anything waiting. */
@@ -1256,7 +1304,7 @@ public class MainActivity extends Activity {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
                 try {
                     startActivityForResult(i, PICK_RESTORE);
-                } catch (ActivityNotFoundException e) {
+                } catch (ActivityNotFoundException | SecurityException e) {
                     restoreResult("null," + JSONObject.quote("no_picker"));
                 }
             });
@@ -1268,7 +1316,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 try {
                     startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PICK_FOLDER);
-                } catch (ActivityNotFoundException e) {
+                } catch (ActivityNotFoundException | SecurityException e) {
                     folderPicked("no_folder_picker");
                 }
             });
@@ -1322,9 +1370,9 @@ public class MainActivity extends Activity {
                 }
                 try {
                     startActivity(i);
-                } catch (ActivityNotFoundException e) {
+                } catch (ActivityNotFoundException | SecurityException e) {
                     try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)); }
-                    catch (ActivityNotFoundException ignored) { }
+                    catch (ActivityNotFoundException | SecurityException ignored) { }
                 }
             });
         }
@@ -1416,7 +1464,7 @@ public class MainActivity extends Activity {
                 i.putExtra(Intent.EXTRA_TITLE, name);
                 try {
                     startActivityForResult(i, SAVE_FILE + slot);
-                } catch (ActivityNotFoundException e) {
+                } catch (ActivityNotFoundException | SecurityException e) {
                     pendingSave(slot).delete();
                     callPage("window.tallySaved&&window.tallySaved(false)");
                 }

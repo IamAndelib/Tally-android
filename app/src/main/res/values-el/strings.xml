@@ -29,6 +29,9 @@
     <string name="n_due_was">Έληγε στις %1$s</string>
     <!-- %1$s: the whole amount still owed -->
     <string name="n_in_all">Σύνολο: %1$s</string>
+    <string name="n_line_was">%1$s έληγε στις %2$s</string>
+    <string name="n_line_today">%1$s λήγει σήμερα</string>
+    <string name="n_line_more">+ %1$s ακόμη</string>
     <string name="n_record">Καταχώριση πληρωμής</string>
     <string name="n_plus_day">+1 ημέρα</string>
     <string name="n_plus_week">+1 εβδομάδα</string>

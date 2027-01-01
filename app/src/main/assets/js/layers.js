@@ -29,7 +29,10 @@ function fitCal(el) {
     n = el.querySelectorAll(".wk").length;
   if (over > 0 && n) el.style.setProperty("--row", Math.max(36, 48 - Math.ceil(over / n)) + "px");
 }
-/* month grid shared by the period dialog and the date picker */
+/* the days with something written down that shows: an archived entry only where it still counts, as spent or received */
+const entryDays = () =>
+  new Set([...S.txns.filter(t => !t.archived || isSpend(t) || t.type === "income"), ...loanParts()].map(x => x.date));
+/* month grid shared by the period dialog and the date picker; o.days: the days with a dot, when not entryDays() */
 function calGrid(m, o) {
   const t = today(),
     first = m + "-01";
@@ -38,7 +41,7 @@ function calGrid(m, o) {
     rows = Math.ceil((off + monthDays(m)) / 7);
   const long = x =>
     parseISO(x).toLocaleDateString(DATE_LOC, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  const has = new Set(S.txns.map(x => x.date)),
+  const has = o.days || entryDays(),
     minM = o.min ? o.min.slice(0, 7) : "",
     maxM = o.max ? o.max.slice(0, 7) : "";
   let h =
@@ -93,8 +96,9 @@ function calGrid(m, o) {
         (d === t ? ' aria-current="date"' : "") +
         (o.sel && d === o.sel ? ' aria-pressed="true"' : "") +
         (off2 ? " disabled" : "") +
-        ">" +
+        "><span>" +
         parseISO(d).getDate() +
+        "</span>" +
         (has.has(d) ? '<i class="dt"></i>' : "") +
         "</button>";
       d = addDays(d, 1);
@@ -130,11 +134,14 @@ function askDialog(title, text, okText, onOk, o) {
         '</button><button class="btn text" data-act="pd-close">' +
         esc(o.cancel || T("common.cancel")) +
         "</button></div></div></div>"
-      : '<div class="dlg-act"><button class="btn text" data-act="' +
-        (o.no ? "ask-alt" : "pd-close") +
-        '">' +
-        esc(o.cancel || T("common.cancel")) +
-        "</button>" +
+      : '<div class="dlg-act' +
+        (o.only
+          ? ' end">' // nothing to choose: OK alone, on the right
+          : '"><button class="btn text" data-act="' +
+            (o.no ? "ask-alt" : "pd-close") +
+            '">' +
+            esc(o.cancel || T("common.cancel")) +
+            "</button>") +
         '<button class="btn text' +
         (o.danger ? " dng" : "") +
         '" data-act="ask-ok"' +
@@ -154,7 +161,8 @@ function askDialog(title, text, okText, onOk, o) {
    `run` happens after the dialog has closed. With `confirm: {title, text, ok}` the button first asks again: a second
    step replaces this one in place, with Cancel and the button itself (named `ok`, else its label) side by side.
    o.row puts two buttons side by side, as that step does; o.pair the last two of a stack (Cancel | Archive), which stack
-   too, the way out last, where their words don't fit. o.html: more of the question, between its text and the answers (a
+   too, the way out last, where their words don't fit. o.x: two real answers side by side, the way out a cross in the
+   corner (no button for it). o.html: more of the question, between its text and the answers (a
    switch).
    Back, Escape and a tap outside close the whole dialog from any step: Back on a confirm step is the same as its Cancel
    (nothing was done, so there is nothing to step back to), so one Back always gets out of a dialog about data.
@@ -185,13 +193,22 @@ function choiceDialog(title, text, buttons, o) {
   $("#pop").innerHTML =
     '<div class="pop scrim" data-act="pop-bg"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="cd-t"' +
     (text ? ' aria-describedby="cd-x"' : "") +
-    '><h3 class="dlg-t" id="cd-t">' +
+    ">" +
+    (o && o.x ? '<div class="qh">' : "") +
+    '<h3 class="dlg-t" id="cd-t">' +
     esc(title) +
     "</h3>" +
+    (o && o.x
+      ? '<button class="icon qx" data-act="pd-close" aria-label="' +
+        TH("common.cancel") +
+        '">' +
+        ic("close") +
+        "</button></div>"
+      : "") +
     (text ? '<p class="dlg-x" id="cd-x">' + esc(text) + "</p>" : "") +
     ((o && o.html) || "") +
     '<div class="cd-btns' +
-    (o && o.row ? " cd-row" : "") +
+    (o && (o.row || o.x) ? " cd-row" : "") +
     '">' +
     btns.slice(0, pair).join("") +
     (pair < btns.length ? '<div class="cd-pair">' + btns.slice(pair).join("") + "</div>" : "") +
@@ -305,7 +322,10 @@ function refocus(root, k) {
   const sel = k.id
     ? "#" + CSS.escape(k.id)
     : k.act
-      ? '[data-act="' + CSS.escape(k.act) + '"]' + (k.v != null ? '[data-v="' + CSS.escape(k.v) + '"]' : "")
+      ? '[data-act="' +
+        CSS.escape(k.act) +
+        '"]:not([aria-hidden="true"])' +
+        (k.v != null ? '[data-v="' + CSS.escape(k.v) + '"]' : "")
       : "";
   let el = sel && root.querySelector(sel);
   /* a button that just turned itself off (Next reaching today, Later at the newest period): its neighbour in the same
@@ -380,6 +400,8 @@ function setDateField(el, v, keepNow) {
   el.firstChild.textContent = shownAs;
   el.setAttribute("aria-label", T("common.labelValue", { label: el.dataset.label, value: shownAs }));
   if (!keepNow) delete el.dataset.now;
+  const due = el.id === "ed-date" && $("#ed-due"); // a loan entry's day: due from then on
+  if (due) due.dataset.min = v;
 }
 let DP = null;
 function datePicker(el) {
@@ -452,9 +474,11 @@ function dpSet(v) {
       due = i.draws.filter(t => i.rem[t.id] > 0 && t.due && t.due <= by),
       list = due.length ? due : S.txns.filter(x => x.id === F.dueDraw);
     if (!list.length) return;
+    const moved = list.some(t => (t.due || "") !== v);
     list.forEach(t => (t.due = v));
     commit();
     loanRedraw();
+    if (moved) snack(v ? T("loan.rowDue", { date: dayLabel(v) }) : T("loan.noDue"));
   }
 }
 /* Settings → Region → Time format: "24" (the default) or "12" */
@@ -567,6 +591,7 @@ function timePicker(title, cur, onPick) {
     const el = $("#tp-" + c.id);
     el.scrollTop = c.idx * W_ROW;
     el.addEventListener("scroll", () => wheelScrolled(c, el));
+    el.addEventListener("pointerdown", () => (c.to = null)); // a finger takes over from a row still gliding in
   });
 }
 /* the wheel's value for screen readers (its rows are hidden from them) */
@@ -598,6 +623,7 @@ function wheelScrolled(c, el) {
   }
   clearTimeout(c.t);
   c.t = setTimeout(() => {
+    c.to = null;
     const len = c.vals.length;
     if (!c.loop || !TP || (c.idx >= len && c.idx < 2 * len)) return;
     const j = len + (c.idx % len),
@@ -608,12 +634,13 @@ function wheelScrolled(c, el) {
     c.idx = j;
   }, 120);
 }
-/* a tap on a faded row, or ↑/↓ on a focused wheel: glide that row to the middle */
+/* a tap on a faded row, or ↑/↓ on a focused wheel: glide that row to the middle (c.to: it counts already) */
 function wheelTo(id, i) {
   const c = TP && TP.cols.find(x => x.id === id),
     el = $("#tp-" + id);
   if (!c || !el) return;
-  el.scrollTo({ top: Math.max(0, Math.min(c.vals.length * c.copies - 1, i)) * W_ROW, behavior: "smooth" });
+  c.to = Math.max(0, Math.min(c.vals.length * c.copies - 1, i));
+  el.scrollTo({ top: c.to * W_ROW, behavior: "smooth" });
 }
 function wheelRow(v) {
   const [id, i] = v.split(":");
@@ -621,14 +648,14 @@ function wheelRow(v) {
 }
 function wheelStep(id, d) {
   const c = TP && TP.cols.find(x => x.id === id);
-  if (c) wheelTo(id, c.idx + d);
+  if (c) wheelTo(id, (c.to != null ? c.to : c.idx) + d);
 }
 function timeOk() {
   if (!TP) return;
   const val = id => {
     const c = TP.cols.find(x => x.id === id),
       el = $("#tp-" + id);
-    return c && c.vals[Math.round(el.scrollTop / W_ROW) % c.vals.length];
+    return c && c.vals[(c.to != null ? c.to : Math.round(el.scrollTop / W_ROW)) % c.vals.length];
   };
   let h = val("h");
   const ap = val("ap"),
@@ -698,6 +725,7 @@ function closeSheet() {
     setTimeout(() => {
       if ($("#sheet").innerHTML || V.screen !== b.screen) return;
       b.open();
+      if (ghostTap) ghostTap.up = whatsUp(); // still the same tap's doing (events.js)
       if (b.hide) hideAgain(); // Tally was left meanwhile: its own figures (PEEK) hide too
     }, 0);
   }

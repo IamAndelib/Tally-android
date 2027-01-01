@@ -639,6 +639,7 @@ const ok = (c, m) => {
       await page.$$eval("#app .hbar button", bs => bs.length > 0 && bs.every(b => b.disabled)),
       "selection keeps the period and filter row, dimmed and out of reach"
     );
+    await page.waitForTimeout(330); // sooner, a tap where the last one was is the second of a double tap
     await act("sel-all");
     ok((await page.evaluate(() => V.sel.size)) === 3, "Select all selects only the listed entries");
     await act("sel-cancel");
@@ -1259,10 +1260,13 @@ const ok = (c, m) => {
     }));
     ok(lo.text.includes("You owe Maya $350.00") && lo.text.includes("$250.00 of $600.00 paid"), "the loan: " + lo.text);
     ok(lo.bar, "the loan has its bar box");
-    ok(lo.acts === "tx-open:Edit,tx-del:Delete", "buttons: Edit, Delete (Edit opens the entry's own form): " + lo.acts);
+    ok(
+      lo.acts === "tx-open:Edit,tx-copy:Copy,tx-del:Delete",
+      "buttons: Edit, Copy, Delete (Edit opens the entry's own form): " + lo.acts
+    );
     await page.click('#app .txo [data-act="tx-open"]');
     const lt = await page.evaluate(() => ($("#sheet .p h2") || {}).textContent || "");
-    ok(lt === "Edit entry", "Edit on a loan payment opens that entry's own form: " + lt);
+    ok(lt === "Edit", "Edit on a loan payment opens that entry's own form: " + lt);
     await page.evaluate(() => goBack());
 
     /* Edit opens the entry form; Delete removes the entry (and its fee) */
@@ -3464,6 +3468,101 @@ const ok = (c, m) => {
     });
     s = await sheet();
     ok(!s.kinds.some(k => k[0] === "charges" || k[0] === "extras"), "no charge or extra: neither is offered");
+    // spending only as a transfer's charge: Spending is offered, as it lists that transfer
+    await page.evaluate(() => {
+      const t = { ts: 1, date: today(), account: "a", note: "" };
+      S.accounts = ["a", "b"].map(id => ({
+        id,
+        name: id,
+        type: "bank",
+        currency: "USD",
+        opening: 500,
+        archived: false,
+      }));
+      S.txns = [
+        { ...t, id: "x", type: "transfer", amount: 100, to: "b", toAmount: 100, feeId: "f" },
+        { ...t, id: "f", type: "expense", amount: 5, cat: "other", feeOf: "x" },
+      ];
+      save();
+      closeSheet();
+      histClear();
+      render();
+      filtersSheet();
+    });
+    s = await sheet();
+    ok(
+      J(s.kinds.find(k => k[0] === "out")) !== undefined,
+      "only a transfer's charge spent: Spending is offered " + J(s.kinds)
+    );
+    await ctx.close();
+  }
+
+  // ---- a category or a person picked in a search, before any kind: Filters shows it, and its own kind keeps it
+  {
+    const { ctx, page } = await open();
+    await page.evaluate(() => {
+      const t = { ts: 1, date: today(), account: "a", note: "" };
+      S.loans = [
+        { id: "L", kind: "lend", person: "Maya", account: "a", date: today(), note: "", status: "open" },
+        { id: "M", kind: "borrow", person: "Sam", account: "a", date: today(), note: "", status: "open" },
+      ];
+      S.txns = [
+        { ...t, id: "1", type: "expense", amount: 5, cat: "food" },
+        { ...t, id: "2", type: "expense", amount: 6, cat: "bills" },
+        { ...t, id: "3", type: "income", amount: 7, cat: "income" },
+        { ...t, id: "4", type: "loan", amount: 8, loan: "L", principal: true, dir: "out" },
+        { ...t, id: "5", type: "loan", amount: 9, loan: "M", principal: true, dir: "in" },
+      ];
+      S = migrate(S);
+      save();
+      render();
+    });
+    const view = pick =>
+      page.evaluate(async f => {
+        if (f) {
+          closeSheet();
+          openHistory(f);
+          filtersSheet();
+        }
+        await new Promise(r => setTimeout(r, 60));
+        const on = a =>
+          [...document.querySelectorAll('#sheet [data-act="' + a + '"][aria-pressed="true"]')].map(b => b.dataset.v);
+        return [on("hfs-kind").join(), on("hfs-sub").join(), HFD.cat, HFD.who];
+      }, pick);
+    const kind = k => page.evaluate(v => $('#sheet [data-act="hfs-kind"][data-v="' + v + '"]').click(), k);
+    let v = await view({ cat: "food" });
+    ok(
+      JSON.stringify(v) === '["","food","food",""]',
+      "a category from a search: in Filters, picked " + JSON.stringify(v)
+    );
+    await kind("out");
+    v = await view(null);
+    ok(JSON.stringify(v) === '["out","food","food",""]', "Spending keeps it " + JSON.stringify(v));
+    await view({ cat: "food" });
+    await kind("in");
+    v = await view(null);
+    ok(JSON.stringify(v) === '["in","","",""]', "Received has no such category: it goes " + JSON.stringify(v));
+    v = await view({ who: "Maya" });
+    ok(JSON.stringify(v) === '["","Maya","","Maya"]', "a person from a search too " + JSON.stringify(v));
+    await kind("lend");
+    v = await view(null);
+    ok(JSON.stringify(v) === '["lend","Maya","","Maya"]', "Lending keeps them " + JSON.stringify(v));
+    await view({ who: "Maya" });
+    await kind("borrow");
+    v = await view(null);
+    ok(JSON.stringify(v) === '["borrow","","",""]', "Borrowed, where they are not: everyone " + JSON.stringify(v));
+    // "All" (or "Everyone") closes that part: the focus goes to the kind's All, not behind the sheet
+    for (const f of [{ cat: "food" }, { who: "Maya" }]) {
+      await view(f);
+      const at = await page.evaluate(() => {
+        const all = /** @type {HTMLElement} */ ($('#sheet [data-act="hfs-sub"][data-v=""]'));
+        all.focus();
+        all.click();
+        const e = /** @type {HTMLElement} */ (document.activeElement);
+        return e.dataset.act + ":" + e.dataset.v;
+      });
+      ok(at === "hfs-kind:", "what the search picked taken away: the focus stays in Filters " + at);
+    }
     await ctx.close();
   }
 

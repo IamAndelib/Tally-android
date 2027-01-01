@@ -78,7 +78,6 @@
     "owedStart": "Anfangs geschuldet",
     "openingHint": "Vor deinem ersten Eintrag hier",
     "owedNowHint": "Was du laut Karte jetzt schuldest",
-    "curLockedAria": "Währung: {{currency}}. Gesperrt: Dieses Konto hat Einträge",
     "add": "Konto hinzufügen",
     "nameIt": "Gib dem Konto einen Namen",
     "notNumber": "Der Kontostand ist keine Zahl",
@@ -94,6 +93,7 @@
     "delSpend": "Löschen ändert deine bisherigen Ausgaben.",
     "delGotOne": "Löschen ändert deine bisherigen Einnahmen.",
     "delGot": "Löschen ändert deine bisherigen Einnahmen.",
+    "delBoth": "Löschen ändert deine bisherigen Ausgaben und Einnahmen.",
     "usedByLend": "Das Darlehen an {{who}} nutzt es, darum lassen sich die Einträge nicht löschen",
     "usedByLoan": "Die Schuld bei {{who}} nutzt es, darum lassen sich die Einträge nicht löschen",
     "usedByLoans_one": "{{count}} Darlehen oder Schuld nutzt es, darum lassen sich die Einträge nicht löschen",
@@ -119,7 +119,16 @@
     "moveHas": "Die {{amount}} auf {{name}} ziehen mit um, dann wird {{name}} gelöscht",
     "moveOwes": "Die offenen {{amount}} von {{name}} ziehen mit um, dann wird {{name}} gelöscht",
     "moveThen": "Dann wird {{name}} gelöscht",
-    "archivedSt": "Archiviert"
+    "archivedSt": "Archiviert",
+    "curQ": "{{name}} auf {{cur}} ändern?",
+    "curLoans_one": "{{count}} Darlehen oder Schuld",
+    "curLoans_other": "{{count}} Darlehen oder Schulden",
+    "curCheck_one": "{{count}} Umbuchung prüfen",
+    "curCheck_other": "{{count}} Umbuchungen prüfen",
+    "curCents": "Cents bleiben gespeichert",
+    "curCleared": "{{who}}: gilt dann als beglichen",
+    "curStop": "{{who}}: Das Geld läuft auch über {{account}}",
+    "curStopFix": "Verschiebe zuerst diesen Eintrag"
   },
   "asset": {
     "fallbackName": "Sachwert",
@@ -541,6 +550,19 @@
     "onlyBorrowPays_other": "Es ist der einzige Eintrag: Die Schuld und ihre {{count}} Zahlungen werden gelöscht.",
     "editEntry": "Eintrag bearbeiten",
     "rename": "Umbenennen",
+    "join": {
+      "sameAs": "Dieselbe Person wie",
+      "title": "{{a}} und {{b}} zusammenlegen?",
+      "lend": "{{who}} schuldet dir insgesamt {{amount}}",
+      "borrow": "Du schuldest {{who}} insgesamt {{amount}}",
+      "names": "{{from}} heißt überall {{to}}",
+      "extras": "Extras: {{before}} → {{after}}",
+      "charges": "Gebühren: {{before}} → {{after}}",
+      "extrasDays": "Extras wandern auf andere Tage",
+      "chargesDays": "Gebühren wandern auf andere Tage",
+      "keep": "Beide behalten",
+      "join": "Zusammenlegen"
+    },
     "dueBefore": "Das Datum liegt vor dem Leihdatum",
     "payBefore": "Eine Zahlung vom {{date}} liegt davor",
     "alreadyPaid": "Schon {{amount}} zurückgezahlt",
@@ -555,8 +577,8 @@
       "lentOwes": "{{amount}} an {{who}} verliehen · {{who}} schuldet dir {{owed}}",
       "borrowed": "{{amount}} von {{who}} geliehen",
       "borrowedOwe": "{{amount}} von {{who}} geliehen · du schuldest {{owed}}",
-      "writtenOff": "Abgeschrieben",
-      "forgiven": "Als erlassen markiert",
+      "writtenOff": "Darlehen an {{who}} abgeschrieben: {{amount}}",
+      "forgiven": "{{amount}} von {{who}} erlassen",
       "gotBack": "{{amount}} zurückbekommen",
       "gotBackTip": "{{amount}} zurückbekommen + {{extra}} Extra",
       "gotBackIncl": "{{amount}} zurückbekommen, inkl. {{extra}} Extra",
@@ -606,7 +628,11 @@
     "editOut": "Ausgabe bearbeiten",
     "newIn": "Einnahme",
     "newOut": "Ausgabe",
-    "pickCat": "Wähle eine Kategorie"
+    "pickCat": "Wähle eine Kategorie",
+    "copy": "Kopieren",
+    "duplicate": "Duplizieren",
+    "copied": "Kopiert",
+    "notCopied": "Kopieren nicht möglich"
   },
   "entries": {
     "fullHistory": "Verlauf öffnen",
@@ -838,6 +864,12 @@
       "m": "Im {{month}} nichts ausgegeben",
       "y": "{{year}} nichts ausgegeben"
     },
+    "noneIn": {
+      "d": "An diesem Tag nichts erhalten",
+      "w": "In dieser Woche nichts erhalten",
+      "m": "Im {{month}} nichts erhalten",
+      "y": "{{year}} nichts erhalten"
+    },
     "open": {
       "d": "Diesen Tag auf Start öffnen",
       "w": "Diese Woche auf Start öffnen",
@@ -1044,6 +1076,33 @@
     "show_other": "{{count}} Einträge zeigen",
     "savedGone": "Gespeichert · nicht mehr in dieser Liste"
   },
+  "many": {
+    "bar": "Auswahl ändern",
+    "catTitle_one": "Kategorie für {{count}} Eintrag",
+    "catTitle_other": "Kategorie für {{count}} Einträge",
+    "accTitle_one": "Konto für {{count}} Eintrag",
+    "accTitle_other": "Konto für {{count}} Einträge",
+    "move_one": "{{count}} Eintrag nach {{account}} verschieben",
+    "move_other": "{{count}} Einträge nach {{account}} verschieben",
+    "changed_one": "{{count}} Eintrag geändert",
+    "changed_other": "{{count}} Einträge geändert",
+    "stay_one": "{{count}} Eintrag bleibt, wie er ist",
+    "stay_other": "{{count}} Einträge bleiben, wie sie sind",
+    "stayTransfer": "Die Umbuchung bleibt, wie sie ist",
+    "oneCur": "Wähle Einträge in einer einzigen Währung"
+  },
+  "kind": {
+    "button": "Art: {{kind}}, ändern",
+    "menu": "Art des Eintrags",
+    "owesNoMore": "{{who}} schuldet dir {{amount}} nicht mehr",
+    "oweNoMore": "Du schuldest {{who}} {{amount}} nicht mehr",
+    "chargeStays": "Die Gebühr von {{amount}} bleibt",
+    "extraStays": "Das Extra von {{amount}} bleibt",
+    "extraFirst": "Entferne zuerst das Extra",
+    "chargesFirst": "Entferne zuerst die Gebühren",
+    "whoPaid": "Wem hast du zurückgezahlt?",
+    "whoGot": "Wer hat dir zurückgezahlt?"
+  },
   "archive": {
     "title": "Archiviert",
     "open": "Archivierte Einträge",
@@ -1114,6 +1173,11 @@
     "body": "Alle Konten und Einträge auf diesem Handy gehen verloren.",
     "done": "Alle Daten gelöscht",
     "noBackup": "Ohne Backup löschen"
+  },
+  "oldView": {
+    "say": "Tally braucht eine neuere Version von Android System WebView. Aktualisiere sie und öffne Tally dann wieder. Deine Einträge sind sicher.",
+    "chrome": "Tally braucht eine neuere Version von Google Chrome. Aktualisiere sie und öffne Tally dann wieder. Deine Einträge sind sicher.",
+    "update": "Aktualisieren"
   },
   "native": {
     "err": {

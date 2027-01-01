@@ -239,7 +239,7 @@ an open question: the entry form says Spending · Received, which reads oddly fo
 - Settings → Privacy: **Hide balances**. Every balance and total shows as "••••": Home's account chips and Total,
   Assets' and Liabilities' totals and rows, and Plan's figure and limits once they exist.
 - Entry amounts in History stay visible, because #54 asks about balances.
-- An **eye** in the top bar (Home, Assets, Liabilities, Plan) shows them until Tally leaves the screen. They are hidden
+- An **eye** in the top bar (Home, Assets, Liabilities, Plan; History and its archive from 1.5.11, #92) shows them until Tally leaves the screen. They are hidden
   again every time Tally opens.
 - **Hiding is for a glance** (maintainer, beta feedback 2026-11-30): tapping an account, a loan or an asset opens its
   own sheet with its figures shown; the screen behind stays hidden, and closing the sheet or leaving Tally hides them

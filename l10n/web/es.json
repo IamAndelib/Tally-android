@@ -78,7 +78,6 @@
     "owedStart": "Lo que debías al inicio",
     "openingHint": "Antes de tu primer movimiento aquí",
     "owedNowHint": "Lo que la tarjeta dice que debes ahora",
-    "curLockedAria": "Moneda: {{currency}}. Bloqueada: esta cuenta tiene movimientos",
     "add": "Añadir cuenta",
     "nameIt": "Ponle un nombre a la cuenta",
     "notNumber": "Ese saldo no es un número",
@@ -95,6 +94,7 @@
     "delSpend": "Al eliminarlos, cambian tus gastos pasados.",
     "delGotOne": "Al eliminarlo, cambian tus ingresos pasados.",
     "delGot": "Al eliminarlos, cambian tus ingresos pasados.",
+    "delBoth": "Al eliminarlos, cambian tus gastos e ingresos pasados.",
     "usedByLend": "El préstamo a {{who}} la usa, así que sus movimientos no se pueden eliminar",
     "usedByLoan": "La deuda con {{who}} la usa, así que sus movimientos no se pueden eliminar",
     "usedByLoans_one": "{{count}} préstamo o deuda la usa, así que sus movimientos no se pueden eliminar",
@@ -126,7 +126,18 @@
     "moveHas": "Los {{amount}} de {{name}} también se mueven; después se elimina {{name}}",
     "moveOwes": "Los {{amount}} que debe {{name}} también se mueven; después se elimina {{name}}",
     "moveThen": "Después se elimina {{name}}",
-    "archivedSt": "Archivada"
+    "archivedSt": "Archivada",
+    "curQ": "¿Cambiar {{name}} a {{cur}}?",
+    "curLoans_one": "{{count}} préstamo o deuda",
+    "curLoans_many": "{{count}} préstamos o deudas",
+    "curLoans_other": "{{count}} préstamos o deudas",
+    "curCheck_one": "{{count}} transferencia por revisar",
+    "curCheck_many": "{{count}} transferencias por revisar",
+    "curCheck_other": "{{count}} transferencias por revisar",
+    "curCents": "los céntimos se guardan",
+    "curCleared": "{{who}}: quedará como saldado",
+    "curStop": "{{who}}: también usa la cuenta {{account}}",
+    "curStopFix": "Mueve primero ese movimiento"
   },
   "asset": {
     "fallbackName": "Bien",
@@ -554,6 +565,19 @@
     "onlyBorrowPays_other": "Es su único movimiento: se eliminan la deuda y sus {{count}} pagos.",
     "editEntry": "Editar movimiento",
     "rename": "Cambiar nombre",
+    "join": {
+      "sameAs": "La misma persona que",
+      "title": "¿Unir {{a}} y {{b}}?",
+      "lend": "{{who}} te debe {{amount}} en total",
+      "borrow": "Le debes {{amount}} en total a {{who}}",
+      "names": "{{from}} pasa a ser {{to}} en todas partes",
+      "extras": "Extras: {{before}} → {{after}}",
+      "charges": "Cargos: {{before}} → {{after}}",
+      "extrasDays": "Los extras pasan a otros días",
+      "chargesDays": "Los cargos pasan a otros días",
+      "keep": "Dejar las dos",
+      "join": "Unir"
+    },
     "dueBefore": "Esa fecha es anterior a cuando se prestó el dinero",
     "payBefore": "Hay un pago del {{date}} anterior a esa fecha",
     "alreadyPaid": "Ya hay {{amount}} devuelto",
@@ -568,8 +592,8 @@
       "lentOwes": "Prestaste {{amount}} a {{who}} · {{who}} te debe {{owed}}",
       "borrowed": "{{who}} te prestó {{amount}}",
       "borrowedOwe": "{{who}} te prestó {{amount}} · debes {{owed}}",
-      "writtenOff": "Dado por perdido",
-      "forgiven": "Marcada como perdonada",
+      "writtenOff": "Préstamo a {{who}} dado por perdido: {{amount}}",
+      "forgiven": "{{who}} te perdonó {{amount}}",
       "gotBack": "Cobraste {{amount}}",
       "gotBackTip": "Cobraste {{amount}} + {{extra}} de extra",
       "gotBackIncl": "Cobraste {{amount}}, incl. {{extra}} de extra",
@@ -619,7 +643,11 @@
     "editOut": "Editar gasto",
     "newIn": "Ingreso",
     "newOut": "Gasto",
-    "pickCat": "Elige una categoría"
+    "pickCat": "Elige una categoría",
+    "copy": "Copiar",
+    "duplicate": "Duplicar",
+    "copied": "Copiado",
+    "notCopied": "No se pudo copiar"
   },
   "entries": {
     "fullHistory": "Abrir Historial",
@@ -862,6 +890,12 @@
       "m": "No gastaste nada en {{month}}",
       "y": "No gastaste nada en {{year}}"
     },
+    "noneIn": {
+      "d": "No recibiste nada ese día",
+      "w": "No recibiste nada esa semana",
+      "m": "No recibiste nada en {{month}}",
+      "y": "No recibiste nada en {{year}}"
+    },
     "open": {
       "d": "Abrir este día en Inicio",
       "w": "Abrir esta semana en Inicio",
@@ -1077,6 +1111,38 @@
     "show_other": "Ver {{count}} movimientos",
     "savedGone": "Guardado · ya no está en esta lista"
   },
+  "many": {
+    "bar": "Cambiar la selección",
+    "catTitle_one": "Categoría para {{count}} movimiento",
+    "catTitle_many": "Categoría para {{count}} movimientos",
+    "catTitle_other": "Categoría para {{count}} movimientos",
+    "accTitle_one": "Cuenta para {{count}} movimiento",
+    "accTitle_many": "Cuenta para {{count}} movimientos",
+    "accTitle_other": "Cuenta para {{count}} movimientos",
+    "move_one": "Mover {{count}} movimiento a {{account}}",
+    "move_many": "Mover {{count}} movimientos a {{account}}",
+    "move_other": "Mover {{count}} movimientos a {{account}}",
+    "changed_one": "Se cambió {{count}} movimiento",
+    "changed_many": "Se cambiaron {{count}} movimientos",
+    "changed_other": "Se cambiaron {{count}} movimientos",
+    "stay_one": "{{count}} movimiento queda como está",
+    "stay_many": "{{count}} movimientos quedan como están",
+    "stay_other": "{{count}} movimientos quedan como están",
+    "stayTransfer": "La transferencia queda como está",
+    "oneCur": "Selecciona movimientos de una sola moneda"
+  },
+  "kind": {
+    "button": "Tipo: {{kind}}, cambiar",
+    "menu": "Tipo de movimiento",
+    "owesNoMore": "{{who}} ya no te debe {{amount}}",
+    "oweNoMore": "Ya no le debes {{amount}} a {{who}}",
+    "chargeStays": "El cargo de {{amount}} se queda",
+    "extraStays": "El extra de {{amount}} se queda",
+    "extraFirst": "Quita primero el extra",
+    "chargesFirst": "Quita primero los cargos",
+    "whoPaid": "¿A quién le devolviste?",
+    "whoGot": "¿Quién te devolvió?"
+  },
   "archive": {
     "title": "Archivados",
     "open": "Movimientos archivados",
@@ -1151,6 +1217,11 @@
     "body": "Se perderán todas las cuentas y movimientos de este teléfono.",
     "done": "Se eliminaron todos los datos",
     "noBackup": "Eliminar sin copia"
+  },
+  "oldView": {
+    "say": "Tally necesita una versión más reciente de Android System WebView. Actualízala y vuelve a abrir Tally. Tus notas están a salvo.",
+    "chrome": "Tally necesita una versión más reciente de Google Chrome. Actualízala y vuelve a abrir Tally. Tus notas están a salvo.",
+    "update": "Actualizar"
   },
   "native": {
     "err": {

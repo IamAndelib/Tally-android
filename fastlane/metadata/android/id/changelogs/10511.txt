@@ -1,0 +1,5 @@
+- Transaksi bisa diganti jenisnya: ketuk jenisnya di judul formulir.
+- Beberapa transaksi sekaligus: satu kategori atau akun untuk semua.
+- Gabungkan satu orang yang ditulis dua cara, dan betulkan mata uang akun.
+- Salin transaksi sebagai teks, atau duplikat untuk hari ini.
+- Pengingat menyebut setiap jumlah yang jatuh tempo.

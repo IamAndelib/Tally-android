@@ -30,6 +30,7 @@ final class SavedCopy {
         synchronized (LOCK) {
             next = json;
             nextSeq = seq;
+            failSeq = Math.min(failSeq, seq - 1); // a page started anew may use a refused save's number again
             if (writing) return;
             writing = true;
         }

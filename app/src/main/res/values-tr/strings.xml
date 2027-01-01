@@ -30,6 +30,9 @@
     <string name="n_due_was">Vade geçti: %1$s</string>
     <!-- %1$s: hâlâ borçlu olunan toplam tutar -->
     <string name="n_in_all">toplam %1$s</string>
+    <string name="n_line_was">%1$s: vade geçti, %2$s</string>
+    <string name="n_line_today">%1$s: vade bugün</string>
+    <string name="n_line_more">+ %1$s tane daha</string>
     <string name="n_record">Ödemeyi kaydet</string>
     <string name="n_plus_day">+1 gün</string>
     <string name="n_plus_week">+1 hafta</string>

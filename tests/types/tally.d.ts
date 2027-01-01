@@ -10,6 +10,7 @@ interface TallyBridge {
   appLanguage(): boolean;
   backupNow(id: number): void;
   backupStatus(): string;
+  copyText(text: string): number;
   fontScale(): number;
   getColors(): string | null;
   getLocale(): string;

@@ -473,6 +473,16 @@ function migrate(o) {
       ...(isDay(x.asOf) && day(x.asOf) === x.asOf ? { asOf: x.asOf } : {}), // a day that never was is no day
     }));
   uniq(s.assets);
+  /* a category that isn't there (a file changed by hand): Other, as cat() shows it, or the first of its kind. Add-ons and
+     free charges don't count in theirs. */
+  const okCat = new Set(s.cats.map(c => c.id)),
+    catOr = (id, type) => {
+      const [other, kind] = type === "income" ? ["otherin", "in"] : ["other", "out"];
+      return okCat.has(id) ? id : okCat.has(other) ? other : (s.cats.find(c => c.kind === kind) || { id: other }).id;
+    };
+  s.txns.forEach(t => {
+    if (t.cat && !t.feeOf && t.cat !== FREE_CHARGE) t.cat = catOr(t.cat, t.type);
+  });
   return s;
 }
 let S = blank();
@@ -530,6 +540,13 @@ function keepAside(t) {
     return false;
   }
 }
+/* localStorage brought up to the shell's newer copy, so what was changed or deleted since doesn't stay in it (#93) */
+function catchUp(kept) {
+  try {
+    localStorage.setItem(LS, kept.text);
+    localStorage.setItem(LS + ":seq", String(kept.seq)); // after the data, as in save()
+  } catch (e) {} // full or blocked: the shell's copy has it all, and wins again at the next start
+}
 /* Loads the saved notebook. Called once from the start-up code at the end, after every constant migrate() uses exists.
    Both copies are read, localStorage's and the shell's: the newer first (a tie: localStorage's), and the other when
    that one can't be read. Text that can't be read is kept aside, never dropped; with no readable copy at all the
@@ -549,6 +566,7 @@ function loadState() {
     if (n) {
       S = n;
       texts.slice(0, texts.indexOf(t)).forEach(keepAside); // a newer copy that couldn't be read: offered in Settings
+      if (newer && t === kept.text) catchUp(kept);
       return;
     }
   }
@@ -777,18 +795,21 @@ function spendItems(cur) {
 /* The part of what came in that has no category: a tip on a payback and the extras paid back on lendings (loanParts());
    like CHARGES, never a category's id. A tip's stored "otherin" is only for older versions and the CSV. */
 const EXTRAS = "_extras";
-/* what counts as received in currency cur, each as {date, amount, cat}: money received and the extras; never a loan's own
-   movement */
+/* what counts as received in currency cur, each as {date, amount, cat, of, at} (as spendItems()): money received and the
+   extras; never a loan's own movement */
 function receivedItems(cur) {
   const out = [];
   S.txns.forEach(
     t =>
       t.type === "income" &&
       inCur(t, cur) &&
-      out.push({ date: t.date, amount: t.amount, cat: isAddOn(t) ? EXTRAS : t.cat })
+      out.push({ date: t.date, amount: t.amount, cat: isAddOn(t) ? EXTRAS : t.cat, of: t.id })
   );
   loanParts().forEach(
-    p => p.as === "income" && p.cur === cur && out.push({ date: p.date, amount: p.amount, cat: EXTRAS })
+    p =>
+      p.as === "income" &&
+      p.cur === cur &&
+      out.push({ date: p.date, amount: p.amount, cat: EXTRAS, of: p.of, ...(p.at ? { at: p.at } : {}) })
   );
   return out;
 }
@@ -966,7 +987,14 @@ function withUndo(msg, change, fx, after) {
     drawn = () => !!$("#app").querySelector('.tx.en[data-v="' + CSS.escape(row) + '"]'),
     hist = V.screen === "history",
     near = row && (hist || drawn()) ? rowsAround([row]) : null; // where an entry saved out of its list goes
-  change();
+  try {
+    change();
+  } catch (e) {
+    /* failed part way: what it did so far goes, or the next save would store half a change */
+    Object.assign(S, before);
+    TXIX = LOANIX = LPC = RBC = null; // worked out on the half-made one
+    throw e;
+  }
   FX = fx || {};
   commit();
   FX = {};
@@ -1007,17 +1035,18 @@ const saveChecked = (mutate, date, msg, fx) =>
     closeSheet();
     withUndo(msg, mutate, fx);
   });
-/* whether change() would go through (it returns false when it can't): tried on copies of the entries, loans and assets,
+/* whether change() would go through (it returns false when it can't): tried on copies of the entries, loans, accounts and assets,
    as guardOverdraw() tries one, so nothing is changed */
 function tryChange(change) {
-  const { txns, loans, assets } = S;
+  const { txns, loans, accounts, assets } = S;
   S.txns = txns.map(t => ({ ...t }));
   S.loans = loans.map(l => ({ ...l }));
+  S.accounts = accounts.map(a => ({ ...a }));
   S.assets = assets.map(x => ({ ...x }));
   try {
     return change() !== false;
   } finally {
-    Object.assign(S, { txns, loans, assets });
+    Object.assign(S, { txns, loans, accounts, assets });
   }
 }
 /* every account's balance as it would be after a change, tried on copies so the real data is never touched */
@@ -1035,6 +1064,32 @@ function balancesAfter(change) {
     Object.assign(S, { txns, loans, accounts, assets });
   }
 }
+/* a balance below zero and lower than it was */
+const sinks = (n, o) => n < -0.0005 && n < o - 0.0005;
+/* the first day at whose end change() leaves an account (not a card) below zero and lower than it was, or "": for a
+   change to entries of several days, which can dip on any day in between. change() must leave every entry's day alone. */
+function firstDip(change) {
+  let after = [];
+  const ends = () => {
+      const b = openingBalances(),
+        out = [];
+      [...S.txns]
+        .sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0))
+        .forEach((t, i, all) => {
+          applyEntry(b, t);
+          if (!all[i + 1] || all[i + 1].date !== t.date) out.push({ date: t.date, b: { ...b } });
+        });
+      return out;
+    },
+    before = ends(),
+    own = S.accounts.filter(a => a.type !== "card");
+  balancesAfter(() => {
+    change();
+    after = ends();
+  });
+  const d = after.find((x, i) => own.some(a => sinks(x.b[a.id], before[i].b[a.id])));
+  return d ? d.date : "";
+}
 /* Money sources (not credit cards) shouldn't go below zero. Try the change on a copy first; if it would take an account
    below zero (now, or at the end of that day) and lower than it already was, ask before saving. */
 function guardOverdraw(mutate, date, proceed) {
@@ -1045,13 +1100,12 @@ function guardOverdraw(mutate, date, proceed) {
       mutate();
       d1 = balances(addDays(date, 1));
     });
-  const low = (n, o) => n < -0.0005 && n < o - 0.0005;
-  const bad = S.accounts.find(a => a.type !== "card" && (low(b1[a.id], b0[a.id]) || low(d1[a.id], d0[a.id])));
+  const bad = S.accounts.find(a => a.type !== "card" && (sinks(b1[a.id], b0[a.id]) || sinks(d1[a.id], d0[a.id])));
   if (!bad) {
     proceed();
     return;
   }
-  const now = low(b1[bad.id], b0[bad.id]),
+  const now = sinks(b1[bad.id], b0[bad.id]),
     had = now ? b0[bad.id] : d0[bad.id],
     will = now ? b1[bad.id] : d1[bad.id];
   const v = { account: bad.name, had: money(had, bad.currency), will: signed(will, bad.currency), day: dayLabel(date) },
@@ -1100,6 +1154,10 @@ const accUsers = id => {
   const on = t => !!t && (t.account === id || t.to === id);
   return S.txns.filter(t => on(t) && !(t.feeOf && on(entry(t.feeOf))));
 };
+/* transfer t has an amount of its own for what arrived: between two currencies, or one that differs from what left
+   (an account's currency put right since: relabel()) */
+const arrivedOwn = t =>
+  t.toAmount != null && (t.toAmount !== t.amount || (acc(t.account) || {}).currency !== (acc(t.to) || {}).currency);
 /* the loans and lendings that hold account id: one with an entry on it, cleared ones too */
 const accLoans = id => S.loans.filter(l => S.txns.some(t => t.type === "loan" && t.loan === l.id && t.account === id));
 /* transfer t is going, but the money its charge cost stays spent: the charge stands on its own, still in Charges */

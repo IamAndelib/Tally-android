@@ -344,6 +344,54 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   );
   const left = s.find(b => / after this$/.test(b[0]));
   ok(!!left && !/\d/.test(left[1]), "an opened entry hides the balance it left " + J(s));
+  /* the eye in History (#92): shows and hides that balance in place; the same choice everywhere */
+  const histBarActs = () =>
+    page.evaluate(() => [...document.querySelectorAll("#app .appbar button")].map(b => b.dataset.act));
+  ok(
+    J(await histBarActs()) === J(["home", "eye", "search-open", "sel-start"]),
+    "History's bar has the eye " + J(await histBarActs())
+  );
+  const leftNow = () =>
+    page.evaluate(() => {
+      const b = [...document.querySelectorAll("#app .txo .fbox")].find(x =>
+        / after this$/.test(x.querySelector(".bcap").textContent)
+      );
+      return b ? b.textContent : "";
+    });
+  await page.evaluate(() => window.scrollTo(0, 60));
+  /* a tap where the eye is: page.click() would scroll the pinned bar's page first */
+  const tapEye = async () => {
+    const r = await page.evaluate(() => $('#app .appbar [data-act="eye"]').getBoundingClientRect().toJSON());
+    await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
+    await page.waitForTimeout(250);
+  };
+  const rowY = () => page.evaluate(() => Math.round($("#app .txo").getBoundingClientRect().top)),
+    y0 = await rowY();
+  await tapEye();
+  ok(/\d/.test(await leftNow()), "a tap shows it, the entry still open " + (await leftNow()));
+  ok(Math.abs((await rowY()) - y0) <= 1, "and it stays where it was on screen " + [y0, await rowY()]);
+  ok(
+    await page.evaluate(() => document.activeElement === $('#app .appbar [data-act="eye"]')),
+    "the focus stays on the eye"
+  );
+  await tapEye();
+  ok((await leftNow()) !== "" && !/\d/.test(await leftNow()), "a second tap hides it");
+  await page.evaluate(() => {
+    archOpen();
+  });
+  await page.waitForTimeout(200);
+  ok(J(await histBarActs()) === J(["arch-back", "eye"]), "the archive has the eye too " + J(await histBarActs()));
+  await page.evaluate(() => {
+    S.settings.hide = false;
+    openHistory();
+  });
+  await page.waitForTimeout(200);
+  ok(!(await histBarActs()).includes("eye"), "no eye while Hide balances is off");
+  await page.evaluate(() => {
+    S.settings.hide = true;
+    openHistory();
+  });
+  await page.waitForTimeout(200);
 
   // 7. the balance check's notification and the loan reminders say no figures
   ok(await page.evaluate(() => checkText() === T("privacy.checkHidden")), "the balance check's text has no figures");
@@ -351,7 +399,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   let r = await lastRem();
   ok(r.check.text === "Tap to check" && !/\d/.test(r.check.text), "the shell gets that text " + J(r.check));
   ok(
-    r.dues.length === 2 && r.dues.every(x => x.amount === DOTS && !x.total),
+    r.dues.length === 2 && r.dues.every(x => (x.days ? !/amount|left|fmt/.test(J(x)) : x.amount === DOTS)),
     "the loan reminders' amounts are hidden " + J(r.dues)
   );
 
@@ -673,6 +721,51 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
       return S.settings.hide === true;
     }),
     "Delete all data keeps the preference"
+  );
+
+  // the message after a payment says what is still owed: with the balances shown again only for a look, it must not say
+  // it any more once Tally was left; its Undo stays
+  const loans = await page.evaluate(() => S.loans.length);
+  await page.evaluate(s => {
+    S = migrate(JSON.parse(s));
+    S.settings.hide = true;
+    S.loans.push({
+      id: "zz",
+      ts: 1,
+      kind: "lend",
+      person: "Sam",
+      account: S.accounts[0].id,
+      date: today(),
+      note: "",
+      status: "open",
+    });
+    S.txns.push({
+      id: "zd",
+      ts: 2,
+      date: today(),
+      type: "loan",
+      amount: 80,
+      account: S.accounts[0].id,
+      note: "",
+      loan: "zz",
+      dir: "out",
+      principal: true,
+    });
+    LOANIX = null;
+    commit();
+    SHOW_HIDDEN = true;
+    V.screen = "assets";
+    render();
+    loanOpen("zz");
+  }, J(demo));
+  await page.fill("#f-amt", "30");
+  await tap('#sheet [data-act="loan-pay"]');
+  const bar1 = await page.evaluate(() => $("#snack").textContent);
+  await leave();
+  const bar2 = await page.evaluate(() => [$("#snack").textContent, !!$('#snack [data-act="undo"]')]);
+  ok(
+    /50/.test(bar1) && !/\d/.test(bar2[0]) && bar2[1],
+    "left while a message said what is owed: no figure in it any more, Undo still there " + J([loans, bar1, bar2])
   );
 
   ok(errors.length === 0, "no page errors " + J(errors));

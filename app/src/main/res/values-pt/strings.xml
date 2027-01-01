@@ -30,6 +30,9 @@
     <string name="n_due_was">Venceu em %1$s</string>
     <!-- %1$s: o valor total ainda devido -->
     <string name="n_in_all">%1$s no total</string>
+    <string name="n_line_was">%1$s venceu em %2$s</string>
+    <string name="n_line_today">%1$s vence hoje</string>
+    <string name="n_line_more">+ %1$s mais</string>
     <string name="n_record">Registrar pagamento</string>
     <string name="n_plus_day">+1 dia</string>
     <string name="n_plus_week">+1 semana</string>

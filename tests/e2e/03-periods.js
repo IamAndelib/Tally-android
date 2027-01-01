@@ -226,6 +226,7 @@ const ok = (c, m) => {
     "selection clears when the period changes"
   );
   await act("sel-cancel");
+  await page.waitForTimeout(330); // sooner, a tap where the last one was is the second of a double tap
 
   // ---- Home period independent of History
   await act("home");

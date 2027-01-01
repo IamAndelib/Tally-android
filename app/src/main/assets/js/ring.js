@@ -185,7 +185,9 @@ function ringHTML(cats, o) {
           '"'
         : more
           ? moreSays(o.kind)
-          : "") +
+          : pick
+            ? ""
+            : ' aria-label="' + esc(catName(p.c)) + '"') +
       ">" +
       emblem(p.c, "ci") +
       (names

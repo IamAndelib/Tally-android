@@ -78,7 +78,6 @@
     "owedStart": "初始欠款",
     "openingHint": "在这里记第一笔之前",
     "owedNowHint": "卡上显示的当前欠款",
-    "curLockedAria": "货币：{{currency}}。已锁定：这个账户已有记录",
     "add": "添加账户",
     "nameIt": "请给账户起个名字",
     "notNumber": "余额不是有效的数字",
@@ -93,6 +92,7 @@
     "delSpend": "删除会改变过去的支出。",
     "delGotOne": "删除会改变过去的收入。",
     "delGot": "删除会改变过去的收入。",
+    "delBoth": "删除会改变过去的支出和收入。",
     "usedByLend": "借给{{who}}的钱用到了它，所以不能删除它的记录",
     "usedByLoan": "向{{who}}借的钱用到了它，所以不能删除它的记录",
     "usedByLoans_other": "有{{count}}笔借贷用到了它，所以不能删除它的记录",
@@ -112,7 +112,14 @@
     "moveHas": "{{name}}里的{{amount}}也会一起移过去，然后删除{{name}}",
     "moveOwes": "{{name}}的欠款{{amount}}也会一起移过去，然后删除{{name}}",
     "moveThen": "然后删除{{name}}",
-    "archivedSt": "已归档"
+    "archivedSt": "已归档",
+    "curQ": "把{{name}}改为{{cur}}？",
+    "curLoans_other": "{{count}}笔借贷",
+    "curCheck_other": "{{count}}笔转账需核对",
+    "curCents": "小数部分仍会保存",
+    "curCleared": "{{who}}的借贷将显示为已结清",
+    "curStop": "{{who}}的借贷也用到了{{account}}",
+    "curStopFix": "请先移动那条记录"
   },
   "asset": {
     "fallbackName": "资产",
@@ -528,6 +535,19 @@
     "onlyBorrowPays_other": "这是它唯一的记录：这笔借入和它的{{count}}笔还款会一并删除。",
     "editEntry": "编辑记录",
     "rename": "重命名",
+    "join": {
+      "sameAs": "同一个人：",
+      "title": "合并{{a}}和{{b}}？",
+      "lend": "{{who}}共欠你{{amount}}",
+      "borrow": "你共欠{{who}}{{amount}}",
+      "names": "{{from}}全部改为{{to}}",
+      "extras": "额外款：{{before}} → {{after}}",
+      "charges": "费用：{{before}} → {{after}}",
+      "extrasDays": "额外款会移到其他日期",
+      "chargesDays": "费用会移到其他日期",
+      "keep": "保留两个",
+      "join": "合并"
+    },
     "dueBefore": "这个日期早于借出或借入的日期",
     "payBefore": "{{date}}有一笔还款早于这个日期",
     "alreadyPaid": "已还{{amount}}",
@@ -542,8 +562,8 @@
       "lentOwes": "已借给{{who}}{{amount}} · {{who}}欠你{{owed}}",
       "borrowed": "已向{{who}}借入{{amount}}",
       "borrowedOwe": "已向{{who}}借入{{amount}} · 你欠{{owed}}",
-      "writtenOff": "已放弃收回",
-      "forgiven": "已标记为免还",
+      "writtenOff": "已放弃收回{{who}}欠你的{{amount}}",
+      "forgiven": "{{who}}已免除你欠的{{amount}}",
       "gotBack": "已收回{{amount}}",
       "gotBackTip": "已收回{{amount}} + 额外款{{extra}}",
       "gotBackIncl": "已收回{{amount}}，含额外款{{extra}}",
@@ -593,7 +613,11 @@
     "editOut": "编辑支出",
     "newIn": "收入",
     "newOut": "支出",
-    "pickCat": "请选择分类"
+    "pickCat": "请选择分类",
+    "copy": "复制",
+    "duplicate": "再记一笔",
+    "copied": "已复制",
+    "notCopied": "无法复制"
   },
   "entries": {
     "fullHistory": "打开明细",
@@ -814,6 +838,12 @@
       "m": "{{month}}没有支出",
       "y": "{{year}}年没有支出"
     },
+    "noneIn": {
+      "d": "那天没有收入",
+      "w": "那周没有收入",
+      "m": "{{month}}没有收入",
+      "y": "{{year}}年没有收入"
+    },
     "open": {
       "d": "在首页打开这一天",
       "w": "在首页打开这一周",
@@ -1011,6 +1041,28 @@
     "swap": "交换转出和转入",
     "savedGone": "已保存 · 已不在此列表中"
   },
+  "many": {
+    "bar": "更改所选",
+    "catTitle_other": "{{count}}条记录的分类",
+    "accTitle_other": "{{count}}条记录的账户",
+    "move_other": "把{{count}}条记录移到{{account}}",
+    "changed_other": "已更改{{count}}条记录",
+    "stay_other": "{{count}}条记录保持不变",
+    "stayTransfer": "这笔转账保持不变",
+    "oneCur": "请只选择同一种货币的记录"
+  },
+  "kind": {
+    "button": "类型：{{kind}}，更改",
+    "menu": "记录类型",
+    "owesNoMore": "{{who}}不再欠你{{amount}}",
+    "oweNoMore": "你不再欠{{who}}{{amount}}",
+    "chargeStays": "{{amount}}费用保留",
+    "extraStays": "{{amount}}额外款保留",
+    "extraFirst": "请先移除额外款",
+    "chargesFirst": "请先移除费用",
+    "whoPaid": "你还给了谁？",
+    "whoGot": "谁还了你？"
+  },
   "archive": {
     "title": "已归档",
     "open": "已归档的记录",
@@ -1077,6 +1129,11 @@
     "body": "这部手机上的所有账户和记录都将丢失。",
     "done": "所有数据已删除",
     "noBackup": "不备份直接删除"
+  },
+  "oldView": {
+    "say": "Tally 需要更新版本的 Android System WebView。请更新后重新打开 Tally。你的记录都还在。",
+    "chrome": "Tally 需要更新版本的 Google Chrome。请更新后重新打开 Tally。你的记录都还在。",
+    "update": "更新"
   },
   "native": {
     "err": {

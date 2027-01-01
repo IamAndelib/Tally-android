@@ -1,5 +1,7 @@
 // theme.js: the wallpaper palette (Android 12+) turned into Material 3's role colours, light and dark; colours inked
 // to read on the page's surface; the system bars told the surface colour; the phone's text size followed, capped.
+const fs = require("fs");
+const path = require("path");
 const { chromium, appUrl, launchOptions } = require("./harness");
 let fails = 0;
 const ok = (c, m) => {
@@ -168,6 +170,18 @@ const PALETTE = {
       "the system bars get that surface, light: " + JSON.stringify(r.bars)
     );
     await ctx.close();
+  }
+
+  // ---- the widget's + (and Unlock) takes the accent the open tab does: a phone's first and second can be blue and brown
+  for (const dir of ["values-v31", "values-night-v31"]) {
+    const xml = fs.readFileSync(path.join(__dirname, "../../app/src/main/res", dir, "colors.xml"), "utf8"),
+      from = ["w_btn_bg", "w_btn_fg"].map(
+        k => (xml.match(new RegExp('"' + k + '">@android:color/(\\w+?)_\\d+<')) || [])[1]
+      );
+    ok(
+      from.every(a => a === "system_accent2"),
+      dir + ": the widget's + follows the open tab's accent " + JSON.stringify(from)
+    );
   }
 
   // ---- no palette, a broken one, or unreadable text: Tally's own colours, nothing thrown

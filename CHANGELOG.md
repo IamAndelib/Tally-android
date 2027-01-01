@@ -5,6 +5,83 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.11] — 2027-01-01
+
+### Added
+
+- An entry can become another kind: tap its kind in the title of its form. Spending, money received, a transfer, lent,
+  borrowed, paid back and got back, with what you typed kept and the change said before you save.
+- Several entries at once: select them in History (or in a search) and pick one category or one account for all.
+- One person written two ways can be joined: rename one to the other's name, and their lists become one.
+- An account made in the wrong currency can be put right in its form. Every figure stays; only the currency changes.
+- An opened entry has Copy, its details as text for a chat or a note, and Duplicate, the same entry again for today
+  (#82).
+- A tap on the middle of the ring opens what came in while Home shows Received: by category, for a day, 8 weeks, a
+  month or a year, in green (#71).
+- The eye is in History too while Hide balances is on, so a balance can be looked at without going back to Home (#92).
+- In Spending, tap the date for the calendar and pick any day, week, month or year.
+- A tap on a month's bar in Spending's Year shows that month alone, its entries too. Tap it again for the whole year.
+
+### Changed
+
+- A loan reminder names every amount that is due, also after Tally stayed closed for days, each with its day. "+1 day"
+  and "+1 week" move the ones it shows.
+- Delete and Save changes sit side by side in an entry's form.
+- Spent | Received on Home has as much room under it as over it.
+- A payment on a loan or a lending also says what is still owed, or "all cleared". Writing off and forgiving say how
+  much, and for whom.
+- Headings and the small lines over or under a card start above the words in that card.
+- The widget's + and the Unlock button take the same colour of your wallpaper as the open tab.
+
+### Fixed
+
+- An account deleted just before Tally closes no longer stays behind in an older saved copy.
+- Selecting entries inside a search shows what can be done with them; before, nothing could be deleted or archived there.
+- A note changed on an entry with a very small charge no longer drops a charge its currency shows as 0.
+- A reminder whose time is jumped over by travelling east comes that same day, not the day after or, for a balance check
+  on one weekday, a week later.
+- An auto backup that is cut short, by Android or for lack of memory, is said and tried again.
+- Restore finds the newest copy also when the backup file itself is missing, broken or older because the last backup was
+  cut short, and waits for a cloud folder that is still loading its files. Its question no longer pops up over something
+  else when the folder answers late.
+- A balance check or evening reminder missed while the phone was off for days comes once it is on again, on a day for it.
+- The balance check opened from its notification starts at its heading, with many accounts too.
+- This week, opened from Summary in History, ends today and not on the week's last day.
+- A new due day picked for a loan is said in a message.
+- While the day of a loan or lending is changed, its due day's calendar follows: no due day before it.
+- Filters shows a category or person picked in a search, and that one stays when its own kind is picked. Spending is
+  offered there also when only a transfer's or loan's charge was spent.
+- A time tapped on the wheel counts at once, also when OK follows before the wheel has come to rest.
+- An entry whose category is missing, in a backup changed by hand, counts in Other on Home too. A category's long name
+  keeps its last line at a large text size.
+- A sum begun on the phone's keyboard, like 100-25, goes on in the calculator keypad.
+- After a question that closes its form too, TalkBack and a keyboard go on where the form was opened, and on a button of
+  the screen when what opened it is gone, like a deleted loan.
+- An entry that is part of a balance fix keeps its part when only its note or category changes. Before, the balance could
+  move when that fix had been changed since.
+- In Greek, a month standing alone is named Μάιος and no longer Μαΐου.
+- A search's "Search “coffee”" for a misspelt word is offered also with an amount beside it, like ">50".
+- On Android 9 to 11 a direct phone-to-phone transfer brings Tally's data along, as it does on newer versions.
+- Picking a backup folder in a slow cloud drive no longer makes Tally wait, and one that is still loading its files isn't
+  taken for an empty one: Tally asks before it writes there.
+- On Android 7, pressing Back and at once Home while Tally was still opening could stop it.
+- On a phone whose Google Chrome or Android System WebView is too old to run Tally, the page stayed empty: now it says
+  what to update, and that your notes are safe.
+- TalkBack names every category in Settings' ring, also when it is too full to show names, and says what the times,
+  Change and Allow in Settings are for. The currency button on Home's ring keeps its place.
+- Deleting an account that has both spending and money received names both.
+- Opened a second time by another app or in a new window, only one Tally stays open; before, two notebooks ran side by
+  side and the last one used could save over the other's entries.
+- The first tap after a swipe over Home's ring or Spending's chart works at once; Today and the date above took two.
+- A double tap no longer goes through to what its first tap opened: it could change the main currency, an entry's date or
+  the day Home shows.
+- A tap that leaves a loan's name field does what it was aimed at, and the name is still saved.
+- Android's Back shows Home from its top, also when the page before was scrolled down.
+- A finger that stops a rolling list no longer selects or lifts the row under it.
+- Dates being picked by drawing over the calendar go back when a call or a second finger interrupts.
+- Turning the phone with a finger on a row, or with a small menu open, no longer leaves the old layout behind; and a row
+  held while the page refreshes no longer leaves its picture on the screen.
+
 ## [1.5.10] — 2026-12-26
 
 ### Added

@@ -30,6 +30,9 @@
     <string name="n_due_was">Sudah jatuh tempo %1$s</string>
     <!-- %1$s: seluruh jumlah yang masih terutang -->
     <string name="n_in_all">total %1$s</string>
+    <string name="n_line_was">%1$s sudah jatuh tempo %2$s</string>
+    <string name="n_line_today">%1$s jatuh tempo hari ini</string>
+    <string name="n_line_more">+ %1$s lagi</string>
     <string name="n_record">Catat pembayaran</string>
     <string name="n_plus_day">+1 hari</string>
     <string name="n_plus_week">+1 minggu</string>

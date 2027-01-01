@@ -1,5 +1,5 @@
 // Loans and lendings, one way everywhere. Edit on a loan entry in History (or search) opens that entry's own form,
-// "Edit entry", made like the entry form (Amount · account chips, an archived one shown ticked · Note | Date · Due for
+// "Edit", made like the entry form (Amount · account chips, an archived one shown ticked · Note | Date · Due for
 // a draw · its add-ons · ✓ Save changes · Delete), with a preview of what the whole loan would come to; Save, Delete
 // and ✕ go back to History. The loan sheet: its title the person's name, a button that renames them in place; its
 // rows History's rows (the loan's emblem, a signed amount, the day and account), opening in place to "Still owed" and
@@ -206,7 +206,7 @@ const seed = () => ({
   let f = await form("#sheet");
   ok(
     f &&
-      f.title === "Edit entry" &&
+      f.title === "Edit" &&
       f.amt === "250.00" &&
       f.note === "first back" &&
       f.noteRow &&
@@ -216,8 +216,8 @@ const seed = () => ({
     "History → Edit on a payment opens Edit entry (amount, Note | Date row, no Due), not the loan " + J(f)
   );
   ok(
-    J(f.order) === J(["loandraw-save", "loanpay-del"]) && cl(f.save) === "Save changes" && cl(f.del) === "Delete",
-    "the form's foot: ✓ Save changes, then Delete " + J([f.order, f.save, f.del])
+    J(f.order) === J(["loanpay-del", "loandraw-save"]) && cl(f.save) === "Save changes" && cl(f.del) === "Delete",
+    "the form's foot: Delete and ✓ Save changes " + J([f.order, f.save, f.del])
   );
   ok(
     !(await page.evaluate(() => !!$('#sheet [data-act="loan-pay"]'))),
@@ -279,6 +279,51 @@ const seed = () => ({
   await undo();
   ok((await state()) === before, "Undo restores it exactly");
 
+  // 3b. a lending's day moved back: it can be due from that day on; next to nothing left is Cleared
+  await page.evaluate(() => {
+    closeSheet();
+    entry("r1").due = "2026-06-20";
+    const at = entry("r1").date;
+    loanDrawEdit("r1");
+    DP = /** @type {any} */ ({ id: "ed-date" });
+    dpSet(addDays(at, -5));
+  });
+  s = await page.evaluate(() => {
+    const due = /** @type {HTMLElement} */ ($("#ed-due"));
+    return [due.dataset.min === addDays(entry("r1").date, -5), due.getAttribute("aria-label")];
+  });
+  ok(s[0], "a lending moved to an earlier day: due from that day on");
+  ok(/^Due\b/.test(s[1]), "its due day is called that for TalkBack: " + s[1]);
+  s = await page.evaluate(() => {
+    closeSheet();
+    const was = JSON.stringify(S.txns);
+    entry("r1").amount = 33.333;
+    delete entry("r1").onTop;
+    S.txns = S.txns.filter(t => t.id !== "rf" && (t.id === "r1" || t.loan !== entry("r1").loan));
+    delete entry("r1").feeId;
+    S.txns.push({
+      ...entry("r1"),
+      id: "rp",
+      ts: entry("r1").ts + 1,
+      amount: 33.33,
+      dir: "in",
+      principal: undefined,
+      due: undefined,
+    });
+    LOANIX = null;
+    loanDrawEdit("r1");
+    const out = $("#sheet .p").textContent;
+    closeSheet();
+    S.txns = JSON.parse(was);
+    delete entry("r1").due;
+    LOANIX = null;
+    return out;
+  });
+  ok(
+    /Cleared/.test(cl(s)) && !/0\.00 in all/.test(cl(s)),
+    "a third of a cent left: Cleared, never $0.00 in all " + cl(s).slice(-160)
+  );
+
   // 4. the loan sheet: title, hero, History's rows
   await page.evaluate(() => {
     V.screen = "liabs";
@@ -324,8 +369,8 @@ const seed = () => ({
           ["Still owed", "$360.00"],
           ["Bank after this", "$1,380.00"],
         ]) &&
-      J(op.acts) === J(["loandraw-edit:Edit", "loanpay-del:Delete"]),
-    "an opened row: Still owed | ● Bank after this, Edit and Delete " + J(op)
+      J(op.acts) === J(["loandraw-edit:Edit", "tx-copy:Copy", "loanpay-del:Delete"]),
+    "an opened row: Still owed | ● Bank after this, Edit, Copy and Delete " + J(op)
   );
   await tap('#sheet .lhist .tx.en[data-v="d1"]');
   op = await opened();
@@ -559,6 +604,43 @@ const seed = () => ({
   s = await page.evaluate(() => $("#sheet .hero .t").textContent);
   ok(/^Lent from .*Cash on Fri, Jun 12$/.test(cl(s)), "one draw: Lent from ● Cash on … " + cl(s));
 
+  // what a payment leaves, and what is written off or forgiven, by name
+  const said = async (id, amt) => {
+    await load();
+    await page.evaluate(v => loanOpen(v), id);
+    await wait(200);
+    if (!amt) await tap('#sheet [data-act="loan-writeoff"]');
+    else {
+      await type("#f-amt", amt);
+      await tap('#sheet [data-act="loan-pay"]');
+    }
+    return (await snackText()).replace(/Undo$/, "");
+  };
+  ok((s = await said("L2", "10")) === "Got back $10.00 · Sam owes you $20.00", "part of a lending back: " + s);
+  ok((s = await said("L2", "30")) === "Got back $30.00 · all cleared", "all of it: " + s);
+  ok((s = await said("L1", "60")) === "Paid back $60.00 · you owe Maya $300.00", "part of a loan paid: " + s);
+  ok((s = await said("L2")) === "$30.00 to Sam written off", "written off: " + s);
+  /* amounts finer than a cent: the message says what the loan itself says */
+  for (const [owed, paid, says] of [
+    [30.006, "30.004", "all cleared"],
+    [30.004, "29.996", "Sam owes you $0.01"],
+  ]) {
+    await load();
+    await page.evaluate(n => {
+      const t = S.txns.find(x => x.loan === "L2" && x.principal);
+      t.amount = rnd(t.amount + n - loanInfo(loan("L2")).left);
+      LOANIX = null;
+      loanOpen("L2");
+    }, owed);
+    await wait(200);
+    await type("#f-amt", paid);
+    await tap('#sheet [data-act="loan-pay"]');
+    s = (await snackText()).replace(/Undo$/, "");
+    const left = await page.evaluate(() => money(loanInfo(loan("L2")).left, "USD"));
+    ok(s === "Got back $30.00 \u00b7 " + says, owed + " owed, " + paid + " paid (" + left + " left): " + s);
+  }
+  ok((s = await said("L5")) === "$70.00 from Kim forgiven", "forgiven: " + s);
+
   // 12. balances hidden: opened from a reminder, or History's Edit, the loan's own figures show
   await load(true);
   await page.evaluate(() => window.tallyOpen("loan:L1"));
@@ -654,6 +736,27 @@ const seed = () => ({
     "an archived entry: Delete or Cancel, no Archive " + J(s)
   );
   await choose("Cancel");
+
+  // 16. A due day picked on the loan's card: a message says the new one, as the card shows it; the same day again says nothing
+  await load();
+  const due = v =>
+    page.evaluate(d => {
+      $("#snack").innerHTML = "";
+      loanOpen("L1");
+      datePicker($("#f-due2"));
+      dpSet(d);
+      return [($("#snack .snack span") || {}).textContent || "", loanInfo(loan("L1")).nextDue || ""];
+    }, v);
+  s = [await due("2026-07-05"), await due("2026-07-05"), await due("")];
+  ok(
+    J(s) ===
+      J([
+        ["Due Sun, Jul 5", "2026-07-05"],
+        ["", "2026-07-05"],
+        ["No due date", ""],
+      ]),
+    "a new due day is said, the same one isn't " + J(s)
+  );
 
   ok(!errors.length, "no page errors " + J(errors));
   await browser.close();

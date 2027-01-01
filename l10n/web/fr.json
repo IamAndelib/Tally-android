@@ -78,7 +78,6 @@
     "owedStart": "Dû au départ",
     "openingHint": "Avant votre première opération ici",
     "owedNowHint": "Ce que vous devez maintenant selon la carte",
-    "curLockedAria": "Devise : {{currency}}. Verrouillée : ce compte a des opérations",
     "add": "Ajouter le compte",
     "nameIt": "Donnez un nom au compte",
     "notNumber": "Ce solde n’est pas un nombre",
@@ -95,6 +94,7 @@
     "delSpend": "Les supprimer modifie vos dépenses passées.",
     "delGotOne": "La supprimer modifie vos rentrées passées.",
     "delGot": "Les supprimer modifie vos rentrées passées.",
+    "delBoth": "Les supprimer modifie vos dépenses et vos rentrées passées.",
     "usedByLend": "Le prêt à {{who}} l’utilise : ses opérations ne peuvent pas être supprimées",
     "usedByLoan": "L’emprunt auprès de {{who}} l’utilise : ses opérations ne peuvent pas être supprimées",
     "usedByLoans_one": "{{count}} prêt ou emprunt l’utilise : ses opérations ne peuvent pas être supprimées",
@@ -126,7 +126,18 @@
     "moveHas": "Les {{amount}} de {{name}} sont déplacés aussi, puis {{name}} est supprimé",
     "moveOwes": "Les {{amount}} dus sur {{name}} sont déplacés aussi, puis {{name}} est supprimé",
     "moveThen": "Ensuite, {{name}} est supprimé",
-    "archivedSt": "Archivé"
+    "archivedSt": "Archivé",
+    "curQ": "Passer {{name}} en {{cur}} ?",
+    "curLoans_one": "{{count}} prêt ou emprunt",
+    "curLoans_many": "{{count}} prêts ou emprunts",
+    "curLoans_other": "{{count}} prêts ou emprunts",
+    "curCheck_one": "{{count}} virement à vérifier",
+    "curCheck_many": "{{count}} virements à vérifier",
+    "curCheck_other": "{{count}} virements à vérifier",
+    "curCents": "les centimes restent enregistrés",
+    "curCleared": "{{who}} : apparaîtra comme soldé",
+    "curStop": "{{who}} : utilise aussi {{account}}",
+    "curStopFix": "Déplacez d’abord cette opération"
   },
   "asset": {
     "fallbackName": "Bien",
@@ -554,6 +565,19 @@
     "onlyBorrowPays_other": "C’est sa seule opération : l’emprunt et ses {{count}} remboursements sont supprimés.",
     "editEntry": "Modifier l’opération",
     "rename": "Renommer",
+    "join": {
+      "sameAs": "La même personne que",
+      "title": "Réunir {{a}} et {{b}} ?",
+      "lend": "{{who}} vous doit {{amount}} au total",
+      "borrow": "Vous devez {{amount}} au total à {{who}}",
+      "names": "{{from}} devient {{to}} partout",
+      "extras": "Suppléments : {{before}} → {{after}}",
+      "charges": "Frais : {{before}} → {{after}}",
+      "extrasDays": "Les suppléments passent à d’autres jours",
+      "chargesDays": "Les frais passent à d’autres jours",
+      "keep": "Garder les deux",
+      "join": "Réunir"
+    },
     "dueBefore": "Cette date est antérieure au prêt ou à l’emprunt",
     "payBefore": "Un remboursement du {{date}} passe avant cette date",
     "alreadyPaid": "{{amount}} déjà remboursés",
@@ -568,8 +592,8 @@
       "lentOwes": "{{amount}} prêtés à {{who}} · {{who}} vous doit {{owed}}",
       "borrowed": "{{amount}} empruntés à {{who}}",
       "borrowedOwe": "{{amount}} empruntés à {{who}} · vous devez {{owed}}",
-      "writtenOff": "Abandonné",
-      "forgiven": "Dette effacée",
+      "writtenOff": "Abandonné : {{amount}} prêtés à {{who}}",
+      "forgiven": "Dette effacée : {{amount}} dus à {{who}}",
       "gotBack": "Récupéré : {{amount}}",
       "gotBackTip": "Récupéré : {{amount}} + {{extra}} de supplément",
       "gotBackIncl": "Récupéré : {{amount}}, dont {{extra}} de supplément",
@@ -619,7 +643,11 @@
     "editOut": "Modifier la dépense",
     "newIn": "Rentrée",
     "newOut": "Dépense",
-    "pickCat": "Choisissez une catégorie"
+    "pickCat": "Choisissez une catégorie",
+    "copy": "Copier",
+    "duplicate": "Dupliquer",
+    "copied": "Copié",
+    "notCopied": "Copie impossible"
   },
   "entries": {
     "fullHistory": "Ouvrir l’historique",
@@ -862,6 +890,12 @@
       "m": "Rien dépensé en {{month}}",
       "y": "Rien dépensé en {{year}}"
     },
+    "noneIn": {
+      "d": "Rien reçu ce jour-là",
+      "w": "Rien reçu cette semaine-là",
+      "m": "Rien reçu en {{month}}",
+      "y": "Rien reçu en {{year}}"
+    },
     "open": {
       "d": "Ouvrir ce jour dans Accueil",
       "w": "Ouvrir cette semaine dans Accueil",
@@ -1077,6 +1111,38 @@
     "show_other": "Voir {{count}} opérations",
     "savedGone": "Enregistré · n’est plus dans cette liste"
   },
+  "many": {
+    "bar": "Modifier la sélection",
+    "catTitle_one": "Catégorie pour {{count}} opération",
+    "catTitle_many": "Catégorie pour {{count}} d’opérations",
+    "catTitle_other": "Catégorie pour {{count}} opérations",
+    "accTitle_one": "Compte pour {{count}} opération",
+    "accTitle_many": "Compte pour {{count}} d’opérations",
+    "accTitle_other": "Compte pour {{count}} opérations",
+    "move_one": "Déplacer {{count}} opération vers {{account}}",
+    "move_many": "Déplacer {{count}} d’opérations vers {{account}}",
+    "move_other": "Déplacer {{count}} opérations vers {{account}}",
+    "changed_one": "{{count}} opération modifiée",
+    "changed_many": "{{count}} d’opérations modifiées",
+    "changed_other": "{{count}} opérations modifiées",
+    "stay_one": "{{count}} opération reste telle quelle",
+    "stay_many": "{{count}} d’opérations restent telles quelles",
+    "stay_other": "{{count}} opérations restent telles quelles",
+    "stayTransfer": "Le virement reste tel quel",
+    "oneCur": "Sélectionnez des opérations dans une seule devise"
+  },
+  "kind": {
+    "button": "Type : {{kind}}, modifier",
+    "menu": "Type d’opération",
+    "owesNoMore": "{{who}} ne vous doit plus {{amount}}",
+    "oweNoMore": "Vous ne devez plus {{amount}} à {{who}}",
+    "chargeStays": "Les frais de {{amount}} restent",
+    "extraStays": "Le supplément de {{amount}} reste",
+    "extraFirst": "Retirez d’abord le supplément",
+    "chargesFirst": "Retirez d’abord les frais",
+    "whoPaid": "Qui avez-vous remboursé ?",
+    "whoGot": "Qui vous a remboursé ?"
+  },
   "archive": {
     "title": "Archivées",
     "open": "Opérations archivées",
@@ -1151,6 +1217,11 @@
     "body": "Tous les comptes et toutes les opérations de ce téléphone seront perdus.",
     "done": "Toutes les données ont été supprimées",
     "noBackup": "Supprimer sans sauvegarde"
+  },
+  "oldView": {
+    "say": "Tally a besoin d’une version plus récente d’Android System WebView. Mettez-la à jour, puis rouvrez Tally. Vos notes sont en sécurité.",
+    "chrome": "Tally a besoin d’une version plus récente de Google Chrome. Mettez-la à jour, puis rouvrez Tally. Vos notes sont en sécurité.",
+    "update": "Mettre à jour"
   },
   "native": {
     "err": {

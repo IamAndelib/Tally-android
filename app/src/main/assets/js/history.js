@@ -335,6 +335,18 @@ function hfTally(list, key) {
   });
   return [...m.entries()].sort((a, b) => b[1] - a[1]);
 }
+/* filters f on kind k. A category or a person picked in a search, before any kind, stays while k has them */
+function hfAs(f, k) {
+  const c = !f.kind && f.cat && S.cats.find(x => x.id === f.cat),
+    who = !f.kind && f.who && S.loans.some(l => l.kind === k && loanWho(l) === f.who);
+  return { ...f, kind: k, cat: c && k === catSide(c) ? f.cat : "", who: who ? f.who : "", from: "", to: "" };
+}
+const catSide = c => (c.kind === "in" ? "in" : "out");
+/* what the last part of Filters lists: the kind's, or while there is none, that of what a search picked */
+function hfPart(f) {
+  const c = f.cat && S.cats.find(x => x.id === f.cat);
+  return f.kind || (c ? catSide(c) : f.who ? "who" : "");
+}
 const HF_TICK = '<span class="hftk" aria-hidden="true">✓</span>';
 /* a compact option: dimmed (aria-disabled, taps ignored) at 0 unless picked; its count is read with it */
 function hfChip(act, v, on, inner, n, o = {}) {
@@ -388,7 +400,7 @@ function hfSideChip(side) {
 }
 function hfBody() {
   const d = HFD,
-    kindOf = k => ({ ...d, kind: k, cat: "", who: "", from: "", to: "" });
+    part = hfPart(d);
   let h = '<div class="sec">' + TH("common.account") + '</div><div class="hfrow">';
   h += hfChip("hfs-acc", "", !d.acc, hfName(T("history.all")));
   histAccs().forEach(a => {
@@ -408,16 +420,16 @@ function hfBody() {
   h += '</div><div class="sec">' + TH("history.transactions") + '</div><div class="hfrow">';
   h += hfChip("hfs-kind", "", !d.kind, hfName(T("history.all")));
   HIST_KINDS.forEach(([k]) => {
-    if (!S.txns.some(t => histKind(t) === k)) return; // never had one
-    h += hfChip("hfs-kind", k, d.kind === k, hfName(T("history.kind." + k)), hfCount(kindOf(k)));
+    if (!S.txns.some(t => histIs(t, k, histBlank()))) return; // never had one
+    h += hfChip("hfs-kind", k, d.kind === k, hfName(T("history.kind." + k)), hfCount(hfAs(d, k)));
   });
   HIST_MORE.forEach(([k, has]) => {
     if (!S.txns.some(t => has(t, histBlank(), ""))) return;
-    h += hfChip("hfs-kind", k, d.kind === k, hfName(T("history.kind." + k)), hfCount(kindOf(k)));
+    h += hfChip("hfs-kind", k, d.kind === k, hfName(T("history.kind." + k)), hfCount(hfAs(d, k)));
   });
   h += "</div>";
-  if (d.kind === "out" || d.kind === "in") {
-    const rows = hfRows({ ...d, cat: "" }),
+  if (part === "out" || part === "in") {
+    const rows = hfRows({ ...d, kind: part, cat: "" }),
       cats = hfTally(rows, t => t.cat);
     if (d.cat && !cats.some(c => c[0] === d.cat)) cats.push([d.cat, 0]);
     h += '<div class="sec">' + TH("history.category") + '</div><div class="hfrow">';
@@ -427,19 +439,19 @@ function hfBody() {
       if (c) h += hfChip("hfs-sub", id, d.cat === id, chipEmb(c) + hfName(catName(c)), n, { k: "cat", cls: "lead" });
     });
     h += "</div>";
-  } else if (d.kind === "lend" || d.kind === "borrow") {
+  } else if (part === "lend" || part === "borrow" || part === "who") {
     const people = hfTally(hfRows({ ...d, who: "" }), t => t.loan && loan(t.loan) && loanWho(loan(t.loan)));
     if (d.who && !people.some(p => p[0] === d.who)) people.push([d.who, 0]);
     h +=
       '<div class="sec">' +
-      TH(d.kind === "lend" ? "history.lentSec" : "history.borrowedSec") +
+      TH(part === "who" ? "search.group.who" : part === "lend" ? "history.lentSec" : "history.borrowedSec") +
       '</div><div class="hfrow">';
     h += hfChip("hfs-sub", "", !d.who, hfName(T("history.everyone")), null, { k: "who" });
     people.forEach(([who, n]) => {
       h += hfChip("hfs-sub", who, d.who === who, hfName(who), n, { k: "who" });
     });
     h += "</div>";
-  } else if (d.kind === "xfer") {
+  } else if (part === "xfer") {
     h +=
       '<div class="sec">' +
       TH("history.between") +
@@ -933,14 +945,47 @@ function histParts() {
       (r.next < list.length ? '<div class="hmore" data-next="' + r.next + '"></div>' : ""),
   };
 }
-/* the selection bar's title: only the count shows (a phrase of the longest words can't fit beside four buttons on a
-   small phone), and TalkBack reads the whole phrase ("2 selected") */
+/* the selection bar's title: only the count shows, and TalkBack reads the whole phrase ("2 selected") */
 const selTitle = n =>
   '<h1 aria-label="' +
   TH("history.selected", { count: n }) +
   '"><span aria-hidden="true">' +
   esc(countText(n)) +
   "</span></h1>";
+/* what can be done with the selection, at the bottom edge under the thumb (change.js: selCan). Two currencies picked:
+   Account looks off and says why when tapped */
+function selBar() {
+  const can = selCan([...V.sel]),
+    none = !V.sel.size,
+    act = (what, icon, text, off, say, why) =>
+      '<button data-act="' +
+      what +
+      '"' +
+      (say ? ' aria-label="' + TH(say) + '"' : "") +
+      (off ? " disabled" : why ? ' aria-disabled="true"' : "") +
+      ">" +
+      icon +
+      "<span>" +
+      TH(text) +
+      "</span></button>";
+  return (
+    '<div class="selbar" role="group" aria-label="' +
+    TH("many.bar") +
+    '">' +
+    act("sel-cat", icSym(ICONS.category[0]), "history.category", !can.list.length) +
+    act(
+      "sel-acc",
+      icSym(ICONS.account_balance_wallet[0]),
+      "common.account",
+      !can.list.length || (can.cur.length === 1 && !can.to.length),
+      "",
+      can.cur.length > 1
+    ) +
+    act("sel-arch", icArchive(), "account.archive", none, "history.archSel") +
+    act("sel-del", ic("delete"), "common.delete", none, "history.delSel") +
+    "</div>"
+  );
+}
 /* is every row listed in History selected (the select-all button then clears) */
 const histAllSelected = () => selRows(HLIST).every(t => V.sel.has(t.id));
 function historyView() {
@@ -961,20 +1006,6 @@ function historyView() {
       TH(all ? "history.clearSel" : "history.selAll") +
       '">' +
       (all ? icDeselect() : ic("selectall")) +
-      "</button>" +
-      '<button class="icon" data-act="sel-arch" aria-label="' +
-      TH("history.archSel") +
-      '"' +
-      (n ? "" : " disabled") +
-      ">" +
-      icArchive() +
-      "</button>" +
-      '<button class="icon" data-act="sel-del" aria-label="' +
-      TH("history.delSel") +
-      '"' +
-      (n ? "" : " disabled") +
-      ">" +
-      ic("delete") +
       "</button></header>";
   } else if (V.find) h = findBar();
   else
@@ -986,6 +1017,7 @@ function historyView() {
       "</button><h1>" +
       TH("common.history") +
       "</h1>" +
+      eyeBtn() +
       searchBtn() +
       (selRows(HLIST).length
         ? '<button class="icon" data-act="sel-start" aria-label="' +
@@ -999,6 +1031,7 @@ function historyView() {
      status says the count of this draw (findDraw says it again after each pause) */
   if (V.find) FIND_SAID = p.body && !p.idle ? T("history.count", { count: listRows(HLIST).length }) : "";
   /* the bar and the period / Filters row in one block that stays at the top while the entries scroll (histPin) */
+  const sel = V.sel ? selBar() : "";
   return V.find
     ? '<div class="hpin">' +
         h +
@@ -1008,8 +1041,9 @@ function historyView() {
         p.head +
         '</div></div><div id="hbody">' +
         p.body +
-        "</div>"
-    : '<div class="hpin">' + h + '<div class="hhd">' + p.head + "</div></div>" + p.body;
+        "</div>" +
+        sel
+    : '<div class="hpin">' + h + '<div class="hhd">' + p.head + "</div></div>" + p.body + sel;
 }
 /* The pinned block (docs/specs/history-archive.md, A): the bar and the period / Filters row stay at the top while the
    entries scroll, and under them the heading of the month in view (.hsec.pin, CSS position: sticky). Its height, which
@@ -1144,7 +1178,9 @@ function archiveView() {
     ic("back") +
     "</button><h1>" +
     TH("archive.title") +
-    "</h1></header></div>" +
+    "</h1>" +
+    eyeBtn() +
+    "</header></div>" +
     body
   );
 }

@@ -165,7 +165,7 @@ const ok = (c, m) => {
   await tap("#ring .dwrap");
   const dayView = () =>
     page.evaluate(() => ({
-      head: document.querySelector("#sm .cal-h b").textContent,
+      head: document.querySelector("#sm .cal-h .plabel").textContent,
       later: document.querySelector('#sm [data-act="sm-nav"][data-v="1"]').disabled,
       pie: !!document.querySelector("#sm .smchart .smpie svg"),
       bars: document.querySelectorAll("#sm .smcol, #sm .smrow").length,
@@ -224,7 +224,7 @@ const ok = (c, m) => {
   );
   /* Home on a day: the Summary opens on that day */
   await tap("#ring .dwrap");
-  ok((await txt("#sm .cal-h b")) === (await txt(".pnav .plabel")), "the donut of a day opens that day");
+  ok((await txt("#sm .cal-h .plabel")) === (await txt(".pnav .plabel")), "the donut of a day opens that day");
   await tap('#sheet [data-act="close"]');
   await page.waitForTimeout(300); // a tap right where one just closed the sheet is dropped
   await tap('[data-act="go-today"]');
@@ -234,13 +234,13 @@ const ok = (c, m) => {
   ok((await page.$$("#sheet .smrow")).length === 8, "8 week rows");
   await tap('#sheet [data-act="sm-mode"][data-v="m"]');
   ok(!!(await page.$("#sheet .smpie svg")), "month pie");
-  const lbl0 = await txt("#sm .cal-h b");
+  const lbl0 = await txt("#sm .cal-h .plabel");
   await tap('#sheet [data-act="sm-nav"][data-v="-1"]');
-  ok((await txt("#sm .cal-h b")) !== lbl0, "‹ moves the window");
+  ok((await txt("#sm .cal-h .plabel")) !== lbl0, "‹ moves the window");
   /* back to Days: the last day of the month on screen */
   await tap('#sheet [data-act="sm-mode"][data-v="d"]');
   const lastDay = await page.evaluate(() => capFirst(dayName(monthEnd(shiftMonth(today().slice(0, 7), -1)))));
-  ok((await txt("#sm .cal-h b")) === lastDay, "Days after a month back: its last day " + lastDay);
+  ok((await txt("#sm .cal-h .plabel")) === lastDay, "Days after a month back: its last day " + lastDay);
   await tap('#sheet [data-act="close"]');
   await page.waitForTimeout(300); // a tap right where one just closed the sheet is dropped
   await tap(".balbar");

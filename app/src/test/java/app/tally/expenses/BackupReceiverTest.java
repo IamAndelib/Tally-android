@@ -2,14 +2,18 @@ package app.tally.expenses;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.AlarmManager;
+import android.app.Notification;
+import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
+import android.os.Looper;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -342,5 +346,146 @@ public class BackupReceiverTest {
         assertEquals(1, nm.getActiveNotifications().length);
         BackupReceiver.setConfig(ctx, "{\"on\":false}");
         assertEquals(0, nm.getActiveNotifications().length);
+    }
+
+    // ---------- cut short ----------
+
+    private Notification notice() {
+        return shadowOf((NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE)).getNotification(3);
+    }
+
+    /** The alarm comes, and its work is done. */
+    private void nightly() throws Exception {
+        ctx.sendBroadcast(new Intent(ctx, BackupReceiver.class).setAction(BackupReceiver.A_BACKUP));
+        shadowOf(Looper.getMainLooper()).idle();
+        for (Thread t : Thread.getAllStackTraces().keySet()) if (BackupReceiver.THREAD.equals(t.getName())) t.join(10_000);
+    }
+
+    /** Out of memory half-way: said, as any other failure is, and gone once a backup lands. */
+    @Test
+    public void aBackupThatRanOutOfMemoryIsSaid() throws Exception {
+        BackupReceiver.setData(ctx, notebook("a"));
+        folder.onWrite = () -> { throw new OutOfMemoryError("test"); };
+        nightly();
+        assertEquals(BackupReceiver.E_WRITE, status().getString("error"));
+        assertNotNull(notice());
+        nightly();
+        assertEquals(notebook("a"), folder.text(NAME));
+        assertEquals("", status().getString("error"));
+        assertNull(notice());
+    }
+
+    /** Android ended Tally in the middle of one: the next time Tally runs it is said, and tried again. */
+    @Test
+    public void aBackupCutShortIsTriedAgain() throws Exception {
+        BackupReceiver.setConfig(ctx, "{\"on\":true,\"h\":11,\"m\":0}"); // an hour ago
+        BackupReceiver.setData(ctx, notebook("a"));
+        ctx.getSharedPreferences("tally_backup", Context.MODE_PRIVATE).edit().putLong("ran", now).putBoolean("began", true).commit();
+        BackupReceiver.schedule(ctx);
+        long in = alarms().get(0).getTriggerAtMs() - now;
+        assertTrue("armed in " + in + " ms", in >= 60_000 && in < 120_000);
+        assertEquals(BackupReceiver.E_WRITE, status().getString("error"));
+        nightly();
+        assertEquals("", status().getString("error"));
+        BackupReceiver.schedule(ctx);
+        assertTrue(alarms().get(0).getTriggerAtMs() - now > 22 * 3600_000L); // tomorrow's
+    }
+
+    // ---------- the copy beside it, and a folder still loading ----------
+
+    @Test
+    public void theCopyBesideItIsReadWhenTheBackupIsMissingOrBroken() throws Exception {
+        folder.put(TEMP, notebook("newest"));
+        ctx.getSharedPreferences("tally_backup", Context.MODE_PRIVATE).edit().putLong("last", now).commit(); // the last one that went well
+        assertEquals(notebook("newest"), readAuto().getString("text"));
+        assertEquals("newer than that, no day known", 0, readAuto().getLong("when"));
+        assertFalse(readAuto().has("none"));
+        folder.put(NAME, notebook("newest").substring(0, 20)); // the write stopped here
+        assertEquals(notebook("newest"), readAuto().getString("text"));
+        folder.put(NAME, notebook("older")); // whole, but the last backup got no further than the copy
+        assertEquals(notebook("newest"), readAuto().getString("text"));
+        assertEquals(0, readAuto().getLong("when"));
+        folder.put(NAME, notebook("newest")); // written too, only the copy couldn't be deleted
+        assertEquals(notebook("newest"), readAuto().getString("text"));
+        assertEquals(now, readAuto().getLong("when"));
+        folder.unreadable = TEMP;
+        assertEquals(notebook("newest"), readAuto().getString("text"));
+        folder.unreadable = null;
+        folder.faulty = TEMP; // the folder's app fails on the copy alone: the backup itself is there
+        assertEquals(notebook("newest"), readAuto().getString("text"));
+        folder.faulty = null;
+        folder.remove(NAME);
+        folder.put(TEMP, notebook("newest").substring(0, 20)); // no use either
+        assertTrue(readAuto().getBoolean("none"));
+    }
+
+    @Test
+    public void theCopyIsReadWhenTheBackupCantBeOpened() throws Exception {
+        folder.put(NAME, notebook("old"));
+        folder.unreadable = NAME;
+        assertEquals(BackupReceiver.E_READ, readAuto().getString("error"));
+        folder.put(TEMP, notebook("newest"));
+        assertEquals(notebook("newest"), readAuto().getString("text"));
+    }
+
+    @Test
+    public void theOnlyWholeCopyIsNeverWrittenOverFirst() throws Exception {
+        folder.put(NAME, notebook("newest").substring(0, 20)); // the write stopped here, the copy beside it is whole
+        folder.put(TEMP, notebook("newest"));
+        BackupReceiver.setData(ctx, notebook("later"));
+        folder.locked = day(now); // no room for one more file
+        assertEquals(BackupReceiver.E_WRITE, BackupReceiver.run(ctx, false));
+        assertEquals(notebook("newest"), folder.text(TEMP));
+        folder.locked = null;
+        assertNull(BackupReceiver.run(ctx, false));
+        assertEquals(day(now), folder.written.get(0)); // whole there, before the copy goes
+        assertEquals(notebook("later"), folder.text(NAME));
+        assertNull(folder.text(TEMP));
+    }
+
+    @Test
+    public void theDaysOfAFolderStillLoadingAreWaitedFor() throws Exception {
+        folder.put(day(now), notebook("a"));
+        BackupReceiver.loadWait = 1;
+        folder.loading = 3;
+        JSONObject o = readAuto();
+        assertTrue(o.getBoolean("none"));
+        assertEquals(1, o.getJSONArray("days").length());
+        folder.loading = 1000; // one that never ends is not waited for at every look
+        long at = android.os.SystemClock.elapsedRealtime();
+        readAuto();
+        assertTrue(android.os.SystemClock.elapsedRealtime() - at <= 11);
+        folder.loading = 0;
+    }
+
+    @Test
+    public void aFolderStillLoadingIsAskedAgain() throws Exception {
+        folder.put(NAME, notebook("a"));
+        BackupReceiver.loadWait = 1;
+        folder.loading = 3;
+        assertEquals(notebook("a"), readAuto().getString("text"));
+        BackupReceiver.setData(ctx, notebook("b"));
+        folder.loading = 2;
+        assertNull(BackupReceiver.run(ctx, false));
+        assertEquals(Arrays.asList(day(now), NAME), folder.names()); // no second file beside it
+    }
+
+    /** Ten looks and still loading: a backup may be there, so the folder isn't called empty (the page then asks). */
+    @Test
+    public void aFolderThatNeverStopsLoadingIsNotAnEmptyOne() throws Exception {
+        BackupReceiver.loadWait = 1;
+        folder.loading = 100000;
+        JSONObject o = readAuto();
+        folder.loading = 0;
+        assertFalse(o.has("none"));
+        assertEquals(BackupReceiver.E_READ, o.getString("error"));
+        assertTrue(readAuto().getBoolean("none")); // loaded, and really empty
+    }
+
+    @Test
+    public void aFolderWhoseAppDoesNotAnswerIsNotAnEmptyOne() throws Exception {
+        folder.silent = true;
+        assertFalse(readAuto().has("none"));
+        assertEquals(BackupReceiver.E_READ, readAuto().getString("error"));
     }
 }
