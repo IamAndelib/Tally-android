@@ -737,6 +737,27 @@ const seed = () => ({
   );
   await choose("Cancel");
 
+  // 16. A due day picked on the loan's card: a message says the new one, as the card shows it; the same day again says nothing
+  await load();
+  const due = v =>
+    page.evaluate(d => {
+      $("#snack").innerHTML = "";
+      loanOpen("L1");
+      datePicker($("#f-due2"));
+      dpSet(d);
+      return [($("#snack .snack span") || {}).textContent || "", loanInfo(loan("L1")).nextDue || ""];
+    }, v);
+  s = [await due("2026-07-05"), await due("2026-07-05"), await due("")];
+  ok(
+    J(s) ===
+      J([
+        ["Due Sun, Jul 5", "2026-07-05"],
+        ["", "2026-07-05"],
+        ["No due date", ""],
+      ]),
+    "a new due day is said, the same one isn't " + J(s)
+  );
+
   ok(!errors.length, "no page errors " + J(errors));
   await browser.close();
   process.exit(fails ? 1 : 0);

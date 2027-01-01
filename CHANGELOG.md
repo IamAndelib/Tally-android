@@ -35,7 +35,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- An account deleted just before Tally closes no longer stays behind in an older saved copy (#93).
+- An account deleted just before Tally closes no longer stays behind in an older saved copy.
 - Selecting entries inside a search shows what can be done with them; before, nothing could be deleted or archived there.
 - A note changed on an entry with a very small charge no longer drops a charge its currency shows as 0.
 - A reminder whose time is jumped over by travelling east comes that same day, not the day after or, for a balance check
@@ -46,11 +46,24 @@ and versions follow [Semantic Versioning](https://semver.org/).
   else when the folder answers late.
 - A balance check or evening reminder missed while the phone was off for days comes once it is on again, on a day for it.
 - The balance check opened from its notification starts at its heading, with many accounts too.
-- Duplicate is for today also while Home shows an earlier day or month.
 - This week, opened from Summary in History, ends today and not on the week's last day.
+- A new due day picked for a loan is said in a message.
+- While the day of a loan or lending is changed, its due day's calendar follows: no due day before it.
+- Filters shows a category or person picked in a search, and that one stays when its own kind is picked. Spending is
+  offered there also when only a transfer's or loan's charge was spent.
+- A time tapped on the wheel counts at once, also when OK follows before the wheel has come to rest.
+- An entry whose category is missing, in a backup changed by hand, counts in Other on Home too. A category's long name
+  keeps its last line at a large text size.
 - A sum begun on the phone's keyboard, like 100-25, goes on in the calculator keypad.
 - After a question that closes its form too, TalkBack and a keyboard go on where the form was opened.
 - A search's "Search “coffee”" for a misspelt word is offered also with an amount beside it, like ">50".
+- On Android 9 to 11 a direct phone-to-phone transfer brings Tally's data along, as it does on newer versions.
+- Picking a backup folder in a slow cloud drive no longer makes Tally wait.
+- On a phone whose Google Chrome or Android System WebView is too old to run Tally, the page stayed empty: now it says
+  what to update, and that your notes are safe.
+- TalkBack names every category in Settings' ring, also when it is too full to show names, and says what the times,
+  Change and Allow in Settings are for. The currency button on Home's ring keeps its place.
+- Deleting an account that has both spending and money received names both.
 - Opened a second time by another app or in a new window, Tally shows the one already open; before, two notebooks ran
   side by side and the last one used could save over the other's entries.
 - The first tap after a swipe over Home's ring or Spending's chart works at once; Today and the date above took two.

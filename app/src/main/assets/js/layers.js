@@ -474,9 +474,11 @@ function dpSet(v) {
       due = i.draws.filter(t => i.rem[t.id] > 0 && t.due && t.due <= by),
       list = due.length ? due : S.txns.filter(x => x.id === F.dueDraw);
     if (!list.length) return;
+    const moved = list.some(t => (t.due || "") !== v);
     list.forEach(t => (t.due = v));
     commit();
     loanRedraw();
+    if (moved) snack(v ? T("loan.rowDue", { date: dayLabel(v) }) : T("loan.noDue"));
   }
 }
 /* Settings → Region → Time format: "24" (the default) or "12" */

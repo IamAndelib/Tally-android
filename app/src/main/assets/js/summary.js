@@ -189,12 +189,18 @@ function smPartRows(k) {
    or the year, or the month picked in it */
 function smPeriod() {
   const [s, e] = SM.span,
-    f = k === CHARGES ? { kind: "charges" } : k === EXTRAS ? { kind: "extras" } : { kind: SM.kind, cat: k },
-    p =
-      SM.mode === "w"
-        ? { period: "range", anchor: s, rs: s, re: e > today() ? today() : e }
-        : { period: { d: "day", m: "month", y: "year" }[SM.mode], anchor: s, rs: null, re: null };
-  return [f, p];
+    t = today(),
+    period = { d: "day", w: "range", m: "month", y: smOne() ? "month" : "year" }[SM.mode],
+    rg = period === "range";
+  return { period, anchor: s, rs: rg ? s : null, re: rg ? (e > t ? t : e) : null };
+}
+/* History's filters and period for part k on screen: the category on Spending or Received, the Charges kind (which also
+   lists the purchases with a charge, counted here in their categories) or the Extras kind */
+function smHist(k) {
+  return [
+    k === CHARGES ? { kind: "charges" } : k === EXTRAS ? { kind: "extras" } : { kind: SM.kind, cat: k },
+    smPeriod(),
+  ];
 }
 /* what History lists for part k (smHist), counted as History counts its rows (histRows) */
 function smHistCount(k) {

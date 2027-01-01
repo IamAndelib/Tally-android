@@ -396,6 +396,70 @@ const J = x => JSON.stringify(x);
     "a copy of a transfer never goes to its own account: " + JSON.stringify(sides)
   );
 
+  /* too few open accounts: the account form first, and once it is saved the copy is there, whole */
+  const few = async (id, name) => {
+    const c = await browser.newContext({ viewport: { width: 380, height: 844 } }),
+      q = await c.newPage();
+    q.on("pageerror", e => errors.push(String(e)));
+    await q.goto(appUrl);
+    await q.evaluate(
+      ([id]) => {
+        const A = (id, archived) => ({ id, name: id, type: "bank", currency: "USD", opening: 100, archived });
+        const T = (id, type, amount, more) => ({
+          id,
+          ts: 1,
+          date: "2026-06-01",
+          type,
+          amount,
+          account: "x",
+          note: "",
+          ...more,
+        });
+        S = migrate({
+          ...JSON.parse(JSON.stringify(S)),
+          settings: { ...S.settings, cur: "USD" },
+          accounts: [A("x", id !== "tr"), A("y", true)],
+          loans: [
+            { id: "L", ts: 1, kind: "lend", person: "Sam", account: "x", date: "2026-06-01", note: "", status: "open" },
+          ],
+          txns: [
+            T("tr", "transfer", 5, { to: "y", note: "savings" }),
+            T("sp", "expense", 7, { cat: "food", payee: "Cafe", note: "lunch" }),
+            T("le", "loan", 9, { loan: "L", principal: true, dir: "out", note: "taxi" }),
+          ],
+        });
+        commit();
+        dupEntry(id);
+      },
+      [id]
+    );
+    await q.fill("#f-name", name);
+    await q.evaluate(() => $('#sheet [data-act="acc-save"]').click());
+    await q.waitForTimeout(450);
+    const r = await q.evaluate(() => {
+      const v = s => ($(s) || {}).value || "";
+      const n = id => (acc(id) || {}).name || "";
+      return [
+        F && F.kind,
+        v("#f-amt"),
+        v("#f-note"),
+        F && n(F.from || F.account),
+        F && n(F.to),
+        v("#f-payee") + v("#f-person"),
+      ];
+    });
+    await c.close();
+    return r;
+  };
+  for (const [id, want] of [
+    ["tr", ["tr", "5.00", "savings", "x", "New", ""]],
+    ["sp", ["tx", "7.00", "lunch", "New", "", "Cafe"]],
+    ["le", ["loanf", "9.00", "taxi", "New", "", "Sam"]],
+  ]) {
+    const r = await few(id, "New");
+    ok(J(r) === J(want), "an account added for a copy: the copy is filled in all the same " + J(r));
+  }
+
   ok(!errors.length, "no page errors " + J(errors));
   await browser.close();
   process.exitCode = fails ? 1 : process.exitCode;
