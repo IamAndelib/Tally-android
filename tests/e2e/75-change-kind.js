@@ -491,6 +491,7 @@ const base = {
   ok(J(r) === J([{ c: -100 }, "transfer", "fy", 80, 20]), "received to a transfer: still part of the fix " + J(r));
   await open("r");
   await pick("in");
+  await tap('#sheet [data-act="f-cat"][data-v="income"]');
   await save();
   r = await part();
   ok(J(r) === J([{}, "income", "fy", 80, 20]), "and back to received " + J(r));
