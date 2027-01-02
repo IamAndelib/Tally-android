@@ -44,16 +44,6 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - Reminders and the auto backup keep coming after "Alarms & reminders" is taken back in Android's settings.
-- On Android 10 and 11 a direct phone-to-phone transfer brings Tally's data along, as it does on newer versions.
-- On an Android System WebView too old to run Tally the page stayed empty: now it says what to update, and that your notes
-  are safe.
-- Filters shows a category or person picked in a search, and that one stays when its own kind is picked. Spending is
-  offered there also when only a transfer's or loan's charge was spent.
-- An entry on an archived account can be turned into a loan.
-- A category's long name keeps its last line at a large text size. An entry whose category is missing, in a backup changed
-  by hand, counts in Other on Home too.
-- While the day of a loan or lending is changed, its due day's calendar follows: no due day before it.
-- A time tapped on the wheel counts at once, also when OK follows before the wheel has come to rest.
 - Android's Back while a loan's note or name is typed leaves only that field, and the keyboard's Enter in a note is done
   with the note: neither closes the page any more.
 - The day beside a note is no longer cut off at a large text size.
@@ -65,13 +55,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
   when no entry is listed, and how many a currency or icon search found.
 - Inside More's pencil shows every category there, also the ones offered but not taken yet, so Received has it too.
   Those without a tick stay grey while editing.
-- TalkBack names every category in Settings' ring, also when it is too full to show names, and says what the times,
-  Change and Allow in Settings are for. The currency button on Home's ring keeps its place.
-- Deleting an account that has both spending and money received names both. With entries of two currencies selected,
-  Account says to select entries of one currency. Deleting a loan with its only entry says how many payments go with
-  it.
+- Deleting a loan with its only entry says how many payments go with it.
 
-## [1.5.11] — 2026-12-26
+## [1.5.11] — 2027-01-01
 
 ### Added
 
@@ -101,7 +87,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- An account deleted just before Tally closes no longer stays behind in an older saved copy (#93).
+- An account deleted just before Tally closes no longer stays behind in an older saved copy.
 - Selecting entries inside a search shows what can be done with them; before, nothing could be deleted or archived there.
 - A note changed on an entry with a very small charge no longer drops a charge its currency shows as 0.
 - A reminder whose time is jumped over by travelling east comes that same day, not the day after or, for a balance check
@@ -112,13 +98,32 @@ and versions follow [Semantic Versioning](https://semver.org/).
   else when the folder answers late.
 - A balance check or evening reminder missed while the phone was off for days comes once it is on again, on a day for it.
 - The balance check opened from its notification starts at its heading, with many accounts too.
-- Duplicate is for today also while Home shows an earlier day or month.
 - This week, opened from Summary in History, ends today and not on the week's last day.
+- A new due day picked for a loan is said in a message.
+- While the day of a loan or lending is changed, its due day's calendar follows: no due day before it.
+- Filters shows a category or person picked in a search, and that one stays when its own kind is picked. Spending is
+  offered there also when only a transfer's or loan's charge was spent.
+- A time tapped on the wheel counts at once, also when OK follows before the wheel has come to rest.
+- An entry whose category is missing, in a backup changed by hand, counts in Other on Home too. A category's long name
+  keeps its last line at a large text size.
 - A sum begun on the phone's keyboard, like 100-25, goes on in the calculator keypad.
-- After a question that closes its form too, TalkBack and a keyboard go on where the form was opened.
+- After a question that closes its form too, TalkBack and a keyboard go on where the form was opened, and on a button of
+  the screen when what opened it is gone, like a deleted loan.
+- An entry that is part of a balance fix keeps its part when only its note or category changes. Before, the balance could
+  move when that fix had been changed since.
+- In Greek, a month standing alone is named Μάιος and no longer Μαΐου.
 - A search's "Search “coffee”" for a misspelt word is offered also with an amount beside it, like ">50".
-- Opened a second time by another app or in a new window, Tally shows the one already open; before, two notebooks ran
-  side by side and the last one used could save over the other's entries.
+- On Android 9 to 11 a direct phone-to-phone transfer brings Tally's data along, as it does on newer versions.
+- Picking a backup folder in a slow cloud drive no longer makes Tally wait, and one that is still loading its files isn't
+  taken for an empty one: Tally asks before it writes there.
+- On Android 7, pressing Back and at once Home while Tally was still opening could stop it.
+- On a phone whose Google Chrome or Android System WebView is too old to run Tally, the page stayed empty: now it says
+  what to update, and that your notes are safe.
+- TalkBack names every category in Settings' ring, also when it is too full to show names, and says what the times,
+  Change and Allow in Settings are for. The currency button on Home's ring keeps its place.
+- Deleting an account that has both spending and money received names both.
+- Opened a second time by another app or in a new window, only one Tally stays open; before, two notebooks ran side by
+  side and the last one used could save over the other's entries.
 - The first tap after a swipe over Home's ring or Spending's chart works at once; Today and the date above took two.
 - A double tap no longer goes through to what its first tap opened: it could change the main currency, an entry's date or
   the day Home shows.

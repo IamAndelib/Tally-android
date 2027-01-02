@@ -83,8 +83,13 @@ public class BackupReceiver extends BroadcastReceiver {
     static long loadWait = 1000;
     /** until when this backup or restore waits for such a folder (under RUN): ten looks in all */
     private static long waitUntil;
+    /** A look ended with the folder still loading: what it didn't show may be there all the same. */
+    private static boolean unsure;
 
-    private static void startWait() { waitUntil = SystemClock.elapsedRealtime() + 10 * loadWait; }
+    private static void startWait() {
+        waitUntil = SystemClock.elapsedRealtime() + 10 * loadWait;
+        unsure = false;
+    }
 
     /** What snapshot.json holds, once read or written (under DATA): compared in memory, not re-read at every save. */
     private static String held;
@@ -460,6 +465,7 @@ public class BackupReceiver extends BroadcastReceiver {
                     when = 0; // newer than the last one that went well
                 }
                 if (text == null && unread != null) throw unread;
+                if (text == null && unsure) return o.put("error", E_READ).toString(); // not "none": the page asks first
                 if (text == null) return o.put("none", true).put("error", E_NO_FILE).toString();
                 return o.put("text", text).put("when", when).toString();
             } catch (SecurityException e) {
@@ -514,7 +520,13 @@ public class BackupReceiver extends BroadcastReceiver {
 
     /** list(), again while a cloud folder is still loading its files, until the wait of this backup or restore is over. */
     private static void listAll(ContentResolver cr, Uri tree, Each each) {
-        while (list(cr, tree, each) && SystemClock.elapsedRealtime() < waitUntil) SystemClock.sleep(loadWait);
+        while (list(cr, tree, each)) {
+            if (SystemClock.elapsedRealtime() >= waitUntil) {
+                unsure = true;
+                return;
+            }
+            SystemClock.sleep(loadWait);
+        }
     }
 
     /** Handed each file of a folder; true ends the listing. */

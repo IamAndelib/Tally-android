@@ -271,6 +271,8 @@ function restoreFile(input) {
     () => snack(T("native.err.cant_read"))
   );
 }
+/* the taps on Restore since the last answer: on a slow folder the first answer is for all of them */
+let RESTORE_TAPS = {};
 /* Restore on Android: the shell reads the file itself (WebView's own File could refuse a document whose size the
    picker reports wrongly). With auto backup on, its file first, with "Pick another file" beside it. */
 const canRestore = () => !!(window.Android && Android.pickRestoreFile);
@@ -279,9 +281,12 @@ function restoreStart() {
   const on = S.settings.backup.on || (unreadable && (backupStatus() || {}).on);
   if (!(on && Android.readAutoBackup)) return pickRestoreFile();
   /* the auto backup's file first; with none that can be read, its earlier days; with none of those, the picker */
-  const at = V.screen;
+  const at = V.screen,
+    taps = RESTORE_TAPS;
   readAutoBackup(r => {
+    if (taps !== RESTORE_TAPS) return;
     if (V.screen !== at || $("#pop").innerHTML || $("#sheet").innerHTML) return; // a slow folder: they have moved on
+    RESTORE_TAPS = {};
     if (typeof r.text === "string" && restoreText(r.text, r) !== false) return;
     const days = earlierDays({ days: r.days });
     if (days.length) daysSheet(days);

@@ -723,6 +723,51 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     "Delete all data keeps the preference"
   );
 
+  // the message after a payment says what is still owed: with the balances shown again only for a look, it must not say
+  // it any more once Tally was left; its Undo stays
+  const loans = await page.evaluate(() => S.loans.length);
+  await page.evaluate(s => {
+    S = migrate(JSON.parse(s));
+    S.settings.hide = true;
+    S.loans.push({
+      id: "zz",
+      ts: 1,
+      kind: "lend",
+      person: "Sam",
+      account: S.accounts[0].id,
+      date: today(),
+      note: "",
+      status: "open",
+    });
+    S.txns.push({
+      id: "zd",
+      ts: 2,
+      date: today(),
+      type: "loan",
+      amount: 80,
+      account: S.accounts[0].id,
+      note: "",
+      loan: "zz",
+      dir: "out",
+      principal: true,
+    });
+    LOANIX = null;
+    commit();
+    SHOW_HIDDEN = true;
+    V.screen = "assets";
+    render();
+    loanOpen("zz");
+  }, J(demo));
+  await page.fill("#f-amt", "30");
+  await tap('#sheet [data-act="loan-pay"]');
+  const bar1 = await page.evaluate(() => $("#snack").textContent);
+  await leave();
+  const bar2 = await page.evaluate(() => [$("#snack").textContent, !!$('#snack [data-act="undo"]')]);
+  ok(
+    /50/.test(bar1) && !/\d/.test(bar2[0]) && bar2[1],
+    "left while a message said what is owed: no figure in it any more, Undo still there " + J([loans, bar1, bar2])
+  );
+
   ok(errors.length === 0, "no page errors " + J(errors));
   await browser.close();
   process.exit(fails ? 1 : 0);

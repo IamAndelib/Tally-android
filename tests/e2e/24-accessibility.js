@@ -829,6 +829,36 @@ const ok = (c, m) => {
   await page.evaluate(() => closeSheet());
   await settle();
 
+  // the loan's sheet was opened from its row, and the loan goes: the focus lands on a button, never on the page itself
+  const kept = await page.evaluate(() => {
+    closeSheet();
+    const s = JSON.stringify(S);
+    V.screen = loan("L").kind === "lend" ? "assets" : "liabs";
+    render();
+    const row = /** @type {HTMLElement} */ (document.querySelector('#app [data-act="loan-open"][data-v="L"]'));
+    row.focus();
+    row.click();
+    return s;
+  });
+  await settle();
+  await page.click('#sheet [data-act="loan-del"]');
+  await settle();
+  await page.evaluate(() =>
+    /** @type {HTMLElement} */ (
+      [...document.querySelectorAll("#pop button")].find(b => b.textContent.trim() === "Delete")
+    ).click()
+  );
+  await settle();
+  const gone = await page.evaluate(() => [!loan("L"), $("#sheet").innerHTML, document.activeElement.tagName]);
+  ok(JSON.stringify(gone) === '[true,"","BUTTON"]', "a loan deleted in its sheet: the focus is on a button " + gone);
+  await page.evaluate(s => {
+    S = migrate(JSON.parse(s));
+    V.screen = "home";
+    commit();
+    render();
+  }, kept);
+  await settle();
+
   // ---- 7f. chips (a draw's parts in History's opened row and under the loan sheet's figure): each its words over its
   // figure, read as text, nothing hidden from TalkBack
   for (const [where, open, sel] of [

@@ -174,13 +174,18 @@ public class MainActivity extends Activity {
             return;
         }
         boolean asked = fresh && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0;
+        boolean trip = ownTrip;
         finishAndRemoveTask();
         startActivity(openIntent(this, asked ? openExtra(getIntent()) : null));
+        ownTrip = trip; // opening the other one is no trip of Tally's own: it locks as after any absence
     }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // the open one sits in the task of the app that started it: Android can't bring that one forward for a launch
+        // (giveWay would open one after another), so it closes and this one is the Tally
+        if (live != null && live.getTaskId() != getTaskId() && !live.isTaskRoot()) live.finish();
         if (alreadyOpen(savedInstanceState == null)) {
             giveWay(savedInstanceState == null);
             return;
@@ -353,7 +358,7 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("window.tallyPause&&window.tallyPause()", v -> {
             if (paused && !isDestroyed() && web != null) {
                 web.onPause();
-                web.pauseTimers();
+                if (live == this) web.pauseTimers(); // every page's: not those of a newer Tally already on the screen
             }
         });
     }
@@ -378,7 +383,8 @@ public class MainActivity extends Activity {
     protected void onStop() {
         super.onStop();
         started = false;
-        if (!isChangingConfigurations() && !locked) { // a rotation isn't leaving Tally
+        // a rotation isn't leaving Tally, nor is an old screen that stops once a newer Tally is open
+        if (live == this && !isChangingConfigurations() && !locked) {
             leftAt = SystemClock.elapsedRealtime();
             // the Lock Tally switch's prompt took the screen (Android 10's confirm screen): a trip of Tally's own,
             // so a quick one doesn't lock, but leaving it waiting for an hour does (authDone)

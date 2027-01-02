@@ -106,6 +106,12 @@ function dupAcc(id, not) {
 function dupEntry(id) {
   const t = entry(id);
   if (!t || !canDup(t)) return;
+  const two = t.type === "transfer";
+  if (activeAccounts().length < (two ? 2 : 1)) {
+    snack(T(two ? "transfer.needTwo" : "account.addFirst"));
+    openOver(id, () => accForm(null, () => dupEntry(id))); // the copy waits for the account it needs
+    return;
+  }
   const f = addOnOf(t),
     cur = x => (acc(x) || {}).currency,
     account = dupAcc(t.account, t.to),

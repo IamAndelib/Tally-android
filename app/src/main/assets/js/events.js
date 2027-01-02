@@ -1224,7 +1224,8 @@ function layerFocus() {
   if (back && back.el.isConnected) back.el.focus({ preventScroll: true });
   else if (back) refocus(document, back.k);
   if (top < 0) {
-    if (land && document.activeElement === document.body) landNow([], true); // never the page
+    /* never the page: what had the focus is gone, or what opened the layer (a loan's row, the loan deleted) */
+    if ((land || back) && document.activeElement === document.body) landNow([], true);
     return;
   }
   const t = $(LAYERS[top]);
@@ -1286,6 +1287,8 @@ function hideAgain() {
   if (!SHOW_HIDDEN && !PEEK) return;
   SHOW_HIDDEN = false;
   PEEK = "";
+  const said = $("#snack .snack span"); // "Sam owes you $50.00", written while it could be seen; its Undo stays
+  if (said && /\p{Nd}/u.test(said.textContent)) said.textContent = T("common.saved");
   closePop();
   if ($("#sheet .txo")) {
     V.open = "";

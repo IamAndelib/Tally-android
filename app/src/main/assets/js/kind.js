@@ -53,8 +53,8 @@ function kindsFor(id, account) {
 /* the entry the open form edits, and the kind it is a form for */
 const kindId = () => (F.kind === "loan" ? F.editTxn : F.id);
 const kindNow = () => F.as || kindOf(entry(kindId()));
-/* the account (a transfer's From) the open form has */
-const kindAcc = () => (F.kind === "tr" ? F.from : F.kind === "loan" ? F.editAcc : F.account);
+/* the account (a transfer's From, or its To while From isn't picked) the open form has */
+const kindAcc = () => (F.kind === "tr" ? F.from || F.to : F.kind === "loan" ? F.editAcc : F.account);
 
 /* the title of a form that edits an entry: "Edit" and its kind, the button that changes it; as it was when there is
    nothing to change it to */
@@ -212,7 +212,7 @@ function kindForm(id, to, k) {
       id,
       as,
       kd: k,
-      account: came ? src.to : src.from,
+      account: came ? src.to : src.from || src.to,
       amt: (came && src.toAmt) || src.amt,
       note: k.note,
       date: k.date,

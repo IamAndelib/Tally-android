@@ -50,23 +50,37 @@ function fixFor(t, to, old) {
     e = fixEffect(t, id);
   if (!e) return null;
   const fits = f => !!f && f.amount !== 0 && f.amount < 0 === e < 0,
-    was = old && t.date >= old.date && old.ids[to ? 1 : 0] && entry(old.ids[to ? 1 : 0]);
-  if (was && was.type === "adjust" && was.account === id && was.date >= t.date && fits(was)) return was;
+    was = old && t.date >= old.date && old.ids.map(x => x && entry(x)).find(x => x && x.account === id); // either side: a kind change moves it
+  if (was && was.type === "adjust" && was.date >= t.date && fits(was)) return was;
   const f = S.txns
     .filter(x => x.type === "adjust" && !x.side && !isMoved(x) && !isTrade(x) && x.account === id && x.date >= t.date)
     .reduce((a, x) => (!a || byOldest(x, a) < 0 ? x : a), null);
   return fits(f) ? f : null;
 }
-/* what an edit remembers of its entry t before it changes: the fixes it is linked to, by side, and its day; null for a
-   new entry */
-const fixWas = t => (t ? { ids: FIX_SIDES.map(([id]) => t[id] || null), date: t.date } : null);
+/* what an edit remembers of its entry t before it changes: by side, the fixes it is linked to, what it took out of each and
+   how it moved the account there; and its day. null for a new entry */
+const fixWas = t =>
+  t
+    ? {
+        ids: FIX_SIDES.map(([id]) => t[id] || null),
+        took: FIX_SIDES.map(([, amt]) => +t[amt] || 0),
+        moved: [t.account, t.to].map(id => (id ? fixEffect(t, id) : 0)),
+        date: t.date,
+      }
+    : null;
 /* the fix on each side of entry t (its account or a transfer's From, then a transfer's To), or null */
 const fixesFor = (t, old) => [fixFor(t, false, old), fixFor(t, true, old)];
-/* what entry t takes out of fix f: all of t's effect on f's account (its add-on's too), at most what is left of the fix */
-const fixTake = (t, f) => rnd(Math.min(Math.abs(fixEffect(t, f.account)), Math.abs(f.amount)));
+/* what entry t takes out of fix f: all of t's effect on f's account (its add-on's too), at most what is left of the fix.
+   An edit that leaves that effect as it was takes what it took (old: fixWas()): the fix may have grown since, and a
+   note typed must not move the balance */
+function fixTake(t, f, old) {
+  const e = fixEffect(t, f.account),
+    i = old ? old.ids.indexOf(f.id) : -1;
+  return rnd(Math.min(i >= 0 && old.moved[i] === e ? old.took[i] : Math.abs(e), Math.abs(f.amount)));
+}
 /* takes entry t out of fix f: the fix is lowered by what t takes and keeps its first amount, t links to it */
-function fixApply(t, f) {
-  const k = fixTake(t, f),
+function fixApply(t, f, old) {
+  const k = fixTake(t, f, old),
     [id, amt] = fixKeys(t, f.account);
   if (!(k > 0)) return;
   if (f.was == null) f.was = f.amount;
@@ -289,7 +303,7 @@ const partOfFixes = t => FIX_SIDES.map(([id]) => t[id] && entry(t[id])).filter(f
 function fixOptOn(i, f, t, old, st) {
   const s = st && st[i];
   if (s && s.id === f.id) return s.on;
-  if (old) return old.ids[i] === f.id;
+  if (old) return old.ids.includes(f.id);
   return t.date < f.date && fixLinked(f.id).some(x => x.id !== t.id);
 }
 /* what each side's switch would do, worked out on copies (nothing changes): null for a side without a fix, else the
@@ -311,8 +325,8 @@ function fixOptions(mutate, pick, st) {
     fixesFor(t, old).forEach((f, i) => {
       if (!f) return;
       const id = f.account,
-        o = { f: { ...f }, e: fixEffect(t, id), k: fixTake(t, f), on: fixOptOn(i, f, t, old, st), now: b0[id] };
-      fixApply(t, f);
+        o = { f: { ...f }, e: fixEffect(t, id), k: fixTake(t, f, old), on: fixOptOn(i, f, t, old, st), now: b0[id] };
+      fixApply(t, f, old);
       out[i] = { ...o, off: off[id], yes: balances()[id] };
     });
   } finally {
@@ -332,13 +346,13 @@ function fixSave(mutate, pick, msg) {
       const r = mutate();
       if (r !== false) {
         const t = pick();
-        fixesFor(t, old).forEach((f, i) => f && fixOptOn(i, f, t, old, st) && fixApply(t, f));
+        fixesFor(t, old).forEach((f, i) => f && fixOptOn(i, f, t, old, st) && fixApply(t, f, old));
       }
       return r;
     },
     said = () => {
       const t = pick(),
-        i = old ? old.ids.findIndex((o, j) => o && !(t && t[FIX_SIDES[j][0]])) : -1,
+        i = old ? old.ids.findIndex(o => o && !(t && FIX_SIDES.some(([id]) => t[id] === o))) : -1,
         f = i >= 0 ? entry(old.ids[i]) : null,
         a = f && acc(f.account);
       if (a) return T("fix.ended", { account: a.name, amount: hideFig(money(balances()[a.id], a.currency)) });

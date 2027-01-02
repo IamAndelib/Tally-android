@@ -2,6 +2,7 @@ package app.tally.expenses;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -10,6 +11,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Looper;
+import android.webkit.ValueCallback;
+import android.webkit.WebView;
 
 import org.junit.After;
 import org.junit.Test;
@@ -53,6 +56,99 @@ public class MainActivityTest {
         assertTrue(Robolectric.buildActivity(Elsewhere.class).create(new Bundle()).get().isFinishing()); // brought back from Recents, after an older version left two
         assertFalse(first.get().isFinishing());
         first.destroy();
+    }
+
+    /** Giving way is no trip of Tally's own (a picker, a settings page): the lock asks as it does after any absence. */
+    @Test
+    public void givingWayDoesNotExcuseTheLock() throws Exception {
+        Field trip = MainActivity.class.getDeclaredField("ownTrip");
+        trip.setAccessible(true);
+        ActivityController<MainActivity> first = Robolectric.buildActivity(MainActivity.class).create();
+        for (boolean was : new boolean[] { false, true }) { // a trip that was under way stays one
+            trip.setBoolean(null, was);
+            assertTrue(Robolectric.buildActivity(Elsewhere.class).create().get().isFinishing());
+            assertEquals(was, trip.getBoolean(null));
+        }
+        trip.setBoolean(null, false);
+        first.destroy();
+    }
+
+    /**
+     * Another app opened Tally inside its own task: Android can't bring that one back for the launcher's tap, so giving
+     * way would open the next, and the next. The new one stays and the one inside the other app closes.
+     */
+    @Test
+    public void aTallyInsideAnotherAppsTaskGivesWayToTheNewOne() {
+        ActivityController<Guest> first = Robolectric.buildActivity(Guest.class).create();
+        ActivityController<MainActivity> second = Robolectric.buildActivity(MainActivity.class).create();
+        assertFalse(second.get().isFinishing());
+        assertNull(Shadows.shadowOf(second.get()).getNextStartedActivity());
+        assertTrue(first.get().isFinishing());
+        first.destroy();
+        assertTrue(Robolectric.buildActivity(MainActivity.class).create().get().isFinishing()); // the second is the one now
+        second.destroy();
+    }
+
+    /** A Tally that another app holds in its own task, under which Tally isn't the root. */
+    public static class Guest extends Elsewhere {
+        @Override
+        public boolean isTaskRoot() { return false; }
+    }
+
+    /** An old screen's page may answer that it is done only after the new one is open: the new page's clock must go on. */
+    @Test
+    public void anOldScreenThatPausesLateLeavesTheNewOnesTimers() throws Exception {
+        ActivityController<Guest> old = Robolectric.buildActivity(Guest.class).create().start().resume();
+        Page page = new Page(old.get());
+        page(old.get(), page);
+        old.pause();
+        ActivityController<MainActivity> next = Robolectric.buildActivity(MainActivity.class).create().start().resume();
+        page.answer.onReceiveValue("null");
+        assertEquals(0, page.stopped);
+        page(next.get(), page = new Page(next.get()));
+        next.pause();
+        page.answer.onReceiveValue("null"); // left: its own timers do stop
+        assertEquals(1, page.stopped);
+        old.stop().destroy();
+        next.stop().destroy();
+    }
+
+    /** An old screen that stops late is no leaving of Tally: the new one on the screen must not lock for it. */
+    @Test
+    public void anOldScreenThatStopsLateIsNoLeaving() throws Exception {
+        Field left = MainActivity.class.getDeclaredField("leftAt");
+        left.setAccessible(true);
+        ActivityController<Guest> old = Robolectric.buildActivity(Guest.class).create().start().resume();
+        ActivityController<MainActivity> next = Robolectric.buildActivity(MainActivity.class).create().start().resume();
+        long before = left.getLong(null);
+        android.os.SystemClock.setCurrentTimeMillis(android.os.SystemClock.uptimeMillis() + 5000);
+        old.pause().stop();
+        assertEquals(before, left.getLong(null));
+        next.pause().stop(); // leaving the one on the screen is
+        assertTrue(left.getLong(null) > before);
+        old.destroy();
+        next.destroy();
+        left.setLong(null, before);
+    }
+
+    /** A page that answers when it is told to, and counts how often its timers were stopped. */
+    private static class Page extends WebView {
+        int stopped;
+        ValueCallback<String> answer;
+
+        Page(Context ctx) { super(ctx); }
+
+        @Override
+        public void evaluateJavascript(String js, ValueCallback<String> done) { answer = done; }
+
+        @Override
+        public void pauseTimers() { stopped++; }
+    }
+
+    private static void page(MainActivity a, WebView w) throws Exception {
+        Field web = MainActivity.class.getDeclaredField("web");
+        web.setAccessible(true);
+        web.set(a, w);
     }
 
     /** A Tally in another task than the others here. */

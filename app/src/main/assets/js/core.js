@@ -385,7 +385,8 @@ const capFirst = s => (s ? s.charAt(0).toLocaleUpperCase(LOC.fmt) + s.slice(1) :
 function monthLabel(m, always) {
   const [y, mo] = m.split("-").map(Number);
   const o = /** @type {Intl.DateTimeFormatOptions} */ ({ month: "long" });
-  if (always || y !== new Date().getFullYear()) o.year = "numeric";
+  /* Greek has the month alone in the form for "of May" (Μαΐου), right only beside a day: the year comes along there */
+  if (always || y !== new Date().getFullYear() || /^el\b/.test(DATE_LOC || "")) o.year = "numeric";
   return new Date(y, mo - 1, 1).toLocaleDateString(DATE_LOC, o);
 }
 /* a day at midnight UTC, for a formatter kept for long: it stays in the time zone it was made in, so a day in the

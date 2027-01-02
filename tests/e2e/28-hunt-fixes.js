@@ -800,15 +800,30 @@ const ok = (c, m) => {
     await wait();
     const twice = $("#pop").querySelectorAll("[role]").length > 0 && document.querySelectorAll("#pop > *").length;
     closePop();
+    // tapped twice, and the second answer comes once the first question is closed: it doesn't ask again
+    const ids = [],
+      ask = Android.readAutoBackup;
+    Android.readAutoBackup = id => ids.push(id);
+    restoreStart();
+    restoreStart();
+    Android.readAutoBackup = ask;
+    const text = '{"v":6,"accounts":[],"txns":[]}';
+    window.tallyAutoBackup({ text, when: 0 }, ids[0]);
+    const first = !!$("#pop").innerHTML;
+    closePop();
+    window.tallyAutoBackup({ text, when: 0 }, ids[1]);
+    const again = $("#pop").innerHTML;
+    closePop();
     restoreStart();
     txSheet(null, "expense");
     await wait();
     const over = $("#pop").innerHTML;
     closeSheet();
     S.settings.backup.on = false;
-    return [twice, over];
+    return [twice, over, first, again];
   });
   ok(late[0] === 1 && late[1] === "", "Restore answered late: one question, none over a form " + JSON.stringify(late));
+  ok(late[2] && late[3] === "", "Restore tapped twice on a slow folder: closed once, it doesn't ask again");
   await bp.evaluate(() =>
     restoreText(
       '{"v":6,"accounts":[{"id":"b","name":"B","type":"bank","currency":"USD","opening":1}],"txns":[],' +

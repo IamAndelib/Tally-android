@@ -134,7 +134,7 @@
     "moveOwes": "Долг {{amount}} по счёту «{{name}}» тоже перейдёт, затем «{{name}}» удалится",
     "moveThen": "Затем «{{name}}» удалится",
     "archivedSt": "В архиве",
-    "curQ": "Сменить валюту «{{name}}» на {{cur}}?",
+    "curQ": "Сменить валюту счёта «{{name}}» на {{cur}}?",
     "curLoans_one": "{{count}} долг",
     "curLoans_few": "{{count}} долга",
     "curLoans_many": "{{count}} долгов",
