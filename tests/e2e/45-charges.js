@@ -23,6 +23,7 @@ const canon = v =>
         "}"
       : JSON.stringify(v);
 const same = (a, b) => canon(a) === canon(b);
+const DAYS = [0, 1, 2, 3, 4, 5, 6];
 /* a save as Tally reads it back: exactly as saved, plus the settings added since these saves were written, at their
    defaults (1.5.3: Hide balances, off), and 1.5.6's once-only move of the received Other off its old emblem
    (settings.otherIcon) */
@@ -31,9 +32,11 @@ const asRead = o => ({
   settings: {
     ...o.settings,
     hide: false,
+    hideAfter: 0, // 1.5.12
+    monthStart: 1, // 1.5.12
     otherIcon: 1,
     hiddenUnits: [], // 1.5.8
-    remind: { ...o.settings.remind, checkDays: [0, 1, 2, 3, 4, 5, 6] }, // 1.5.10
+    remind: { ...o.settings.remind, checkDays: DAYS, days: DAYS }, // 1.5.10, 1.5.12
   },
   ...(o.cats
     ? { cats: o.cats.map(c => (c.id === "otherin" && c.i === "add_circle" ? { ...c, i: "category" } : c)) }
@@ -2306,12 +2309,12 @@ function variedV7() {
       "Days, yesterday: charges only inside purchases, no Charges line; the total is Home's " +
         J([d1.rows.map(x => x.name), d1.total, d1.homeSpent])
     );
-    /* Weeks: this week's top three and Charges, its charges worked out included */
+    /* Weeks: this week's categories and Charges, its charges worked out included */
     const w0 = await smView(book, "BDT", week, "w", 7, "bucket");
     c = chargeRow(w0, "Weeks");
     ok(
-      w0.rows.length === 4 && c.amount === mo(w0, sumIn(CH.BDT, ...w0.span)) && c.share === "",
-      "Weeks: the three top categories, then Charges " + sumIn(CH.BDT, ...w0.span) + " " + J(w0.rows)
+      w0.rows.length > 4 && w0.rows.every(x => x.share) && c.amount === mo(w0, sumIn(CH.BDT, ...w0.span)),
+      "Weeks: every category with its share, then Charges " + sumIn(CH.BDT, ...w0.span) + " " + J(w0.rows)
     );
     ok(w0.total === w0.homeSpent, "Weeks: the total is Home's for that week " + J([w0.span, w0.total, w0.homeSpent]));
     /* Months: every category, then Charges, whatever its size, with "<1%"; the pie ends grey */
@@ -2499,7 +2502,12 @@ function variedV7() {
                 green: isGreen(b.querySelector(".bval")),
               })),
               perRow: [...t.querySelectorAll(".frow")].map(r => r.querySelectorAll(".fbox").length),
-              head: box ? [...box.querySelector(".lhead").children].map(c => cl(c.textContent)).join(" ") : null,
+              head: box
+                ? [...box.querySelector(".lhead").children]
+                    .filter(c => c.localName !== "svg")
+                    .map(c => cl(c.textContent))
+                    .join(" ")
+                : null,
               foot: box ? [...box.querySelectorAll(".lfoot")].map(s => cl(s.textContent)) : [],
               chips: box
                 ? [...box.querySelectorAll(".lpart")].map(c => [...c.children].map(s => cl(s.textContent)))

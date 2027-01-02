@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Received, on holding Tally's icon (IconMenu): in the launcher's own shape, as the app's icon is -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/s_in" />
+    <foreground android:drawable="@drawable/ic_s_in_fg" />
+</adaptive-icon>

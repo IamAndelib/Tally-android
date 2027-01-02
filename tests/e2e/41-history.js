@@ -2703,7 +2703,7 @@ const ok = (c, m) => {
     const sh = await shape();
     ok(
       sh.title === "Delete this entry?" &&
-        sh.text === "Deleting changes the account balance." &&
+        sh.text === "Deleting changes the account balance" &&
         same(sh.btns, ["cd-destroy:Delete", "cd-out:Cancel", "cd-alt:Archive"]),
       "an opened row's Delete asks: " + JSON.stringify(sh)
     );
@@ -2827,7 +2827,7 @@ const ok = (c, m) => {
       const sh2 = await shape();
       ok(
         sh2.title === "Delete these 6 entries?" &&
-          sh2.text === "Deleting changes the account balances." &&
+          sh2.text === "Deleting changes the account balances" &&
           sh2.btns.length === 3,
         "a selection is asked once, in the plural: " + JSON.stringify(sh2)
       );
@@ -3361,7 +3361,7 @@ const ok = (c, m) => {
     let h = await heads();
     const want = await page.evaluate(() => {
       const s = CM + "-01",
-        e = monthEnd(CM),
+        e = monthSpan(CM)[1],
         inM = x => x.date >= s && x.date <= e;
       /* Summary's Charges part, plus the purchases' charges it counts in their categories */
       const part = cur => (catSplit(spendItems(cur).filter(inM)).find(p => p[0] === CHARGES) || [0, 0])[1],

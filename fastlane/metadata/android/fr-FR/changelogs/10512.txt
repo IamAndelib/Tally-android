@@ -1,0 +1,5 @@
+- Nouveaux widgets : ajout rapide avec vos premières catégories, ce mois-ci en anneau, vos comptes et un petit +.
+- Le widget de solde peut afficher un seul compte : touchez son nom pour le choisir.
+- Le + d’un widget ouvre −, virement et +.
+- Maintenez l’icône de Tally pour noter tout de suite.
+- Nouveau dans les Paramètres : commencer le mois au jour de paie, Masquer après et les jours du rappel du soir.

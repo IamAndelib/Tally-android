@@ -1,11 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="w_name">Tally · Hoje</string>
-    <string name="w_desc">Saldo e gastos de hoje, com um + rápido</string>
+    <string name="w_name">Tally · Saldo</string>
+    <string name="w_desc">Uma conta ou o total, os gastos de hoje e um +</string>
     <string name="w_label">Tally · Hoje</string>
+    <string name="wq_name">Tally · Adição rápida</string>
+    <string name="wq_desc">Suas primeiras categorias, a um toque</string>
+    <string name="wr_label">Tally · Este mês</string>
+    <string name="wr_desc">O que você gastou ou recebeu neste mês, em um anel</string>
+    <string name="wa_label">Tally · Contas</string>
+    <string name="wa_desc">Suas contas e os saldos</string>
+    <string name="wp_label">Tally · +</string>
+    <string name="wp_desc">Adicione um gasto, uma entrada ou uma transferência</string>
+    <string name="w_total">Total</string>
     <string name="w_spent">Gasto hoje</string>
     <string name="w_open">Abrir o Tally</string>
     <string name="w_add">Adição rápida</string>
+    <string name="w_add_to">Adicionar %1$s</string>
+    <string name="w_side_out">Gasto</string>
+    <string name="w_side_in">Recebido</string>
+    <string name="w_selected">%1$s, selecionado</string>
+    <string name="w_show">Mostrar</string>
+    <string name="w_pick">escolher o que mostrar</string>
     <string name="qa_title">Adição rápida</string>
     <string name="qa_out">Gasto</string>
     <string name="qa_in">Entrada</string>
@@ -78,4 +93,12 @@
     <string name="lock_prompt">Desbloquear o Tally</string>
     <string name="lock_prompt_change">Confirme que é você</string>
     <string name="lock_prompt_how">Digital, rosto ou seu bloqueio de tela</string>
+    <string name="p_groceries">Mercado</string>
+    <string name="p_food">Restaurante</string>
+    <string name="p_transport">Transporte</string>
+    <string name="p_housing">Aluguel</string>
+    <string name="p_bills">Boletos</string>
+    <string name="p_bank">Banco</string>
+    <string name="p_cash">Dinheiro</string>
+    <string name="p_savings">Poupança</string>
 </resources>

@@ -1,0 +1,5 @@
+- Nuevos widgets: añadir rápido con tus primeras categorías, este mes en un anillo, tus cuentas y un pequeño +.
+- El widget de saldo puede mostrar una sola cuenta: toca su nombre para elegirla.
+- El + de un widget abre −, transferencia y +.
+- Mantén pulsado el icono de Tally para anotar al momento.
+- Nuevo en Ajustes: empezar el mes el día de cobro, Ocultar tras y los días del aviso de la noche.

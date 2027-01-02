@@ -25,6 +25,8 @@ interface TallyBridge {
   lockState(): string;
   setLock(on: boolean): void;
   setLockAfter(sec: number): void;
+  hideIn(sec: number): void;
+  balancesShow(on: boolean): void;
   pickBackupFolder(): void;
   pickRestoreFile(): void;
   readAutoBackup(id: number): void;
@@ -40,7 +42,9 @@ interface TallyBridge {
   setBars(color: string, dark: boolean): void;
   setReminders(json: string): void;
   setWidget(json: string): void;
+  setWidgetIcon(key: string, png: string): void;
   takeActions(): string;
+  widgetIcons(): string;
 }
 
 declare var Android: TallyBridge | undefined;

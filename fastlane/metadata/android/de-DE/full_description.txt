@@ -26,9 +26,10 @@ Verlauf für jeden Tag, jeden Zeitraum, jeden Monat, jedes Jahr oder die gesamte
 Durchsuche ihn, filtere nach Konto, Art, Kategorie oder Person und archiviere Einträge, die du nicht mehr sehen willst.
 Tippe auf den Ring, um deine Ausgaben nach Tag, Woche, Monat oder Jahr zu sehen.
 
-ERINNERUNGEN UND EIN WIDGET
-Eine Erinnerung am Abend, wenn du heute noch nichts notiert hast, Erinnerungen an fällige Rückzahlungen und ein
-Widget für den Startbildschirm mit dem heutigen Stand, den heutigen Ausgaben und einem Schnelleintrag.
+ERINNERUNGEN UND WIDGETS
+Eine Erinnerung am Abend, wenn du heute noch nichts notiert hast, Erinnerungen an fällige Rückzahlungen und
+Widgets für den Startbildschirm: der Stand eines Kontos oder aller, Schnelleintrag nach Kategorie, dieser Monat als
+Ring und deine Konten.
 
 DEINE DATEN GEHÖREN DIR
 Kein Benutzerkonto, keine Werbung, kein Tracking, kein Internet nötig. Alles wird auf deinem Handy gespeichert.

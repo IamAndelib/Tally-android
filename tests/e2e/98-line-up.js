@@ -62,7 +62,7 @@ const lines = () => {
     },
     out = [];
   let card = null;
-  for (const e of root.querySelectorAll(".sec, .hint, .lbl.set, .hmon, .ssec > p")) {
+  for (const e of root.querySelectorAll(".sec, .hint, .hmon, .ssec > p")) {
     const at = words(e);
     if (!at || /center/.test(getComputedStyle(e).textAlign) || e.closest(".list, .starter, .card")) continue;
     const near = [e.nextElementSibling, e.previousElementSibling, e.parentElement.nextElementSibling]

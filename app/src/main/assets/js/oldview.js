@@ -6,8 +6,7 @@
   "use strict";
   if (window.tallyOpen || (window.CSS && CSS.supports && CSS.supports("inset", "0"))) return; // started, or new enough
   var all = window.I18N || {},
-    lang = "en",
-    chrome = /Android [7-9]\b/.test(navigator.userAgent); // there Chrome is what shows web pages in apps
+    lang = "en";
   try {
     lang = JSON.parse(window.Android.getLocale()).ui;
   } catch (e) {}
@@ -23,11 +22,10 @@
     go = document.createElement("a");
   document.documentElement.lang = all[lang] ? lang : "en";
   box.className = "oldview";
-  say.textContent = text(chrome ? "oldView.chrome" : "oldView.say");
+  say.textContent = text("oldView.say");
   go.textContent = text("oldView.update");
   go.className = "btn";
-  go.href =
-    "https://play.google.com/store/apps/details?id=" + (chrome ? "com.android.chrome" : "com.google.android.webview"); // opens the store, where there is one
+  go.href = "https://play.google.com/store/apps/details?id=com.google.android.webview"; // opens the store, where there is one
   box.appendChild(say);
   box.appendChild(go);
   document.getElementById("app").appendChild(box);

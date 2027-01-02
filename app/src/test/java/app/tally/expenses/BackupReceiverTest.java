@@ -12,7 +12,6 @@ import android.app.Notification;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
 import android.os.Looper;
 
 import org.json.JSONArray;
@@ -267,9 +266,7 @@ public class BackupReceiverTest {
         folder.put(NAME, notebook("old"));
         folder.full = true;
         BackupReceiver.setData(ctx, notebook("new"));
-        // Android 7 keeps the reason to itself and hands back no file at all
-        assertEquals(Build.VERSION.SDK_INT < 26 ? BackupReceiver.E_UNWRITABLE : BackupReceiver.E_WRITE,
-                BackupReceiver.run(ctx, false));
+        assertEquals(BackupReceiver.E_WRITE, BackupReceiver.run(ctx, false));
         assertEquals(notebook("old"), folder.text(NAME));
     }
 
@@ -314,7 +311,9 @@ public class BackupReceiverTest {
     // ---------- the alarm ----------
 
     private List<ScheduledAlarm> alarms() {
-        return shadowOf((AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE)).getScheduledAlarms();
+        List<ScheduledAlarm> out = new ArrayList<>(shadowOf((AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE)).getScheduledAlarms());
+        out.removeIf(a -> !BackupReceiver.A_BACKUP.equals(shadowOf(a.operation).getSavedIntent().getAction())); // the midnight one
+        return out;
     }
 
     @Test

@@ -95,7 +95,15 @@ const ok = (c, m) => {
       });
       return b;
     });
-  const settle = () => page.waitForTimeout(150);
+  /* until what moves has arrived, and past the 300 ms in which a tap at the same place counts as a double tap */
+  const settle = async () => {
+    await page.waitForTimeout(320);
+    await page.waitForFunction(() =>
+      document
+        .getAnimations()
+        .every(a => a.effect.getComputedTiming().iterations === Infinity || a.playState !== "running")
+    );
+  };
   async function pickDate(id, v) {
     await page.click("#" + id);
     await page.waitForSelector("#dp");

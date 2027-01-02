@@ -1,11 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="w_name">Tally · Сегодня</string>
-    <string name="w_desc">Баланс и расходы за сегодня и быстрая кнопка +</string>
+    <string name="w_name">Tally · Баланс</string>
+    <string name="w_desc">Один счёт или итог, расходы за сегодня и кнопка +</string>
     <string name="w_label">Tally · Сегодня</string>
+    <string name="wq_name">Tally · Быстрая запись</string>
+    <string name="wq_desc">Ваши первые категории, запись одним касанием</string>
+    <string name="wr_label">Tally · Этот месяц</string>
+    <string name="wr_desc">Расходы или доходы за этот месяц в виде кольца</string>
+    <string name="wa_label">Tally · Счета</string>
+    <string name="wa_desc">Ваши счета и их балансы</string>
+    <string name="wp_label">Tally · +</string>
+    <string name="wp_desc">Записать расход, доход или перевод</string>
+    <string name="w_total">Итого</string>
     <string name="w_spent">Потрачено сегодня</string>
     <string name="w_open">Открыть Tally</string>
     <string name="w_add">Быстрая запись</string>
+    <string name="w_add_to">Добавить: %1$s</string>
+    <string name="w_side_out">Расходы</string>
+    <string name="w_side_in">Доходы</string>
+    <string name="w_selected">%1$s, выбрано</string>
+    <string name="w_show">Показать</string>
+    <string name="w_pick">выбрать, что показывать</string>
     <string name="qa_title">Быстрая запись</string>
     <string name="qa_out">Расход</string>
     <string name="qa_in">Доход</string>
@@ -78,4 +93,12 @@
     <string name="lock_prompt">Разблокировать Tally</string>
     <string name="lock_prompt_change">Подтвердите, что это вы</string>
     <string name="lock_prompt_how">Отпечаток, лицо или блокировка экрана</string>
+    <string name="p_groceries">Продукты</string>
+    <string name="p_food">Кафе</string>
+    <string name="p_transport">Транспорт</string>
+    <string name="p_housing">Жильё</string>
+    <string name="p_bills">Платежи</string>
+    <string name="p_bank">Банк</string>
+    <string name="p_cash">Наличные</string>
+    <string name="p_savings">Сбережения</string>
 </resources>

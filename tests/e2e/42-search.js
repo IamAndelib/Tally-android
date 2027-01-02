@@ -908,7 +908,7 @@ const ok = (c, m) => {
         });
         save();
       });
-      const name = await pf.evaluate(() => sugMonths()[0][0]);
+      const name = await pf.evaluate(() => sugMonths().names[0][0]);
       await typeIn(pf, name);
       l = await sugs(pf);
       const jan = await pf.evaluate(
@@ -1850,7 +1850,7 @@ const ok = (c, m) => {
       '<mark class="hl">İst</mark>anbul',
       '<mark class="hl">Café</mark>',
       '<mark class="hl">咖啡</mark>店',
-      '&lt;b&gt;bold&lt;/<mark class="hl">b</mark>&gt;',
+      '&lt;<mark class="hl">b</mark>&gt;<mark class="hl">b</mark>old&lt;/<mark class="hl">b</mark>&gt;',
       'AT&amp;<mark class="hl">amp</mark>;T <mark class="hl">amp</mark>',
     ];
     wantMarks.forEach((w, i) => ok(r6[i] === w, "marks keep escaping and folding right (" + i + "): " + r6[i]));
@@ -2451,7 +2451,7 @@ const ok = (c, m) => {
       );
     }
     r8 = await p8.evaluate(() => {
-      const e = (q, payee) => srEntryHit({ id: "z" + payee + q, payee, account: "b" }, [q], true);
+      const e = (q, payee) => srEntryHit({ id: "z" + payee + q, payee, account: "b" }, srTerms(q), true);
       saveSeq++;
       return [
         e("cofee", "Coffee"),

@@ -475,39 +475,11 @@ function dragEnd() {
   L.el.classList.remove("placeholder");
   keepTiles(
     L.grid.dataset.kind,
-    [...L.grid.querySelectorAll(".tile")].map(b => b.dataset.v)
+    [...L.grid.querySelectorAll(".tile")].map(b => b.dataset.v),
+    L.el.dataset.v
   );
   commit();
 }
-/* Settings → Feel → Strength slider: press or drag to the nearest of its 5 stops; every stop crossed plays its level */
-let MS = null;
-function msLevel(el, x) {
-  const r = el.getBoundingClientRect();
-  return Math.round(Math.min(1, Math.max(0, (x - r.left - 2) / (r.width - 4))) * 4) + 1;
-}
-document.addEventListener(
-  "pointerdown",
-  /** @param {PointerEvent & {target: HTMLElement}} e */ e => {
-    const el = e.target.closest && e.target.closest(".mslider");
-    if (!el || el.classList.contains("off")) return;
-    MS = { el, id: e.pointerId };
-    try {
-      el.setPointerCapture(e.pointerId);
-    } catch (x) {}
-    el.classList.add("drag");
-    setHapticLevel(msLevel(el, e.clientX), true); // the level under the finger, felt at once
-  }
-);
-document.addEventListener("pointermove", e => {
-  if (MS && e.pointerId === MS.id) setHapticLevel(msLevel(MS.el, e.clientX));
-});
-const msEnd = e => {
-  if (!MS || e.pointerId !== MS.id) return;
-  MS.el.classList.remove("drag");
-  MS = null;
-};
-document.addEventListener("pointerup", msEnd);
-document.addEventListener("pointercancel", msEnd);
 /* A sheet closes with a swipe down, as Android's bottom sheets do: it follows the finger from its handle and title,
    or from its body when that (and whatever scrolls under the finger) is at the top, so the content's own scroll comes
    first. Let go past a third of its height or with a flick down, it slides away and closes as ✕ does; otherwise it
@@ -624,7 +596,7 @@ const pressMoved = (x, y) => {
 /* A swipe sideways over what takes it itself (css: touch-action pan-y) is claimed at its first move. Left to the web view
    it "coasts" for most of a second after a flick, though nothing moves, and the next tap only stops that: the first tap
    after a swipe over Home's ring did nothing (Android's web view; no browser on a computer does it) */
-const SIDEWAYS = ".ring, .smchart:not(.smy), .cal, .mslider";
+const SIDEWAYS = ".ring, .smchart:not(.smy), .cal";
 let SIDE = /** @type {any} */ (null); // where a finger came down on one of them
 function sideways(x, y, e) {
   if (SIDE && e.cancelable && Math.abs(x - SIDE.x) > Math.abs(y - SIDE.y)) e.preventDefault();

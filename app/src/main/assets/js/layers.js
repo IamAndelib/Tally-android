@@ -107,6 +107,9 @@ function calGrid(m, o) {
   }
   return h + "</div>";
 }
+/* a question's words: one sentence has no full stop, as a hint (design.md §9); a name with a stop and a space in it
+   ("J. Smith") counts as two and keeps it */
+const askText = s => (/[.!?](?=\s)|[。！？](?=.)/.test(s || "") ? s : (s || "").replace(/[.。]$/, ""));
 let ASK = null,
   ASK_ALT = null;
 /* o.no: the cancel button also does something (a two-step question: "No" moves on); Back / tapping outside only close.
@@ -124,7 +127,7 @@ function askDialog(title, text, okText, onOk, o) {
     '><h3 class="dlg-t">' +
     esc(title) +
     "</h3>" +
-    (text ? '<p class="dlg-x" id="dlg-x">' + esc(text) + "</p>" : "") +
+    (text ? '<p class="dlg-x" id="dlg-x">' + esc(askText(text)) + "</p>" : "") +
     (o.html || "") +
     (o.alt
       ? '<div class="dlg-act stack"><button class="btn text" data-act="ask-ok">' +
@@ -205,7 +208,7 @@ function choiceDialog(title, text, buttons, o) {
         ic("close") +
         "</button></div>"
       : "") +
-    (text ? '<p class="dlg-x" id="cd-x">' + esc(text) + "</p>" : "") +
+    (text ? '<p class="dlg-x" id="cd-x">' + esc(askText(text)) + "</p>" : "") +
     ((o && o.html) || "") +
     '<div class="cd-btns' +
     (o && (o.row || o.x) ? " cd-row" : "") +
@@ -922,6 +925,17 @@ function curMatch(c, q) {
                 : 0;
   return s && s < 6 && !curRegionsOf(c).length ? s - 2.5 : s;
 }
+/* what TalkBack hears of a picker's search once typing pauses: how many it found, or that there is none */
+let QSAID_T = 0;
+function qSaid(box, q) {
+  clearTimeout(QSAID_T);
+  QSAID_T = setTimeout(() => {
+    const at = $("#qsaid"),
+      none = box.querySelector(".empty"),
+      count = box.querySelectorAll("button").length;
+    if (at) at.textContent = !q.trim() ? "" : none ? none.textContent : T("picker.found", { count });
+  }, 600);
+}
 function curPicker(current, onPick, title) {
   openSheet2(
     title || T("common.currency"),
@@ -929,7 +943,7 @@ function curPicker(current, onPick, title) {
       TH("picker.curSearch") +
       '" autocomplete="off" aria-label="' +
       TH("picker.curSearchLabel") +
-      '"></div><div id="curlist" data-cur="' +
+      '"></div><div id="qsaid" class="vh" role="status"></div><div id="curlist" data-cur="' +
       esc(current) +
       '"></div>'
   );
@@ -991,6 +1005,37 @@ function curList(q) {
     );
   }
   box.innerHTML = h || '<div class="empty">' + TH("picker.noCur") + "</div>";
+  qSaid(box, q);
 }
 /* where closing the sheet goes back to, {screen, open} (see closeSheet) */
 let BACKTO = null;
+/* The open form put aside whole, for another one opened from it (a new account's). What it returns brings it back as it was
+   left, with all that was typed, opened and scrolled to, and runs `then` on it: once only, when the other one is saved, or
+   closed (BACKTO) */
+function formAside() {
+  if (CALC) calcClose(CALC.id, calcToggleBtn(CALC.id)); // its sum
+  const box = $("#sheet").firstElementChild,
+    p = box.querySelector(".p"),
+    top = p.scrollTop,
+    was = { f: F, back: BACKTO, peek: PEEK };
+  let back = false;
+  const again = then => {
+    if (back) return;
+    back = true;
+    sheetSwap = true;
+    $("#sheet").replaceChildren(box);
+    F = was.f;
+    BACKTO = was.back;
+    PEEK = was.peek;
+    p.scrollTop = top;
+    if (then) then();
+  };
+  BACKTO = { screen: V.screen, open: () => again() };
+  sheetSwap = true;
+  return again;
+}
+/* for the Undo of what a form saves that goes back to a sheet: that sheet again, drawn anew */
+function undoBack() {
+  const b = BACKTO;
+  return b ? () => V.screen === b.screen && !$("#sheet").innerHTML && b.open() : undefined;
+}

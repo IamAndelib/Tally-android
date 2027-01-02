@@ -6,9 +6,21 @@
     <color name="w_bg">#EFEDF4</color>
     <color name="w_on">#1B1B21</color>
     <color name="w_muted">#45464F</color>
+    <color name="w_line">#D5D3DC</color>
     <color name="w_btn_bg">#DEE0FF</color>
     <color name="w_btn_fg">#00105C</color>
     <color name="w_spent">#BA1A1A</color>
     <color name="w_got">#146C2E</color>
+    <!-- the − and + of the ring's switch, on its darker track (WCAG AA there) -->
+    <color name="w_spent_low">#A00F14</color>
+    <color name="w_got_low">#0F5A25</color>
     <color name="w_xfer">#1565C0</color>
+    <!-- the three quick add buttons, as in Tally -->
+    <color name="qa_out">#FFDAD6</color>
+    <color name="qa_tr">#DBE8FB</color>
+    <color name="qa_in">#C9EFD0</color>
+    <!-- the icon's menu (IconMenu): a white sign on each -->
+    <color name="s_out">#C23B3B</color>
+    <color name="s_in">#1F8A4C</color>
+    <color name="s_tr">#2F45C9</color>
 </resources>

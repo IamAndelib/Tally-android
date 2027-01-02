@@ -175,17 +175,6 @@ const ok = (c, m) => {
   ok(!!(await chip()), "chip appears for a range");
   await page.setViewportSize({ width: 360, height: 760 });
   await page.waitForTimeout(300);
-  console.log(
-    "DBG2",
-    await page.evaluate(() => [
-      document.documentElement.scrollWidth,
-      innerWidth,
-      [...document.querySelectorAll("body *")]
-        .filter(e => e.getBoundingClientRect().right > innerWidth + 1)
-        .slice(0, 6)
-        .map(e => e.tagName + "." + e.className + " " + Math.round(e.getBoundingClientRect().right)),
-    ])
-  );
   ok(
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     "no horizontal overflow at 360px with the chip"

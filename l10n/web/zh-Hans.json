@@ -28,6 +28,7 @@
     "pickAccount": "请选择账户",
     "pickDate": "请选择日期",
     "delete": "删除",
+    "deleteAll": "全部删除",
     "saveChanges": "保存修改",
     "back": "返回",
     "previous": "上一个",
@@ -220,10 +221,11 @@
   },
   "backup": {
     "save": "保存备份",
+    "do": "备份",
     "when": "{{day}} {{time}}",
     "offHint": "每天备份到你选的文件夹",
     "lost": "无法访问备份文件夹",
-    "last": "上次备份：{{when}}",
+    "last": "上次：{{when}}",
     "first": "首次备份时间：{{time}}",
     "auto": "自动备份",
     "noFolder": "未选文件夹",
@@ -319,7 +321,8 @@
     "inUse": "使用中",
     "popular": "常用",
     "allCurs": "所有货币",
-    "noCur": "未找到货币"
+    "noCur": "未找到货币",
+    "found_other": "{{count}}个结果"
   },
   "type": {
     "bank": "银行卡",
@@ -335,7 +338,8 @@
       "body": "它会从类型列表中移除。之后可以用“+ 新增”再加回来。"
     },
     "removed": "类型已移除",
-    "addNew": "新增"
+    "addNew": "新增",
+    "ownHint": "长按自己添加的类型可移除"
   },
   "icon": {
     "title": "选择图标",
@@ -398,7 +402,8 @@
     "purpleLight": "浅紫色",
     "pinkDark": "深粉色",
     "pinkLight": "浅粉色",
-    "yellow": "黄色"
+    "yellow": "黄色",
+    "ownHint": "长按自己添加的颜色可移除"
   },
   "ring": {
     "charges": "费用",
@@ -529,10 +534,7 @@
     "delLendQ": "删除借给{{who}}的钱？",
     "delBorrowQ": "删除向{{who}}借的钱？",
     "entriesGo_other": "它的{{count}}条记录也会一并删除。",
-    "onlyLend": "这是它唯一的记录：这笔借出会一并删除。",
-    "onlyLendPays_other": "这是它唯一的记录：这笔借出和它的{{count}}笔还款会一并删除。",
-    "onlyBorrow": "这是它唯一的记录：这笔借入会一并删除。",
-    "onlyBorrowPays_other": "这是它唯一的记录：这笔借入和它的{{count}}笔还款会一并删除。",
+    "onlyPays_other": "它的{{count}}笔还款也会一并删除。",
     "editEntry": "编辑记录",
     "rename": "重命名",
     "join": {
@@ -700,37 +702,39 @@
       "light": "浅色",
       "dark": "深色"
     },
-    "feel": "触感",
+    "lookFeel": "外观与触感",
     "vibration": "振动",
-    "vibrationHint": "点按、拖动和保存时",
-    "strength": "强度",
-    "light": "轻",
-    "strong": "强",
-    "strengthLabel": "振动强度",
+    "vibes": {
+      "off": "关闭",
+      "l1": "很轻",
+      "l2": "轻",
+      "l3": "中",
+      "l4": "强",
+      "l5": "很强"
+    },
     "region": "地区",
     "choose": "选择",
-    "week": "每周第一天",
+    "week": "每周开始于",
     "opensOn": "首页默认显示",
     "opens": {
       "day": "今天",
       "month": "本月",
       "year": "今年"
     },
-    "clock": "时间格式",
+    "clock": "时间",
     "h24": "24 小时制",
     "h12": "12 小时制",
     "reminders": "提醒",
     "searchArch": "搜索包括已归档的记录",
-    "searchArchHint": "搜索时也会找到你归档的记录",
     "outCats": "支出分类",
     "outCatsHint": "点按可编辑，长按可移动",
     "addOutCat": "添加支出分类",
     "addInCat": "添加收入分类",
     "inCats": "收入分类",
     "data": "你的数据",
-    "dataAuto": "所有数据都保存在这部手机上，每天还会在备份文件夹里存一份副本",
-    "dataLocal": "所有数据都只保存在这部手机上。卸载会删除数据，请做好备份。",
+    "dataLocal": "只保存在这部手机上，卸载会删除。",
     "export": "导出记录（CSV）",
+    "exportShort": "导出",
     "wipe": "删除所有数据",
     "about": "关于",
     "support": "请我喝杯咖啡",
@@ -743,6 +747,21 @@
     "moreRing": "点按圆环上的“更多”，可选择或编辑其他分类",
     "moreAbove": "点按上方的“更多”，可选择或编辑其他分类"
   },
+  "monthStart": {
+    "title": "每月开始于",
+    "first": "1日",
+    "payday": "发薪日",
+    "last": "最后一天",
+    "on": "发薪日，{{nth}}",
+    "day": "每月几号",
+    "short": "较短的月份取最后一天",
+    "hint": "首页、明细和支出随之调整",
+    "tip": "从发薪日开始一个月",
+    "nth": "{{n}}日",
+    "nth1": "{{n}}日",
+    "nth2": "{{n}}日",
+    "nth3": "{{n}}日"
+  },
   "privacy": {
     "title": "隐私",
     "lock": "锁定 Tally",
@@ -750,10 +769,11 @@
     "lockNeedsScreen": "请先在手机设置中设置屏幕锁定",
     "lockAfter": "锁定时间",
     "lockNow": "立即",
-    "lock1m": "1 分钟",
-    "lock5m": "5 分钟",
+    "lock1m": "1 分钟后",
+    "lock5m": "5 分钟后",
     "hide": "隐藏余额",
-    "hideHint": "用圆点代替余额。点按眼睛即可查看。",
+    "hideHint": "点按眼睛即可查看",
+    "hideAfter": "隐藏时间",
     "show": "显示余额",
     "hideAgain": "隐藏余额",
     "hiddenLabel": "余额已隐藏",
@@ -832,6 +852,7 @@
       "yp": "↓ 比{{year}}年同期少{{pct}}"
     },
     "avg": "日均{{amount}}",
+    "noCmp": "没有可比较的内容",
     "none": {
       "d": "那天没有支出",
       "w": "那周没有支出",
@@ -851,7 +872,6 @@
       "y": "在首页打开这一年"
     },
     "charges": "费用",
-    "say": "{{name}}，{{amount}}",
     "sayShare": "{{name}}，{{amount}}，{{share}}",
     "under": "低于{{pct}}",
     "showAll_other": "在明细中查看全部{{count}}条",
@@ -864,6 +884,7 @@
     "received": "收入{{amount}}",
     "field": "搜索明细",
     "suggestions": "建议",
+    "sugCount_other": "{{count}}条建议",
     "entries": "记录",
     "recent": "最近搜索",
     "forget": "移除：{{text}}",
@@ -874,6 +895,8 @@
       "pay": "收款方",
       "payIn": "付款方",
       "cat": "分类",
+      "catOut": "支出分类",
+      "catIn": "收入分类",
       "acc": "账户",
       "who": "人名",
       "whoLend": "借出",
@@ -898,22 +921,22 @@
     "netWorth": "净资产",
     "noAccounts": "还没有账户",
     "dropShow": "拖到这里取消归档",
-    "showArchived": "显示已归档（{{count}}）",
-    "hideArchived": "隐藏已归档（{{count}}）",
+    "showArchived": "显示已归档 · {{count}}",
+    "hideArchived": "隐藏已归档 · {{count}}",
     "dropArchive": "拖到这里归档",
     "owedToYou": "别人欠你的",
     "owedHint": "别人欠你的钱",
     "lendBtn": "借出",
     "other": "其他资产",
     "otherHint": "你拥有的东西，比如汽车或黄金",
-    "showSold": "显示已卖出（{{count}}）",
-    "hideSold": "隐藏已卖出（{{count}}）"
+    "showSold": "显示已卖出 · {{count}}",
+    "hideSold": "隐藏已卖出 · {{count}}"
   },
   "loans": {
     "dropActive": "拖到这里重新设为进行中",
     "dropCleared": "拖到这里标记为已结清",
-    "showCleared": "显示已结清（{{count}}）",
-    "hideCleared": "隐藏已结清（{{count}}）"
+    "showCleared": "显示已结清 · {{count}}",
+    "hideCleared": "隐藏已结清 · {{count}}"
   },
   "liabs": {
     "owe": "你欠的",
@@ -1013,6 +1036,12 @@
       "extras": "额外款"
     },
     "kindWords": {
+      "out": "花费, 消费, 开支",
+      "in": "收款, 进账",
+      "xfer": "转帐",
+      "lend": "借给, 借款, 借钱",
+      "borrow": "借款, 借钱, 欠款, 债务",
+      "fix": "修正, 调整",
       "charges": "手续费, 服务费, 佣金, 利息",
       "extras": "小费, 利息"
     },
@@ -1023,6 +1052,8 @@
     "amtRange": "{{from}}至{{to}}",
     "amtMore": "高于{{amount}}",
     "amtLess": "低于{{amount}}",
+    "amtLeast": "不低于{{amount}}",
+    "amtMost": "不高于{{amount}}",
     "lentTo": "借给{{who}}",
     "borrowedFrom": "向{{who}}借入",
     "all": "全部",
@@ -1049,7 +1080,11 @@
     "changed_other": "已更改{{count}}条记录",
     "stay_other": "{{count}}条记录保持不变",
     "stayTransfer": "这笔转账保持不变",
-    "oneCur": "请只选择同一种货币的记录"
+    "oneCur": "请只选择同一种货币的记录",
+    "pickFirst": "请先选择一条记录",
+    "noCat": "只有支出和收入有分类",
+    "noMove": "只有支出和收入可以更换账户",
+    "noOther": "没有其他{{currency}}账户"
   },
   "kind": {
     "button": "类型：{{kind}}，更改",
@@ -1074,11 +1109,12 @@
   },
   "remind": {
     "nudge": "晚间提醒",
-    "nudgeHint": "当天什么都没记时",
+    "nudgeHint": "什么都没记时",
+    "nudgeOn": "{{days}}，什么都没记时",
+    "nudgeOnDay": "{{days}}，当天什么都没记时",
     "check": "余额核对",
     "dues": "到期日",
     "duesHint": "到期当天提醒；没有到期日则每月提醒",
-    "nudgeAt": "晚间提醒时间",
     "duesAt": "到期日提醒时间",
     "everyDay": "每天",
     "onDays": "每{{days}}",
@@ -1132,7 +1168,6 @@
   },
   "oldView": {
     "say": "Tally 需要更新版本的 Android System WebView。请更新后重新打开 Tally。你的记录都还在。",
-    "chrome": "Tally 需要更新版本的 Google Chrome。请更新后重新打开 Tally。你的记录都还在。",
     "update": "更新"
   },
   "native": {
@@ -1203,6 +1238,7 @@
   "inMore": {
     "title": "“更多”里的分类",
     "hint": "勾选的显示在“更多”里。灰色的哪里都不显示，但记录会保留。",
+    "off": "{{name}}，已隐藏",
     "onHome": "在首页 · 勾选可移到“更多”",
     "done": "完成 · “更多”里{{count}}个"
   }

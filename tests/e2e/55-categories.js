@@ -124,7 +124,7 @@ const coffee = () => [
     d.cats.some(c => c.name === "Tea" && c.kind === "out"),
     "Tea added"
   );
-  ok((await snackText()) === "Tea added", "snackbar “Tea added” " + J(await snackText()));
+  ok((await snackText()) === "Tea addedUndo", "snackbar “Tea added” with Undo " + J(await snackText()));
   await form("ccoffee");
   await page.fill("#f-cname", "Coffee & tea");
   await tap('#sheet [data-act="cat-save"]');
@@ -385,7 +385,7 @@ const coffee = () => [
     };
   });
   const outShown = before.cats.filter(c => c.kind === "out" && !c.hidden && c.id !== "ccoffee").map(c => c.id);
-  ok(pick.title === "Move 3 entries to" && pick.text === "Then Coffee is deleted.", "“Move 3 entries to” " + J(pick));
+  ok(pick.title === "Move 3 entries to" && pick.text === "Then Coffee is deleted", "“Move 3 entries to” " + J(pick));
   ok(J(pick.tiles) === J(outShown), "the other spending categories to pick from " + J(pick.tiles));
   ok(
     J(pick.ok) ===

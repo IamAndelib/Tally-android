@@ -345,8 +345,8 @@ const ok = (c, m) => {
     "+ Add credit card under the cards: " + (await text('#app [data-act="card-new"]'))
   );
   ok(
-    (await text('#app [data-act="toggle-arch"][data-v="cards"]'))[0] === "Show archived (1)",
-    "Show archived (1): the archived card: " + (await text('#app [data-act="toggle-arch"]'))
+    (await text('#app [data-act="toggle-arch"][data-v="cards"]'))[0] === "Show archived · 1",
+    "Show archived · 1: the archived card: " + (await text('#app [data-act="toggle-arch"]'))
   );
   ok(!(await page.$('[data-src="card-arch"]')), "the archived card is folded away");
   await act("toggle-arch", "cards");
@@ -356,10 +356,10 @@ const ok = (c, m) => {
     ) === '["o"]',
     "shown: the archived card on Liabilities"
   );
-  ok((await text('#app [data-act="toggle-arch"]'))[0] === "Hide archived (1)", "Hide archived (1)");
+  ok((await text('#app [data-act="toggle-arch"]'))[0] === "Hide archived · 1", "Hide archived · 1");
   await go("assets");
   ok(
-    (await text('#app [data-act="toggle-arch"]'))[0] === "Show archived (1)",
+    (await text('#app [data-act="toggle-arch"]'))[0] === "Show archived · 1",
     "Assets' Show archived counts only the bank: " + (await text('#app [data-act="toggle-arch"]'))
   );
   await act("toggle-arch");

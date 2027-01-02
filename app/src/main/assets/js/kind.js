@@ -324,13 +324,9 @@ function payForm(d) {
       ) +
       addOnLine() +
       addOnCard([{ kind: lend ? "extra" : "xcharge", open: d.charge != null, value: amtCanon(d.charge || "") }], cur) +
-      '<div class="row notedate"><input id="f-note" placeholder="' +
-      TH("entry.notePh") +
-      '" maxlength="80" value="' +
-      esc(d.note) +
-      '" aria-label="' +
-      TH("common.note") +
-      '"><div class="nd-date">' +
+      '<div class="row notedate">' +
+      noteInput("f-note", d.note) +
+      '<div class="nd-date">' +
       dateField("f-date", d.date, { max: today() }) +
       "</div></div>" +
       editFoot("pay-save", "kind-del", d.id)
@@ -481,7 +477,6 @@ function saveKind(v, done) {
   }
   guardOverdraw(mutate, v.date, () => {
     closeSheet();
-    buzz("confirm");
     withUndo(
       () =>
         fix

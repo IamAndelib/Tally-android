@@ -168,6 +168,15 @@ function selCan(ids) {
     to: activeAccounts().filter(a => a.currency === cur[0] && list.some(t => t.account !== a.id)),
   };
 }
+/* why a button of the selection's bar can't be used (n entries selected; can: selCan's), or "" */
+function selWhy(act, n, can) {
+  if (!n) return T("many.pickFirst");
+  if (act !== "sel-cat" && act !== "sel-acc") return "";
+  if (!can.list.length) return T(act === "sel-cat" ? "many.noCat" : "many.noMove");
+  if (act === "sel-cat") return "";
+  if (can.cur.length > 1) return T("many.oneCur");
+  return can.to.length ? "" : T("many.noOther", { currency: can.cur[0] });
+}
 /* Files entries ids under a category (those of its kind) or moves them to an account; what they have already isn't
    touched. Each entry's add-on goes along (a purchase's charge has its purchase's category). Moving one gives its
    balance fix back what it took: that fix is the old account's. Returns how many changed. */

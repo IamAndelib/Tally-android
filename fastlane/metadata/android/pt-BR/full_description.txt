@@ -27,9 +27,9 @@ Histórico de qualquer dia, intervalo de datas, mês ou ano, ou de todo o perío
 nele, filtre por conta, tipo, categoria ou pessoa, e arquive os lançamentos que você prefere não ver. Toque no gráfico
 para ver seus gastos por dia, semana, mês ou ano.
 
-LEMBRETES E UM WIDGET
-Um lembrete à noite se você não anotou nada hoje, lembretes de vencimento de dívidas e empréstimos, e um widget na
-tela inicial com o saldo de hoje, os gastos de hoje e uma adição rápida.
+LEMBRETES E WIDGETS
+Um lembrete à noite se você não anotou nada hoje, lembretes de vencimento de dívidas e empréstimos, e widgets na
+tela inicial: o saldo de uma conta ou de todas, adição rápida por categoria, este mês em um anel e suas contas.
 
 SEUS DADOS SÃO SEUS
 Sem cadastro, sem anúncios, sem rastreamento, sem precisar de internet. Tudo fica guardado no seu celular. Faça

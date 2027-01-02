@@ -239,7 +239,7 @@ const ok = (c, m) => {
   ok((await txt("#sm .cal-h .plabel")) !== lbl0, "‹ moves the window");
   /* back to Days: the last day of the month on screen */
   await tap('#sheet [data-act="sm-mode"][data-v="d"]');
-  const lastDay = await page.evaluate(() => capFirst(dayName(monthEnd(shiftMonth(today().slice(0, 7), -1)))));
+  const lastDay = await page.evaluate(() => capFirst(dayName(monthSpan(shiftMonth(today().slice(0, 7), -1))[1])));
   ok((await txt("#sm .cal-h .plabel")) === lastDay, "Days after a month back: its last day " + lastDay);
   await tap('#sheet [data-act="close"]');
   await page.waitForTimeout(300); // a tap right where one just closed the sheet is dropped
@@ -311,6 +311,7 @@ const ok = (c, m) => {
     'Add new "savings" brings the built-in back'
   );
   await tap('#sheet [data-act="close"]');
+  if (await page.$('#sheet [data-act="acc-form"]')) await tap('#sheet [data-act="close"]'); // and the account's own sheet
   // colours elsewhere: hidden palette gone, but kept where used; hex brings back; custom removal
   await tap('[data-act="go"][data-v="settings"]');
   await tap('.ring.edit .tile[data-v="groceries"]');

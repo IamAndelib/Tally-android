@@ -689,9 +689,10 @@ const RARE = ["travel", "carrepair", "vet", "insurance", "taxes", "haircut", "fu
     const LINES = [
       "Tap to edit, hold to move",
       "Tap “More” on the ring to choose or edit more categories",
+      "Tap to edit, hold to move",
       "Tap “More” above to choose or edit more categories",
     ];
-    ok(J(p.hints.slice(0, 3)) === J(LINES), "the ring's hint, and where the rest are, for both kinds " + J(p.hints));
+    ok(J(p.hints.slice(0, 4)) === J(LINES), "the ring's hint, and where the rest are, for both kinds " + J(p.hints));
     ok(
       J(p.add) ===
         J([
@@ -722,7 +723,7 @@ const RARE = ["travel", "carrepair", "vet", "insurance", "taxes", "haircut", "fu
       p.ring === 11 && // ten and More
         p.choose.length === 2 &&
         J(p.grids.map(g => g[0])) === '["in"]' &&
-        J(p.hints.slice(0, 3)) === J(LINES),
+        J(p.hints.slice(0, 4)) === J(LINES),
       "Settings: the ring with More instead of it, For Home, the line, no list of what is under More " + J(p)
     );
 
@@ -1137,6 +1138,7 @@ const RARE = ["travel", "carrepair", "vet", "insurance", "taxes", "haircut", "fu
         hint: $("#sheet .hint") && $("#sheet .hint").textContent,
         pen: $('#sheet [data-act="more-edit"]') && $('#sheet [data-act="more-edit"]').getAttribute("aria-label"),
         tiles: [...document.querySelectorAll("#sheet .cgrid .tile")].map(b => b.dataset.v),
+        faded: [...document.querySelectorAll("#sheet .cgrid .tile.off")].map(b => b.dataset.v),
         on: [...document.querySelectorAll('#sheet [data-act="more-pick"][aria-pressed="true"]')].map(b => b.dataset.v),
         done: !!$('#sheet [data-act="home-done"]'),
         more: ids(moreCats("out")),
@@ -1144,9 +1146,12 @@ const RARE = ["travel", "carrepair", "vet", "insurance", "taxes", "haircut", "fu
         hid: ids(S.cats.filter(c => c.hidden)),
       }));
 
+    /* a notebook that deleted every rarer one: none is offered */
+    const noRare = () => page.evaluate(() => ((S.settings.goneCats = RARE_CATS.map(c => c.id)), commit()));
     await start({});
+    await noRare();
     await go();
-    ok((await now()).pen === null, "nothing of its own yet: no pencil");
+    ok((await now()).pen === null, "all on Home and nothing offered: no pencil, as there is nothing to edit");
     await start({ family: OFF, fun: OFF, health: OFF, education: { hidden: true } });
     await go();
     let r = await now();
@@ -1162,9 +1167,29 @@ const RARE = ["travel", "carrepair", "vet", "insurance", "taxes", "haircut", "fu
         !r.on.length,
       "the pencil turns it to editing " + J(r)
     );
+    const rare = await page.evaluate(() => rareFor("out").map(c => c.id));
     ok(
-      J([...r.tiles].sort()) === J(["education", "family", "fun", "health"]),
-      "what is there, hidden ones too " + J(r.tiles)
+      rare.length > 3 && J([...r.tiles].sort()) === J(["education", "family", "fun", "health", ...rare].sort()),
+      "the same ones as before the pencil, hidden and offered ones too " + J(r.tiles)
+    );
+    ok(
+      J([...r.faded].sort()) === J(["education", "health", ...rare].sort()),
+      "those without a tick are faded " + J(r.faded)
+    );
+    ok(
+      await page.evaluate(() => {
+        const of = id => $('#sheet .cgrid [data-v="' + id + '"]'),
+          look = id => getComputedStyle(of(id).querySelector(".ci"));
+        return (
+          +look("education").opacity < 0.6 &&
+          /grayscale/.test(look("education").filter) &&
+          look("fun").opacity === "1" &&
+          getComputedStyle(of("education").querySelector(".cn")).opacity === "1" &&
+          of("education").getAttribute("aria-label") === "Study, hidden" &&
+          !of("fun").hasAttribute("aria-label")
+        );
+      }),
+      "grey like on the page before, its name as clear as the others', and TalkBack hears it is hidden"
     );
 
     // rename one, closed or saved: back here
@@ -1200,9 +1225,9 @@ const RARE = ["travel", "carrepair", "vet", "insurance", "taxes", "haircut", "fu
       "held and moved: first now, the sheet still open " + J(r.tiles)
     );
     ok(
-      J(await page.evaluate(l => ids(S.cats.filter(c => l.includes(c.id))), r.tiles)) === J(r.tiles) &&
-        J(r.home) === J(home),
-      "kept in that order, Home's as it was"
+      J(await page.evaluate(l => ids(S.cats.filter(c => l.includes(c.id))), r.tiles)) ===
+        J(r.tiles.filter(id => !rare.includes(id))) && J(r.home) === J(home),
+      "kept in that order, Home's as it was, none of the offered ones taken"
     );
 
     // the tick taken off before is still off
@@ -1219,8 +1244,41 @@ const RARE = ["travel", "carrepair", "vet", "insurance", "taxes", "haircut", "fu
       "Done: only what was unticked goes " + J(r)
     );
 
+    // a faded one stays faded in the hand: the lifted copy is outside the sheet
+    for (const kind of ["out", "in"]) {
+      await start({});
+      const id = await page.evaluate(kind => {
+        const c = S.cats.filter(c => c.kind === kind).pop();
+        c.hidden = true;
+        commit();
+        moreSheet(kind);
+        return c.id;
+      }, kind);
+      if (await page.$('#sheet [data-act="more-edit"]')) await pen();
+      await page.waitForTimeout(350);
+      const look = s =>
+        page.evaluate(s => {
+          const c = getComputedStyle($(s + " .ci"));
+          return [c.filter, c.opacity];
+        }, s);
+      const still = await look('#sheet .cgrid [data-v="' + id + '"]'),
+        [x, y] = await at(id);
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.waitForTimeout(450);
+      await page.mouse.move(x - 6, y - 14, { steps: 4 });
+      const held = await look(".ghost");
+      await page.mouse.up();
+      await page.waitForSelector(".ghost", { state: "detached" });
+      ok(
+        /grayscale/.test(still[0]) && J(held) === J(still),
+        kind + ": a faded one held stays faded " + J([still, held])
+      );
+    }
+
     // deleted, with Undo; the last one gone: the ticks again
     await start({ family: OFF });
+    await noRare();
     await go();
     await pen();
     await page.click('#sheet [data-act="cat-edit"][data-v="family"]');
@@ -1241,6 +1299,87 @@ const RARE = ["travel", "carrepair", "vet", "insurance", "taxes", "haircut", "fu
     await page.waitForSelector("#sheet .cgrid");
     r = await now();
     ok(r.tiles.length === 2 && r.more.length === 2, "Add: under More, still editing " + J(r));
+
+    // Received, all of its own on Home: the pencil is there too, for the ones offered
+    const inn = () =>
+      page.evaluate(() => ({
+        pen: !!$('#sheet [data-act="more-edit"]'),
+        tiles: [...document.querySelectorAll("#sheet .cgrid .tile")].map(b => b.dataset.v),
+        faded: [...document.querySelectorAll("#sheet .cgrid .tile.off")].map(b => b.dataset.v),
+        own: ids(S.cats.filter(c => c.kind === "in")),
+        refund: S.cats.find(c => c.id === "refund") || null,
+        offered: rareFor("in").map(c => c.id),
+        more: ids(moreCats("in")),
+      }));
+    const goIn = async () => {
+      await page.click('#app [data-kind="in"] [data-v="__more"]');
+      await page.waitForTimeout(350);
+    };
+    await start({});
+    const own = (await inn()).own;
+    await goIn();
+    r = await inn();
+    ok(r.pen && r.offered.includes("refund"), "Received has the pencil too " + J(r));
+    await page.click('#sheet [data-act="more-pick"][data-v="interest"]'); // ticked, not saved yet
+    await pen();
+    r = await inn();
+    ok(
+      J(r.tiles) === J(r.offered) && J(r.faded) === J(r.offered.filter(id => id !== "interest")),
+      "the offered ones to edit, faded but for the ticked one " + J(r)
+    );
+    await page.click('#sheet [data-act="cat-edit"][data-v="interest"]');
+    ok((await page.inputValue("#f-cname")) === "Interest", "one never taken opens in its form");
+    await page.click('#sheet [data-act="close"]');
+    await page.waitForSelector("#sheet .cgrid");
+    r = await inn();
+    ok(J(r.own) === J(own) && !r.faded.includes("interest"), "closed: nothing taken, its tick kept " + J(r));
+    await page.click('#sheet [data-act="cat-edit"][data-v="refund"]');
+    await page.fill("#f-cname", "Money back");
+    await page.click('#sheet [data-act="cat-save"]');
+    await page.waitForSelector("#sheet .cgrid");
+    r = await inn();
+    ok(
+      r.refund &&
+        r.refund.name === "Money back" &&
+        r.refund.hidden === true &&
+        !r.more.length &&
+        r.faded.includes("refund") &&
+        J([...r.tiles].sort()) === J([...r.offered, "refund"].sort()),
+      "renamed: kept, still without a tick " + J(r)
+    );
+    await page.click('#snack [data-act="undo"]');
+    r = await inn();
+    ok(!r.refund && J(r.own) === J(own) && r.offered.includes("refund"), "Undo: offered as before " + J(r));
+    await goIn();
+    await pen();
+    await page.click('#sheet [data-act="cat-edit"][data-v="refund"]');
+    await page.click('#sheet [data-act="cat-del"]');
+    await page.waitForSelector("#sheet .cgrid");
+    r = await inn();
+    ok(!r.tiles.includes("refund") && !r.offered.includes("refund"), "deleted: not offered any more " + J(r));
+    await page.click('#snack [data-act="undo"]');
+    ok((await inn()).offered.includes("refund"), "Undo offers it again");
+
+    // one never taken, held and moved to the front: kept there, still hidden
+    await goIn();
+    await pen();
+    r = await inn();
+    const lastOne = r.tiles[r.tiles.length - 1],
+      firstOne = r.tiles[0];
+    await page.waitForTimeout(350);
+    await page.mouse.move(...(await at(lastOne)));
+    await page.mouse.down();
+    await page.waitForTimeout(450);
+    await page.mouse.move(...(await at(firstOne)), { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(250);
+    await page.evaluate(() => goBack());
+    await pen();
+    r = await inn();
+    ok(
+      r.tiles[0] === lastOne && r.faded.includes(lastOne) && !r.more.length,
+      "moved to the front, it stays there, without a tick " + J(r)
+    );
     await ctx.close();
   }
 

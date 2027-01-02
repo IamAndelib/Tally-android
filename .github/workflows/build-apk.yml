@@ -357,7 +357,7 @@ jobs:
           {
             echo
             echo "### Install"
-            echo "Download \`$out\` below on an Android 7.0+ phone and open it (allow installing from your browser or files app)."
+            echo "Download \`$out\` below on an Android 10+ phone and open it (allow installing from your browser or files app)."
             echo "Coming from a test build? Back up first (Settings → Backup), uninstall it, install this, then restore."
             echo
             echo "Signing certificate SHA-256: \`$fp\`"

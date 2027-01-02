@@ -499,7 +499,7 @@ function inspect() {
   const ctl = all.filter(
     e =>
       e.matches("button, input, select, textarea, a[href], [role=switch]") &&
-      !e.closest(".ring, .wheel, .cal, .mslider, .smchart, .sm, .strip")
+      !e.closest(".ring, .wheel, .cal, .smchart, .sm, .strip")
   );
   const rects = ctl
     .map(e => [e, e.getBoundingClientRect()])
@@ -998,12 +998,22 @@ function inspect() {
     await shot("assets-hidden", hideOn("assets"));
     await shot("liabilities-hidden", hideOn("liabs"));
     await shot("settings-privacy", hideOn("settings", "privacy"));
-    /* the same card with Lock Tally on (as the shell would answer): Lock after's three choices under its name */
+    /* the same card with Lock Tally on (as the shell would answer): Lock after beside it */
     await shot("settings-privacy-lock", async () => {
       await page.evaluate(() => (LOCK = { has: true, on: true, after: 60, can: true }));
       await hideOn("settings", "privacy")();
     });
     await page.evaluate(() => (LOCK = { has: false, on: false, after: 0, can: false }));
+    /* the menus of its choices: the longest one, and the one of Hide after */
+    for (const k of ["vibe", "week", "hide-after"])
+      await shot("settings-menu-" + k, async () => {
+        await hideOn("settings")();
+        await page.evaluate(k => {
+          const b = document.querySelector(`#app [data-act="choices"][data-v="${k}"]`);
+          b.scrollIntoView({ block: "center" });
+          b.click();
+        }, k);
+      });
     /* the bar with it on: the eye and ⋮ keep 48dp; every kind of period label keeps its ‹ › and stays whole wherever it
        does with the setting off, and on an upright phone from 360px those Home opens on (today, this month, this
        year) and a range within a month always keep both, at every text size */
@@ -1286,8 +1296,8 @@ function inspect() {
         const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
         const ms = [...document.querySelectorAll("#app .sec")].map(m => m.getBoundingClientRect().top + scrollY);
         const pinned = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--hpin")) || 0;
-        if (how === "hand") scrollTo(0, ms[3] - pinned() - 30);
-        else scrollTo(0, ms[2] + (ms[3] - ms[2]) / 2);
+        if (how === "hand") scrollTo(0, ms[2] - pinned() - 30);
+        else scrollTo(0, ms[1] + (ms[2] - ms[1]) / 2);
         await frame();
       }, how);
     };
@@ -2387,6 +2397,47 @@ function inspect() {
         await page.evaluate(() => periodDialog(V));
         await page.click('#pd [data-act="pd-tab"][data-v="' + tab + '"]');
       });
+    /* a month that starts on payday: its dates beside its name everywhere, and the sheet that chooses the day */
+    await page.evaluate(() => setMonthStart(15));
+    await shot(
+      "payday-home",
+      ev(() => {
+        Object.assign(V, { screen: "home", period: "month", anchor: today() });
+        render();
+      })
+    );
+    await shot(
+      "payday-period",
+      ev(() => (periodDialog(V), (PD.tab = "month"), pdRender()))
+    );
+    await shot(
+      "payday-history",
+      ev(() => openHistory())
+    );
+    await shot(
+      "payday-summary",
+      ev(() => summarySheet())
+    );
+    await shot(
+      "payday-settings",
+      ev(() => {
+        V.screen = "settings";
+        render();
+        $('[data-act="ms-open"]').scrollIntoView({ block: "center" });
+      })
+    );
+    await shot(
+      "payday-sheet",
+      ev(() => monthStartSheet())
+    );
+    await shot(
+      "payday-days",
+      ev(() => (monthStartSheet(), monthStartDays()))
+    );
+    await page.evaluate(() => {
+      setMonthStart(1);
+      V.period = "day";
+    });
     /* search mode (History with a field): empty with recent searches, typing with suggestions, a suggestion picked, an
        amount, nothing found (with and without the near-word button) and a row whose note matched */
     await page.evaluate(() => {
@@ -2628,6 +2679,10 @@ function inspect() {
     await shot(
       "check-days-some",
       ev(() => (checkSheet(), [2, 6].forEach(checkDay)))
+    );
+    await shot(
+      "nudge-days",
+      ev(() => (checkSheet("nudge"), [1, 2, 3].forEach(checkDay)))
     );
     /* the first use's two steps, and Home's ring on Received: a usual few, with More, and 24 */
     await shot(

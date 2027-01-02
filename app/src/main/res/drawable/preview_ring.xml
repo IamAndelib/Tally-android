@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- how the widget looks, in the list of widgets before Android 12: bars for the words -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="170dp"
+    android:viewportWidth="320"
+    android:viewportHeight="170">
+    <path
+        android:fillColor="@color/w_bg"
+        android:pathData="M24,0h272a24,24 0,0 1,24 24v122a24,24 0,0 1,-24 24h-272a24,24 0,0 1,-24 -24v-122a24,24 0,0 1,24 -24z" />
+    <path
+        android:pathData="M89.35,23.01A62,62 0,0 1,89.35 146.99"
+        android:strokeColor="#7C9A0D"
+        android:strokeWidth="16" />
+    <path
+        android:pathData="M86.65,146.99A62,62 0,0 1,27.37 97.94"
+        android:strokeColor="#15A06F"
+        android:strokeWidth="16" />
+    <path
+        android:pathData="M26.86,95.29A62,62 0,0 1,44.58 40.74"
+        android:strokeColor="#C98500"
+        android:strokeWidth="16" />
+    <path
+        android:pathData="M46.55,38.89A62,62 0,0 1,86.65 23.01"
+        android:strokeColor="#A646C9"
+        android:strokeWidth="16" />
+    <path
+        android:fillColor="@color/w_spent"
+        android:pathData="M70,74h36a6,6 0,0 1,6 6v0a6,6 0,0 1,-6 6h-36a6,6 0,0 1,-6 -6v-0a6,6 0,0 1,6 -6z" />
+    <path
+        android:fillColor="@color/w_line"
+        android:pathData="M74,92h28a4,4 0,0 1,4 4v0a4,4 0,0 1,-4 4h-28a4,4 0,0 1,-4 -4v-0a4,4 0,0 1,4 -4z" />
+    <path
+        android:fillColor="@color/w_line"
+        android:pathData="M197,20h92a15,15 0,0 1,15 15v0a15,15 0,0 1,-15 15h-92a15,15 0,0 1,-15 -15v0a15,15 0,0 1,15 -15z" />
+    <path
+        android:fillColor="@color/w_bg"
+        android:pathData="M197,23h34a12,12 0,0 1,12 12v0a12,12 0,0 1,-12 12h-34a12,12 0,0 1,-12 -12v0a12,12 0,0 1,12 -12z" />
+    <path
+        android:fillColor="#7C9A0D"
+        android:pathData="M189,64h0a5,5 0,0 1,5 5v0a5,5 0,0 1,-5 5h0a5,5 0,0 1,-5 -5v0a5,5 0,0 1,5 -5z" />
+    <path
+        android:fillColor="@color/w_line"
+        android:pathData="M206,65h38a4,4 0,0 1,4 4v0a4,4 0,0 1,-4 4h-38a4,4 0,0 1,-4 -4v-0a4,4 0,0 1,4 -4z" />
+    <path
+        android:fillColor="@color/w_on"
+        android:pathData="M276,65h24a4,4 0,0 1,4 4v0a4,4 0,0 1,-4 4h-24a4,4 0,0 1,-4 -4v-0a4,4 0,0 1,4 -4z" />
+    <path
+        android:fillColor="#15A06F"
+        android:pathData="M189,86h0a5,5 0,0 1,5 5v0a5,5 0,0 1,-5 5h0a5,5 0,0 1,-5 -5v0a5,5 0,0 1,5 -5z" />
+    <path
+        android:fillColor="@color/w_line"
+        android:pathData="M206,87h38a4,4 0,0 1,4 4v0a4,4 0,0 1,-4 4h-38a4,4 0,0 1,-4 -4v-0a4,4 0,0 1,4 -4z" />
+    <path
+        android:fillColor="@color/w_on"
+        android:pathData="M276,87h24a4,4 0,0 1,4 4v0a4,4 0,0 1,-4 4h-24a4,4 0,0 1,-4 -4v-0a4,4 0,0 1,4 -4z" />
+    <path
+        android:fillColor="#C98500"
+        android:pathData="M189,108h0a5,5 0,0 1,5 5v0a5,5 0,0 1,-5 5h0a5,5 0,0 1,-5 -5v0a5,5 0,0 1,5 -5z" />
+    <path
+        android:fillColor="@color/w_line"
+        android:pathData="M206,109h38a4,4 0,0 1,4 4v0a4,4 0,0 1,-4 4h-38a4,4 0,0 1,-4 -4v-0a4,4 0,0 1,4 -4z" />
+    <path
+        android:fillColor="@color/w_on"
+        android:pathData="M276,109h24a4,4 0,0 1,4 4v0a4,4 0,0 1,-4 4h-24a4,4 0,0 1,-4 -4v-0a4,4 0,0 1,4 -4z" />
+    <path
+        android:fillColor="#A646C9"
+        android:pathData="M189,130h0a5,5 0,0 1,5 5v0a5,5 0,0 1,-5 5h0a5,5 0,0 1,-5 -5v0a5,5 0,0 1,5 -5z" />
+    <path
+        android:fillColor="@color/w_line"
+        android:pathData="M206,131h38a4,4 0,0 1,4 4v0a4,4 0,0 1,-4 4h-38a4,4 0,0 1,-4 -4v-0a4,4 0,0 1,4 -4z" />
+    <path
+        android:fillColor="@color/w_on"
+        android:pathData="M276,131h24a4,4 0,0 1,4 4v0a4,4 0,0 1,-4 4h-24a4,4 0,0 1,-4 -4v-0a4,4 0,0 1,4 -4z" />
+</vector>

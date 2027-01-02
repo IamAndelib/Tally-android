@@ -11,14 +11,16 @@ shown on 2026-12-05).
   - Turning it on or off asks for the phone's lock first, so someone holding an unlocked phone can't change it.
   - A phone with no screen lock can't turn it on: the line under the switch says "Set a screen lock in your phone's
     settings first", and the switch opens the phone's security settings. Back in Tally, it can be turned on.
-- **Lock after** (maintainer's pick, decision 2): Right away · 1 minute · 5 minutes, counted from leaving Tally.
-  Shown only while Lock Tally is on, as three buttons like Settings' "Week starts on". Default: right away.
+- **Lock after** (maintainer's pick, decision 2): Right away · After 1 min · After 5 min, counted from leaving Tally.
+  Shown only while Lock Tally is on, as a button with its value beside the switch (three buttons until 1.5.12). Default:
+  right away.
 - **Locked:** Tally's icon, "Tally is locked" and **Unlock**; Android's own prompt opens by itself once, and Unlock
   opens it again after a cancel. Nothing of the notebook is drawn behind it.
 - **While Lock Tally is on:**
   - Recent apps shows an empty card, and screenshots of Tally are blocked (decision 3): Android does both with one
     window setting (`FLAG_SECURE`), set only while the lock is on.
-  - The widget's balance shows dots, as Hide balances does (decision 4); "Spent today" and + stay.
+  - Balances on the widgets, the total's and each account's, are dots, as with Hide balances (decision 4); "Spent today",
+    the month's ring, names and + stay.
   - Quick add and a notification that opens Tally ask to unlock first, because the entry form lies over the
     balances.
   - Notifications carry no names or amounts (maintainer's pick): anyone holding the unlocked phone could pull them
@@ -43,7 +45,7 @@ at the screen. So they stay two switches in Privacy, Lock Tally first with Lock 
   install, never asked, and it gives Tally nothing of the fingerprint or face (Android only answers "it's them").
   Platform APIs only:
   - Android 11+: `BiometricPrompt` with `BIOMETRIC_WEAK | DEVICE_CREDENTIAL` (weak includes strong);
-  - Android 7–10: `KeyguardManager.createConfirmDeviceCredentialIntent()` (the phone's PIN, pattern or password; its
+  - Android 10: `KeyguardManager.createConfirmDeviceCredentialIntent()` (the phone's PIN, pattern or password; its
     fingerprint where the phone's own screen offers it). Android 10's prompt with `setDeviceCredentialAllowed` fails
     to open the screen lock on a phone without a fingerprint or face sensor, so androidx uses this screen there too.
   This is the split androidx.biometric makes (Apache-2.0); the idea is taken, the code is our own.
@@ -69,5 +71,5 @@ at the screen. So they stay two switches in Privacy, Lock Tally first with Lock 
 
 - JUnit for the timing rule (when a return locks), with a fake clock.
 - The page's Settings rows in the e2e suites, with the `Android` stub answering `lockState()`.
-- On a phone: Android 7, 10 and 14, with and without a fingerprint; quick add, the widget and a notification while
+- On a phone: Android 10 and 14, with and without a fingerprint; quick add, the widget and a notification while
   locked; rotation and Restore don't lock.

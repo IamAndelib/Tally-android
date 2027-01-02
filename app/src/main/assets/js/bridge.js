@@ -1,6 +1,6 @@
 /*
- * bridge.js — Talking to the Android shell (window.Android, see MainActivity.java): home-screen widget numbers,
- * reminders, notification actions, saving files, the recent searches, and the handlers behind the window.tally* hooks.
+ * bridge.js — Talking to the Android shell (window.Android, see MainActivity.java): reminders, notification actions,
+ * saving files, the recent searches, and the handlers behind the window.tally* hooks. The widgets' part: widgets.js.
  */
 "use strict";
 
@@ -45,32 +45,27 @@ function setLockAfter(sec) {
   } catch (e) {}
   render();
 }
-/* home-screen widget: today's total balance (same number as the Home banner, main currency; dots while privateOut(),
-   whatever the eye shows in Tally) and today's spending */
-let lastWidget = "";
-function syncWidget() {
-  if (!(window.Android && Android.setWidget)) return;
-  const act = activeAccounts(),
-    cs = currencies(),
-    t = today();
-  let o = { date: t };
-  if (act.length) {
-    const cur = cs.includes(S.settings.cur) ? S.settings.cur : cs[0],
-      b = balances();
-    o = {
-      date: t,
-      balance: privateOut() ? HIDE_DOTS : money(balanceIn(cur, b), cur),
-      ...(privateOut() ? { said: T("privacy.hiddenLabel") } : {}), // what TalkBack reads for the dots
-      spent: money(spentOn(t, cur), cur),
-      zero: money(0, cur),
-    };
-  }
-  const j = JSON.stringify(o);
-  if (j === lastWidget) return;
-  lastWidget = j;
+/* A balance shows while Hide balances is on (hidden(), core.js): from now on Android keeps no picture of Tally, which
+   the recent apps, and coming back, would show after it is hidden again. Until Tally is back with none showing
+   (events.js), not as they hide: by then that picture is being taken. */
+function balancesShow(on) {
+  SHOWING = on;
   try {
-    Android.setWidget(j);
+    Android.balancesShow(on);
   } catch (e) {}
+}
+/* Tally is left with Hide after set and balances showing (the eye's, or those of a sheet opened): they stay until the
+   shell, whose clock can't be changed and runs while the phone sleeps, calls tallyHide (hideAgain) on coming back after
+   those minutes, before Tally is seen. false: nothing waits, they hide at once */
+function hideLater() {
+  const sec = S.settings.hide && (SHOW_HIDDEN || PEEK || BACKTO) ? S.settings.hideAfter : 0;
+  try {
+    if (!(window.Android && Android.hideIn)) return false;
+    Android.hideIn(sec);
+  } catch (e) {
+    return false;
+  }
+  return sec > 0;
 }
 /* History search's recent searches, kept by the shell on this phone only (never in S, save(), localStorage, the shell's
    saved copy, backups or CSV); in memory where the shell lacks the methods (tests in a browser, older shells) */
@@ -197,7 +192,7 @@ function syncReminders() {
   try {
     Android.setReminders(
       JSON.stringify({
-        daily: Object.assign({ on: r.daily && activeAccounts().length > 0 }, hmObj(r.time)), // nothing to write in yet
+        daily: Object.assign({ on: r.daily && activeAccounts().length > 0 }, hmObj(r.time), { days: r.days }), // nothing to write in yet
         check: Object.assign({ on: r.check && activeAccounts().length > 0 }, hmObj(r.checkTime), {
           days: r.checkDays,
           text: checkText(),
@@ -210,25 +205,15 @@ function syncReminders() {
     );
   } catch (e) {}
 }
-/* Settings switch for haptics on taps, drags and saves; turning it on gives one click to feel */
-function toggleHaptics() {
-  S.settings.haptics = S.settings.haptics === false;
+/* Settings → Look and feel → Vibration: 0 off, else the strength 1 to 5; what is picked plays once, to feel it */
+function setVibration(n) {
+  S.settings.haptics = n > 0;
+  if (n > 0) S.settings.hapticLevel = n;
   save();
   render();
-  if (S.settings.haptics) buzz("tap");
-}
-/* Settings → Feel → Strength: moves the slider, saves the level and plays it — when the stop changes, or always with
-   `force` (the first touch), so the finger feels every level it passes */
-function setHapticLevel(v, force) {
-  const n = Math.min(5, Math.max(1, Math.round(+v) || 3)),
-    el = $("#f-hlevel");
-  if (el) sliderShow(el, n);
-  if (n === S.settings.hapticLevel && !force) return;
-  S.settings.hapticLevel = n;
-  save();
   buzz("tap");
 }
-/* Settings switch for the evening nudge ("daily"), the balance check ("check") or due-day reminders ("dues") */
+/* Settings switch for the evening reminder ("daily"), the balance check ("check") or due-day reminders ("dues") */
 function toggleReminder(k) {
   const r = S.settings.remind;
   r[k] = r[k] === false;
@@ -242,7 +227,6 @@ function pickTime(k) {
   const r = S.settings.remind,
     b = S.settings.backup,
     c = {
-      nudge: [T("remind.nudgeAt"), r.time, v => (r.time = v)],
       due: [T("remind.duesAt"), r.dueTime, v => (r.dueTime = v)],
       backup: [T("backup.at"), b.time, v => (b.time = v)],
     }[k];
@@ -255,7 +239,7 @@ function pickTime(k) {
     render();
   });
 }
-/* The balance check's days in words, in the week's own order: "Every Monday and Friday" (short: "Mon, Fri"). Three or
+/* The days of the balance check or the evening reminder in words, in the week's own order: "Every Monday and Friday" (short: "Mon, Fri"). Three or
    more in a row are a range, "Mon – Fri", which never runs past the week's last day. */
 function checkDaysText(days, style) {
   if (days.length > 6) return T("remind.everyDay");
@@ -283,12 +267,17 @@ function dayRuns(days) {
   });
   return runs;
 }
-/* Settings → Reminders → Balance check: its days and its time, kept with Save */
-function checkSheet() {
-  const r = S.settings.remind;
-  F = { kind: "checkf", days: r.checkDays.slice(), time: r.checkTime };
+/* what the evening reminder's line says: on every day just when it comes */
+const nudgeText = days =>
+  days.length > 6 ? T("remind.nudgeHint") : T("remind.nudgeOn", { days: checkDaysText(days, "short") });
+/* Settings → Reminders → Balance check, or Evening reminder ("nudge"): its days and its time, kept with Save */
+const remName = () => T(F.rem === "nudge" ? "remind.nudge" : "remind.check");
+function checkSheet(rem = "check") {
+  const r = S.settings.remind,
+    own = rem === "nudge";
+  F = { kind: "checkf", rem, days: (own ? r.days : r.checkDays).slice(), time: own ? r.time : r.checkTime };
   openSheet(
-    T("remind.check"),
+    remName(),
     '<div class="lbl" id="check-lbl" style="margin-top:0">' +
       TH("remind.daysLbl") +
       '</div><div class="wdays" role="group" aria-labelledby="check-lbl">' +
@@ -324,7 +313,12 @@ function checkSheetSync() {
     b.classList.toggle("jl", !!run && run[0] !== d);
     b.classList.toggle("jr", !!run && run[run.length - 1] !== d);
   });
-  $("#check-says").textContent = F.days.length ? checkDaysText(F.days, "long") : T("remind.pickDay");
+  const days = F.days.length ? checkDaysText(F.days, "long") : "";
+  $("#check-says").textContent = !days
+    ? T("remind.pickDay")
+    : F.rem === "nudge"
+      ? T("remind.nudgeOnDay", { days })
+      : days;
   $("#check-tval").textContent = timeLabel(F.time);
 }
 function checkDay(d) {
@@ -332,7 +326,7 @@ function checkDay(d) {
   checkSheetSync();
 }
 function checkTime() {
-  timePicker(T("remind.check"), F.time, v => {
+  timePicker(remName(), F.time, v => {
     F.time = v;
     checkSheetSync();
   });
@@ -342,7 +336,8 @@ function checkSave() {
     snack(T("remind.pickDay"));
     return;
   }
-  Object.assign(S.settings.remind, { checkDays: F.days, checkTime: F.time });
+  const { days, time } = F;
+  Object.assign(S.settings.remind, F.rem === "nudge" ? { days, time } : { checkDays: days, checkTime: time });
   closeSheet();
   commit();
   syncReminders();
@@ -644,25 +639,57 @@ function fixReminders(kind) {
 const keepPermsUp = () => {
   if (!$("#pp-rows")) closePop();
 };
-/* "add:out|in|tr" from the widget's quick add, "loan:<id>[:pay|:due]" from a reminder, "check" from the balance check,
+/* Home, today or this month, as a widget's tap wants it: whatever was open is closed first */
+function homeFromNative(period, ring = "out") {
+  applyNativeActions();
+  keepPermsUp();
+  BACKTO = null;
+  closeSheet();
+  V.screen = "home";
+  V.ring = ring;
+  V.period = period;
+  V.anchor = today();
+  render();
+  scrollTo(0, 0);
+}
+/* "add:out|in|tr" from the widget's quick add ("add:out:<category>[:<account>]" with them picked), "tx:<id>[:<account>]"
+   from the balance widget's entries, "sum:out|in" from the month's ring, "acc:<id>" from the account list, "loan:<id>[:pay|:due]" from a reminder, "check" from the balance check,
    "backup" from a failed auto backup (window.tallyOpen) */
 function openFromNative(s) {
-  const [k, id, pay] = String(s || "").split(":");
+  const [k, id, pay, from] = String(s || "").split(":");
   if (k === "add") {
-    /* from the widget's quick add: today, on Home */
-    applyNativeActions();
-    keepPermsUp();
-    BACKTO = null;
-    closeSheet();
-    V.screen = "home";
-    V.ring = "out";
-    V.period = "day";
-    V.anchor = today();
-    render();
-    /* every account archived (or none yet): the form says "Add an account first" and opens New account, as in the app */
-    if (id === "out") txSheet(null, "expense");
+    homeFromNative("day");
+    /* the category tapped, unless it was archived or deleted since the widget was drawn: then nothing is picked
+       (cat() would make it Other).
+       Every account archived (or none yet): the form says "Add an account first" and opens New account, as in the app */
+    if (id === "out")
+      txSheet(null, "expense", shownCats("out").some(c => c.id === pay) ? pay : undefined, undefined, from);
     else if (id === "in") txSheet(null, "income");
     else if (id === "tr") trSheet();
+    return;
+  }
+  if (k === "tx") {
+    /* an entry on the balance widget, or on one account's: History, that account's, with its row opened */
+    homeFromNative("day");
+    openHistory(acc(pay) ? { acc: pay } : {});
+    const row = drawThrough($("#app"), id || "");
+    if (!row) return; // deleted or archived since the widget was drawn
+    rowToggle(row, id);
+    row.scrollIntoView({ block: "center" });
+    return;
+  }
+  if (k === "sum") {
+    /* the widget's ring is this month's, in the widgets' currency: so is what opens */
+    V.cur = widgetCur();
+    homeFromNative("month", id === "in" ? "in" : "out");
+    if (S.accounts.length) summarySheet();
+    return;
+  }
+  if (k === "acc") {
+    homeFromNative("day");
+    if (!acc(id)) return; // deleted since the widget was drawn
+    PEEK = "acc:" + id; // opened on purpose, as by a tap in Tally: its own figures show
+    accOpen(id);
     return;
   }
   if (k === "check" || k === "backup") {
@@ -676,7 +703,10 @@ function openFromNative(s) {
       V.ring = "out";
       V.period = "day";
       V.anchor = today();
-    } else V.screen = "settings";
+    } else {
+      V.screen = "settings";
+      CAME = { screen: "home", y: 0 };
+    }
     render();
     const el = $(k === "check" ? "#app .check" : "#bk");
     if (el) el.scrollIntoView({ block: el.offsetHeight > innerHeight - 160 ? "start" : "center" }); // a tall one: its head
@@ -714,8 +744,8 @@ function saveOut(name, mime, text, then) {
   else snack(T("data.noSaving"));
 }
 /* Android back / Escape: closes the top layer first (a dialog, then the keypad of the sheet on top, then that sheet),
-   then a selection, then the Archived screen goes back to History and another screen goes Home. False when there is
-   nothing left to close (then the app closes). */
+   then a selection, then the Archived screen goes back to History, History and Settings to the tab they were opened
+   from, and a tab goes Home. False when there is nothing left to close (then the app closes). */
 function goBack() {
   if ($("#pop").innerHTML) {
     closePop();
@@ -738,7 +768,7 @@ function goBack() {
     return true;
   }
   if ($("#sheet").innerHTML) {
-    if (!catPageBack() && !moreEditBack()) closeSheet();
+    if (!loanFieldLeft() && !catPageBack() && !moreEditBack()) closeSheet();
     return true;
   }
   if (V.sel) {
@@ -754,9 +784,7 @@ function goBack() {
     return true;
   }
   if (V.screen !== "home") {
-    V.screen = "home";
-    render();
-    scrollTo(0, 0);
+    tabAgain();
     return true;
   }
   return false;

@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- the launcher icon below Android 8: the round logo (ic_logo.xml). Android 8+ uses the adaptive icon in
-     drawable-anydpi-v26, so launchers fill their own shape with it instead of shrinking it onto a backplate. -->
-<inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/ic_logo" />
+<!-- an adaptive icon, so every launcher's own shape (circle, squircle, …) is filled with the brand colour
+     instead of the round logo sitting shrunk on a light backplate. Android 13+ tints the monochrome layer for themed
+     icons. Never use it as a notification icon (ic_notif.xml is that). -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/brand" />
+    <foreground android:drawable="@drawable/ic_launcher_fg" />
+    <monochrome android:drawable="@drawable/ic_launcher_mono" />
+</adaptive-icon>

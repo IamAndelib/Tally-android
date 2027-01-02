@@ -75,6 +75,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.goto(appUrl);
   const load = st =>
     page.evaluate(o => {
+      BACKTO = null; // an account's form goes back to its sheet
       closeSheet();
       closePop();
       S = migrate(o);

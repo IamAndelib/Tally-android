@@ -214,6 +214,11 @@ public class BackupReceiver extends BroadcastReceiver {
 
     // ---------- the backup ----------
 
+    static boolean on(Context ctx) {
+        SharedPreferences p = prefs(ctx);
+        return p.getBoolean("on", false) && p.getString("tree", null) != null;
+    }
+
     static void schedule(Context ctx) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
@@ -224,7 +229,7 @@ public class BackupReceiver extends BroadcastReceiver {
         }
         Intent i = new Intent(ctx, BackupReceiver.class).setAction(A_BACKUP);
         PendingIntent pi = PendingIntent.getBroadcast(ctx, REQ, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        if (p.getBoolean("on", false) && p.getString("tree", null) != null) {
+        if (on(ctx)) {
             int h = p.getInt("h", 23), m = p.getInt("m", 0);
             long now = System.currentTimeMillis(), at = ReminderReceiver.nextAt(h, m),
                     due = ReminderReceiver.dayAt(0, h, m).getTimeInMillis();
@@ -236,6 +241,7 @@ public class BackupReceiver extends BroadcastReceiver {
         } else {
             am.cancel(pi);
         }
+        Widgets.midnight(ctx);
     }
 
     /**
@@ -554,7 +560,7 @@ public class BackupReceiver extends BroadcastReceiver {
             if ("com.android.externalstorage.documents".equals(tree.getAuthority()) && colon >= 0) {
                 String path = id.substring(colon + 1);
                 if (id.startsWith("primary:")) return path.isEmpty() ? ctx.getString(R.string.bk_folder_phone) : path;
-                // Android 7-10's "Documents" root in the picker (phone storage too)
+                // Android 10's "Documents" root in the picker (phone storage too)
                 if (id.startsWith("home:"))
                     return path.isEmpty() ? ctx.getString(R.string.bk_folder_docs) : ctx.getString(R.string.bk_folder_docs_path, path);
                 return path.isEmpty() ? ctx.getString(R.string.bk_folder_sd) : ctx.getString(R.string.bk_folder_sd_path, path);

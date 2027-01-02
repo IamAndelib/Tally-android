@@ -28,6 +28,7 @@
     "pickAccount": "Choisissez un compte",
     "pickDate": "Choisissez une date",
     "delete": "Supprimer",
+    "deleteAll": "Tout supprimer",
     "saveChanges": "Enregistrer",
     "back": "Retour",
     "previous": "Précédent",
@@ -238,10 +239,11 @@
   },
   "backup": {
     "save": "Enregistrer une sauvegarde",
+    "do": "Sauvegarder",
     "when": "{{day}} à {{time}}",
     "offHint": "Chaque jour, dans un dossier de votre choix",
     "lost": "Dossier de sauvegarde inaccessible",
-    "last": "Dernière sauvegarde : {{when}}",
+    "last": "Dernière : {{when}}",
     "first": "Première sauvegarde à {{time}}",
     "auto": "Sauvegarde auto",
     "noFolder": "Aucun dossier",
@@ -337,7 +339,10 @@
     "inUse": "Utilisées",
     "popular": "Courantes",
     "allCurs": "Toutes les devises",
-    "noCur": "Aucune devise trouvée"
+    "noCur": "Aucune devise trouvée",
+    "found_many": "{{count}} de résultats",
+    "found_one": "{{count}} résultat",
+    "found_other": "{{count}} résultats"
   },
   "type": {
     "bank": "Banque",
@@ -355,7 +360,8 @@
       "body": "Il quitte la liste des types. Vous pourrez le rajouter avec + Nouveau."
     },
     "removed": "Type retiré",
-    "addNew": "Nouveau"
+    "addNew": "Nouveau",
+    "ownHint": "Maintenez un de vos types pour le retirer"
   },
   "icon": {
     "title": "Choisir une icône",
@@ -418,7 +424,8 @@
     "purpleLight": "Mauve clair",
     "pinkDark": "Rose foncé",
     "pinkLight": "Rose clair",
-    "yellow": "Jaune"
+    "yellow": "Jaune",
+    "ownHint": "Maintenez une de vos couleurs pour la retirer"
   },
   "ring": {
     "charges": "Frais",
@@ -555,14 +562,9 @@
     "entriesGo_one": "Son opération est aussi supprimée.",
     "entriesGo_many": "Ses {{count}} d’opérations sont aussi supprimées.",
     "entriesGo_other": "Ses {{count}} opérations sont aussi supprimées.",
-    "onlyLend": "C’est sa seule opération : le prêt est supprimé.",
-    "onlyLendPays_one": "C’est sa seule opération : le prêt et son remboursement sont supprimés.",
-    "onlyLendPays_many": "C’est sa seule opération : le prêt et ses {{count}} de remboursements sont supprimés.",
-    "onlyLendPays_other": "C’est sa seule opération : le prêt et ses {{count}} remboursements sont supprimés.",
-    "onlyBorrow": "C’est sa seule opération : l’emprunt est supprimé.",
-    "onlyBorrowPays_one": "C’est sa seule opération : l’emprunt et son remboursement sont supprimés.",
-    "onlyBorrowPays_many": "C’est sa seule opération : l’emprunt et ses {{count}} de remboursements sont supprimés.",
-    "onlyBorrowPays_other": "C’est sa seule opération : l’emprunt et ses {{count}} remboursements sont supprimés.",
+    "onlyPays_one": "Son remboursement est supprimé aussi.",
+    "onlyPays_many": "Ses {{count}} de remboursements sont supprimés aussi.",
+    "onlyPays_other": "Ses {{count}} remboursements sont supprimés aussi.",
     "editEntry": "Modifier l’opération",
     "rename": "Renommer",
     "join": {
@@ -738,37 +740,39 @@
       "light": "Clair",
       "dark": "Sombre"
     },
-    "feel": "Toucher",
+    "lookFeel": "Apparence et toucher",
     "vibration": "Vibration",
-    "vibrationHint": "Touches, glissements et enregistrements",
-    "strength": "Intensité",
-    "light": "Légère",
-    "strong": "Forte",
-    "strengthLabel": "Intensité de la vibration",
+    "vibes": {
+      "off": "Non",
+      "l1": "Très légère",
+      "l2": "Légère",
+      "l3": "Moyenne",
+      "l4": "Forte",
+      "l5": "Très forte"
+    },
     "region": "Région",
     "choose": "Choisir",
-    "week": "Premier jour de la semaine",
+    "week": "La semaine commence le",
     "opensOn": "Accueil s’ouvre sur",
     "opens": {
       "day": "Aujourd’hui",
       "month": "Ce mois-ci",
       "year": "Cette année"
     },
-    "clock": "Format de l’heure",
+    "clock": "Heure",
     "h24": "24 heures",
     "h12": "12 heures",
     "reminders": "Rappels",
     "searchArch": "Opérations archivées dans la recherche",
-    "searchArchHint": "La recherche trouve aussi les opérations que vous avez archivées",
     "outCats": "Catégories de dépenses",
     "outCatsHint": "Touchez pour modifier, maintenez pour déplacer",
     "addOutCat": "Ajouter une catégorie de dépenses",
     "addInCat": "Ajouter une catégorie de rentrées",
     "inCats": "Catégories de rentrées",
     "data": "Vos données",
-    "dataAuto": "Tout reste sur ce téléphone, avec une copie quotidienne dans votre dossier de sauvegarde",
-    "dataLocal": "Tout reste sur ce téléphone. Désinstaller Tally efface tout : gardez une sauvegarde.",
+    "dataLocal": "Seulement sur ce téléphone. Désinstaller efface tout.",
     "export": "Exporter les opérations (CSV)",
+    "exportShort": "Exporter",
     "wipe": "Supprimer toutes les données",
     "about": "À propos",
     "support": "Offrez-moi un café",
@@ -781,6 +785,21 @@
     "moreRing": "Touchez « Plus » sur l’anneau pour choisir ou modifier d’autres catégories",
     "moreAbove": "Touchez « Plus » ci-dessus pour choisir ou modifier d’autres catégories"
   },
+  "monthStart": {
+    "title": "Le mois commence",
+    "first": "Le 1er",
+    "payday": "Jour de paie",
+    "last": "Le dernier jour",
+    "on": "Jour de paie, le {{nth}}",
+    "day": "Jour du mois",
+    "short": "Dans un mois plus court, son dernier jour",
+    "hint": "Accueil, Historique et Dépenses suivent",
+    "tip": "Commencer le mois au jour de paie",
+    "nth": "{{n}}",
+    "nth1": "{{n}}er",
+    "nth2": "{{n}}",
+    "nth3": "{{n}}"
+  },
   "privacy": {
     "title": "Confidentialité",
     "lock": "Verrouiller Tally",
@@ -788,10 +807,11 @@
     "lockNeedsScreen": "Configurez d’abord un verrouillage de l’écran dans les paramètres du téléphone",
     "lockAfter": "Verrouiller après",
     "lockNow": "Tout de suite",
-    "lock1m": "1 minute",
-    "lock5m": "5 minutes",
+    "lock1m": "Après 1 min",
+    "lock5m": "Après 5 min",
     "hide": "Masquer les soldes",
-    "hideHint": "Des points au lieu des soldes. Touchez l’œil pour les voir.",
+    "hideHint": "Touchez l’œil pour les voir",
+    "hideAfter": "Masquer après",
     "show": "Afficher les soldes",
     "hideAgain": "Masquer les soldes",
     "hiddenLabel": "solde masqué",
@@ -884,6 +904,7 @@
       "yp": "↓ {{pct}} par rapport aux mêmes mois de {{year}}"
     },
     "avg": "{{amount}} par jour en moyenne",
+    "noCmp": "Il n’y a rien à comparer",
     "none": {
       "d": "Rien dépensé ce jour-là",
       "w": "Rien dépensé cette semaine-là",
@@ -903,7 +924,6 @@
       "y": "Ouvrir cette année dans Accueil"
     },
     "charges": "Frais",
-    "say": "{{name}}, {{amount}}",
     "sayShare": "{{name}}, {{amount}}, {{share}}",
     "under": "moins de {{pct}}",
     "showAll_one": "Voir {{count}} opération dans l’historique",
@@ -918,6 +938,9 @@
     "received": "{{amount}} reçus",
     "field": "Rechercher dans l’historique",
     "suggestions": "Suggestions",
+    "sugCount_many": "{{count}} de suggestions",
+    "sugCount_one": "{{count}} suggestion",
+    "sugCount_other": "{{count}} suggestions",
     "entries": "Opérations",
     "recent": "Recherches récentes",
     "forget": "Oublier : {{text}}",
@@ -928,6 +951,8 @@
       "pay": "Payé à",
       "payIn": "Reçu de",
       "cat": "Catégorie",
+      "catOut": "Catégorie de dépenses",
+      "catIn": "Catégorie de rentrées",
       "acc": "Compte",
       "who": "Personne",
       "whoLend": "Prêté à",
@@ -958,22 +983,22 @@
     "netWorth": "Patrimoine net",
     "noAccounts": "Aucun compte pour l’instant",
     "dropShow": "Déposez ici pour désarchiver",
-    "showArchived": "Afficher les archivés ({{count}})",
-    "hideArchived": "Masquer les archivés ({{count}})",
+    "showArchived": "Afficher les archivés · {{count}}",
+    "hideArchived": "Masquer les archivés · {{count}}",
     "dropArchive": "Déposez ici pour archiver",
     "owedToYou": "On vous doit",
     "owedHint": "L’argent qu’on vous doit",
     "lendBtn": "Prêter",
     "other": "Autres biens",
     "otherHint": "Ce que vous possédez, comme une voiture ou de l’or",
-    "showSold": "Afficher les vendus ({{count}})",
-    "hideSold": "Masquer les vendus ({{count}})"
+    "showSold": "Afficher les vendus · {{count}}",
+    "hideSold": "Masquer les vendus · {{count}}"
   },
   "loans": {
     "dropActive": "Déposez ici pour le remettre en cours",
     "dropCleared": "Déposez ici pour le marquer soldé",
-    "showCleared": "Afficher les soldés ({{count}})",
-    "hideCleared": "Masquer les soldés ({{count}})"
+    "showCleared": "Afficher les soldés · {{count}}",
+    "hideCleared": "Masquer les soldés · {{count}}"
   },
   "liabs": {
     "owe": "Vous devez",
@@ -1081,6 +1106,12 @@
       "extras": "Suppléments"
     },
     "kindWords": {
+      "out": "dépense, dépensé, payé",
+      "in": "rentrée, revenu, revenus, reçu",
+      "xfer": "virement, transfert, transferts",
+      "lend": "prêté, prêt",
+      "borrow": "emprunté, emprunt, prêt, prêts, dette, dettes",
+      "fix": "correction, ajustement, ajustements",
       "charges": "commission, commissions, tarif, intérêt, intérêts",
       "extras": "pourboire, pourboires, intérêt, intérêts, supplément"
     },
@@ -1091,6 +1122,8 @@
     "amtRange": "{{from}} à {{to}}",
     "amtMore": "Plus de {{amount}}",
     "amtLess": "Moins de {{amount}}",
+    "amtLeast": "Au moins {{amount}}",
+    "amtMost": "Au plus {{amount}}",
     "lentTo": "Prêté à {{who}}",
     "borrowedFrom": "Emprunté à {{who}}",
     "all": "Tout",
@@ -1129,7 +1162,11 @@
     "stay_many": "{{count}} d’opérations restent telles quelles",
     "stay_other": "{{count}} opérations restent telles quelles",
     "stayTransfer": "Le virement reste tel quel",
-    "oneCur": "Sélectionnez des opérations dans une seule devise"
+    "oneCur": "Sélectionnez des opérations dans une seule devise",
+    "pickFirst": "Sélectionnez d’abord une opération",
+    "noCat": "Seules les dépenses et les rentrées ont une catégorie",
+    "noMove": "Seules les dépenses et les rentrées peuvent changer de compte",
+    "noOther": "Aucun autre compte en {{currency}}"
   },
   "kind": {
     "button": "Type : {{kind}}, modifier",
@@ -1154,11 +1191,12 @@
   },
   "remind": {
     "nudge": "Rappel du soir",
-    "nudgeHint": "Si rien n’a été noté dans la journée",
+    "nudgeHint": "Si rien n’a été noté",
+    "nudgeOn": "{{days}}, si rien n’a été noté",
+    "nudgeOnDay": "{{days}}, si rien n’a été noté ce jour-là",
     "check": "Point sur les soldes",
     "dues": "Échéances",
     "duesHint": "Le jour de l’échéance, ou chaque mois s’il n’y en a pas",
-    "nudgeAt": "Rappel du soir à",
     "duesAt": "Échéances à",
     "everyDay": "Tous les jours",
     "onDays": "Chaque {{days}}",
@@ -1220,7 +1258,6 @@
   },
   "oldView": {
     "say": "Tally a besoin d’une version plus récente d’Android System WebView. Mettez-la à jour, puis rouvrez Tally. Vos notes sont en sécurité.",
-    "chrome": "Tally a besoin d’une version plus récente de Google Chrome. Mettez-la à jour, puis rouvrez Tally. Vos notes sont en sécurité.",
     "update": "Mettre à jour"
   },
   "native": {
@@ -1291,6 +1328,7 @@
   "inMore": {
     "title": "Dans Plus",
     "hint": "Les catégories cochées sont dans Plus. Les grises n’apparaissent nulle part, mais leurs opérations restent.",
+    "off": "{{name}}, masquée",
     "onHome": "Sur l’accueil · cochez pour déplacer dans Plus",
     "done": "Terminé · {{count}} dans Plus"
   }

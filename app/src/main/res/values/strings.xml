@@ -1,11 +1,29 @@
 <resources>
     <string name="app_name" translatable="false">Tally</string>
-    <string name="w_name">Tally · Today</string>
-    <string name="w_desc">Today’s balance and spending, with a quick +</string>
+    <string name="w_name">Tally · Balance</string>
+    <string name="w_desc">One account or the total, today’s spending and a +</string>
+    <string name="wq_name">Tally · Quick add</string>
+    <string name="wq_desc">Your first categories, one tap to add</string>
+    <string name="wr_label">Tally · This month</string>
+    <string name="wr_desc">What you spent or received this month, as a ring</string>
+    <string name="wa_label">Tally · Accounts</string>
+    <string name="wa_desc">Your accounts and their balances</string>
+    <string name="wp_label">Tally · +</string>
+    <string name="wp_desc">Add what you spent, received or moved</string>
     <string name="w_label">Tally · Today</string>
+    <string name="w_total">Total</string>
     <string name="w_spent">Spent today</string>
     <string name="w_open">Open Tally</string>
     <string name="w_add">Quick add</string>
+    <!-- a category's button on the quick add widget, read out: %1$s is its name -->
+    <string name="w_add_to">Add %1$s</string>
+    <!-- the ring's switch; %1$s: the picked one of the two, read out -->
+    <string name="w_side_out">Spent</string>
+    <string name="w_side_in">Received</string>
+    <string name="w_selected">%1$s, selected</string>
+    <!-- the list to pick a balance widget's account from: its title, and what TalkBack adds to the name that opens it -->
+    <string name="w_show">Show</string>
+    <string name="w_pick">choose what to show</string>
     <string name="qa_title">Quick add</string>
     <string name="qa_out">Spending</string>
     <string name="qa_in">Received</string>
@@ -15,7 +33,7 @@
     <string name="no_webview">Tally needs Android System WebView, which is missing or being updated right now. Please try again in a moment.</string>
 
     <!-- notifications (ReminderReceiver) -->
-    <string name="ch_nudge">Evening nudge</string>
+    <string name="ch_nudge">Evening reminder</string>
     <string name="ch_check">Balance check</string>
     <string name="ch_dues">Due days</string>
     <string name="ch_backup">Backup problems</string>
@@ -48,7 +66,7 @@
     <string name="pub_check">Balance check</string>
     <string name="pub_dues">Due day</string>
     <string name="pub_backup">Backup problem</string>
-    <string name="pub_nudge">Evening nudge</string>
+    <string name="pub_nudge">Evening reminder</string>
 
     <!-- auto backup (BackupReceiver) -->
     <string name="bk_failed">Tally couldn’t back up</string>
@@ -81,4 +99,13 @@
     <string name="lock_prompt">Unlock Tally</string>
     <string name="lock_prompt_change">Confirm it’s you</string>
     <string name="lock_prompt_how">Fingerprint, face or your screen lock</string>
+    <!-- samples in the list of widgets -->
+    <string name="p_groceries">Groceries</string>
+    <string name="p_food">Eating out</string>
+    <string name="p_transport">Transport</string>
+    <string name="p_housing">Rent</string>
+    <string name="p_bills">Bills</string>
+    <string name="p_bank">Bank</string>
+    <string name="p_cash">Cash</string>
+    <string name="p_savings">Savings</string>
 </resources>

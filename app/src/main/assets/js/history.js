@@ -285,6 +285,7 @@ function histClear() {
 /* History with the given filters (an account's "Open in History"), on all time or on period p (a Summary part's
    "Show all": {period, anchor, rs, re}) */
 function openHistory(f = {}, p = null) {
+  leaveTab();
   if (V.find) findEnd();
   HF = histNorm({ ...histBlank(), ...f });
   if (p) Object.assign(HP, p);
@@ -298,7 +299,7 @@ function openHistory(f = {}, p = null) {
 /* an entry just saved that the History list (its filters, words and period) no longer holds: its own row, or the one
    its fee is shown in */
 function histGone(id) {
-  const filtered = HP.period !== "all" || histCount() > 0 || !!(V.find && HF.q.trim());
+  const filtered = HP.period !== "all" || histCount() > 0 || findAsked();
   return filtered && !!entry(id) && !HLIST.some(t => t.id === id || t.feeOf === id || t.feeId === id);
 }
 /* the filters that are set and shown as chips and counted: with an account picked, a transfer side that is that account
@@ -409,10 +410,7 @@ function hfBody() {
       "hfs-acc",
       a.id,
       d.acc === a.id,
-      '<span class="adot"' +
-        accVar(a) +
-        "></span>" +
-        hfName(a.name + (a.archived ? " (" + T("account.archivedTag") + ")" : "")),
+      '<span class="adot"' + accVar(a) + "></span>" + hfName(accFull(a)),
       n,
       { cls: "acct", attrs: accVar(a) }
     );
@@ -706,7 +704,7 @@ let HSHOW = { sig: "", n: HIST_CHUNK, from: 0 },
   HIO = null,
   HARCH = false; // while History's list is drawn, search lists archived entries: their rows are marked (txLine)
 const histSig = () => JSON.stringify([HF, HP.period, range(HP)]); // the dates shown, so midnight keeps the rows drawn
-const histMonth = t => t.date.slice(0, 7);
+const histMonth = t => monthOf(t.date);
 /* the markup for list[i..] up to about `budget` entries: `cont`, the days of a month begun in an earlier chunk, and
    `html`, the months that begin in this one; `next` is where the following chunk starts. While selecting, the month
    headings scroll with the entries (their totals are not about the selection): their sections don't pin. arch: the
@@ -718,7 +716,7 @@ function histMonths(list, i, budget, arch, open) {
     start = i,
     sec = m => '<div class="hsec' + (V.sel ? "" : " pin") + '" data-m="' + m + '">',
     rowsOf = arch ? archRows : listRows;
-  HLW = V.find && HF.q.trim() ? hlTerms(HF.q) : null; // search mode marks the words in the rows
+  HLW = findAsked() ? hlTerms(HF.q) : null; // search mode marks the words in the rows
   HARCH = !arch && findArch();
   try {
     while (i < list.length && i < stop) {
@@ -738,12 +736,14 @@ function histMonths(list, i, budget, arch, open) {
       let part = "";
       if (head) {
         const title = capFirst(monthLabel(m, true)),
-          lines = arch ? [] : histLines(list.slice(ms, j), HF.kind, [m + "-01", monthEnd(m)]);
+          lines = arch ? [] : histLines(list.slice(ms, j), HF.kind, monthSpan(m)),
+          dates = monthDates(m);
         part +=
           '<div class="hmon" role="heading" aria-level="2" aria-label="' +
-          esc(histHeadSay(title, lines)) +
+          esc(histHeadSay(dates ? title + " \u00b7 " + dates : title, lines)) +
           '"><span aria-hidden="true">' +
           esc(title) +
+          monthSmall(m) +
           "</span>" +
           histColumn(lines) +
           "</div>";
@@ -880,7 +880,8 @@ function histCenter(app) {
 /* what sits under the top bar: the period chip, Filters, the chips and a hidden status (`head`), then the entries
    (`body`). In search mode nothing is listed until there is something to look for: words, a filter or a period. */
 function histParts() {
-  const idle = V.find && !V.sel && !HF.q.trim() && histCount() === 0 && HP.period === "all",
+  const asked = findAsked(),
+    idle = V.find && !V.sel && !asked && histCount() === 0 && HP.period === "all",
     list = idle ? [] : histList(HF, ""), // nothing skipped; archived entries too, for the headings' totals
     nRows = listRows(list).length;
   /* drawn anew after a change: only so far (drawTo; by the list before the change when the rows in view are gone) */
@@ -901,8 +902,8 @@ function histParts() {
     V.sel = new Set([...V.sel].filter(id => listed.has(id)));
   }
   const chips = histChips(),
-    anySet = HP.period !== "all" || histCount() > 0 || !!(V.find && HF.q.trim());
-  const sug = V.find && !V.sel && HF.q.trim() ? findSugs() : ""; // search mode: what the words could mean, above the entries
+    anySet = HP.period !== "all" || histCount() > 0 || findAsked();
+  const sug = asked && !V.sel ? findSugs() : ""; // search mode: what the words could mean, above the entries
   /* the chips and Clear all follow the Filters button on its line, wrapping when it is full; Clear all is left out when
      the list is empty and its message, which has one, is shown (not under a suggestion) */
   let head = histBar(anySet && (nRows || sug), chips, !!V.sel);
@@ -952,17 +953,16 @@ const selTitle = n =>
   '"><span aria-hidden="true">' +
   esc(countText(n)) +
   "</span></h1>";
-/* what can be done with the selection, at the bottom edge under the thumb (change.js: selCan). Two currencies picked:
-   Account looks off and says why when tapped */
+/* what can be done with the selection, at the bottom edge under the thumb (change.js: selCan). A button that can't be used
+   looks off and says why when tapped (selWhy) */
 function selBar() {
   const can = selCan([...V.sel]),
-    none = !V.sel.size,
-    act = (what, icon, text, off, say, why) =>
+    act = (what, icon, text, say) =>
       '<button data-act="' +
       what +
       '"' +
       (say ? ' aria-label="' + TH(say) + '"' : "") +
-      (off ? " disabled" : why ? ' aria-disabled="true"' : "") +
+      (selWhy(what, V.sel.size, can) ? ' aria-disabled="true"' : "") +
       ">" +
       icon +
       "<span>" +
@@ -972,17 +972,10 @@ function selBar() {
     '<div class="selbar" role="group" aria-label="' +
     TH("many.bar") +
     '">' +
-    act("sel-cat", icSym(ICONS.category[0]), "history.category", !can.list.length) +
-    act(
-      "sel-acc",
-      icSym(ICONS.account_balance_wallet[0]),
-      "common.account",
-      !can.list.length || (can.cur.length === 1 && !can.to.length),
-      "",
-      can.cur.length > 1
-    ) +
-    act("sel-arch", icArchive(), "account.archive", none, "history.archSel") +
-    act("sel-del", ic("delete"), "common.delete", none, "history.delSel") +
+    act("sel-cat", icSym(ICONS.category[0]), "history.category") +
+    act("sel-acc", icSym(ICONS.account_balance_wallet[0]), "common.account") +
+    act("sel-arch", icArchive(), "account.archive", "history.archSel") +
+    act("sel-del", ic("delete"), "common.delete", "history.delSel") +
     "</div>"
   );
 }

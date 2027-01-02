@@ -1,8 +1,8 @@
 package app.tally.expenses;
 
 /**
- * The weekdays the balance check comes on (ReminderReceiver): 0 is Sunday, 6 Saturday, as in the page. Plain Java, so
- * app/src/test checks it without a phone.
+ * The weekdays the evening reminder and the balance check come on (ReminderReceiver): 0 is Sunday, 6 Saturday, as in
+ * the page. Plain Java, so app/src/test checks it without a phone.
  */
 final class CheckDays {
     private CheckDays() { }

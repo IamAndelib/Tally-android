@@ -1,5 +1,5 @@
 // Balance check on picked weekdays (#88): Settings' row says the days, its button opens a sheet with the seven days and
-// the time, the shell is told the days, and Home's card comes only on them.
+// the time, the shell is told the days, and Home's card comes only on them. The evening reminder has the same sheet (#57).
 const { chromium, appUrl, launchOptions } = require("./harness");
 let fails = 0;
 const ok = (c, m) => {
@@ -204,7 +204,63 @@ const J = x => JSON.stringify(x);
   ok(!(await page.$("#app .check")), "switched off after that: the card goes too");
   await page.evaluate(() => (S.settings.remind.check = true));
 
-  // ---- 5. what keeps them
+  // ---- 5. the evening reminder: the same sheet, its own days and time
+  const nudge = () =>
+    page.evaluate(() => {
+      const b = $('#app [data-act="nudge-form"]');
+      return [b.closest(".setrow").querySelector(".mid .s").textContent, b.textContent, b.getAttribute("aria-label")];
+    });
+  await page.evaluate(() => {
+    seed({ checkDays: [2] });
+    S.settings.week = 1;
+  });
+  await settings();
+  r = await nudge();
+  ok(
+    J(r) === J(["If nothing is written", "21:00", "Evening reminder, Every day, 21:00"]),
+    "the evening reminder: every day unless some are picked " + J(r)
+  );
+  ok(J(await page.evaluate(() => window.__rem.daily.days)) === "[0,1,2,3,4,5,6]", "the shell is told so");
+  await page.click('#app [data-act="nudge-form"]');
+  r = await sheet();
+  ok(
+    r.title === "Evening reminder" &&
+      r.on.length === 7 &&
+      r.says === "Every day, if nothing is written that day" &&
+      r.time === "21:00",
+    "its sheet: its own days and time " + J(r)
+  );
+  for (const d of [1, 2, 3, 4, 5, 6]) await tap(d);
+  r = (await sheet()).says;
+  ok(r === "Every Sunday, if nothing is written that day", "only Sunday " + J(r));
+  await tap(0);
+  ok((await sheet()).says === "Pick at least one day", "none: it says what is missing");
+  await tap(0);
+  await page.click('#sheet [data-act="check-time"]');
+  ok(/Evening reminder/.test(await page.textContent("#pop")), "the time's wheel says what it is for");
+  await page.evaluate(() => {
+    closePop();
+    F.time = "20:15";
+    checkSheetSync();
+  });
+  await page.click('#sheet [data-act="check-save"]');
+  r = await page.evaluate(() => [window.__rem.daily, window.__rem.check.days, S.settings.remind.checkTime]);
+  ok(
+    J(r) === J([{ on: true, h: 20, m: 15, days: [0] }, [2], "08:00"]),
+    "Save: the shell has them, the balance check keeps its own " + J(r)
+  );
+  r = await nudge();
+  ok(
+    J(r) === J(["Every Sunday, if nothing is written", "20:15", "Evening reminder, Every Sunday, 20:15"]),
+    "the row says the day " + J(r)
+  );
+  r = await page.evaluate(() => {
+    const of = v => migrate({ ...S, settings: { ...S.settings, remind: { ...S.settings.remind, days: v } } });
+    return [[0], undefined, [], [6, 6, 9]].map(v => of(v).settings.remind.days.join(""));
+  });
+  ok(J(r) === J(["0", "0123456", "0123456", "6"]), "kept; none or a broken list is every day " + J(r));
+
+  // ---- 6. what keeps them
   r = await page.evaluate(() => {
     seed({ checkDays: [2, 4] });
     const back = migrate(JSON.parse(JSON.stringify(S))).settings.remind.checkDays;
@@ -214,15 +270,17 @@ const J = x => JSON.stringify(x);
   ok(J(r) === "[[2,4],[2,4]]", "a backup keeps the days, Delete all data too " + J(r));
   await ctx.close();
 
-  // ---- 6. other languages: whole, whatever the grammar
-  for (const [uiLang, locale, want] of [
-    ["de", "de-DE", "Jeden Montag und Mittwoch"],
-    ["ru", "ru-RU", "Дни: понедельник и среда"],
-    ["zh-Hans", "zh-CN", "每星期一和星期三"],
+  // ---- 7. other languages: whole, whatever the grammar
+  for (const [uiLang, locale, want, says] of [
+    ["de", "de-DE", "Jeden Montag und Mittwoch", "Jeden Tag, wenn "],
+    ["ru", "ru-RU", "Дни: понедельник и среда", "Каждый день, если "],
+    ["zh-Hans", "zh-CN", "每星期一和星期三", "每天，"],
   ]) {
     const { ctx, page } = await open({ uiLang, locale });
     const t = await page.evaluate(() => checkDaysText([1, 3], "long"));
     ok(t === want, uiLang + ": " + t);
+    const s = await page.evaluate(() => (checkSheet("nudge"), $("#check-says").textContent));
+    ok(s.startsWith(says), uiLang + ": " + s);
     await ctx.close();
   }
 

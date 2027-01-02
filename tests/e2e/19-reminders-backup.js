@@ -263,7 +263,7 @@ const stub = () => {
   );
   ok((await page.textContent('[data-act="check-form"]')).includes("09:45"), "the Settings button shows 09:45");
   // wrapping: from 23 one row further is 00, and the wheel quietly recentres
-  await act("pick-time", "nudge");
+  await act("pick-time", "due");
   await settle(300);
   await setWheel("h", 23);
   await settle(300);
@@ -279,7 +279,7 @@ const stub = () => {
   );
   await act("pd-close");
   S = await state();
-  ok(S.settings.remind.time === "21:00", "Cancel keeps the old time");
+  ok(S.settings.remind.dueTime === "09:00", "Cancel keeps the old time");
   await act("pick-time", "due");
   await settle(300);
   await setWheel("h", 7);
@@ -301,7 +301,7 @@ const stub = () => {
     S.settings.theme = "dark";
     applyTheme();
   });
-  await act("pick-time", "nudge");
+  await act("pick-time", "due");
   await settle(300);
   await page.screenshot({ path: OUT + "/wheel-dark.png" });
   const look = await page.evaluate(() => {
@@ -470,7 +470,7 @@ const stub = () => {
   });
   const bkText = await page.textContent("#bk");
   ok(
-    bkText.includes("Documents/Tally") && bkText.includes("Last backup: Today") && bkText.includes("Tally backup.json"),
+    bkText.includes("Documents/Tally") && bkText.includes("Last: Today") && bkText.includes("Tally backup.json"),
     "shows the file, its folder and the last backup: " + bkText
   );
   await page.evaluate(() => document.getElementById("bk").scrollIntoView({ block: "center" }));
@@ -532,7 +532,7 @@ const stub = () => {
   ok(
     lostCard.err === "Can’t reach the backup folder" &&
       JSON.stringify(lostCard.btns) === '[["bk-folder","Pick folder"]]' &&
-      !/Last backup|No folder|Change|Back up now|22:15/.test(lostCard.text),
+      !/Last: |No folder|Change|Back up now|22:15/.test(lostCard.text),
     "lost folder: one line and Pick folder, no time, Change or Back up now: " + JSON.stringify(lostCard)
   );
   await page.evaluate(() => document.getElementById("bk").scrollIntoView({ block: "center" }));
@@ -664,12 +664,8 @@ const stub = () => {
   await act("go", "settings");
   await settle();
   ok(
-    !(await page.$('[data-act="backup"]')) && (await page.$('[data-act="bk-now"]')),
-    "auto backup on: Back up now, no separate Save backup"
-  );
-  ok(
-    (await page.textContent("#app")).includes("with a daily copy in your backup folder"),
-    "the intro says there's a daily copy"
+    (await page.$('.acts [data-act="backup"]')) && (await page.$('#bk [data-act="bk-now"]')),
+    "auto backup on: Back up now in its card, and a file of your own among the tiles"
   );
   // Delete all data, then restore from the auto backup file
   await page.evaluate(() => (window.__cfg.status = { folder: "Documents/Tally", usable: true, last: Date.now() }));
@@ -760,13 +756,13 @@ const stub = () => {
     (await calls("pickRestore")).length === 1 && !(await page.evaluate(() => $("#pop").innerHTML)),
     "no auto backup file: the picker opens directly"
   );
-  // auto backup off: Save backup is back, and Restore goes straight to the picker
+  // auto backup off: Restore goes straight to the picker
   await page.evaluate(() => {
     S.settings.backup.on = false;
     window.__calls = [];
     render();
   });
-  ok(await page.$('[data-act="backup"]'), "auto backup off: Save backup shows");
+  ok(await page.$('[data-act="backup"]'), "auto backup off: Back up shows");
   await act("restore");
   ok(
     (await calls("pickRestore")).length === 1 && (await calls("readAuto")).length === 0,
@@ -1024,7 +1020,7 @@ const stub = () => {
   await cd("keep");
   await shape(
     "Restore this backup?",
-    "This phone’s data will be replaced by the backup’s: 1 account and 0 entries.",
+    "This phone’s data will be replaced by the backup’s: 1 account and 0 entries",
     [
       ["cd-out", "Cancel"],
       ["cd-keep", "Restore"],
@@ -1042,7 +1038,7 @@ const stub = () => {
   await cd("destroy");
   await shape(
     "Overwrite this backup?",
-    "This backup’s data will be lost, replaced by this phone’s.",
+    "This backup’s data will be lost, replaced by this phone’s",
     [
       ["cd-out", "Cancel"],
       ["cd-destroy", "Overwrite"],
@@ -1106,7 +1102,7 @@ const stub = () => {
   await folder('{"v":6,"accounts":[{"id":"a"');
   await shape(
     "Can’t read the backup in this folder",
-    "It may be damaged, or made by a newer version of Tally.",
+    "It may be damaged, or made by a newer version of Tally",
     [
       ["cd-main", "Pick another folder"],
       ["cd-destroy", "Overwrite"],
@@ -1122,7 +1118,7 @@ const stub = () => {
   await cd("destroy");
   await shape(
     "Overwrite this backup?",
-    "It can’t be read, so whatever it holds will be lost.",
+    "It can’t be read, so whatever it holds will be lost",
     [
       ["cd-out", "Cancel"],
       ["cd-destroy", "Overwrite"],
@@ -1157,7 +1153,7 @@ const stub = () => {
   ok(
     rd &&
       rd.title === "Restore Tally backup.json?" &&
-      /^This phone’s data will be replaced by the backup’s: 1 account and 0 entries, saved .+\.$/.test(rd.text) &&
+      /^This phone’s data will be replaced by the backup’s: 1 account and 0 entries, saved .+[^.]$/.test(rd.text) &&
       JSON.stringify(rd.btns) ===
         JSON.stringify([
           ["cd-keep", "Restore"],
@@ -1174,7 +1170,7 @@ const stub = () => {
   await settle();
   await shape(
     "Restore this backup?",
-    "This phone’s data will be replaced by the backup’s: 1 account and 0 entries.",
+    "This phone’s data will be replaced by the backup’s: 1 account and 0 entries",
     [
       ["cd-out", "Cancel"],
       ["cd-keep", "Restore"],
@@ -1218,7 +1214,7 @@ const stub = () => {
   await cd("destroy");
   await shape(
     "Delete all data?",
-    "Every account and entry on this phone will be lost.",
+    "Every account and entry on this phone will be lost",
     [
       ["cd-out", "Cancel"],
       ["cd-destroy", "Delete"],
@@ -1283,7 +1279,7 @@ const stub = () => {
   await settle();
   await shape(
     "Delete all data?",
-    "Every account and entry on this phone will be lost.",
+    "Every account and entry on this phone will be lost",
     [
       ["cd-out", "Cancel"],
       ["cd-destroy", "Delete"],

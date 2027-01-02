@@ -153,7 +153,8 @@ const J = x => JSON.stringify(x);
   await wait();
   const md = await page.evaluate(() => monthDay(addDays(today(), -2)));
   ok(
-    (await dialog()).startsWith(`Restore the backup from ${md}? | `) && /1 account and 1 entry\./.test(await dialog()),
+    (await dialog()).startsWith(`Restore the backup from ${md}? | `) &&
+      /1 account and 1 entry(?!\.)/.test(await dialog()),
     "its question, with what that day holds: " + (await dialog())
   );
   ok(J(await buttons()) === J(["Cancel", "Restore"]), "Cancel | Restore");

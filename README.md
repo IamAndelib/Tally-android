@@ -16,7 +16,7 @@
 <p align="center">
   <a href="https://github.com/IamAndelib/Tally-android/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/IamAndelib/Tally-android?label=release"></a>
   <a href="https://github.com/IamAndelib/Tally-android/actions/workflows/build-apk.yml"><img alt="Build" src="https://github.com/IamAndelib/Tally-android/actions/workflows/build-apk.yml/badge.svg"></a>
-  <img alt="Android 7.0+" src="https://img.shields.io/badge/Android-7.0%2B-3ddc84?logo=android&logoColor=white">
+  <img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-3ddc84?logo=android&logoColor=white">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </p>
 
@@ -52,7 +52,8 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
   transfer in History and counts as spending, in Charges.
 - **Balance fixes.** When an account doesn't match reality, type what it really holds and Tally records the difference.
   Missed a few days? Fix the balance today and add the receipts as you find them.
-- **Hide balances.** Settings → Privacy shows dots instead of balances and totals; the eye, on Home and in History too, shows them until you leave.
+- **Hide balances.** Settings → Privacy shows dots instead of balances and totals; the eye, on Home and in History too, shows them until you leave,
+  or for 1 or 5 minutes longer if you like.
 - **Built-in calculator** on amount fields (`12+4.50`, `3×2.75`), grouping numbers as you type, with a cursor you can
   move.
 - **Overdraw warning.** Accounts other than credit cards warn before a save takes them below zero.
@@ -70,7 +71,7 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
 
 **Looking back**
 
-- **Home and History** for any day, date range, month or year. History starts on all time; narrow it with the period
+- **Home and History** for any day, date range, month or year. A month can start on payday (Settings → Region). History starts on all time; narrow it with the period
   chip and the Filters sheet: account, kind of money movement, category, person, or the accounts a transfer went
   between, each option showing how many entries it leaves. Entries are two lines with the account marked by a dot of
   its colour; a charge or extra sits inside its entry. Months and days carry what was received over what was spent, and
@@ -95,14 +96,16 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
 
 **Around the phone**
 
-- **Reminders**, each at the time you pick: an evening nudge if nothing was written that day, a balance check on
-  the weekdays you choose, and due-date reminders for loans that open the loan, with *Record payment*, *+1 day* and *+1 week* buttons. A due
-  reminder asks for what is due, with the whole tab beside it; one with no payback day reminds once a month, on the
-  day the money was lent, with *Set a due date*. Reminders still showing update themselves when you
-  write something down, and go away once they no longer apply.
+- **Reminders**, each at the time you pick: an evening reminder if nothing was written that day and a balance check,
+  both on the weekdays you choose, and due-date reminders for loans that open the loan, with *Record payment*, *+1
+  day* and *+1 week* buttons. A due reminder asks for what is due, with the whole tab beside it; one with no payback
+  day reminds once a month, on the day the money was lent, with *Set a due date*. Reminders still showing update
+  themselves when you write something down, and go away once they no longer apply.
   On first open Tally asks for the two things they need (notifications and unrestricted battery), each with its own
   Allow; whatever you leave off stays in Settings with a button.
-- **Home-screen widget** with today's balance, today's spending and a quick-add button.
+- **Home-screen widgets:** the balance of one account or all, with today's spending and a +, and, made
+  taller, your first categories and latest entries; quick add with your first categories; this month as a ring, spent or
+  received; your accounts; and a small + alone.
 - **Material You:** follows your wallpaper colours on Android 12+, light and dark themes, and an emblem and colour for
   every category, account and asset. Pick what the middle of the donut shows.
 - **Phones, foldables and tablets:** the layout adapts from small phones to tablets (a side rail and two panes on
@@ -128,7 +131,7 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
 
 | | |
 | --- | --- |
-| **Android** | 7.0 (API 24) or newer |
+| **Android** | 10 (API 29) or newer; Tally 1.5.11 is the last version for Android 7 to 9 |
 | **Android System WebView** | version 87 or newer — kept up to date through Google Play on almost every phone |
 | **Storage** | about 2 MB for the app, plus your data |
 | **Internet** | not needed (Tally doesn't even ask for the permission) |
@@ -183,11 +186,11 @@ content.
 
 | Permission | Why |
 | --- | --- |
-| Notifications | the evening nudge, the balance check and loan and lending reminders (only if you keep them on), and a notice if the daily backup fails |
+| Notifications | the evening reminder, the balance check and loan and lending reminders (only if you keep them on), and a notice if the daily backup fails |
 | Alarms & reminders | so reminders and the daily backup happen at the exact time you chose (allowing unrestricted battery turns this on too) |
 | Run in background (battery) | asked on first open, so phones that put apps to sleep don't hold back reminders or the backup; Tally only wakes at the times you chose |
 | Run at startup | to re-arm reminders and the daily backup after the phone restarts |
-| Vibrate | short ticks as you tap, drag and save (Settings → Feel turns them off) |
+| Vibrate | short ticks as you tap, drag and save (Settings → Vibration turns them off) |
 | Biometrics | Lock Tally, if you turn it on: Android's own fingerprint, face or screen-lock prompt (Tally never sees your fingerprint or face) |
 
 ## Build from source

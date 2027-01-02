@@ -513,6 +513,39 @@ const ok = (c, m) => {
     }),
     "an odd backup loads the same every time: duplicate ids made unique, bad dates and nameless types left out"
   );
+  /* entries added to a backup file by hand (#36): without an id or a time each gets its own, and none is left out */
+  const byHand = await page.evaluate(() => {
+    const t = (id, amount, more) => ({
+        id,
+        date: "2026-03-02",
+        type: "expense",
+        amount,
+        account: "w",
+        cat: "food",
+        ...more,
+      }),
+      raw = {
+        v: 8,
+        settings: { cur: "USD" },
+        accounts: [{ id: "w", name: "Wallet", type: "cash", currency: "USD", opening: 100 }],
+        txns: [t("a", 1, { ts: 5 }), t("", 2, { ts: "" }), t(undefined, 3), t(null, 4), { amount: 5 }],
+      },
+      was = JSON.stringify(raw),
+      n = migrate(raw),
+      again = migrate(JSON.parse(JSON.stringify(n)));
+    return {
+      amounts: n.txns.map(x => x.amount),
+      ids: new Set(n.txns.map(x => x.id)).size,
+      named: n.txns.every(x => typeof x.id === "string" && x.id && x.ts > 0),
+      kept: JSON.stringify(n) === JSON.stringify(again) && JSON.stringify(raw) === was,
+      lost: restorePlan(JSON.stringify(raw)).notes[0],
+    };
+  });
+  ok(
+    byHand.amounts.join() === "1,2,3,4" && byHand.ids === 4 && byHand.named && byHand.kept,
+    "entries added to a backup by hand without an id come in " + JSON.stringify(byHand)
+  );
+  ok(/^1 item /.test(byHand.lost), "only what can't be read is counted as left out: " + byHand.lost);
   await seed({
     txns: [{ id: "e", ts: 1, date: t, type: "expense", amount: 1, account: "a", cat: "food", note: " =1+1" }],
   });
@@ -1707,20 +1740,22 @@ const ok = (c, m) => {
   );
   await tiny.context().close();
 
-  /* Russian at 320px, large text: the long weekday names don't fit, so the short ones show (the long one read out) */
+  /* Russian at 320px, large text: the week's day is written whole on its button, and in its menu */
   const ru = await sized({ w: 320, h: 640, s: 1.3, locale: "ru-RU" }, book);
   const week = await ru.evaluate(() => {
     V.screen = "settings";
     render();
-    return [...document.querySelectorAll('#app [data-act="week"]')].map(b => [
-      b.textContent,
-      b.getAttribute("aria-label"),
-      b.scrollWidth <= b.clientWidth + 1,
-    ]);
+    const whole = b => [b.textContent, b.scrollWidth <= b.clientWidth + 1],
+      btn = /** @type {HTMLElement} */ ($('#app [data-act="choices"][data-v="week"]')),
+      out = [whole(btn)];
+    btn.click();
+    document.querySelectorAll('#pop [data-act="week"]').forEach(b => out.push(whole(b)));
+    closePop();
+    return out;
   });
   ok(
-    week.length === 3 && week.every(([s, l, fits]) => fits && l && l.length > s.length),
-    "First day of week: short day names where the long ones don't fit, the long ones read out " + JSON.stringify(week)
+    week.length === 4 && week.every(([s, fits]) => fits && s.length > 5),
+    "Week starts on: the days' whole names fit " + JSON.stringify(week)
   );
   /* a keyboard's focus ring inside a box that clips: drawn inside the control, so it shows whole */
   await ru.evaluate(() => $('#app [data-act="clock"]').focus());

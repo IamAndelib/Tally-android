@@ -28,6 +28,7 @@
     "pickAccount": "Pick an account",
     "pickDate": "Pick a date",
     "delete": "Delete",
+    "deleteAll": "Delete all",
     "saveChanges": "Save changes",
     "back": "Back",
     "previous": "Previous",
@@ -229,10 +230,11 @@
   },
   "backup": {
     "save": "Save backup",
+    "do": "Back up",
     "when": "{{day}}, {{time}}",
-    "offHint": "Every day, to a folder you pick",
+    "offHint": "Daily, to a folder you pick",
     "lost": "Can’t reach the backup folder",
-    "last": "Last backup: {{when}}",
+    "last": "Last: {{when}}",
     "first": "First backup at {{time}}",
     "auto": "Auto backup",
     "noFolder": "No folder",
@@ -328,7 +330,9 @@
     "inUse": "In use",
     "popular": "Popular",
     "allCurs": "All currencies",
-    "noCur": "No currency found"
+    "noCur": "No currency found",
+    "found_one": "{{count}} result",
+    "found_other": "{{count}} results"
   },
   "type": {
     "bank": "Bank",
@@ -345,7 +349,8 @@
       "body": "It leaves the type list. You can add it again with + Add new."
     },
     "removed": "Type removed",
-    "addNew": "Add new"
+    "addNew": "Add new",
+    "ownHint": "Hold one of your own to remove it"
   },
   "icon": {
     "title": "Pick an emblem",
@@ -408,7 +413,8 @@
     "purpleLight": "Light purple",
     "pinkDark": "Dark pink",
     "pinkLight": "Light pink",
-    "yellow": "Yellow"
+    "yellow": "Yellow",
+    "ownHint": "Hold one of your own to remove it"
   },
   "ring": {
     "charges": "Charges",
@@ -542,12 +548,8 @@
     "delBorrowQ": "Delete the loan from {{who}}?",
     "entriesGo_one": "Its {{count}} entry goes too.",
     "entriesGo_other": "Its {{count}} entries go too.",
-    "onlyLend": "It’s its only entry: the lending goes.",
-    "onlyLendPays_one": "It’s its only entry: the lending and its {{count}} payment go.",
-    "onlyLendPays_other": "It’s its only entry: the lending and its {{count}} payments go.",
-    "onlyBorrow": "It’s its only entry: the loan goes.",
-    "onlyBorrowPays_one": "It’s its only entry: the loan and its {{count}} payment go.",
-    "onlyBorrowPays_other": "It’s its only entry: the loan and its {{count}} payments go.",
+    "onlyPays_one": "Its {{count}} payment goes too.",
+    "onlyPays_other": "Its {{count}} payments go too.",
     "editEntry": "Edit entry",
     "rename": "Rename",
     "join": {
@@ -719,37 +721,39 @@
       "light": "Light",
       "dark": "Dark"
     },
-    "feel": "Feel",
+    "lookFeel": "Look and feel",
     "vibration": "Vibration",
-    "vibrationHint": "Taps, drags and saves",
-    "strength": "Strength",
-    "light": "Light",
-    "strong": "Strong",
-    "strengthLabel": "Vibration strength",
+    "vibes": {
+      "off": "Off",
+      "l1": "Very light",
+      "l2": "Light",
+      "l3": "Medium",
+      "l4": "Strong",
+      "l5": "Very strong"
+    },
     "region": "Region",
     "choose": "Pick",
-    "week": "First day of the week",
+    "week": "Week starts on",
     "opensOn": "Home opens on",
     "opens": {
       "day": "Today",
       "month": "This month",
       "year": "This year"
     },
-    "clock": "Time format",
+    "clock": "Time",
     "h24": "24-hour",
     "h12": "12-hour",
     "reminders": "Reminders",
     "searchArch": "Archived entries in search",
-    "searchArchHint": "Search also finds entries you archived",
     "outCats": "Spending categories",
     "outCatsHint": "Tap to edit, hold to move",
     "addOutCat": "Add new spending category",
     "addInCat": "Add new received category",
     "inCats": "Received categories",
     "data": "Your data",
-    "dataAuto": "Everything stays on this phone, with a daily copy in your backup folder",
-    "dataLocal": "Everything stays on this phone. Uninstalling deletes it, so keep a backup.",
+    "dataLocal": "Only on this phone. Uninstalling deletes it.",
     "export": "Export entries (CSV)",
+    "exportShort": "Export",
     "wipe": "Delete all data",
     "about": "About",
     "support": "Buy me a coffee",
@@ -762,6 +766,21 @@
     "moreRing": "Tap “More” on the ring to choose or edit more categories",
     "moreAbove": "Tap “More” above to choose or edit more categories"
   },
+  "monthStart": {
+    "title": "Month starts on",
+    "first": "The 1st",
+    "payday": "Payday",
+    "last": "The last day",
+    "on": "Payday, the {{nth}}",
+    "day": "Day of the month",
+    "short": "In a shorter month, its last day",
+    "hint": "Home, History and Spending follow",
+    "tip": "Start the month on payday",
+    "nth": "{{n}}th",
+    "nth1": "{{n}}st",
+    "nth2": "{{n}}nd",
+    "nth3": "{{n}}rd"
+  },
   "privacy": {
     "title": "Privacy",
     "lock": "Lock Tally",
@@ -769,10 +788,11 @@
     "lockNeedsScreen": "Set a screen lock in your phone’s settings first",
     "lockAfter": "Lock after",
     "lockNow": "Right away",
-    "lock1m": "1 minute",
-    "lock5m": "5 minutes",
+    "lock1m": "After 1 min",
+    "lock5m": "After 5 min",
     "hide": "Hide balances",
-    "hideHint": "Dots instead of balances. Tap the eye to see.",
+    "hideHint": "Tap the eye to look",
+    "hideAfter": "Hide after",
     "show": "Show balances",
     "hideAgain": "Hide balances",
     "hiddenLabel": "balance hidden",
@@ -858,6 +878,7 @@
       "yp": "↓ {{pct}} vs the same months of {{year}}"
     },
     "avg": "Avg {{amount}} a day",
+    "noCmp": "There is nothing to compare",
     "none": {
       "d": "Nothing spent that day",
       "w": "Nothing spent that week",
@@ -877,7 +898,6 @@
       "y": "Open this year on Home"
     },
     "charges": "Charges",
-    "say": "{{name}}, {{amount}}",
     "sayShare": "{{name}}, {{amount}}, {{share}}",
     "under": "less than {{pct}}",
     "showAll_one": "Show {{count}} entry in History",
@@ -891,6 +911,8 @@
     "received": "{{amount}} received",
     "field": "Search History",
     "suggestions": "Suggestions",
+    "sugCount_one": "{{count}} suggestion",
+    "sugCount_other": "{{count}} suggestions",
     "entries": "Entries",
     "recent": "Recent searches",
     "forget": "Forget: {{text}}",
@@ -901,6 +923,8 @@
       "pay": "Paid to",
       "payIn": "Received from",
       "cat": "Category",
+      "catOut": "Spending category",
+      "catIn": "Received category",
       "acc": "Account",
       "who": "Person",
       "whoLend": "Lent to",
@@ -928,22 +952,22 @@
     "netWorth": "Net worth",
     "noAccounts": "No accounts yet",
     "dropShow": "Drop here to unarchive",
-    "showArchived": "Show archived ({{count}})",
-    "hideArchived": "Hide archived ({{count}})",
+    "showArchived": "Show archived · {{count}}",
+    "hideArchived": "Hide archived · {{count}}",
     "dropArchive": "Drop here to archive",
     "owedToYou": "Owed to you",
     "owedHint": "Money people owe you",
     "lendBtn": "Lend",
     "other": "Other assets",
     "otherHint": "Things you own, like a car or gold",
-    "showSold": "Show sold ({{count}})",
-    "hideSold": "Hide sold ({{count}})"
+    "showSold": "Show sold · {{count}}",
+    "hideSold": "Hide sold · {{count}}"
   },
   "loans": {
     "dropActive": "Drop here to make it active again",
     "dropCleared": "Drop here to mark it cleared",
-    "showCleared": "Show cleared ({{count}})",
-    "hideCleared": "Hide cleared ({{count}})"
+    "showCleared": "Show cleared · {{count}}",
+    "hideCleared": "Hide cleared · {{count}}"
   },
   "liabs": {
     "owe": "You owe",
@@ -1047,6 +1071,12 @@
       "extras": "Extras"
     },
     "kindWords": {
+      "out": "expense, expenses, spent, paid",
+      "in": "income, earnings, earned, got",
+      "xfer": "transferred, moved, sent",
+      "lend": "lent, loan, loans",
+      "borrow": "borrowed, loan, loans, debt, debts",
+      "fix": "fix, fixed, correction, adjustment",
       "charges": "fee, fees, charge, interest",
       "extras": "tip, tips, interest"
     },
@@ -1057,6 +1087,8 @@
     "amtRange": "{{from}} to {{to}}",
     "amtMore": "More than {{amount}}",
     "amtLess": "Less than {{amount}}",
+    "amtLeast": "At least {{amount}}",
+    "amtMost": "At most {{amount}}",
     "lentTo": "Lent to {{who}}",
     "borrowedFrom": "Borrowed from {{who}}",
     "all": "All",
@@ -1089,7 +1121,11 @@
     "stay_one": "{{count}} entry stays as it is",
     "stay_other": "{{count}} entries stay as they are",
     "stayTransfer": "The transfer stays as it is",
-    "oneCur": "Select entries of one currency"
+    "oneCur": "Select entries of one currency",
+    "pickFirst": "Select an entry first",
+    "noCat": "Only spending and received entries have a category",
+    "noMove": "Only spending and received entries can change account",
+    "noOther": "No other account in {{currency}}"
   },
   "kind": {
     "button": "Kind: {{kind}}, change",
@@ -1113,12 +1149,13 @@
     "mark": "Archived"
   },
   "remind": {
-    "nudge": "Evening nudge",
-    "nudgeHint": "If nothing was written that day",
+    "nudge": "Evening reminder",
+    "nudgeHint": "If nothing is written",
+    "nudgeOn": "{{days}}, if nothing is written",
+    "nudgeOnDay": "{{days}}, if nothing is written that day",
     "check": "Balance check",
     "dues": "Due days",
     "duesHint": "On the due day, or monthly when there is none",
-    "nudgeAt": "Evening nudge at",
     "duesAt": "Due days at",
     "everyDay": "Every day",
     "onDays": "Every {{days}}",
@@ -1176,7 +1213,6 @@
   },
   "oldView": {
     "say": "Tally needs a newer Android System WebView. Update it, then open Tally again. Your notes are safe.",
-    "chrome": "Tally needs a newer version of Google Chrome. Update it, then open Tally again. Your notes are safe.",
     "update": "Update"
   },
   "native": {
@@ -1247,6 +1283,7 @@
   "inMore": {
     "title": "Inside More",
     "hint": "Ticked ones show under More. Grey ones don’t show anywhere, but their entries stay.",
+    "off": "{{name}}, hidden",
     "onHome": "On Home · tick to move to More",
     "done": "Done · {{count}} in More"
   }

@@ -1000,9 +1000,9 @@ function oldBalances(S) {
   ok(
     J(asks) ===
       J([
-        "The balance stays: the amount goes back into the fix.",
-        "Deleting changes the account balance.",
-        "Deleting changes the account balances.",
+        "The balance stays: the amount goes back into the fix",
+        "Deleting changes the account balance",
+        "Deleting changes the account balances",
       ]),
     "the delete question: the balance stays for an entry the fix covers, else it changes " + J(asks)
   );

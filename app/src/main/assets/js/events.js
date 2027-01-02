@@ -77,17 +77,20 @@ document.addEventListener(
     }
     /* every tap clicks (the keypad's buttons already did, on touch-down; a time wheel ticks as its rows pass) */
     if (!el.closest(".calc, .wheel")) buzz("tap");
+    if (el.matches('.selbar [aria-disabled="true"]')) {
+      snack(selWhy(act, V.sel.size, selCan([...V.sel])));
+      return;
+    }
     switch (act) {
-      case "home":
-        V.screen = "home";
-        render();
-        scrollTo(0, 0);
+      case "home": // ← on History and Settings
+        tabAgain();
         break;
       case "go":
         closePop(); // the ⋮ menu (moreMenu)
         closeSheet();
         if (v === "history") openHistory();
         else {
+          leaveTab();
           V.screen = v;
           render();
         }
@@ -123,6 +126,9 @@ document.addEventListener(
         break;
       case "loan-open":
         loanOpen(v);
+        break;
+      case "loan-see": // the box on what is still owed, in a loan's entry opened in History, search, a day or the Summary
+        openOver(V.open, () => loanOpen(v));
         break;
       case "loan-join": // "Same person as": a name tapped
         $("#l-person").value = (loan(v) || {}).person || "";
@@ -165,6 +171,7 @@ document.addEventListener(
         saveAssetPrice();
         break;
       case "asset-edit": // Edit on its sheet (its figures still show), or a new one
+        if (F && F.kind === "asset" && F.id === v) BACKTO = assetBack(v, "");
         assetForm(v);
         break;
       case "asset-qty":
@@ -247,14 +254,19 @@ document.addEventListener(
       case "restore":
         restoreStart();
         break;
-      case "haptics":
-        toggleHaptics();
+      case "choices":
+        choiceMenu(el, v);
+        break;
+      case "vibe":
+        closePop();
+        setVibration(+v);
         break;
       /* Lock Tally: Android's prompt first, the answer comes back through window.tallyLock (onLockState) */
       case "lock":
         toggleLock();
         break;
       case "lock-after":
+        closePop();
         setLockAfter(+v);
         break;
       /* Settings → Privacy → Hide balances: on or off, the balances start hidden; the widget follows at once */
@@ -262,6 +274,13 @@ document.addEventListener(
         S.settings.hide = S.settings.hide !== true;
         SHOW_HIDDEN = false;
         commit();
+        break;
+      /* … and how long Tally can be away before balances the eye showed hide again (hideLater) */
+      case "hide-after":
+        closePop();
+        S.settings.hideAfter = +v;
+        save();
+        render();
         break;
       /* the eye in the top bar: the balances shown until Tally leaves the screen, or hidden again */
       case "eye":
@@ -307,7 +326,7 @@ document.addEventListener(
         } else applyRange(PD.pick, v);
         break;
       case "pd-month":
-        setPeriod({ period: "month", anchor: v + "-01" });
+        setPeriod({ period: "month", anchor: monthSpan(v)[0] });
         break;
       case "pd-years":
         PD.yEnd += +v;
@@ -496,6 +515,9 @@ document.addEventListener(
         if (F.kind === "many") manyCatNew();
         else txQuickAdd("cat");
         break;
+      case "form-acc-new":
+        formAddAcc();
+        break;
       case "f-acc-new":
         txQuickAdd("acc");
         break;
@@ -603,7 +625,8 @@ document.addEventListener(
         openHistory({ acc: v });
         scrollTo(0, 0);
         break;
-      case "acc-form":
+      case "acc-form": // Edit on its sheet, or a new one
+        if (F && F.kind === "acc" && F.id === v) BACKTO = accBack(v);
         accForm(v);
         break;
       case "card-new": // Liabilities' "Add credit card"
@@ -673,6 +696,9 @@ document.addEventListener(
       case "check-form":
         checkSheet();
         break;
+      case "nudge-form":
+        checkSheet("nudge");
+        break;
       case "check-day":
         checkDay(+v);
         break;
@@ -703,14 +729,38 @@ document.addEventListener(
         pickMainCur();
         break;
       case "week":
+        closePop();
         S.settings.week = +v;
         commit();
         break;
+      case "ms-open":
+        monthStartSheet();
+        break;
+      case "ms-pick":
+        F.ms = v;
+        monthStartDraw();
+        break;
+      case "ms-days":
+        monthStartDays();
+        break;
+      case "ms-day":
+        F.day = +v;
+        closePop();
+        monthStartDraw();
+        break;
+      case "ms-done": {
+        const start = monthStartPicked();
+        closeSheet(); // clears F
+        setMonthStart(start);
+        break;
+      }
       case "clock":
+        closePop();
         S.settings.clock = v === "12" ? "12" : "24";
         commit();
         break;
       case "home-opens":
+        closePop();
         S.settings.home = ["month", "year"].includes(v) ? v : "day";
         homePeriod(); // Home shows it as soon as you go back
         commit();
@@ -732,9 +782,10 @@ document.addEventListener(
         break;
       }
       case "loan-reopen": {
-        const id = F.id;
+        const id = F.id,
+          back = loanBack(id);
         closeSheet();
-        reopenLoan(id);
+        reopenLoan(id, back);
         break;
       }
       case "acc-del":
@@ -848,8 +899,7 @@ document.addEventListener(
         manyCatSheet([...V.sel]);
         break;
       case "sel-acc":
-        if (el.getAttribute("aria-disabled")) snack(T("many.oneCur"));
-        else manyAccSheet([...V.sel]);
+        manyAccSheet([...V.sel]);
         break;
       case "many-move":
         manyMove();
@@ -920,6 +970,7 @@ document.addEventListener(
         break;
       }
       case "theme":
+        closePop();
         S.settings.theme = v;
         save();
         applyTheme();
@@ -1109,15 +1160,11 @@ document.addEventListener(
   /** @param {KeyboardEvent & {target: HTMLInputElement}} e */ e => {
     if (e.key === "Escape" && e.target.id === "l-person") loanRenameDone(false);
     else if (e.key === "Escape") goBack();
-    else if (e.key === "Enter" && (e.target.id === "l-person" || e.target.id === "l-note")) {
-      /* the loan sheet's name and note: Enter is done with the field, never a payment recorded */
+    else if (e.key === "Enter" && /^(l-person|(l|f|ed)-note)$/.test(e.target.id)) {
+      /* the loan sheet's name, and every note: Enter is done with the field, never a payment recorded or a form saved */
       e.preventDefault();
       if (e.target.id === "l-person") loanRenameDone(true);
       else e.target.blur();
-    } else if (e.target.id === "f-hlevel" && /^(Arrow(Left|Right|Up|Down)|Home|End)$/.test(e.key)) {
-      e.preventDefault();
-      const n = S.settings.hapticLevel || 3;
-      setHapticLevel(e.key === "Home" ? 1 : e.key === "End" ? 5 : n + (/Right|Up/.test(e.key) ? 1 : -1));
     } else if (e.target.classList && e.target.classList.contains("wcol") && /^Arrow(Up|Down)$/.test(e.key)) {
       e.preventDefault();
       wheelStep(e.target.id.slice(3), e.key === "ArrowUp" ? -1 : 1);
@@ -1260,8 +1307,8 @@ function resized() {
       if (CALC && CALC.inp.isConnected) calcKeepFieldVisible(CALC.inp, $("#calc-" + CALC.id));
     }, 0);
 }
-/* Tally left the screen: balances the eye showed, or a tapped account, loan or asset showed in its own sheet (PEEK), are
-   hidden again: on the screen, in an open account's or loan's sheet (drawn anew, with what was typed in it put back),
+/* Tally left the screen (with Hide after: for so many minutes, hideLater): balances the eye showed, or a tapped account,
+   loan or asset showed in its own sheet (PEEK), are hidden again: on the screen, in an open account's or loan's sheet (drawn anew, with what was typed in it put back),
    in an account's or asset's form (a stored figure not changed yet is emptied: Save keeps it), in the entry and lend
    forms' lines, and in a row opened in a sheet (the entries list: closed); a dialog or the ⋮ menu closes (nothing
    saved is lost: a question is asked again by doing it again). With Hide balances off nothing is hidden: nothing
@@ -1312,6 +1359,9 @@ document.addEventListener("visibilitychange", () => {
       V.ring = "out";
       if (V.screen === "home") render();
     }
-    hideAgain();
-  } else catchUpToday();
+    if (!hideLater()) hideAgain();
+  } else {
+    if (SHOWING && !(S.settings.hide && (SHOW_HIDDEN || PEEK))) balancesShow(false);
+    catchUpToday();
+  }
 });

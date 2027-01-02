@@ -341,8 +341,9 @@ links that would need the internet.
   form and "Account" on another), "Spending" and "Received" (Spending | Received, Received categories; "Income" is
   only the built-in category), "Due" for a payback day, "Borrow" and "Lend", "Pick" (never "Choose"), "Fix balance"
   and a "balance fix". Helper texts are one short sentence, and every note field reads the same.
-- **Punctuation:** no full stop after a one-sentence hint, error, empty state or snackbar ("Nothing archived"); full
-  stops where sentences are joined into one paragraph (a dialog's body, a notification that adds "Tap to …").
+- **Punctuation:** no full stop after a one-sentence hint, error, empty state, snackbar ("Nothing archived") or question
+  (`askText()` takes it off a dialog's body); full stops where sentences are joined into one paragraph (a longer body, a
+  notification that adds "Tap to …"). A count stands after a dot: "Filters · 2", "Show archived · 1".
   Curly apostrophes and quotes (’ “ ”), never straight ones: `npm run lint` checks `en.json` and Android's English
   `strings.xml`.
 - **Write what will happen, not how it works.** "Archived accounts are left out of your totals; their entries stay in
@@ -368,3 +369,17 @@ links that would need the internet.
 - **No notifications with names or amounts on the lock screen**; nothing sensitive in logs.
 - **No ripples, bouncy motion, confetti or streaks.** Tally is not trying to make money fun, only clear.
 - **No features that add a step to writing down an expense.**
+
+## 14. Home-screen widgets
+
+- **Five, each for one glance or one tap:** the balance (one account or the total, picked in the widget by its name),
+  quick add, this month's ring, the accounts, and a +. The same emblems, colours and words as inside Tally. The + and the
+  balance are one widget: the balance always has its +, and where both don't fit the + stands alone.
+- **The size decides what is shown.** Something gives way before words get smaller than 85% of their normal size; in very
+  large text a name steps down to the normal size before it is cut. In one row "Spent today" gives way
+  before a picked account's name, and the total's heading before "Spent today"; quick add shows names on all its
+  circles or none; lists show whole rows and "+ 3 more". A figure is never cut.
+- **Every tap goes where it points:** a category to its form, an account to its entries, the ring to the month's
+  Summary, the rest to Tally. The ring's Spent | Received changes in place and is kept for each widget.
+- **Hidden balances are dots here too** (Hide balances or Lock Tally); what was spent and received stays. An account
+  that is deleted or archived leaves its widget on the total.

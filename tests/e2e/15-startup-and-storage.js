@@ -357,8 +357,8 @@ const daysFromNow = n => {
   ok(errors.length === 0, "no page errors: " + JSON.stringify(errors));
   // a web view too old to read Tally's scripts: it says so, in the phone's language, and the logo goes
   ok(!(await page.$(".oldview")), "nothing about the web view where Tally runs");
-  const old = async (lang, tooOld, userAgent) => {
-    const c = await browser.newContext({ viewport: { width: 360, height: 700 }, userAgent }),
+  const old = async (lang, tooOld) => {
+    const c = await browser.newContext({ viewport: { width: 360, height: 700 } }),
       q = await c.newPage();
     await c.addInitScript(
       ([lang, tooOld]) => {
@@ -404,23 +404,6 @@ const daysFromNow = n => {
   );
   o = await old("de", true);
   ok(o && /neuere Version/.test(o.say) && o.lang === "de", "in the phone's language " + JSON.stringify(o));
-  // Android 7 to 9 show web pages in apps with Chrome: that is what has to be updated there
-  for (const v of ["7.0", "8.1.0", "9", "10", "17"]) {
-    const ua =
-        "Mozilla/5.0 (Linux; Android " + v + "; Phone; wv) AppleWebKit/537.36 Chrome/80.0.3987.99 Mobile Safari/537.36",
-      chrome = parseInt(v, 10) < 10;
-    o = await old("en", true, ua);
-    ok(
-      o &&
-        o.say.includes("Google Chrome") === chrome &&
-        o.say.includes("Android System WebView") === !chrome &&
-        o.href.endsWith(chrome ? "id=com.android.chrome" : "id=com.google.android.webview"),
-      "Android " +
-        v +
-        ": the app to update is named and opened " +
-        JSON.stringify(o && [o.say.slice(0, 50), o.href.slice(-26)])
-    );
-  }
   ok(!(await old("en", false)), "a new enough one is never blamed for another fault");
   await browser.close();
   process.exitCode = fails ? 1 : 0;

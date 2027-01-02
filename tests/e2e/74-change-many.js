@@ -91,7 +91,8 @@ const J = x => JSON.stringify(x);
       top: [...document.querySelectorAll("#app .appbar button")].map(x => x.dataset.act),
       low: b && Math.round(innerHeight - b.bottom),
       tall: Math.min(...[...document.querySelectorAll("#app .selbar button")].map(x => x.offsetHeight)),
-      off: [...document.querySelectorAll("#app .selbar button")].filter(x => x.disabled).length,
+      off: [...document.querySelectorAll("#app .selbar button")].filter(x => x.getAttribute("aria-disabled") === "true")
+        .length,
     };
   });
   ok(J(r.words) === J(["Category", "Account", "Archive", "Delete"]), "four actions at the bottom: " + J(r.words));
@@ -101,11 +102,17 @@ const J = x => JSON.stringify(x);
   r = await page.evaluate(() => {
     const out = {};
     pick();
-    out.none = [...document.querySelectorAll("#app .selbar button")].map(x => x.disabled);
+    out.none = [...document.querySelectorAll("#app .selbar button")].map(
+      x => x.getAttribute("aria-disabled") === "true"
+    );
     pick("t1", "l", "fx");
-    out.stay = [...document.querySelectorAll("#app .selbar button")].map(x => x.disabled);
+    out.stay = [...document.querySelectorAll("#app .selbar button")].map(
+      x => x.getAttribute("aria-disabled") === "true"
+    );
     document.querySelector('#app .tx.en[data-v="g1"]').click();
-    out.one = [...document.querySelectorAll("#app .selbar button")].map(x => x.disabled);
+    out.one = [...document.querySelectorAll("#app .selbar button")].map(
+      x => x.getAttribute("aria-disabled") === "true"
+    );
     return out;
   });
   ok(r.none.every(Boolean), "nothing selected: all off");

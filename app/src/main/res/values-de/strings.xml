@@ -1,11 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="w_name">Tally · Heute</string>
-    <string name="w_desc">Stand und Ausgaben von heute, mit schnellem +</string>
+    <string name="w_name">Tally · Kontostand</string>
+    <string name="w_desc">Ein Konto oder alle zusammen, Ausgaben von heute und ein +</string>
     <string name="w_label">Tally · Heute</string>
+    <string name="wq_name">Tally · Schnelleintrag</string>
+    <string name="wq_desc">Deine ersten Kategorien, mit einem Tipp eingetragen</string>
+    <string name="wr_label">Tally · Dieser Monat</string>
+    <string name="wr_desc">Was du diesen Monat ausgegeben oder erhalten hast, als Ring</string>
+    <string name="wa_label">Tally · Konten</string>
+    <string name="wa_desc">Deine Konten und ihre Stände</string>
+    <string name="wp_label">Tally · +</string>
+    <string name="wp_desc">Ausgabe, Einnahme oder Umbuchung eintragen</string>
+    <string name="w_total">Gesamt</string>
     <string name="w_spent">Heute ausgegeben</string>
     <string name="w_open">Tally öffnen</string>
     <string name="w_add">Schnelleintrag</string>
+    <string name="w_add_to">%1$s hinzufügen</string>
+    <string name="w_side_out">Ausgegeben</string>
+    <string name="w_side_in">Erhalten</string>
+    <string name="w_selected">%1$s, ausgewählt</string>
+    <string name="w_show">Anzeigen</string>
+    <string name="w_pick">Anzeige auswählen</string>
     <string name="qa_title">Schnelleintrag</string>
     <string name="qa_out">Ausgabe</string>
     <string name="qa_in">Einnahme</string>
@@ -78,4 +93,12 @@
     <string name="lock_prompt">Tally entsperren</string>
     <string name="lock_prompt_change">Bestätige, dass du es bist</string>
     <string name="lock_prompt_how">Fingerabdruck, Gesicht oder Displaysperre</string>
+    <string name="p_groceries">Lebensmittel</string>
+    <string name="p_food">Essen gehen</string>
+    <string name="p_transport">Verkehr</string>
+    <string name="p_housing">Miete</string>
+    <string name="p_bills">Rechnungen</string>
+    <string name="p_bank">Bank</string>
+    <string name="p_cash">Bargeld</string>
+    <string name="p_savings">Sparkonto</string>
 </resources>

@@ -5,6 +5,71 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.12]
+
+### Added
+
+- Four new home-screen widgets: quick add, with your first Home categories, each opening the form with that one picked;
+  this month as a ring, spent or received, with the biggest parts; your accounts with their balances; and a small +.
+- The balance widget can show one account instead of the total: tap its name to choose, for each widget on its own (#72).
+- The balance widget made taller shows more: your first categories to add to with one tap, then your latest entries, of
+  the account it shows. A tap on an entry opens it in History. While balances are hidden or Tally is locked, the entries
+  stay away and more categories take their place.
+- The balance widget has a taller size, two cells high, with the account's emblem. Made too small
+  for both it becomes the small +, and the + made wider becomes the balance.
+- A month can start on payday, or on the last day: Settings → Region → Month starts on. Home, History, Spending and the
+  month's ring follow, with the dates beside the month's name (#56).
+- Hold Tally's icon on the home screen for Spending, Received or Transfer: that form opens right away, without a widget.
+- The evening reminder can come on the weekdays you pick, such as only on Sunday: tap its time in Settings (#57).
+- Hide after, beside Hide balances: what the eye shows stays for 1 or 5 minutes after you leave Tally, instead of hiding
+  right away (#92). Starting Tally again always hides it.
+
+### Changed
+
+- Settings has a new layout: each choice is one line with its value beside it, Vibration is one choice from off to strong,
+  Region is one card, and the buttons under Your data have an icon each.
+- The evening nudge is called Evening reminder.
+- A widget's + opens Tally's own three buttons: −, transfer and +.
+- Widgets are up to date right after the phone restarts, and begin the new day and month while Tally is closed.
+- Going back leads to where you were: from History and Settings to the tab you came from, where it was scrolled to; from
+  Edit on an account or asset to its own sheet; Undo after Write off opens the loan again.
+- A loan's entry opened in History leads to the loan: tap what is still owed.
+- + Add account stands after the accounts in Lend, Borrow, Buy, Sell and a new asset too, and what you typed stays.
+- A new account or category has Undo in its message.
+- With entries selected, a grey button says why it can't be used. Settings says how received categories are changed, and
+  the forms how your own account types and colours are removed. An archived account says so wherever it is offered.
+- Every save vibrates once.
+- Search reads more of what is typed: amounts with their currency ("$50", "50 kr"), "at least" and "at most" (≥50, ≤50)
+  and a range (10-20); dates as Tally writes them in each language or in figures (14/06/2026), today and yesterday; other
+  words for a kind ("income", "lent", "expense"); an emoji; and the note of a loan or lending.
+- Search also finds what you own: an asset is suggested by its name and opens with a tap. While balances are hidden, the
+  search bar has the eye that shows them.
+- Summary's Weeks list every category with its share, as Days, Months and Year do; only the three biggest were shown. A
+  period without spending says there is nothing to compare, not "100% less".
+- "Show archived · 1" and the like, as Filters counts; a question of a single sentence ends without a full stop.
+- Tally now needs Android 10 or newer. 1.5.11 is the last version for Android 7, 8 and 9: it keeps working there with
+  your data, without further updates.
+
+### Fixed
+
+- While Hide balances is on, balances the eye had shown could still be seen in the recent apps, and for a moment on coming
+  back to Tally. Recent apps now shows an empty card instead. On Android 10 to 12, no screenshot can be taken while they
+  show.
+- Reminders and the auto backup keep coming after "Alarms & reminders" is taken back in Android's settings.
+- Android's Back while a loan's note or name is typed leaves only that field, and the keyboard's Enter in a note is done
+  with the note: neither closes the page any more.
+- The day beside a note is no longer cut off at a large text size.
+- Search finds a word after an apostrophe ("eau" in "Facture d'eau"), beside an emoji or a sign, and a number inside a
+  note ("2.5 kg"). A sign alone ("$", ">") no longer lists every entry.
+- Two categories of one name, such as Other for spending and for received, are both suggested, each saying which it is; a
+  charge's hidden category no longer brings up its entry.
+- A recent search opens what it was kept as, also when others are used more. TalkBack hears how many suggestions there are
+  when no entry is listed, and how many a currency or icon search found.
+- Inside More's pencil shows every category there, also the ones offered but not taken yet, so Received has it too.
+  Those without a tick stay grey while editing.
+- Deleting a loan with its only entry says how many payments go with it.
+- An entry added to a backup file by hand needs no `id` and no time any more: Restore gives it both (#36).
+
 ## [1.5.11] — 2027-01-01
 
 ### Added

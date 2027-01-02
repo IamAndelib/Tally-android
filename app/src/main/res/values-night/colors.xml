@@ -3,9 +3,15 @@
     <color name="w_bg">#1F1F25</color>
     <color name="w_on">#E4E1E9</color>
     <color name="w_muted">#C6C5D0</color>
+    <color name="w_line">#3A3A43</color>
     <color name="w_btn_bg">#293CA0</color>
     <color name="w_btn_fg">#DEE0FF</color>
     <color name="w_spent">#FFB4AB</color>
     <color name="w_got">#88D990</color>
+    <color name="w_spent_low">#FFB4AB</color>
+    <color name="w_got_low">#88D990</color>
     <color name="w_xfer">#9ECAFF</color>
+    <color name="qa_out">#4F2B2D</color>
+    <color name="qa_tr">#22364F</color>
+    <color name="qa_in">#22402C</color>
 </resources>

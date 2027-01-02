@@ -41,8 +41,12 @@ app/src/main/
     MainActivity.java     the WebView shell and the window.Android bridge
     ReminderReceiver.java notifications and alarms;  BootReceiver.java re-arms them
     BackupReceiver.java   the daily auto backup into the folder you picked
-    TallyWidget.java      home-screen widget;        QuickAddActivity.java its + dialog
-    OpenActivity.java     opens the app from a widget tap
+    Widgets.java          what the home-screen widgets share: the data the page sent, each one's choice, icons, taps
+    SizedWidget.java      a widget drawn anew for every size; WidgetFit.java what fits a size, Ring.java the ring's slices
+    TallyWidget.java      the balance;               WidgetPickActivity.java the list to pick its account from
+    QuickAddWidget.java   the first categories;      RingWidget.java this month;  AccountsWidget.java the account list
+    PlusWidget.java       the balance starting as its +; QuickAddActivity.java the dialog every + opens
+    OpenActivity.java     opens the app from a widget tap; IconMenu.java what holding Tally's icon offers
     SavedCopy.java        a copy of every save, on disk at once (WebView stores its own seconds later)
     Lang.java             the texts' language and the phone's number and date format
   res/values*/            Android texts (notifications, widget) in each language
@@ -57,7 +61,7 @@ tools/gen_i18n.py         regenerates js/i18n/ from l10n/web/
 - **`MainActivity.java`** hosts a WebView that loads `assets/index.html` from
   `https://appassets.androidplatform.net/assets/` (`WebViewAssetLoader`) and exposes a small bridge, `window.Android`:
   `ready` (ends the launch screen), `haptic`, `saveFile`, `getColors` (Material You palette), `setBars`,
-  `setReminders` / `takeActions` / `requestNotifications`, `setWidget`, `getVersion`, `getLocale` / `appLanguage`
+  `setReminders` / `takeActions` / `requestNotifications`, `setWidget` / `setWidgetIcon` / `widgetIcons`, `getVersion`, `getLocale` / `appLanguage`
   (`Lang.java`: the texts' language and the number format), `is24h`, `fontScale`, `reminderHealth` /
   `openSetting` / `permsIntro` (permissions), `keepState` / `keptStatus` / `keptState` (the shell's own copy
   of every save, `SavedCopy.java`), the auto backup's `setBackup` / `setBackupData` / `pickBackupFolder` /
@@ -73,8 +77,11 @@ tools/gen_i18n.py         regenerates js/i18n/ from l10n/web/
   always the same document, and beside it "Tally backup 2026-12-14.json" for each of the last 7 days backed up. Only
   files with exactly such a name are ever deleted, the oldest, and only once the day's own is written and read back; a
   day's file that fails is no failed backup;
-  **`TallyWidget` / `QuickAddActivity` / `OpenActivity`** are the home-screen widget. The page is always the source of
-  truth: it sends ready-formatted numbers to the widget and a list of due dates to the reminders (each loan's first
+  **`Widgets`** and the classes beside it are the home-screen widgets (`Widgets.ALL` lists them). The page is always the
+  source of truth: `js/widgets.js` sends them ready-made texts and numbers (`v: 2`) and the emblems as pictures, and the
+  shell draws them again from that at midnight, after a restart and at every size, also while Tally is closed. A
+  bitmap is made once for an update and shared by all its sizes (`Widgets.Pics`): Android refuses an update whose
+  bitmaps add up to more than one and a half screens. It sends a list of due dates to the reminders (each loan's first
   and the one after it, so "+1 week" on a notification keeps the second while Tally stays closed).
 - **The page** is plain HTML/CSS/JS. `index.html` loads `css/colors.css`, then an empty `<style id="dyn">` that
   `js/theme.js` fills with the wallpaper palette, then `css/app.css`, then the scripts in order. The scripts are
@@ -95,6 +102,7 @@ tools/gen_i18n.py         regenerates js/i18n/ from l10n/web/
 | `js/calculator.js` | the calculator under amount fields |
 | `js/ring.js` | the category ring and donut on Home (and its Settings preview) |
 | `js/homecats.js` | which categories are on Home and which under "More": the ring's More tile, the entry form's two pages, the chooser |
+| `js/widgets.js` | what the home-screen widgets show: balances, categories, the month's ring, emblems as pictures (`syncWidget()`) |
 | `js/loans.js` | loans and lendings |
 | `js/sheets.js` | entry, transfer, balance-fix, account and category forms, the entries sheet, the charge and extra card, name suggestions |
 | `js/change.js` | an entry already written, used again or put right: its details copied as text (`entryText()`), the same entry again for today (`dupEntry()`), several at once to one category or account (`changeMany()`), one person written two ways joined (`joinPeople()`), an account in the wrong currency put right (`relabel()`) |
@@ -102,7 +110,8 @@ tools/gen_i18n.py         regenerates js/i18n/ from l10n/web/
 | `js/assets.js` | other assets: the form, an asset's sheet (Update price / Update worth), a quantity × price (`qtyFig()`, `priceFig()`, `assetWorth()`), "Paid from" on a new one |
 | `js/trade.js` | buying and selling an asset: the entry it leaves, what it does to the asset (`tradeMove()`, `settle()`, `tradesGone()`), its form and its rows on the asset's sheet |
 | `js/summary.js` | the spending summary |
-| `js/screens.js` | `render()`; the Home, Assets, Liabilities and Settings screens; the rows they share (`txLine`, `txOpenView`, `dayList`, `dayGroups`); the fitting helpers (`fitFigures`, `fitWrapped`) |
+| `js/screens.js` | `render()`; the Home, Assets and Liabilities screens; the rows they share (`txLine`, `txOpenView`, `dayList`, `dayGroups`); the fitting helpers (`fitFigures`, `fitWrapped`) |
+| `js/settings.js` | the Settings screen (`settingsView()`), its choices beside their names (`CHOICES`), category grids, language row, backup rows and "Month starts on" |
 | `js/history.js` | History: its filters and kinds, the screen (period chip, Filters, months in chunks), the Filters sheet, the Archived screen, selection, and the pinned headings (Settings' too) |
 | `js/search.js` | Search, a mode of History: word, payee and amount filters, the field, suggestions, marks, recents |
 | `js/bridge.js` | talking to the Android shell; `goBack()` |
@@ -134,7 +143,11 @@ the Android shell (`SavedCopy.java`); start-up loads whichever copy is newer (se
   `settings.searchArch` (Settings → History → Archived entries in search) lets search list archived entries; it is
   stored only when exactly `true`. See docs/specs/history-archive.md.
   `settings.hide` (Settings → Privacy) hides every balance and total behind "••••"; it is stored only when exactly
-  `true`, and the eye's "show for now" is never saved.
+  `true`, and the eye's "show for now" is never saved. `settings.hideAfter` is how many seconds after leaving Tally that
+  ends: 0 (the default), 60 or 300; anything else in a backup is 0.
+- `settings.monthStart` is the day a month starts on, 1 (the default) to 31 or `"last"` (`period.js`, `monthOf()`); anything
+  else in a backup is 1. `settings.monthTip` (true) marks that a month was picked once, so the period dialog's line about
+  payday is gone.
 - A balance fix that entries were taken out of (`js/fixes.js`; docs/specs/plan-limits-cards.md §6.2) has its `amount`
   lowered towards 0 (never past it) and keeps its first amount in `was`; each such entry links to it with flat fields,
   `fromFix` (the fix's id) and `fixAmt` (what it took), and a transfer's To side with `fromFix2` / `fixAmt2`. So an
@@ -194,7 +207,8 @@ the Android shell (`SavedCopy.java`); start-up loads whichever copy is newer (se
   `settings.moreAt` (`{out, in}`) is More's place in each ring, the number of categories before it, stored only once
   it was moved (`ringCats()`); an older Tally ignores it.
 - `settings.remind.checkDays` lists the weekdays the balance check comes on, 0 (Sunday) to 6, sorted, never empty
-  (missing: every day). The shell gets them as `check.days` and picks the next one with `CheckDays.java`.
+  (missing: every day); `settings.remind.days` the evening reminder's. The shell gets them as `check.days` and
+  `daily.days` and picks the next one with `CheckDays.java`.
 - **Changing the shape of the data** means bumping `v` in `blank()` and teaching `migrate()` to upgrade older saves
   *and* older backup files without changing any balance. Add a test that loads the old shape.
 

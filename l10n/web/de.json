@@ -28,6 +28,7 @@
     "pickAccount": "Wähle ein Konto",
     "pickDate": "Wähle ein Datum",
     "delete": "Löschen",
+    "deleteAll": "Alles löschen",
     "saveChanges": "Änderungen speichern",
     "back": "Zurück",
     "previous": "Zurück",
@@ -229,10 +230,11 @@
   },
   "backup": {
     "save": "Backup speichern",
+    "do": "Sichern",
     "when": "{{day}}, {{time}}",
     "offHint": "Täglich in einen Ordner deiner Wahl",
     "lost": "Backup-Ordner nicht erreichbar",
-    "last": "Letztes Backup: {{when}}",
+    "last": "Zuletzt: {{when}}",
     "first": "Erstes Backup um {{time}}",
     "auto": "Auto-Backup",
     "noFolder": "Kein Ordner",
@@ -328,7 +330,9 @@
     "inUse": "Genutzt",
     "popular": "Beliebt",
     "allCurs": "Alle Währungen",
-    "noCur": "Keine Währung gefunden"
+    "noCur": "Keine Währung gefunden",
+    "found_one": "{{count}} Ergebnis",
+    "found_other": "{{count}} Ergebnisse"
   },
   "type": {
     "bank": "Bank",
@@ -345,7 +349,8 @@
       "body": "Der Typ verschwindet aus der Liste. Mit + Neu hinzufügen kannst du ihn wieder anlegen."
     },
     "removed": "Typ entfernt",
-    "addNew": "Neu hinzufügen"
+    "addNew": "Neu hinzufügen",
+    "ownHint": "Halte einen eigenen Typ, um ihn zu entfernen"
   },
   "icon": {
     "title": "Symbol wählen",
@@ -408,7 +413,8 @@
     "purpleLight": "Helllila",
     "pinkDark": "Dunkelpink",
     "pinkLight": "Hellrosa",
-    "yellow": "Gelb"
+    "yellow": "Gelb",
+    "ownHint": "Halte eine eigene Farbe, um sie zu entfernen"
   },
   "ring": {
     "charges": "Gebühren",
@@ -542,12 +548,8 @@
     "delBorrowQ": "Schuld bei {{who}} löschen?",
     "entriesGo_one": "Der Eintrag dazu wird mitgelöscht.",
     "entriesGo_other": "Die {{count}} Einträge dazu werden mitgelöscht.",
-    "onlyLend": "Es ist der einzige Eintrag: Das Darlehen wird gelöscht.",
-    "onlyLendPays_one": "Es ist der einzige Eintrag: Das Darlehen und seine Zahlung werden gelöscht.",
-    "onlyLendPays_other": "Es ist der einzige Eintrag: Das Darlehen und seine {{count}} Zahlungen werden gelöscht.",
-    "onlyBorrow": "Es ist der einzige Eintrag: Die Schuld wird gelöscht.",
-    "onlyBorrowPays_one": "Es ist der einzige Eintrag: Die Schuld und ihre Zahlung werden gelöscht.",
-    "onlyBorrowPays_other": "Es ist der einzige Eintrag: Die Schuld und ihre {{count}} Zahlungen werden gelöscht.",
+    "onlyPays_one": "Die Zahlung dazu wird auch gelöscht.",
+    "onlyPays_other": "Die {{count}} Zahlungen dazu werden auch gelöscht.",
     "editEntry": "Eintrag bearbeiten",
     "rename": "Umbenennen",
     "join": {
@@ -719,37 +721,39 @@
       "light": "Hell",
       "dark": "Dunkel"
     },
-    "feel": "Haptik",
+    "lookFeel": "Aussehen und Haptik",
     "vibration": "Vibration",
-    "vibrationHint": "Tippen, Ziehen und Speichern",
-    "strength": "Stärke",
-    "light": "Leicht",
-    "strong": "Stark",
-    "strengthLabel": "Vibrationsstärke",
+    "vibes": {
+      "off": "Aus",
+      "l1": "Sehr leicht",
+      "l2": "Leicht",
+      "l3": "Mittel",
+      "l4": "Stark",
+      "l5": "Sehr stark"
+    },
     "region": "Region",
     "choose": "Wählen",
-    "week": "Erster Wochentag",
+    "week": "Woche beginnt am",
     "opensOn": "Start zeigt zuerst",
     "opens": {
       "day": "Heute",
       "month": "Dieser Monat",
       "year": "Dieses Jahr"
     },
-    "clock": "Zeitformat",
+    "clock": "Zeit",
     "h24": "24 Stunden",
     "h12": "12 Stunden",
     "reminders": "Erinnerungen",
     "searchArch": "Archivierte Einträge in der Suche",
-    "searchArchHint": "Die Suche findet auch Einträge, die du archiviert hast",
     "outCats": "Ausgabenkategorien",
     "outCatsHint": "Tippen zum Bearbeiten, halten zum Verschieben",
     "addOutCat": "Ausgabenkategorie hinzufügen",
     "addInCat": "Einnahmekategorie hinzufügen",
     "inCats": "Einnahmekategorien",
     "data": "Deine Daten",
-    "dataAuto": "Alles bleibt auf diesem Handy, mit einer täglichen Kopie in deinem Backup-Ordner",
-    "dataLocal": "Alles bleibt auf diesem Handy. Beim Deinstallieren wird es gelöscht, also mach ein Backup.",
+    "dataLocal": "Nur auf diesem Handy. Deinstallieren löscht es.",
     "export": "Einträge exportieren (CSV)",
+    "exportShort": "Exportieren",
     "wipe": "Alle Daten löschen",
     "about": "Über Tally",
     "support": "Spendier mir einen Kaffee",
@@ -762,6 +766,21 @@
     "moreRing": "Tippe im Ring auf „Mehr“, um weitere Kategorien zu wählen oder zu bearbeiten",
     "moreAbove": "Tippe oben auf „Mehr“, um weitere Kategorien zu wählen oder zu bearbeiten"
   },
+  "monthStart": {
+    "title": "Monat beginnt",
+    "first": "Am 1.",
+    "payday": "Zahltag",
+    "last": "Am letzten Tag",
+    "on": "Zahltag, am {{nth}}",
+    "day": "Tag im Monat",
+    "short": "In kürzeren Monaten am letzten Tag",
+    "hint": "Start, Verlauf und Ausgaben richten sich danach",
+    "tip": "Monat am Zahltag beginnen",
+    "nth": "{{n}}.",
+    "nth1": "{{n}}.",
+    "nth2": "{{n}}.",
+    "nth3": "{{n}}."
+  },
   "privacy": {
     "title": "Datenschutz",
     "lock": "Tally sperren",
@@ -769,10 +788,11 @@
     "lockNeedsScreen": "Richte zuerst in den Einstellungen deines Handys eine Displaysperre ein",
     "lockAfter": "Sperren nach",
     "lockNow": "Sofort",
-    "lock1m": "1 Minute",
-    "lock5m": "5 Minuten",
+    "lock1m": "Nach 1 Min.",
+    "lock5m": "Nach 5 Min.",
     "hide": "Kontostände ausblenden",
-    "hideHint": "Punkte statt Kontoständen. Zum Ansehen aufs Auge tippen.",
+    "hideHint": "Zum Ansehen aufs Auge tippen",
+    "hideAfter": "Ausblenden nach",
     "show": "Kontostände zeigen",
     "hideAgain": "Kontostände ausblenden",
     "hiddenLabel": "Kontostand ausgeblendet",
@@ -858,6 +878,7 @@
       "yp": "↓ {{pct}} zu denselben Monaten {{year}}"
     },
     "avg": "Ø {{amount}} pro Tag",
+    "noCmp": "Es gibt nichts zu vergleichen",
     "none": {
       "d": "An diesem Tag nichts ausgegeben",
       "w": "In dieser Woche nichts ausgegeben",
@@ -877,7 +898,6 @@
       "y": "Dieses Jahr auf Start öffnen"
     },
     "charges": "Gebühren",
-    "say": "{{name}}, {{amount}}",
     "sayShare": "{{name}}, {{amount}}, {{share}}",
     "under": "weniger als {{pct}}",
     "showAll_one": "{{count}} Eintrag im Verlauf zeigen",
@@ -891,6 +911,8 @@
     "received": "{{amount}} erhalten",
     "field": "Verlauf durchsuchen",
     "suggestions": "Vorschläge",
+    "sugCount_one": "{{count}} Vorschlag",
+    "sugCount_other": "{{count}} Vorschläge",
     "entries": "Einträge",
     "recent": "Letzte Suchen",
     "forget": "Vergessen: {{text}}",
@@ -901,6 +923,8 @@
       "pay": "Bezahlt an",
       "payIn": "Erhalten von",
       "cat": "Kategorie",
+      "catOut": "Ausgabenkategorie",
+      "catIn": "Einnahmekategorie",
       "acc": "Konto",
       "who": "Person",
       "whoLend": "Verliehen an",
@@ -928,22 +952,22 @@
     "netWorth": "Nettovermögen",
     "noAccounts": "Noch keine Konten",
     "dropShow": "Zum Aufheben der Archivierung hier ablegen",
-    "showArchived": "Archivierte zeigen ({{count}})",
-    "hideArchived": "Archivierte ausblenden ({{count}})",
+    "showArchived": "Archivierte zeigen · {{count}}",
+    "hideArchived": "Archivierte ausblenden · {{count}}",
     "dropArchive": "Zum Archivieren hier ablegen",
     "owedToYou": "Bekommst du noch",
     "owedHint": "Geld, das man dir schuldet",
     "lendBtn": "Verleihen",
     "other": "Sachwerte",
     "otherHint": "Dinge, die dir gehören, etwa ein Auto oder Gold",
-    "showSold": "Verkaufte zeigen ({{count}})",
-    "hideSold": "Verkaufte ausblenden ({{count}})"
+    "showSold": "Verkaufte zeigen · {{count}}",
+    "hideSold": "Verkaufte ausblenden · {{count}}"
   },
   "loans": {
     "dropActive": "Hier ablegen, um es wieder zu öffnen",
     "dropCleared": "Hier ablegen, um es als beglichen zu markieren",
-    "showCleared": "Beglichene zeigen ({{count}})",
-    "hideCleared": "Beglichene ausblenden ({{count}})"
+    "showCleared": "Beglichene zeigen · {{count}}",
+    "hideCleared": "Beglichene ausblenden · {{count}}"
   },
   "liabs": {
     "owe": "Du schuldest",
@@ -1047,6 +1071,12 @@
       "extras": "Extras"
     },
     "kindWords": {
+      "out": "Ausgabe, ausgegeben, bezahlt, Kosten",
+      "in": "Einnahme, Einkommen, erhalten",
+      "xfer": "Umbuchung, umgebucht, Überweisung, Überweisungen, Transfer",
+      "lend": "verliehen, Kredit, Kredite, Forderungen",
+      "borrow": "geliehen, Kredit, Kredite, Schuld, Darlehen",
+      "fix": "Korrektur, korrigiert, Anpassung, Saldo",
       "charges": "Gebühr, Provision, Spesen, Zinsen, Zins",
       "extras": "Trinkgeld, Zinsen, Zins"
     },
@@ -1057,6 +1087,8 @@
     "amtRange": "{{from}} bis {{to}}",
     "amtMore": "Mehr als {{amount}}",
     "amtLess": "Weniger als {{amount}}",
+    "amtLeast": "Mindestens {{amount}}",
+    "amtMost": "Höchstens {{amount}}",
     "lentTo": "Verliehen an {{who}}",
     "borrowedFrom": "Geliehen von {{who}}",
     "all": "Alle",
@@ -1089,7 +1121,11 @@
     "stay_one": "{{count}} Eintrag bleibt, wie er ist",
     "stay_other": "{{count}} Einträge bleiben, wie sie sind",
     "stayTransfer": "Die Umbuchung bleibt, wie sie ist",
-    "oneCur": "Wähle Einträge in einer einzigen Währung"
+    "oneCur": "Wähle Einträge in einer einzigen Währung",
+    "pickFirst": "Wähle zuerst einen Eintrag",
+    "noCat": "Nur Ausgaben und Einnahmen haben eine Kategorie",
+    "noMove": "Nur Ausgaben und Einnahmen können das Konto wechseln",
+    "noOther": "Kein anderes Konto in {{currency}}"
   },
   "kind": {
     "button": "Art: {{kind}}, ändern",
@@ -1114,11 +1150,12 @@
   },
   "remind": {
     "nudge": "Abend-Erinnerung",
-    "nudgeHint": "Wenn an dem Tag nichts notiert wurde",
+    "nudgeHint": "Wenn nichts notiert wurde",
+    "nudgeOn": "{{days}}, wenn nichts notiert wurde",
+    "nudgeOnDay": "{{days}}, wenn an dem Tag nichts notiert wurde",
     "check": "Kontostand-Check",
     "dues": "Fälligkeiten",
     "duesHint": "Am Fälligkeitstag, ohne Fälligkeitstag monatlich",
-    "nudgeAt": "Abend-Erinnerung um",
     "duesAt": "Fälligkeiten um",
     "everyDay": "Jeden Tag",
     "onDays": "Jeden {{days}}",
@@ -1176,7 +1213,6 @@
   },
   "oldView": {
     "say": "Tally braucht eine neuere Version von Android System WebView. Aktualisiere sie und öffne Tally dann wieder. Deine Einträge sind sicher.",
-    "chrome": "Tally braucht eine neuere Version von Google Chrome. Aktualisiere sie und öffne Tally dann wieder. Deine Einträge sind sicher.",
     "update": "Aktualisieren"
   },
   "native": {
@@ -1247,6 +1283,7 @@
   "inMore": {
     "title": "Unter „Mehr“",
     "hint": "Mit Häkchen: unter „Mehr“. Graue erscheinen nirgends, ihre Einträge bleiben.",
+    "off": "{{name}}, ausgeblendet",
     "onHome": "Auf der Startseite · Häkchen verschiebt zu „Mehr“",
     "done": "Fertig · {{count}} unter „Mehr“"
   }

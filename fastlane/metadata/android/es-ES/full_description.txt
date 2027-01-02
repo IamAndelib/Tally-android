@@ -27,9 +27,9 @@ Historial de cualquier día, rango de fechas, mes o año, o de todo el tiempo, c
 Busca en él, filtra por cuenta, tipo, categoría o persona, y archiva los movimientos que prefieras no ver. Toca el
 gráfico para ver tus gastos por día, semana, mes o año.
 
-RECORDATORIOS Y UN WIDGET
-Un aviso por la noche si hoy no anotaste nada, recordatorios de las fechas de pago y un widget para la pantalla de
-inicio con el saldo de hoy, los gastos de hoy y un botón para añadir rápido.
+RECORDATORIOS Y WIDGETS
+Un aviso por la noche si hoy no anotaste nada, recordatorios de las fechas de pago y widgets para la pantalla de
+inicio: el saldo de una cuenta o de todas, añadir rápido por categoría, este mes en un anillo y tus cuentas.
 
 TUS DATOS SON TUYOS
 Sin cuenta, sin anuncios, sin rastreo y sin necesidad de internet. Todo se guarda en tu teléfono. Haz una copia en un

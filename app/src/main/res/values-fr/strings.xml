@@ -1,11 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="w_name">Tally · Aujourd’hui</string>
-    <string name="w_desc">Solde et dépenses du jour, avec un + rapide</string>
+    <string name="w_name">Tally · Solde</string>
+    <string name="w_desc">Un compte ou le total, les dépenses du jour et un +</string>
     <string name="w_label">Tally · Aujourd’hui</string>
+    <string name="wq_name">Tally · Ajout rapide</string>
+    <string name="wq_desc">Vos premières catégories, en un geste</string>
+    <string name="wr_label">Tally · Ce mois-ci</string>
+    <string name="wr_desc">Ce que vous avez dépensé ou reçu ce mois-ci, en anneau</string>
+    <string name="wa_label">Tally · Comptes</string>
+    <string name="wa_desc">Vos comptes et leurs soldes</string>
+    <string name="wp_label">Tally · +</string>
+    <string name="wp_desc">Ajouter une dépense, une rentrée ou un virement</string>
+    <string name="w_total">Total</string>
     <string name="w_spent">Dépensé aujourd’hui</string>
     <string name="w_open">Ouvrir Tally</string>
     <string name="w_add">Ajout rapide</string>
+    <string name="w_add_to">Ajouter dans %1$s</string>
+    <string name="w_side_out">Dépensé</string>
+    <string name="w_side_in">Reçu</string>
+    <string name="w_selected">%1$s, sélectionné</string>
+    <string name="w_show">Afficher</string>
+    <string name="w_pick">choisir quoi afficher</string>
     <string name="qa_title">Ajout rapide</string>
     <string name="qa_out">Dépense</string>
     <string name="qa_in">Rentrée</string>
@@ -78,4 +93,12 @@
     <string name="lock_prompt">Déverrouiller Tally</string>
     <string name="lock_prompt_change">Confirmez que c’est vous</string>
     <string name="lock_prompt_how">Empreinte, visage ou verrouillage de l’écran</string>
+    <string name="p_groceries">Courses</string>
+    <string name="p_food">Restaurants</string>
+    <string name="p_transport">Transports</string>
+    <string name="p_housing">Loyer</string>
+    <string name="p_bills">Factures</string>
+    <string name="p_bank">Banque</string>
+    <string name="p_cash">Espèces</string>
+    <string name="p_savings">Épargne</string>
 </resources>

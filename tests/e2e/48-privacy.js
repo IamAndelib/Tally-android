@@ -4,7 +4,8 @@
 // notification and the widget's balance. Entry amounts and "Spent today" stay. Screen readers hear "balance hidden".
 // Tapping an account, a loan or an asset shows its own figures in its sheet until it closes or Tally leaves the
 // screen. The eye in the top bar shows them until Tally leaves the screen; History and Settings move into a ⋮ menu while the
-// setting is on, and with it off everything is as before. migrate() keeps the setting only when exactly true.
+// setting is on, and with it off everything is as before. migrate() keeps the setting only when exactly true. Hide after
+// (issue #92): what shows stays until the shell says the minutes are over (hideIn, tallyHide); right away as before.
 const fs = require("fs");
 const path = require("path");
 const { chromium, appUrl, launchOptions } = require("./harness");
@@ -78,6 +79,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
       document.dispatchEvent(new Event("visibilitychange"));
       delete document.hidden;
     });
+  const back = () => page.evaluate(() => void document.dispatchEvent(new Event("visibilitychange")));
   const lastWidget = () => page.evaluate(() => window.__w[window.__w.length - 1] || null);
   const lastRem = () => page.evaluate(() => window.__r[window.__r.length - 1] || null);
 
@@ -411,7 +413,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   await page.fill("#sheet #f-amt", "5000");
   await tap('#sheet [data-act="tx-save"]');
   d = await page.evaluate(() => ({ t: ($("#pop .dlg-t") || {}).textContent, x: ($("#pop .dlg-x") || {}).textContent }));
-  ok(d.x === "This takes Cash below zero." && !/\d/.test(d.t + d.x), "the overdraw question has no figures " + J(d));
+  ok(d.x === "This takes Cash below zero" && !/\d/.test(d.t + d.x), "the overdraw question has no figures " + J(d));
   await page.evaluate(() => {
     closePop();
     closeSheet();
@@ -766,6 +768,134 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   ok(
     /50/.test(bar1) && !/\d/.test(bar2[0]) && bar2[1],
     "left while a message said what is owed: no figure in it any more, Undo still there " + J([loans, bar1, bar2])
+  );
+
+  // Hide after: the shell counts the time away (Android.hideIn) and calls tallyHide once it is over
+  await page.evaluate(s => {
+    window.__hide = [];
+    window.Android.hideIn = n => window.__hide.push(n);
+    window.__show = [];
+    window.Android.balancesShow = on => window.__show.push(on);
+    closeSheet();
+    S = migrate(JSON.parse(s));
+    V.screen = "settings";
+    commit();
+  }, J(demo));
+  const after = '#app [data-act="choices"][data-v="hide-after"]';
+  ok(!(await page.$(after)), "Hide balances off: no Hide after");
+  await tap('#app [data-act="hide-bal"]');
+  ok(
+    J(await page.$eval(after, b => [b.textContent, b.getAttribute("aria-label")])) ===
+      J(["Right away", "Hide after: Right away"]),
+    "on: Hide after beside the switch, right away"
+  );
+  const reset = () => page.evaluate(() => (window.__hide = []));
+  const asked = () => page.evaluate(() => window.__hide);
+  /* Android keeps a picture of Tally for the recent apps, and shows it for a moment on coming back: the shell hears of a
+     balance as soon as one shows, once, and that none does when Tally is back with them hidden */
+  const told = () => page.evaluate(() => window.__show.splice(0));
+  await back(); // balances showed above
+  await told();
+  await go("home");
+  await go("history");
+  await go("home");
+  await leave();
+  ok(J(await told()) === "[]", "dots only: the shell isn't told of a balance");
+  await tap('#app [data-act="eye"]');
+  await go("history");
+  await go("home");
+  ok(J(await told()) === "[true]", "the eye: it is, once");
+  await leave();
+  ok(J(await told()) === "[]", "still so as Tally is left: that picture is taken now");
+  await back();
+  ok(J(await told()) === "[false]", "back with them hidden: no longer");
+  await tap('#app .acc[data-act="acc-open"][data-v="b"]');
+  ok(J(await told()) === "[true]", "an account tapped shows its own");
+  await page.evaluate(() => closeSheet());
+  await back();
+  ok(J(await told()) === "[false]", "its sheet closed: no longer on the next return");
+  /* right away: hidden as Tally is left */
+  await tap('#app [data-act="eye"]');
+  await reset();
+  await leave();
+  ok(!/\d/.test((await figs()).text) && J(await asked()) === "[0]", "right away: hidden on leaving, nothing waits");
+  /* after 5 minutes: picked in its menu, saved */
+  await go("settings");
+  await tap(after);
+  const menu = await page.$$eval('#pop [data-act="hide-after"]', b =>
+    b.map(e => e.textContent + (e.getAttribute("aria-pressed") === "true" ? "*" : ""))
+  );
+  ok(J(menu) === J(["Right away*", "After 1 min", "After 5 min"]), "its three choices " + J(menu));
+  await tap('#pop [data-act="hide-after"][data-v="300"]');
+  ok(
+    (await page.textContent(after)) === "After 5 min" &&
+      (await page.evaluate(() => JSON.parse(localStorage.getItem("tally:v1")).settings.hideAfter)) === 300,
+    "5 minutes picked and saved"
+  );
+  await go("home");
+  await reset();
+  await leave();
+  ok(J(await asked()) === "[0]", "nothing shown: nothing waits " + J(await asked()));
+  await tap('#app [data-act="eye"]');
+  await reset();
+  await leave();
+  ok(/\d/.test((await figs()).text), "left with balances shown: they stay " + (await figs()).text.slice(0, 40));
+  ok(J(await asked()) === "[300]", "the shell counts the 5 minutes " + J(await asked()));
+  await told();
+  await back();
+  ok(J(await told()) === "[]", "back in time, still shown: no picture yet");
+  w = await lastWidget();
+  ok(w.balance === DOTS, "the widget stays hidden meanwhile");
+  await page.evaluate(() => window.tallyHide());
+  ok(
+    !/\d/.test((await figs()).text) &&
+      (await page.$eval('#app [data-act="eye"]', b => b.ariaLabel)) === "Show balances",
+    "the time over: hidden again, the eye closed"
+  );
+  /* a sheet left open, with something typed in it */
+  await tap('#app .acc[data-act="acc-open"][data-v="b"]');
+  await page.fill("#sheet #f-actual", "100");
+  await leave();
+  ok(/\d/.test(await page.textContent("#sheet .hero")), "a tapped account left open keeps its balance");
+  await page.evaluate(() => window.tallyHide());
+  ok(
+    (await page.evaluate(() => !/\d/.test($("#sheet .hero").textContent))) &&
+      (await page.inputValue("#sheet #f-actual")) === "100",
+    "the time over: hidden, what was typed stays"
+  );
+  await page.evaluate(() => closeSheet());
+  /* Received on Home's ring still goes back to Spent on leaving */
+  await page.evaluate(() => ((SHOW_HIDDEN = true), (V.ring = "in"), render()));
+  await leave();
+  ok(await page.evaluate(() => V.ring === "out" && !hidden()), "the ring is back on Spent, the balances still shown");
+  /* a fresh start is always hidden, and the choice stays */
+  await page.reload();
+  ok(
+    !/\d/.test((await figs()).text) && (await page.evaluate(() => S.settings.hideAfter)) === 300,
+    "started again: hidden, the choice kept"
+  );
+  /* a browser, or a shell that doesn't count: right away */
+  await page.evaluate(() => {
+    delete window.Android.hideIn;
+    SHOW_HIDDEN = true;
+    render();
+  });
+  await leave();
+  ok(!/\d/.test((await figs()).text), "nobody counts the time: hidden on leaving");
+  const waits = await page.evaluate(
+    b =>
+      [0, 60, 300, 30, "60", -1, null, undefined].map(
+        v => migrate({ ...b, settings: { hideAfter: v } }).settings.hideAfter
+      ),
+    demo
+  );
+  ok(J(waits) === J([0, 60, 300, 0, 0, 0, 0, 0]), "a backup's choice is kept, anything else is right away " + J(waits));
+  ok(
+    await page.evaluate(() => {
+      wipeNow();
+      return S.settings.hideAfter === 300;
+    }),
+    "Delete all data keeps it too"
   );
 
   ok(errors.length === 0, "no page errors " + J(errors));

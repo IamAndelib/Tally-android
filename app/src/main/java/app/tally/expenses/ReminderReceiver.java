@@ -32,12 +32,12 @@ import java.util.Set;
 
 /**
  * Shows Tally's reminders. The page sends its reminder settings with Android.setReminders(json):
- *   {daily:{on,h,m}, lastEntry:"yyyy-MM-dd", check:{on,h,m,days,text,checked}, duesAt:{h,m},
+ *   {daily:{on,h,m,days}, lastEntry:"yyyy-MM-dd", check:{on,h,m,days,text,checked}, duesAt:{h,m},
  *    dues:[{id,date,kind:"borrow"|"lend",who,days:[{date,amount}],left,fmt} | {id,monthly,since,kind,who,amount}]}
- * - daily: at h:m, "Nothing written today" if lastEntry is not today; re-armed for the next day.
+ * - daily: at h:m, "Nothing written today" if lastEntry is not today; only on the weekdays in days (0 is Sunday; none:
+ *   every day, see {@link CheckDays}).
  * - check: at h:m, "Do your balances still match?" with the balances in text, unless checked (the day the balances
- *   were last confirmed) is today. Only on the weekdays in days (0 is Sunday; none: every day, see
- *   {@link CheckDays}). Tapping it opens the balance check on Home.
+ *   were last confirmed) is today. Only on the weekdays in its days. Tapping it opens the balance check on Home.
  * - dues: on the due date at duesAt (and each day while overdue), with "Record payment", "+1 day", "+1 week".
  *   days is what is due on each day still ahead or missed, date the first of them; left the whole tab, said when it is
  *   more than what has come. The shell adds them up as days come and are put off while Tally stays closed, and writes
@@ -69,7 +69,8 @@ public class ReminderReceiver extends BroadcastReceiver {
         String t = today();
         if (A_DAILY.equals(a)) {
             JSONObject dl = config(ctx).optJSONObject("daily");
-            if (dl != null && dl.optBoolean("on") && reached(dl, 21) && !t.equals(p.getString("lastEntry", ""))
+            if (dl != null && dl.optBoolean("on") && reached(dl, 21) && CheckDays.in(daysOf(dl), dow(new Date()))
+                    && !t.equals(p.getString("lastEntry", ""))
                     && !t.equals(p.getString("shown:nudge", ""))) {
                 show(ctx, CH_NUDGE, DAILY_ID, ctx.getString(R.string.n_nudge_title),
                         ctx.getString(R.string.n_nudge_text), openApp(ctx, null, DAILY_ID), null);
@@ -77,7 +78,7 @@ public class ReminderReceiver extends BroadcastReceiver {
             }
         } else if (A_CHECK.equals(a)) {
             JSONObject ck = config(ctx).optJSONObject("check");
-            if (ck != null && ck.optBoolean("on") && reached(ck, 8) && CheckDays.in(checkDays(ck), dow(new Date()))
+            if (ck != null && ck.optBoolean("on") && reached(ck, 8) && CheckDays.in(daysOf(ck), dow(new Date()))
                     && !t.equals(ck.optString("checked"))
                     && !t.equals(p.getString("shown:check", ""))) {
                 show(ctx, CH_CHECK, CHECK_ID, ctx.getString(R.string.n_check_title), ck.optString("text"),
@@ -193,12 +194,19 @@ public class ReminderReceiver extends BroadcastReceiver {
         return c.get(Calendar.DAY_OF_WEEK) - 1;
     }
 
-    /** The weekdays in the page's "check" settings. */
-    private static int[] checkDays(JSONObject ck) {
-        JSONArray a = ck.optJSONArray("days");
+    /** The weekdays in the page's "daily" or "check" settings. */
+    private static int[] daysOf(JSONObject o) {
+        JSONArray a = o == null ? null : o.optJSONArray("days");
         int[] days = new int[a == null ? 0 : a.length()];
         for (int i = 0; i < days.length; i++) days[i] = a.optInt(i, -1);
         return CheckDays.of(days);
+    }
+
+    /** Whether any reminder is on. */
+    static boolean on(Context ctx) {
+        JSONObject cfg = config(ctx), dl = cfg.optJSONObject("daily"), ck = cfg.optJSONObject("check");
+        JSONArray dues = cfg.optJSONArray("dues");
+        return dl != null && dl.optBoolean("on") || ck != null && ck.optBoolean("on") || dues != null && dues.length() > 0;
     }
 
     static void schedule(Context ctx) {
@@ -210,11 +218,9 @@ public class ReminderReceiver extends BroadcastReceiver {
         // nothing until the page has said what's on (a widget can arm this before Tally was ever opened)
         String t = today();
         JSONObject ck = cfg.optJSONObject("check");
-        armDaily(ctx, am, cfg.optJSONObject("daily"), A_DAILY, DAILY_ID, 21, "nudge", CheckDays.of(null),
+        armDaily(ctx, am, cfg.optJSONObject("daily"), A_DAILY, DAILY_ID, 21, "nudge",
                 !t.equals(prefs(ctx).getString("lastEntry", "")));
-        int[] days = ck == null ? CheckDays.of(null) : checkDays(ck);
-        armDaily(ctx, am, ck, A_CHECK, CHECK_ID, 8, "check", days,
-                ck != null && CheckDays.in(days, dow(new Date(now))) && !t.equals(ck.optString("checked")));
+        armDaily(ctx, am, ck, A_CHECK, CHECK_ID, 8, "check", ck != null && !t.equals(ck.optString("checked")));
 
         JSONObject at = cfg.optJSONObject("duesAt");
         int dh = at == null ? 9 : at.optInt("h", 9), dm = at == null ? 0 : at.optInt("m", 0); // dayAt clamps them
@@ -271,17 +277,18 @@ public class ReminderReceiver extends BroadcastReceiver {
                 e.remove(k);
         }
         e.apply();
+        Widgets.midnight(ctx);
     }
 
     /**
      * A once-a-day notice (the nudge, the balance check): armed at its h:m on the next of its weekdays while on,
      * cancelled when off. Its time passing today without the alarm (the phone was off, re-arming replaced an inexact
      * one still waiting, or the clock moved to a zone further east) brings it a minute later, while it still applies
-     * (applies: nothing written today / today picked and the balances not confirmed today) and hasn't shown today;
+     * (today picked, and applies: nothing written / the balances not confirmed today) and hasn't shown today;
      * switching it on after its time doesn't (only a time it was armed for counts).
      */
     private static void armDaily(Context ctx, AlarmManager am, JSONObject o, String action, int req, int defH,
-                                 String kind, int[] days, boolean applies) {
+                                 String kind, boolean applies) {
         PendingIntent pi = broadcast(ctx, action, null, req);
         SharedPreferences p = prefs(ctx);
         if (o == null || !o.optBoolean("on")) {
@@ -291,6 +298,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         }
         long now = System.currentTimeMillis(), was = p.getLong("due:" + kind, 0);
         int h = o.optInt("h", defH), m = o.optInt("m", 0);
+        int[] days = daysOf(o);
         String t = today(), time = " " + h + ":" + m;
         boolean waiting = p.getBoolean("late:" + kind, false); // its catch-up is armed
         // the moment it was armed for has gone by, today or on a day the phone was off as well; reached: a clock or zone
@@ -298,7 +306,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         boolean missed = was > 0 && (was <= now || waiting && t.equals(fmt().format(new Date(was)))) && reached(o, defH);
         // or its time today has, while that moment lies ahead: the clock is in a zone further east now
         boolean jumped = (t + time).equals(p.getString("for:" + kind, "")) && dayAt(now, 0, h, m).getTimeInMillis() <= now;
-        boolean late = applies && !t.equals(p.getString("shown:" + kind, "")) && (missed || jumped);
+        boolean late = applies && CheckDays.in(days, dow(new Date(now))) && !t.equals(p.getString("shown:" + kind, "")) && (missed || jumped);
         long at = !late ? nextAt(now, h, m, days) : waiting && was > now && was <= now + 60_000 ? was : now + 60_000;
         arm(am, at, pi);
         p.edit().putLong("due:" + kind, at).putBoolean("late:" + kind, late)
@@ -386,7 +394,7 @@ public class ReminderReceiver extends BroadcastReceiver {
     /**
      * Notices still on screen follow the page's latest sync: re-written quietly while they still apply (a spending
      * changes the balances in the check, a payment the amount due), removed once they don't (something written today,
-     * "All match", the check switched off or its weekday no longer picked, a loan paid off or no longer due). One the user dismissed never comes back,
+     * "All match", either switched off or its weekday no longer picked, a loan paid off or no longer due). One the user dismissed never comes back,
      * and the "shown today" marks stay as they are.
      */
     private static void refreshShown(Context ctx, JSONObject cfg) {
@@ -401,16 +409,13 @@ public class ReminderReceiver extends BroadcastReceiver {
         String t = today();
         if (up.contains(DAILY_ID)) {
             JSONObject dl = cfg.optJSONObject("daily");
-            if (dl == null || !dl.optBoolean("on") || t.equals(cfg.optString("lastEntry"))) nm.cancel(DAILY_ID);
+            if (dl == null || !dl.optBoolean("on") || t.equals(cfg.optString("lastEntry")) || !cameOn(ctx, "nudge", dl)) nm.cancel(DAILY_ID);
             else show(ctx, CH_NUDGE, DAILY_ID, ctx.getString(R.string.n_nudge_title), ctx.getString(R.string.n_nudge_text),
                     openApp(ctx, null, DAILY_ID), null, true); // the same, in the app's language now
         }
         if (up.contains(CHECK_ID)) {
             JSONObject ck = cfg.optJSONObject("check");
-            // the day it came, not today: left on screen, it still stands the day after
-            Calendar came = parse(prefs(ctx).getString("shown:check", t));
-            if (ck == null || !ck.optBoolean("on") || t.equals(ck.optString("checked"))
-                    || !CheckDays.in(checkDays(ck), dow(came == null ? new Date() : came.getTime()))) nm.cancel(CHECK_ID);
+            if (ck == null || !ck.optBoolean("on") || t.equals(ck.optString("checked")) || !cameOn(ctx, "check", ck)) nm.cancel(CHECK_ID);
             else show(ctx, CH_CHECK, CHECK_ID, ctx.getString(R.string.n_check_title), ck.optString("text"),
                     openApp(ctx, "check", CHECK_ID), null, true);
         }
@@ -429,6 +434,12 @@ public class ReminderReceiver extends BroadcastReceiver {
         }
     }
 
+    /** Whether a notice on screen came on a day still picked: that day, not today, as one left there stands the day after. */
+    private static boolean cameOn(Context ctx, String kind, JSONObject o) {
+        Calendar came = parse(prefs(ctx).getString("shown:" + kind, today()));
+        return CheckDays.in(daysOf(o), dow(came == null ? new Date() : came.getTime()));
+    }
+
     /** The notices on screen written again in the app's language (Lang.syncIfChanged), quietly. */
     static void refreshShown(Context ctx) {
         refreshShown(ctx, config(ctx));
@@ -439,7 +450,6 @@ public class ReminderReceiver extends BroadcastReceiver {
      * Android's settings.
      */
     static void channels(Context ctx) {
-        if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
         int imp = NotificationManager.IMPORTANCE_DEFAULT;
@@ -466,20 +476,15 @@ public class ReminderReceiver extends BroadcastReceiver {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
         channels(ctx);
-        Notification.Builder b = builder(ctx, channel);
+        Notification.Builder b = new Notification.Builder(ctx, channel);
         b.setSmallIcon(R.drawable.ic_notif).setContentTitle(title).setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(big == null ? text : big))
                 .setAutoCancel(true).setContentIntent(tap).setOnlyAlertOnce(quiet)
                 // on a lock screen that hides sensitive content: which kind of reminder, never names or amounts
-                .setPublicVersion(builder(ctx, channel).setSmallIcon(R.drawable.ic_notif).setContentTitle("Tally")
+                .setPublicVersion(new Notification.Builder(ctx, channel).setSmallIcon(R.drawable.ic_notif).setContentTitle("Tally")
                         .setContentText(publicText(ctx, channel)).build());
         if (actions != null) for (Notification.Action a : actions) b.addAction(a);
         try { nm.notify(nid, b.build()); } catch (SecurityException ignored) { } // notifications not allowed
-    }
-
-    @SuppressWarnings("deprecation")
-    private static Notification.Builder builder(Context ctx, String channel) {
-        return Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(ctx, channel) : new Notification.Builder(ctx);
     }
 
     private static String publicText(Context ctx, String channel) {
@@ -624,7 +629,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         catch (JSONException e) { return new JSONObject(); }
     }
 
-    private static SimpleDateFormat fmt() { return new SimpleDateFormat("yyyy-MM-dd", Locale.US); }
+    static SimpleDateFormat fmt() { return new SimpleDateFormat("yyyy-MM-dd", Locale.US); }
 
     static String today() { return fmt().format(new Date()); }
 

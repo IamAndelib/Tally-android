@@ -1,100 +1,86 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- what a widget's + opens over the home screen: Tally's own three buttons, spent, transfer and received -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="wrap_content"
+    android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:minWidth="280dp"
     android:orientation="vertical"
-    android:paddingBottom="12dp">
+    android:paddingStart="24dp"
+    android:paddingTop="20dp"
+    android:paddingEnd="24dp"
+    android:paddingBottom="22dp">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:paddingStart="24dp"
-        android:paddingTop="20dp"
-        android:paddingEnd="24dp"
-        android:paddingBottom="8dp"
+        android:accessibilityHeading="true"
+        android:paddingBottom="16dp"
         android:text="@string/qa_title"
-        android:textAppearance="?android:attr/textAppearanceLarge" />
+        android:textColor="@color/w_on"
+        android:textSize="18sp"
+        android:textStyle="bold" />
 
     <LinearLayout
-        android:id="@+id/qa_out"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?android:attr/selectableItemBackground"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center_vertical"
-        android:minHeight="56dp"
-        android:orientation="horizontal"
-        android:paddingStart="24dp"
-        android:paddingEnd="24dp">
+        android:orientation="horizontal">
 
-        <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:importantForAccessibility="no"
-            android:src="@drawable/ic_w_remove"
-            android:tint="@color/w_spent" />
+        <FrameLayout
+            android:id="@+id/qa_out"
+            android:layout_width="0dp"
+            android:layout_height="64dp"
+            android:layout_weight="1"
+            android:background="@drawable/qa_out"
+            android:clickable="true"
+            android:contentDescription="@string/qa_out"
+            android:focusable="true">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="20dp"
-            android:text="@string/qa_out"
-            android:textAppearance="?android:attr/textAppearanceMedium" />
-    </LinearLayout>
-    <LinearLayout
-        android:id="@+id/qa_in"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="?android:attr/selectableItemBackground"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center_vertical"
-        android:minHeight="56dp"
-        android:orientation="horizontal"
-        android:paddingStart="24dp"
-        android:paddingEnd="24dp">
+            <ImageView
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_w_remove"
+                android:tint="@color/w_spent" />
+        </FrameLayout>
 
-        <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:importantForAccessibility="no"
-            android:src="@drawable/ic_w_add"
-            android:tint="@color/w_got" />
+        <FrameLayout
+            android:id="@+id/qa_tr"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:layout_marginStart="10dp"
+            android:background="@drawable/qa_tr"
+            android:clickable="true"
+            android:contentDescription="@string/qa_tr"
+            android:focusable="true">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="20dp"
-            android:text="@string/qa_in"
-            android:textAppearance="?android:attr/textAppearanceMedium" />
-    </LinearLayout>
-    <LinearLayout
-        android:id="@+id/qa_tr"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="?android:attr/selectableItemBackground"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center_vertical"
-        android:minHeight="56dp"
-        android:orientation="horizontal"
-        android:paddingStart="24dp"
-        android:paddingEnd="24dp">
+            <ImageView
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_w_swap"
+                android:tint="@color/w_xfer" />
+        </FrameLayout>
 
-        <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:importantForAccessibility="no"
-            android:src="@drawable/ic_w_swap"
-            android:tint="@color/w_xfer" />
+        <FrameLayout
+            android:id="@+id/qa_in"
+            android:layout_width="0dp"
+            android:layout_height="64dp"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:background="@drawable/qa_in"
+            android:clickable="true"
+            android:contentDescription="@string/qa_in"
+            android:focusable="true">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="20dp"
-            android:text="@string/qa_tr"
-            android:textAppearance="?android:attr/textAppearanceMedium" />
+            <ImageView
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_w_add_plain"
+                android:tint="@color/w_got" />
+        </FrameLayout>
     </LinearLayout>
 </LinearLayout>

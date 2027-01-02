@@ -28,6 +28,7 @@
     "pickAccount": "Pilih akun",
     "pickDate": "Pilih tanggal",
     "delete": "Hapus",
+    "deleteAll": "Hapus semua",
     "saveChanges": "Simpan perubahan",
     "back": "Kembali",
     "previous": "Sebelumnya",
@@ -220,10 +221,11 @@
   },
   "backup": {
     "save": "Simpan cadangan",
+    "do": "Cadangkan",
     "when": "{{day}}, {{time}}",
     "offHint": "Setiap hari, ke folder pilihanmu",
     "lost": "Folder cadangan tidak terjangkau",
-    "last": "Cadangan terakhir: {{when}}",
+    "last": "Terakhir: {{when}}",
     "first": "Cadangan pertama pukul {{time}}",
     "auto": "Cadangan otomatis",
     "noFolder": "Belum ada folder",
@@ -319,7 +321,8 @@
     "inUse": "Dipakai",
     "popular": "Populer",
     "allCurs": "Semua mata uang",
-    "noCur": "Mata uang tidak ditemukan"
+    "noCur": "Mata uang tidak ditemukan",
+    "found_other": "{{count}} hasil"
   },
   "type": {
     "bank": "Bank",
@@ -335,7 +338,8 @@
       "body": "Jenis ini hilang dari daftar. Kamu bisa menambahkannya lagi lewat + Tambah baru."
     },
     "removed": "Jenis dihapus",
-    "addNew": "Tambah baru"
+    "addNew": "Tambah baru",
+    "ownHint": "Tahan jenis buatan sendiri untuk menghapusnya"
   },
   "icon": {
     "title": "Pilih ikon",
@@ -398,7 +402,8 @@
     "purpleLight": "Ungu muda",
     "pinkDark": "Merah jambu tua",
     "pinkLight": "Merah jambu muda",
-    "yellow": "Kuning"
+    "yellow": "Kuning",
+    "ownHint": "Tahan warna buatan sendiri untuk menghapusnya"
   },
   "ring": {
     "charges": "Biaya",
@@ -529,10 +534,7 @@
     "delLendQ": "Hapus piutang ke {{who}}?",
     "delBorrowQ": "Hapus utang ke {{who}}?",
     "entriesGo_other": "{{count}} transaksinya juga ikut terhapus.",
-    "onlyLend": "Ini satu-satunya transaksinya: piutangnya ikut terhapus.",
-    "onlyLendPays_other": "Ini satu-satunya transaksinya: piutang dan {{count}} pembayarannya ikut terhapus.",
-    "onlyBorrow": "Ini satu-satunya transaksinya: utangnya ikut terhapus.",
-    "onlyBorrowPays_other": "Ini satu-satunya transaksinya: utang dan {{count}} pembayarannya ikut terhapus.",
+    "onlyPays_other": "{{count}} pembayarannya ikut terhapus.",
     "editEntry": "Ubah transaksi",
     "rename": "Ganti nama",
     "join": {
@@ -700,37 +702,39 @@
       "light": "Terang",
       "dark": "Gelap"
     },
-    "feel": "Sentuhan",
+    "lookFeel": "Tampilan dan sentuhan",
     "vibration": "Getar",
-    "vibrationHint": "Ketuk, geser, dan simpan",
-    "strength": "Kekuatan",
-    "light": "Lembut",
-    "strong": "Kuat",
-    "strengthLabel": "Kekuatan getar",
+    "vibes": {
+      "off": "Mati",
+      "l1": "Sangat lembut",
+      "l2": "Lembut",
+      "l3": "Sedang",
+      "l4": "Kuat",
+      "l5": "Sangat kuat"
+    },
     "region": "Wilayah",
     "choose": "Pilih",
-    "week": "Hari pertama dalam minggu",
+    "week": "Minggu dimulai pada",
     "opensOn": "Beranda dibuka pada",
     "opens": {
       "day": "Hari ini",
       "month": "Bulan ini",
       "year": "Tahun ini"
     },
-    "clock": "Format waktu",
+    "clock": "Waktu",
     "h24": "24 jam",
     "h12": "12 jam",
     "reminders": "Pengingat",
     "searchArch": "Transaksi yang diarsipkan di pencarian",
-    "searchArchHint": "Pencarian juga menemukan transaksi yang kamu arsipkan",
     "outCats": "Kategori pengeluaran",
     "outCatsHint": "Ketuk untuk mengubah, tahan untuk memindahkan",
     "addOutCat": "Tambah kategori pengeluaran",
     "addInCat": "Tambah kategori pemasukan",
     "inCats": "Kategori pemasukan",
     "data": "Datamu",
-    "dataAuto": "Semuanya tetap di ponsel ini, dengan salinan harian di folder cadanganmu",
-    "dataLocal": "Semuanya tetap di ponsel ini. Menghapus aplikasi juga menghapus datanya, jadi simpan cadangan.",
+    "dataLocal": "Hanya di ponsel ini. Menghapus aplikasi menghapusnya.",
     "export": "Ekspor transaksi (CSV)",
+    "exportShort": "Ekspor",
     "wipe": "Hapus semua data",
     "about": "Tentang",
     "support": "Traktir saya kopi",
@@ -743,6 +747,21 @@
     "moreRing": "Ketuk “Lagi” di donat untuk memilih atau mengubah kategori lain",
     "moreAbove": "Ketuk “Lagi” di atas untuk memilih atau mengubah kategori lain"
   },
+  "monthStart": {
+    "title": "Bulan dimulai",
+    "first": "Tanggal 1",
+    "payday": "Hari gajian",
+    "last": "Hari terakhir",
+    "on": "Hari gajian, tanggal {{nth}}",
+    "day": "Tanggal",
+    "short": "Pada bulan yang lebih pendek, hari terakhirnya",
+    "hint": "Beranda, Riwayat, dan Pengeluaran mengikuti",
+    "tip": "Mulai bulan pada hari gajian",
+    "nth": "{{n}}",
+    "nth1": "{{n}}",
+    "nth2": "{{n}}",
+    "nth3": "{{n}}"
+  },
   "privacy": {
     "title": "Privasi",
     "lock": "Kunci Tally",
@@ -750,10 +769,11 @@
     "lockNeedsScreen": "Atur kunci layar di setelan ponsel terlebih dahulu",
     "lockAfter": "Kunci setelah",
     "lockNow": "Langsung",
-    "lock1m": "1 menit",
-    "lock5m": "5 menit",
+    "lock1m": "Setelah 1 mnt",
+    "lock5m": "Setelah 5 mnt",
     "hide": "Sembunyikan saldo",
-    "hideHint": "Titik sebagai ganti saldo. Ketuk ikon mata untuk melihat.",
+    "hideHint": "Ketuk ikon mata untuk melihat",
+    "hideAfter": "Sembunyikan setelah",
     "show": "Tampilkan saldo",
     "hideAgain": "Sembunyikan saldo",
     "hiddenLabel": "saldo disembunyikan",
@@ -832,6 +852,7 @@
       "yp": "↓ {{pct}} dari bulan yang sama di {{year}}"
     },
     "avg": "Rata-rata {{amount}} per hari",
+    "noCmp": "Tidak ada yang bisa dibandingkan",
     "none": {
       "d": "Tidak ada pengeluaran hari itu",
       "w": "Tidak ada pengeluaran minggu itu",
@@ -851,7 +872,6 @@
       "y": "Buka tahun tersebut di Beranda"
     },
     "charges": "Biaya",
-    "say": "{{name}}, {{amount}}",
     "sayShare": "{{name}}, {{amount}}, {{share}}",
     "under": "kurang dari {{pct}}",
     "showAll_other": "Tampilkan semua {{count}} di Riwayat",
@@ -864,6 +884,7 @@
     "received": "{{amount}} masuk",
     "field": "Cari di riwayat",
     "suggestions": "Saran",
+    "sugCount_other": "{{count}} saran",
     "entries": "Transaksi",
     "recent": "Pencarian terakhir",
     "forget": "Lupakan: {{text}}",
@@ -874,6 +895,8 @@
       "pay": "Dibayar ke",
       "payIn": "Diterima dari",
       "cat": "Kategori",
+      "catOut": "Kategori pengeluaran",
+      "catIn": "Kategori pemasukan",
       "acc": "Akun",
       "who": "Orang",
       "whoLend": "Dipinjamkan ke",
@@ -898,22 +921,22 @@
     "netWorth": "Kekayaan bersih",
     "noAccounts": "Belum ada akun",
     "dropShow": "Lepas di sini untuk membatalkan pengarsipan",
-    "showArchived": "Tampilkan arsip ({{count}})",
-    "hideArchived": "Sembunyikan arsip ({{count}})",
+    "showArchived": "Tampilkan arsip · {{count}}",
+    "hideArchived": "Sembunyikan arsip · {{count}}",
     "dropArchive": "Lepas di sini untuk mengarsipkan",
     "owedToYou": "Piutang",
     "owedHint": "Uang yang dipinjam orang darimu",
     "lendBtn": "Pinjamkan",
     "other": "Aset lain",
     "otherHint": "Barang milikmu, seperti mobil atau emas",
-    "showSold": "Tampilkan yang terjual ({{count}})",
-    "hideSold": "Sembunyikan yang terjual ({{count}})"
+    "showSold": "Tampilkan yang terjual · {{count}}",
+    "hideSold": "Sembunyikan yang terjual · {{count}}"
   },
   "loans": {
     "dropActive": "Lepas di sini untuk mengaktifkannya lagi",
     "dropCleared": "Lepas di sini untuk menandai lunas",
-    "showCleared": "Tampilkan yang lunas ({{count}})",
-    "hideCleared": "Sembunyikan yang lunas ({{count}})"
+    "showCleared": "Tampilkan yang lunas · {{count}}",
+    "hideCleared": "Sembunyikan yang lunas · {{count}}"
   },
   "liabs": {
     "owe": "Utangmu",
@@ -1013,6 +1036,12 @@
       "extras": "Tambahan"
     },
     "kindWords": {
+      "out": "keluar, belanja, dibayar",
+      "in": "masuk, pendapatan, diterima",
+      "xfer": "pindah, kirim",
+      "lend": "dipinjamkan, pinjaman",
+      "borrow": "dipinjam, pinjaman, hutang",
+      "fix": "penyesuaian",
       "charges": "ongkos, admin, komisi, bunga",
       "extras": "tip, bunga"
     },
@@ -1023,6 +1052,8 @@
     "amtRange": "{{from}} sampai {{to}}",
     "amtMore": "Lebih dari {{amount}}",
     "amtLess": "Kurang dari {{amount}}",
+    "amtLeast": "Minimal {{amount}}",
+    "amtMost": "Maksimal {{amount}}",
     "lentTo": "Dipinjamkan ke {{who}}",
     "borrowedFrom": "Dipinjam dari {{who}}",
     "all": "Semua",
@@ -1049,7 +1080,11 @@
     "changed_other": "{{count}} transaksi diubah",
     "stay_other": "{{count}} transaksi tetap seperti semula",
     "stayTransfer": "Transfer tetap seperti semula",
-    "oneCur": "Pilih transaksi dalam satu mata uang saja"
+    "oneCur": "Pilih transaksi dalam satu mata uang saja",
+    "pickFirst": "Pilih transaksi dulu",
+    "noCat": "Hanya pengeluaran dan pemasukan yang punya kategori",
+    "noMove": "Hanya pengeluaran dan pemasukan yang bisa pindah akun",
+    "noOther": "Tidak ada akun lain dalam {{currency}}"
   },
   "kind": {
     "button": "Jenis: {{kind}}, ganti",
@@ -1074,11 +1109,12 @@
   },
   "remind": {
     "nudge": "Pengingat malam",
-    "nudgeHint": "Kalau belum ada yang dicatat hari itu",
+    "nudgeHint": "Kalau belum ada yang dicatat",
+    "nudgeOn": "{{days}}, kalau belum ada yang dicatat",
+    "nudgeOnDay": "{{days}}, kalau belum ada yang dicatat hari itu",
     "check": "Cek saldo",
     "dues": "Jatuh tempo",
     "duesHint": "Pada hari jatuh tempo, atau tiap bulan jika tidak ada",
-    "nudgeAt": "Pengingat malam pukul",
     "duesAt": "Jatuh tempo pukul",
     "everyDay": "Setiap hari",
     "onDays": "Setiap {{days}}",
@@ -1132,7 +1168,6 @@
   },
   "oldView": {
     "say": "Tally perlu Android System WebView yang lebih baru. Perbarui, lalu buka Tally lagi. Catatanmu aman.",
-    "chrome": "Tally perlu versi Google Chrome yang lebih baru. Perbarui, lalu buka Tally lagi. Catatanmu aman.",
     "update": "Perbarui"
   },
   "native": {
@@ -1203,6 +1238,7 @@
   "inMore": {
     "title": "Isi Lagi",
     "hint": "Yang dicentang ada di Lagi. Yang abu-abu tidak tampil di mana pun, tetapi transaksinya tetap ada.",
+    "off": "{{name}}, disembunyikan",
     "onHome": "Di Beranda · centang untuk pindah ke Lagi",
     "done": "Selesai · {{count}} di Lagi"
   }

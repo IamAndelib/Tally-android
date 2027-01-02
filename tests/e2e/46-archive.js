@@ -130,7 +130,7 @@ const seed = () => ({
       lastWidget = "";
       syncWidget();
       Android.setWidget = sw;
-      out.widget = w;
+      out.widget = JSON.stringify(JSON.parse(w), (k, v) => (k === "last" ? undefined : v)); // its latest entries are rows
       let csv = "";
       const so = saveOut;
       saveOut = (n, m, t) => (csv = t);
@@ -142,7 +142,7 @@ const seed = () => ({
           histLines(
             histList().filter(t => t.date.startsWith(m)),
             "",
-            [m + "-01", monthEnd(m)]
+            monthSpan(m)
           )
         )
       );
@@ -216,7 +216,7 @@ const seed = () => ({
     ok(
       sh.role === "alertdialog" &&
         sh.title === "Delete this entry?" &&
-        sh.text === "Deleting changes the account balance." &&
+        sh.text === "Deleting changes the account balance" &&
         sh.desc === "cd-x" &&
         J(sh.btns) === J(["cd-destroy:Delete", "cd-out:Cancel", "cd-alt:Archive"]) &&
         sh.tall,
@@ -233,7 +233,7 @@ const seed = () => ({
       const l = await shape();
       ok(
         l.title === "Delete this entry?" &&
-          l.text === "Deleting changes the account balance and the " + what + "." &&
+          l.text === "Deleting changes the account balance and the " + what &&
           l.btns.length === 3 &&
           l.btns[2] === "cd-alt:Archive",
         id + ": a loan or lending entry warns about the " + what + " too, and can be archived " + J(l)
@@ -246,14 +246,14 @@ const seed = () => ({
     const only = await shape();
     ok(
       only.title === "Delete Sam’s lending?" &&
-        /^It’s its only entry: the lending and its \d+ payments? go\.$/.test(only.text) &&
+        /^Its (1 payment goes|\d+ payments go) too$/.test(only.text) &&
         J(only.btns) === J(["cd-out:Cancel", "cd-destroy:Delete"]),
       "d1: a lending's only draw asks about the whole lending " + J(only)
     );
     await page.click("#pop .cd-out");
     await pause();
     await askRow("ad");
-    ok((await shape()).text === "Deleting changes the account balance.", "a balance fix: the balance warning");
+    ok((await shape()).text === "Deleting changes the account balance", "a balance fix: the balance warning");
     await page.click("#pop .cd-out");
     await pause();
     await page.evaluate(() => {
@@ -265,7 +265,7 @@ const seed = () => ({
     const m = await shape();
     ok(
       m.title === "Delete these 2 entries?" &&
-        m.text === "Deleting changes the account balances." &&
+        m.text === "Deleting changes the account balances" &&
         J(m.btns) === J(["cd-destroy:Delete", "cd-out:Cancel", "cd-alt:Archive"]),
       "several (each with its charge, counted as History lists them): the balances warning " + J(m)
     );
@@ -279,7 +279,7 @@ const seed = () => ({
     await pause();
     const n = await shape();
     ok(
-      J(n.btns) === J(["cd-destroy:Delete", "cd-out:Cancel"]) && n.text === "Deleting changes the account balance.",
+      J(n.btns) === J(["cd-destroy:Delete", "cd-out:Cancel"]) && n.text === "Deleting changes the account balance",
       "deleteAsk without Archive: Delete and Cancel " + J(n)
     );
     await page.click("#pop .cd-out");
@@ -729,7 +729,11 @@ const seed = () => ({
   const bar = () =>
     page.evaluate(() =>
       [...document.querySelectorAll("#app header.appbar button, #app .selbar button")].map(
-        b => b.dataset.act + ":" + (b.getAttribute("aria-label") || "") + (b.disabled ? ":off" : "")
+        b =>
+          b.dataset.act +
+          ":" +
+          (b.getAttribute("aria-label") || "") +
+          (b.disabled || b.getAttribute("aria-disabled") === "true" ? ":off" : "")
       )
     );
   /* the Filters line's buttons: action and name */
@@ -901,7 +905,7 @@ const seed = () => ({
     ok(
       d.role === "alertdialog" &&
         d.title === "Delete this entry?" &&
-        d.text === "Deleting changes the account balance and the lending." &&
+        d.text === "Deleting changes the account balance and the lending" &&
         J(d.btns) === J(["cd-destroy:Delete", "cd-out:Cancel"]) &&
         d.tall,
       "Delete asks “Delete this entry?” with its warning, Delete and Cancel only " + J(d)
@@ -912,7 +916,7 @@ const seed = () => ({
     await openRow("sp");
     await page.click('#app .txo [data-act="tx-del"]');
     await pause();
-    ok((await shape()).text === "Deleting changes the account balance.", "a purchase: the balance warning");
+    ok((await shape()).text === "Deleting changes the account balance", "a purchase: the balance warning");
     await page.click("#pop .cd-destroy");
     await pause();
     ok(
@@ -1029,7 +1033,7 @@ const seed = () => ({
       (await page.evaluate(() => {
         const b = $('#app [data-act="sel-arch"]'),
           r = b.getBoundingClientRect();
-        return !b.disabled && r.width >= 48 && r.height >= 48;
+        return b.getAttribute("aria-disabled") !== "true" && r.width >= 48 && r.height >= 48;
       })) && !!(await page.evaluate(() => loanBlock(["m2"]))),
       "on once something is selected, 48px; the draw selected can't be deleted"
     );
@@ -1272,7 +1276,7 @@ const seed = () => ({
           on: sw && sw.getAttribute("aria-checked"),
           name: sw && sw.getAttribute("aria-label"),
           title: row && row.querySelector(".mid div").textContent,
-          hint: row && row.querySelector(".mid .s").textContent,
+          hint: !!(row && row.querySelector(".mid .s")),
         };
       });
     await load(green(false));
@@ -1288,8 +1292,8 @@ const seed = () => ({
         s0.on === "false" &&
         s0.name === "Archived entries in search" &&
         s0.title === "Archived entries in search" &&
-        s0.hint === "Search also finds entries you archived",
-      "its switch: “Archived entries in search”, its hint, off " + J(s0)
+        !s0.hint,
+      "its switch: “Archived entries in search”, which says it all, off " + J(s0)
     );
     const off = await find("green");
     ok(

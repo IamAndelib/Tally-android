@@ -70,6 +70,8 @@ const typeName = k => (TYPES[k] ? T("type." + k) : (ctype(k) || {}).name || T("a
 const typeIcon = k => TYPE_ICON[k] || (ctype(k) || {}).i || "account_balance_wallet";
 const typeCol = k => TYPE_COL[k] || (ctype(k) || {}).c || "#5f7389";
 const accEmb = a => ({ i: a.i || (a.e ? "" : typeIcon(a.type)), e: a.e, c: a.c || typeCol(a.type) });
+/* its name, and that it is archived: where it is only offered because an entry is on it */
+const accFull = a => a.name + (a.archived ? " (" + T("account.archivedTag") + ")" : "");
 /* an account's colour as the --acr custom property (r g b), for a tint of it (the Filters sheet's chips, the forms' picked account) */
 const accVar = a => {
   const c = accEmb(a).c;
@@ -141,10 +143,7 @@ const ASSET_EMB = { i: "diamond", c: "#c98500" }; // Other assets' starter card 
 const XFER_EMB = { i: "swap_horiz", c: "#5f7389" }; // a transfer, and a transfer's fee
 /* search: every word must match the start of a word in the name or tags; whole-word matches rank first */
 function iconSearch(q) {
-  const words = q
-      .toLowerCase()
-      .split(/[^\p{L}\p{N}]+/u) // a word in another script matches no (English) name, rather than none being typed
-      .filter(Boolean),
+  const words = curWords(curFold(q)), // a word in another script matches no (English) name, rather than none being typed
     names = Object.keys(ICONS);
   if (!words.length) return names;
   const scored = [];
@@ -175,7 +174,7 @@ function iconPicker(cur, color, onPick) {
       TH("icon.search") +
       '" autocomplete="off" aria-label="' +
       TH("icon.searchLabel") +
-      '"></div>' +
+      '"></div><div id="qsaid" class="vh" role="status"></div>' +
       '<div id="iclist" class="icgrid"></div><div id="ic-emo-box" hidden><label class="field"><span>' +
       TH("icon.emoji") +
       '</span><input id="ic-emo" maxlength="8" style="width:110px;text-align:center;font-size:1.5rem"></label><div class="gap"></div><button class="btn" data-act="ic-emo-ok">' +
@@ -208,6 +207,7 @@ function icList(q) {
         )
         .join("")
     : '<div class="empty" style="grid-column:1/-1">' + TH("icon.none", { query: q }) + "</div>";
+  qSaid(box, q);
 }
 /* form part shared by category / account / asset editors: big preview (tap to change) + colour swatches */
 function emblemEditor(o) {
@@ -230,8 +230,18 @@ function emblemEditor(o) {
     TH("color.add") +
     '">' +
     ic("add") +
-    "</button></div>"
+    "</button></div>" +
+    ownHint("own-cols", "color.ownHint", ownCols())
   );
+}
+/* "Hold one of your own to remove it", under the colours and the account types while there is one (ownHints) */
+const ownCols = () => (S.settings.customCols || []).some(c => !PALETTE.includes(c));
+const ownHint = (id, key, on) => '<p class="hint own" id="' + id + '"' + (on ? ">" : " hidden>") + TH(key) + "</p>";
+function ownHints() {
+  const c = $("#own-cols"),
+    t = $("#own-types");
+  if (c) c.hidden = !ownCols();
+  if (t) t.hidden = !S.types.length;
 }
 const dotList = cur => {
   const hid = S.settings.hiddenCols || [];
@@ -306,6 +316,7 @@ function addType() {
   save();
   const add = $("#sheet .chip.addnew");
   if (add) add.insertAdjacentHTML("beforebegin", typeChip(t.id, ""));
+  ownHints();
   pickType(t.id);
 }
 /* hold a colour dot: it leaves every picker (things already in that colour keep it; typing its hex brings it back) */
@@ -317,6 +328,7 @@ function removeColour(c) {
     save();
     const d = $('#f-dots .dot[data-v="' + c + '"]');
     if (d && !(F && String(F.col).toLowerCase() === c)) d.remove();
+    ownHints();
     snack(T("color.removed"));
   });
 }
@@ -335,6 +347,7 @@ function removeType(id) {
     const chip = $('#sheet .chip[data-act="f-type"][data-v="' + id + '"]');
     if (chip) chip.remove();
     if (F && F.kind === "accf" && F.type === id) pickType(firstType());
+    ownHints();
     snack(T("type.removed"));
   });
 }
@@ -393,5 +406,6 @@ function useHex() {
   F.col = c;
   F.cSet = true;
   setPressed("f-col", c);
+  ownHints();
   prevUpd();
 }

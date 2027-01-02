@@ -232,17 +232,13 @@ function tradeSheet(assetId, buy, entryId) {
       '<div class="lbl">' +
       TH("common.account") +
       "</div>" +
-      accChips("trade-acc", F.account, null, list) +
+      accChips("trade-acc", F.account, null, list, "form-acc-new") +
       addOnLine() +
       addOnCard([{ kind: "charge", open: !!fee, value: fee ? amtPre(fee.amount, cur) : "" }], cur) +
       (F.qty && (!t || live) ? sw("trade-price", "trade.newPrice", '<span class="s" id="np-s"></span>') : "") +
-      '<div class="row notedate"><input id="f-note" placeholder="' +
-      TH("entry.notePh") +
-      '" maxlength="80" value="' +
-      esc((t && t.memo) || "") +
-      '" aria-label="' +
-      TH("common.note") +
-      '"><div class="nd-date">' +
+      '<div class="row notedate">' +
+      noteInput("f-note", t && t.memo) +
+      '<div class="nd-date">' +
       dateField("f-date", t ? t.date : today(), { max: today(), now: !t }) +
       '</div></div><div class="gap"></div><div class="gap"></div><button class="btn" data-act="trade-save">' +
       ic("check") +
@@ -441,7 +437,6 @@ function saveTrade() {
   guardOverdraw(mutate, v.date, () => {
     S.settings.lastAcc = a.id;
     closeSheet();
-    buzz("confirm");
     withUndo(() => (id ? T("common.saved") : tradeNote(entry(nid))), mutate, { row: id || nid });
   });
 }

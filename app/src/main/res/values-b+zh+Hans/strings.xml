@@ -1,11 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="w_name">Tally · 今天</string>
-    <string name="w_desc">今天的余额和支出，还能一键快速记账</string>
+    <string name="w_name">Tally · 余额</string>
+    <string name="w_desc">一个账户或总计、今日支出，以及 + 按钮</string>
     <string name="w_label">Tally · 今天</string>
+    <string name="wq_name">Tally · 快速记账</string>
+    <string name="wq_desc">首页的前几个分类，点一下就能记</string>
+    <string name="wr_label">Tally · 本月</string>
+    <string name="wr_desc">用圆环显示本月的支出或收入</string>
+    <string name="wa_label">Tally · 账户</string>
+    <string name="wa_desc">你的账户和余额</string>
+    <string name="wp_label">Tally · +</string>
+    <string name="wp_desc">记一笔支出、收入或转账</string>
+    <string name="w_total">总计</string>
     <string name="w_spent">今日支出</string>
     <string name="w_open">打开 Tally</string>
     <string name="w_add">快速记账</string>
+    <string name="w_add_to">记一笔%1$s</string>
+    <string name="w_side_out">支出</string>
+    <string name="w_side_in">收入</string>
+    <string name="w_selected">%1$s，已选中</string>
+    <string name="w_show">显示</string>
+    <string name="w_pick">选择显示内容</string>
     <string name="qa_title">快速记账</string>
     <string name="qa_out">支出</string>
     <string name="qa_in">收入</string>
@@ -78,4 +93,12 @@
     <string name="lock_prompt">解锁 Tally</string>
     <string name="lock_prompt_change">确认是你本人</string>
     <string name="lock_prompt_how">指纹、面容或屏幕锁定</string>
+    <string name="p_groceries">买菜</string>
+    <string name="p_food">餐饮</string>
+    <string name="p_transport">交通</string>
+    <string name="p_housing">房租</string>
+    <string name="p_bills">缴费</string>
+    <string name="p_bank">银行卡</string>
+    <string name="p_cash">现金</string>
+    <string name="p_savings">储蓄</string>
 </resources>

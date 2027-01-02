@@ -1,9 +1,59 @@
 /*
  * period.js — What Home and History are looking at: the view state (V for Home, HP for History), period maths (day / range /
- * month / year) and the Day | Range | Month | Year dialog.
+ * month / year), the month's first day (`monthOf()`, `monthSpan()`) and the Day | Range | Month | Year dialog.
  */
 "use strict";
 
+/* The month as Settings → Region starts it (settings.monthStart: 1 to 31, or "last"; docs/specs/plan-limits-cards.md
+   §5.2, §10.7), the one place that knows. A day a month doesn't have is its last. A month starting on day 1 to 15 has the
+   name of the month it starts in, a later one of the month it ends in, so no two share a name. A year stays a calendar
+   year. */
+const monthLate = () => S.settings.monthStart === "last" || S.settings.monthStart > 15;
+/* the day in calendar month c on which a month starts */
+const monthStartIn = c => {
+  const d = S.settings.monthStart;
+  return c + "-" + pad(d === "last" ? monthDays(c) : Math.min(d, monthDays(c)));
+};
+/* the month ("2026-06") day d belongs to */
+function monthOf(d) {
+  const c = d.slice(0, 7),
+    late = monthLate();
+  if (d >= monthStartIn(c)) return late ? shiftMonth(c, 1) : c;
+  return late ? c : shiftMonth(c, -1);
+}
+/* its first and last day */
+/** @returns {[string, string]} */
+function monthSpan(m) {
+  const c = monthLate() ? shiftMonth(m, -1) : m;
+  return [monthStartIn(c), addDays(monthStartIn(shiftMonth(c, 1)), -1)];
+}
+/* the dates said beside its name, "Jun 15 – Jul 14" ("" for a calendar month); num: in figures, "6/15 – 7/14" */
+function monthDates(m, num) {
+  return S.settings.monthStart === 1 ? "" : spanDates(monthSpan(m), num);
+}
+/* without the year, which stands in the month's name: formatRange adds it by itself for two years */
+function spanDates([s, e], num) {
+  const f = new Intl.DateTimeFormat(DATE_LOC, { day: "numeric", month: num ? "numeric" : "short", timeZone: "UTC" }),
+    a = utcDay(s),
+    b = utcDay(e);
+  if (s.slice(0, 4) === e.slice(0, 4) && f.formatRange) return f.formatRange(a, b);
+  return f.format(a) + " \u2013 " + f.format(b);
+}
+/* the same, small, after or under the name where it shows ("" for a calendar month) */
+const monthSmall = m => (monthDates(m) ? " <small>" + esc(monthDates(m)) + "</small>" : "");
+/* another first day: the months Home and History show keep their names, this one stays this one */
+function setMonthStart(v) {
+  const t = today(),
+    was = [V, HP].map(p => (p.period === "month" ? monthOf(p.anchor) : "")),
+    now = monthOf(t);
+  S.settings.monthStart = v;
+  [V, HP].forEach((p, i) => {
+    if (!was[i]) return;
+    const s = monthSpan(was[i])[0];
+    p.anchor = was[i] === now || s > t ? t : s;
+  });
+  commit();
+}
 /* the currencies Home's ring and the Summary can show: the open accounts', then one only archived accounts have, while
    the period holds spending or money received in it (the balances and totals keep to currencies()) */
 function viewCurs() {
@@ -52,8 +102,7 @@ function range(p = V) {
   if (p.period === "day") return [a, a];
   if (p.period === "range") return [p.rs, p.re];
   if (p.period === "year") return [a.slice(0, 4) + "-01-01", a.slice(0, 4) + "-12-31"];
-  const m = a.slice(0, 7);
-  return [m + "-01", monthEnd(m)];
+  return monthSpan(monthOf(a));
 }
 function periodLabel(p = V) {
   return capFirst(periodText(p));
@@ -65,7 +114,7 @@ function periodText(p) {
   if (p.period === "day") return dayName(p.anchor);
   if (p.period === "range") return s === e ? dayName(s) : rangeLabel(s, e);
   if (p.period === "year") return p.anchor.slice(0, 4);
-  const m = p.anchor.slice(0, 7);
+  const m = monthOf(p.anchor);
   if (p === HP || m.slice(0, 4) === t.slice(0, 4)) return monthLabel(m, p === HP);
   return parseISO(m + "-01").toLocaleDateString(DATE_LOC, { month: "short", year: "numeric" });
 }
@@ -82,7 +131,7 @@ function shiftPeriod(n) {
     }
     return;
   } else if (p.period === "year") p.anchor = +p.anchor.slice(0, 4) + n + "-01-01";
-  else p.anchor = shiftMonth(p.anchor.slice(0, 7), n) + "-01";
+  else p.anchor = monthSpan(shiftMonth(monthOf(p.anchor), n))[0];
   if (p.anchor > today()) p.anchor = today();
 }
 const canNext = () => range(V)[1] < today();
@@ -122,7 +171,7 @@ function catchUpToday() {
   }
   /* History likewise (all time stays): its year, its month, its day, or a range that ended today */
   if (HP.period === "year" && HP.anchor.slice(0, 4) === was.slice(0, 4)) HP.anchor = t;
-  else if (HP.period === "month" && HP.anchor.slice(0, 7) === was.slice(0, 7)) HP.anchor = t;
+  else if (HP.period === "month" && monthOf(HP.anchor) === monthOf(was)) HP.anchor = t;
   else if (HP.period === "day" && HP.anchor === was) HP.anchor = t;
   else if (HP.period === "range" && HP.re === was) {
     HP.rs = addDays(HP.rs, daysBetween(was, t));
@@ -160,14 +209,16 @@ function periodTxns() {
   const [s, e] = range();
   return S.txns.filter(t => t.date >= s && t.date <= e);
 }
-/* the button that opens it, in Home's bar and between Summary's ‹ › */
-const periodBtn = (act, label) =>
+/* the button that opens it, in Home's bar and between Summary's ‹ ›; small: a month's dates (monthSmall) */
+const periodBtn = (act, label, small) =>
   '<button class="plabel' +
   (label.length > 11 ? " long" : "") +
+  (small ? " two" : "") +
   '" data-act="' +
   act +
   '" aria-haspopup="dialog"><span>' +
   esc(label) +
+  (small || "") +
   "</span>" +
   ic("down") +
   "</button>";
@@ -178,14 +229,16 @@ const periodBtn = (act, label) =>
 let PD = /** @type {any} */ (null); // the period dialog while it is open
 function periodDialog(p, take, days = entryDays()) {
   const ref = p.period === "range" ? p.re : p.anchor,
-    now = +today().slice(0, 4);
+    now = +today().slice(0, 4),
+    /* before payday in January the month is still December's: not a year whose months are all to come */
+    year = Math.min(+(p.period === "year" ? ref : monthOf(ref)).slice(0, 4), +monthOf(today()).slice(0, 4));
   PD = {
     p,
     take,
     days,
     tab: p.period === "all" ? "month" : p.period,
     month: ref.slice(0, 7),
-    year: +ref.slice(0, 4),
+    year,
     pick: null,
   };
   PD.yEnd = now - Math.floor(Math.max(0, now - PD.year) / 12) * 12;
@@ -217,7 +270,7 @@ function drawPd() {
   const el = $("#pd");
   if (!el) return;
   const t = today(),
-    tm = t.slice(0, 7);
+    tm = monthOf(t);
   let h = PD.take ? "" : pdTabs();
   if (PD.tab === "month") {
     h +=
@@ -230,30 +283,40 @@ function drawPd() {
       '</b><button class="icon" data-act="pd-year" data-v="1" aria-label="' +
       TH("period.nextYear") +
       '"' +
-      (PD.year >= +t.slice(0, 4) ? " disabled" : "") +
+      (PD.year >= +tm.slice(0, 4) ? " disabled" : "") +
       ">" +
       ic("right") +
       "</button></div>";
     h +=
-      '<div class="mgrid">' +
+      '<div class="mgrid' +
+      (S.settings.monthStart === 1 ? "" : " two") +
+      '">' +
       Array.from({ length: 12 }, (_, i) => {
-        const m = PD.year + "-" + pad(i + 1);
-        const cls = [PD.p.period === "month" && PD.p.anchor.slice(0, 7) === m ? "sel" : "", m === tm ? "now" : ""]
-          .join(" ")
-          .trim();
+        const m = PD.year + "-" + pad(i + 1),
+          dates = monthDates(m),
+          cls = [PD.p.period === "month" && monthOf(PD.p.anchor) === m ? "sel" : "", m === tm ? "now" : ""]
+            .join(" ")
+            .trim();
         return (
           '<button class="' +
           cls +
           '" data-act="pd-month" data-v="' +
           m +
           '"' +
+          (dates
+            ? ' aria-label="' + TH("common.labelValue", { label: capFirst(monthLabel(m)), value: dates }) + '"'
+            : "") +
           (m > tm ? " disabled" : "") +
           ">" +
           esc(capFirst(new Date(PD.year, i, 1).toLocaleDateString(DATE_LOC, { month: "short" }))) +
+          (dates ? "<small>" + esc(monthDates(m, true)) + "</small>" : "") +
           "</button>"
         );
       }).join("") +
       "</div>";
+    /* until a month was picked once: that it can start on payday (not over Summary, which its sheet would replace) */
+    if (S.settings.monthStart === 1 && !S.settings.monthTip && !PD.take)
+      h += '<button class="btn text mstip" data-act="ms-open">' + TH("monthStart.tip") + "</button>";
   } else if (PD.tab === "year") {
     /* 12 years like the month grid: this one ringed, the one shown picked, years with nothing written down faded */
     const now = +t.slice(0, 4),
@@ -350,6 +413,10 @@ function setPeriod(o) {
     return;
   }
   Object.assign(p, o);
+  if (o.period === "month" && !S.settings.monthTip) {
+    S.settings.monthTip = true;
+    save();
+  }
   closePop();
   if (V.sel) V.sel = new Set();
   render();

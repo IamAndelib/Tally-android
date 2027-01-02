@@ -23,6 +23,7 @@ function blank() {
          times show as 24-hour (ISO 8601) until changed in Settings → Region */
       cur: "",
       week: 1,
+      monthStart: /** @type {number | "last"} */ (1), // the day a month starts on, 1 to 31 or "last" (period.js, monthOf)
       clock: "24",
       home: "day", // what Home opens on: "day" (today), "month" (this month) or "year" (this year)
       theme: "system",
@@ -30,9 +31,11 @@ function blank() {
       hapticLevel: 3,
       donut: "both",
       hide: false, // Settings → Privacy → Hide balances (core.js, hidden())
+      hideAfter: 0, // … and after how many seconds away those the eye showed hide again: 0, 60 or 300 (hideLater)
       remind: {
         daily: true,
         time: "21:00",
+        days: ALL_DAYS.slice(),
         dues: true,
         dueTime: "09:00",
         check: true,
@@ -155,7 +158,7 @@ function migrate(o) {
   /* only the settings Tally knows, each checked below */
   Object.keys(s.settings)
     .concat(["backupAsk", "customCols", "dragTip", "hiddenCols", "hiddenTypes", "lastAcc", "lastAccIn"])
-    .concat(["chipOrder", "lastCheck", "savedBackup", "searchArch", "goneCats", "homeAsked", "moreAt"])
+    .concat(["chipOrder", "lastCheck", "savedBackup", "searchArch", "goneCats", "homeAsked", "moreAt", "monthTip"])
     .forEach(k => {
       if (own(os, k)) s.settings[k] = os[k];
     });
@@ -165,6 +168,8 @@ function migrate(o) {
     s.settings.cur = accs.map(a => str(a.currency).trim().toUpperCase()).find(isCur) || (accs.length ? "USD" : "");
   }
   s.settings.week = Number.isInteger(os.week) && os.week >= 0 && os.week <= 6 ? os.week : 1;
+  const ms = s.settings.monthStart;
+  if (ms !== "last" && !(Number.isInteger(ms) && ms >= 1 && ms <= 31)) s.settings.monthStart = 1;
   if (!["day", "month", "year"].includes(s.settings.home)) s.settings.home = "day";
   /* saves from before the Time format setting keep what the phone showed them */
   s.settings.clock = os.clock === "12" || os.clock === "24" ? os.clock : phoneClock();
@@ -176,6 +181,7 @@ function migrate(o) {
   s.settings.remind = {
     daily: r.daily !== false,
     time: hm(r.time, "21:00"),
+    days: weekDays(r.days),
     dues: r.dues !== false,
     dueTime: hm(r.dueTime, "09:00"),
     check: r.check !== false,
@@ -188,6 +194,7 @@ function migrate(o) {
   if (!isDay(s.settings.backupAsk)) delete s.settings.backupAsk;
   if (!isDay(s.settings.lastCheck)) delete s.settings.lastCheck;
   if (s.settings.dragTip !== true) delete s.settings.dragTip;
+  if (s.settings.monthTip !== true) delete s.settings.monthTip; // a month was picked once (periodDialog's line)
   /* Settings → History → Archived entries in search (docs/specs/history-archive.md, C): on only when exactly true */
   if (s.settings.searchArch !== true) delete s.settings.searchArch;
   /* the first use's two sheets were shown (firstUse), so they aren't again */
@@ -198,6 +205,7 @@ function migrate(o) {
   if (good.length) s.settings.moreAt = Object.fromEntries(good.map(k => [k, at[k]]));
   else delete s.settings.moreAt;
   s.settings.hide = s.settings.hide === true;
+  if (![60, 300].includes(s.settings.hideAfter)) s.settings.hideAfter = 0;
   s.settings.haptics = s.settings.haptics !== false;
   s.settings.hapticLevel = Math.min(5, Math.max(1, Math.round(num(s.settings.hapticLevel)) || 3));
   if (!DONUT_MODES.includes(s.settings.donut)) s.settings.donut = "both";
@@ -316,8 +324,10 @@ function migrate(o) {
       .slice(-200); // the newest 200 (hideName adds at the end)
   });
   const okAcc = new Set(s.accounts.map(a => a.id));
+  /* an entry added to a backup by hand may have no id: nothing links to it, so it gets one (its time: below) */
   s.txns = (Array.isArray(o.txns) ? o.txns : [])
-    .filter(t => t && t.id && isDay(t.date) && okNum(t.amount) && okAcc.has(sid(t.account)))
+    .map(t => (t && !t.id ? { ...t, id: newId() } : t))
+    .filter(t => t && isDay(t.date) && okNum(t.amount) && okAcc.has(sid(t.account)))
     .map(t0 => {
       const t = {
         id: sid(t0.id),
@@ -767,19 +777,34 @@ function setAddOn(t, kind, amount) {
 /* whether entry t is in currency cur (its account's) */
 const inCur = (t, cur) => (acc(t.account) || {}).currency === cur;
 /* The counting rule for spending, in one place: every expense of txns, in its part (spendCat()), and every part of a
-   loan worked out as spending (loanParts(), in CHARGES), each given to f as {date, amount, cur, cat, of, at}: of is the
-   entry it comes from (the expense, or the loan entry the part is worked out on) and at the draw it is dated on when
-   that isn't of's day (loanParts()). Summary (spendItems) counts with it. */
+   loan worked out as spending (loanParts(), in CHARGES), each given to f as {date, amount, cur, acc, cat, of, at}: acc is
+   the account it left, of the entry it comes from (the expense, or the loan entry the part is worked out on) and at the
+   draw it is dated on when that isn't of's day (loanParts()). Summary (spendItems) counts with it. */
 function eachSpend(txns, f) {
   txns.forEach(
     t =>
       isSpend(t) &&
-      f({ date: t.date, amount: t.amount, cur: (acc(t.account) || {}).currency, cat: spendCat(t), of: t.id })
+      f({
+        date: t.date,
+        amount: t.amount,
+        cur: (acc(t.account) || {}).currency,
+        acc: t.account,
+        cat: spendCat(t),
+        of: t.id,
+      })
   );
   loanParts().forEach(
     p =>
       p.as === "spend" &&
-      f({ date: p.date, amount: p.amount, cur: p.cur, cat: CHARGES, of: p.of, ...(p.at ? { at: p.at } : {}) })
+      f({
+        date: p.date,
+        amount: p.amount,
+        cur: p.cur,
+        acc: (entry(p.of) || {}).account,
+        cat: CHARGES,
+        of: p.of,
+        ...(p.at ? { at: p.at } : {}),
+      })
   );
 }
 /* what counts as spending in currency cur, each as {date, amount, cat, of, at} (for Summary's opened rows: smPartRows) */
@@ -788,6 +813,7 @@ function spendItems(cur) {
   eachSpend(S.txns, x => {
     if (x.cur !== cur) return;
     delete x.cur;
+    delete x.acc;
     out.push(x);
   });
   return out;
@@ -983,6 +1009,7 @@ function withUndo(msg, change, fx, after) {
       assets: copy(S.assets),
       cats: copy(S.cats),
     },
+    goneCats = S.settings.goneCats,
     row = fx && fx.row,
     drawn = () => !!$("#app").querySelector('.tx.en[data-v="' + CSS.escape(row) + '"]'),
     hist = V.screen === "history",
@@ -1013,11 +1040,9 @@ function withUndo(msg, change, fx, after) {
         !!b && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => a[k] === b[k]),
       back = before.txns.filter(t => !same(t, now.get(t.id))).sort(byNewest);
     Object.assign(S, before);
-    /* a category this brings back is no longer deleted */
-    if (S.settings.goneCats) {
-      S.settings.goneCats = S.settings.goneCats.filter(id => !S.cats.some(c => c.id === id));
-      if (!S.settings.goneCats.length) delete S.settings.goneCats;
-    }
+    /* a category this brings back is no longer deleted, nor one that was only offered (Inside More's pencil) */
+    if (goneCats) S.settings.goneCats = goneCats;
+    else delete S.settings.goneCats;
     commit();
     if (was && was.sm) smBack(was); // the Summary was open when Undo was tapped: it comes back as it was
     if (after) after(was); // the list open when Undo was tapped ("entries", the Summary's smKeep()); closed by then

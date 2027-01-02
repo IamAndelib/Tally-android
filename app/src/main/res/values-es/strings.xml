@@ -1,11 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="w_name">Tally · Hoy</string>
-    <string name="w_desc">Saldo y gastos de hoy, con un + rápido</string>
+    <string name="w_name">Tally · Saldo</string>
+    <string name="w_desc">Una cuenta o el total, lo gastado hoy y un +</string>
     <string name="w_label">Tally · Hoy</string>
+    <string name="wq_name">Tally · Añadir rápido</string>
+    <string name="wq_desc">Tus primeras categorías, a un toque</string>
+    <string name="wr_label">Tally · Este mes</string>
+    <string name="wr_desc">Lo gastado o recibido este mes, en un anillo</string>
+    <string name="wa_label">Tally · Cuentas</string>
+    <string name="wa_desc">Tus cuentas y sus saldos</string>
+    <string name="wp_label">Tally · +</string>
+    <string name="wp_desc">Añade un gasto, un ingreso o una transferencia</string>
+    <string name="w_total">Total</string>
     <string name="w_spent">Gastado hoy</string>
     <string name="w_open">Abrir Tally</string>
     <string name="w_add">Añadir rápido</string>
+    <string name="w_add_to">Añadir gasto en %1$s</string>
+    <string name="w_side_out">Gastado</string>
+    <string name="w_side_in">Recibido</string>
+    <string name="w_selected">%1$s, seleccionado</string>
+    <string name="w_show">Mostrar</string>
+    <string name="w_pick">elegir qué mostrar</string>
     <string name="qa_title">Añadir rápido</string>
     <string name="qa_out">Gasto</string>
     <string name="qa_in">Ingreso</string>
@@ -78,4 +93,12 @@
     <string name="lock_prompt">Desbloquear Tally</string>
     <string name="lock_prompt_change">Confirma que eres tú</string>
     <string name="lock_prompt_how">Huella, cara o tu bloqueo de pantalla</string>
+    <string name="p_groceries">Súper</string>
+    <string name="p_food">Comer fuera</string>
+    <string name="p_transport">Transporte</string>
+    <string name="p_housing">Vivienda</string>
+    <string name="p_bills">Facturas</string>
+    <string name="p_bank">Banco</string>
+    <string name="p_cash">Efectivo</string>
+    <string name="p_savings">Ahorros</string>
 </resources>

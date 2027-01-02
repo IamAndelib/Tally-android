@@ -1,0 +1,5 @@
+- New widgets: quick add with your first categories, this month as a ring, your accounts, and a small +.
+- The balance widget can show one account: tap its name to choose.
+- A widget’s + opens −, transfer and +.
+- Hold Tally’s icon to add an entry right away.
+- New in Settings: start the month on payday, Hide after, and days for the evening reminder.

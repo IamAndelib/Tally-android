@@ -89,6 +89,7 @@ const catName = c => {
 };
 const TYPES = { bank: "Bank", wallet: "Mobile wallet", cash: "Cash", card: "Credit card", savings: "Savings" };
 const P = {
+  save: "M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm3-10H5V5h10v4z",
   left: "M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z",
   right: "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z",
   back: "M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z",
@@ -158,6 +159,11 @@ const icDuplicate = () =>
   icPath(
     "M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12zm-7-2h2v-3h3V9h-3V6h-2v3h-3v2h3z"
   );
+/* Material Symbols' ios share (Rounded, filled, the same viewBox): out of a box and up, Settings' Export */
+const icExport = () =>
+  icSym(
+    "M220-80q-24 0-42-18t-18-42v-469q0-24 18-42t42-18h139q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H220v469h520v-469H599q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h141q24 0 42 18t18 42v469q0 24-18 42t-42 18H220Zm237.5-275.63Q449-364.25 449-377v-427l-67 67q-9 9-21 9t-21.39-9q-8.61-9-8.61-21.5t9-21.5l118-119q5-5 10.13-7 5.14-2 11-2 5.87 0 10.87 2 5 2 10 7l119 119q9 9 9 21.16t-8.61 21Q610-729 597.53-729q-12.46 0-21.53-9l-67-66v427q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63Z"
+  );
 const $ = s => document.querySelector(s);
 const esc = s =>
   String(s ?? "").replace(
@@ -183,7 +189,6 @@ const addDays = (s, n) => {
 const daysBetween = (a, b) => Math.round((+parseISO(b) - +parseISO(a)) / 864e5);
 /* how many days month m ("2026-02") has, and its last date */
 const monthDays = m => new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate();
-const monthEnd = m => m + "-" + pad(monthDays(m));
 /* a weekday's name in the phone's language, 0 = Sunday (2024-01-07 was one); style "narrow" (M) or "long" (Monday) */
 const weekdayName = (d, style) => parseISO(addDays("2024-01-07", d)).toLocaleDateString(DATE_LOC, { weekday: style });
 /* the balance check's weekdays, 0 (Sunday) to 6: what was stored, sorted, without any that can't be; none is every day */
@@ -305,7 +310,13 @@ function money(n, cur, short) {
 const HIDE_DOTS = "••••";
 let SHOW_HIDDEN = false;
 let PEEK = "";
-const hidden = k => !!S.settings.hide && !SHOW_HIDDEN && !(k && k === PEEK);
+let SHOWING = false; // one showed while Hide balances is on, and the shell knows (balancesShow, bridge.js)
+const hidden = k => {
+  if (!S.settings.hide) return false;
+  const h = !SHOW_HIDDEN && !(k && k === PEEK);
+  if (!h && !SHOWING) balancesShow(true);
+  return h;
+};
 const hideFig = (text, k) => (hidden(k) ? HIDE_DOTS : text);
 /* a screen reader's words for a figure (an aria-label's part) */
 const hideLabel = text => (hidden() ? T("privacy.hiddenLabel") : text);
@@ -635,14 +646,14 @@ function hideSnack() {
 }
 /* FX: one-shot feedback for the next render (FX.row flashes a row, FX.cat pops that category's Home ring tile) */
 let FX = {};
-/* haptic feedback through Android.haptic(kind, level): the level is Settings → Feel → Strength, 1 (the phone's lightest
+/* haptic feedback through Android.haptic(kind, level): the level is Settings → Vibration, 1 (the phone's lightest
    tick) … 5 (a strong pulse); "long" (a long-press) plays one level up. Kinds: "tap" any tap, "key" a keypad key,
    "tick" a drag passing a slot or a swipe, "long" a long-press, "confirm" a save. A plain vibration of the same
    length where the shell has no haptic() (a browser). */
 const PULSE_MS = [14, 20, 28, 38, 52]; // per strength 1–5, rising, as MainActivity's pulses
 const buzz = kind => {
-  if (S.settings.haptics === false) return; // Settings → Feel → Vibration
-  const level = S.settings.hapticLevel || 3; // Settings → Feel → Strength, 1 (light) … 5 (strong)
+  if (S.settings.haptics === false) return; // Settings → Look and feel → Vibration
+  const level = S.settings.hapticLevel || 3; // 1 (very light) … 5 (very strong)
   try {
     if (window.Android && Android.haptic) Android.haptic(kind, level);
     else if (navigator.vibrate) navigator.vibrate(PULSE_MS[Math.min(5, level + (kind === "long" ? 1 : 0)) - 1]);
