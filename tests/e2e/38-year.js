@@ -257,12 +257,13 @@ const ok = (c, m) => {
     const row = await page.evaluate(() => {
       V.screen = "settings";
       render();
-      return [...document.querySelectorAll('#app [data-act="home-opens"]')].map(
+      $('#app [data-act="choices"][data-v="home-opens"]').click();
+      return [...document.querySelectorAll('#pop [data-act="home-opens"]')].map(
         b => b.textContent + (b.getAttribute("aria-pressed") === "true" ? "*" : "")
       );
     });
     ok(row.join("|") === "Today|This month*|This year", "the Region row: " + row.join("|"));
-    await page.click('#app [data-act="home-opens"][data-v="year"]');
+    await page.click('#pop [data-act="home-opens"][data-v="year"]');
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("tally:v1")).settings.home);
     ok(saved === "year", "saved: " + saved);
     await page.reload();

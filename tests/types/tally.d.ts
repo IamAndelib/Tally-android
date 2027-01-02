@@ -25,6 +25,7 @@ interface TallyBridge {
   lockState(): string;
   setLock(on: boolean): void;
   setLockAfter(sec: number): void;
+  hideIn(sec: number): void;
   pickBackupFolder(): void;
   pickRestoreFile(): void;
   readAutoBackup(id: number): void;

@@ -517,15 +517,18 @@ const ago = n => {
   await page.evaluate(() => closeSheet());
   await act("go", "settings");
   await settle();
-  await act("haptics");
-  await settle();
-  ok((await state()).settings.haptics === false, "the Vibration switch turns haptics off (saved)");
+  const vibe = async n => {
+    await act("choices", "vibe");
+    await act("vibe", String(n));
+    await settle();
+  };
+  await vibe(0);
+  ok((await state()).settings.haptics === false, "Vibration → Off turns haptics off (saved)");
   await page.evaluate(() => (window.__haptics = []));
   await act("theme", "dark");
   await act("theme", "system");
   ok((await page.evaluate(() => window.__haptics)).length === 0, "with it off, taps don't vibrate");
-  await act("haptics");
-  await settle();
+  await vibe(3);
   ok(
     (await state()).settings.haptics === true && (await page.evaluate(() => window.__haptics)).length === 1,
     "turning it back on clicks once"
@@ -649,62 +652,18 @@ const ago = n => {
     V.screen = "settings";
     render();
   });
-  // the Material slider: 5 stops, reaches both ends, each stop crossed plays its level
-  await page.evaluate(() => document.getElementById("f-hlevel").scrollIntoView({ block: "center" }));
-  const geo = () =>
-    page.evaluate(() => {
-      const el = document.getElementById("f-hlevel"),
-        r = el.getBoundingClientRect(),
-        t = el.querySelector(".ms-thumb").getBoundingClientRect(),
-        title = el.parentNode.firstElementChild.getBoundingClientRect();
-      return {
-        n: +el.getAttribute("aria-valuenow"),
-        dots: el.querySelectorAll(".ms-dot").length,
-        l: t.left - r.left,
-        rr: r.right - t.right,
-        titleL: title.left - r.left,
-        x: r.left,
-        y: r.top + r.height / 2,
-        w: r.width,
-      };
-    });
-  let g = await geo();
+  // the strengths in Vibration's menu: each one picked plays at its own level
+  const strengths = [];
+  for (const n of [1, 5, 3]) {
+    await page.evaluate(() => (window.__hlevels = []));
+    await vibe(n);
+    const felt = await page.evaluate(() => window.__hlevels);
+    strengths.push([n, (await state()).settings.hapticLevel, felt[felt.length - 1]]);
+  }
   ok(
-    g.dots === 5 && g.n === 3 && Math.abs(g.titleL) < 1,
-    "slider: 5 stop dots, level 3, full row width " + JSON.stringify(g)
+    strengths.every(([n, kept, felt]) => kept === n && felt === n),
+    "a strength picked is saved and played " + JSON.stringify(strengths)
   );
-  await page.evaluate(() => (window.__hlevels = []));
-  await page.mouse.move(g.x + 1, g.y);
-  await page.mouse.down();
-  await page.waitForTimeout(160);
-  g = await geo();
-  ok(
-    g.n === 1 && (await state()).settings.hapticLevel === 1 && g.l <= 1,
-    "pressing the far left: level 1, handle at the left end " + JSON.stringify(g)
-  );
-  await page.mouse.move(g.x + g.w - 1, g.y, { steps: 16 });
-  await page.mouse.up();
-  await page.waitForTimeout(160);
-  g = await geo();
-  const felt = await page.evaluate(() => window.__hlevels);
-  ok(
-    g.n === 5 && (await state()).settings.hapticLevel === 5 && g.rr < 1 && JSON.stringify(felt) === "[1,2,3,4,5]",
-    "dragging right plays every stop in turn and reaches the right end " + JSON.stringify([g, felt])
-  );
-  await page.focus("#f-hlevel");
-  await page.keyboard.press("ArrowLeft");
-  ok((await state()).settings.hapticLevel === 4, "← on the focused slider steps down");
-  await act("haptics");
-  await settle();
-  ok(
-    await page.evaluate(() => {
-      const el = document.getElementById("f-hlevel");
-      return el.classList.contains("off") && el.getAttribute("aria-disabled") === "true";
-    }),
-    "with vibration off the slider is faded and disabled"
-  );
-  await act("haptics");
-  await settle();
   ok(
     (await page.evaluate(() => getComputedStyle(document.querySelector(".sec.center")).textAlign)) === "center",
     "the About heading is centred"

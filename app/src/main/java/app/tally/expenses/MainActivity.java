@@ -138,6 +138,12 @@ public class MainActivity extends Activity {
     private static String held;
 
     /**
+     * Hide after (Settings, Privacy): when balances that show as Tally is left become dots again (elapsed-realtime ms;
+     * 0: nothing waits), from when it was left (pausedAt).
+     */
+    private long hideAt, pausedAt;
+
+    /**
      * How the widget, its quick add and reminders open the app: dressed like the launcher's own intent (MAIN +
      * LAUNCHER), because Android only resumes an already-running app from its last screen for such intents, and shows
      * the splash again for anything else. CLEAR_TOP + SINGLE_TOP still hand {@code open} to onNewIntent.
@@ -334,6 +340,8 @@ public class MainActivity extends Activity {
         if (web == null) return; // renderer gone: being recreated
         web.resumeTimers();
         web.onResume();
+        hideDue();
+        hideAt = 0; // in use: nothing waits any more
         pushTheme();
         web.evaluateJavascript("window.tallyResume&&window.tallyResume()", null);
         // Android's prompt opens by itself once per lock (Unlock opens it again after a cancel)
@@ -354,6 +362,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         paused = true;
+        pausedAt = SystemClock.elapsedRealtime();
         if (web == null) return;
         web.evaluateJavascript("window.tallyPause&&window.tallyPause()", v -> {
             if (paused && !isDestroyed() && web != null) {
@@ -369,6 +378,7 @@ public class MainActivity extends Activity {
         started = true;
         secureWindow(); // the phone's screen lock may have been removed or set meanwhile
         if (!tripExcused()) checkLock();
+        hideDue(); // here, before anything is seen
         ownTrip = false;
         // back in use: a later recreate (renderer lost) must not count the time since this trip as time away; while
         // the switch's prompt is still up, authDone needs it
@@ -452,6 +462,7 @@ public class MainActivity extends Activity {
         // should this ever come before onStart, lock first: the form it asks for waits behind the lock (open) instead
         // of opening in the hidden page
         if (!started && !tripExcused()) checkLock();
+        hideDue(); // and hide first: an account tapped on a widget shows its own balance
         open(openExtra(intent));
     }
 
@@ -752,6 +763,28 @@ public class MainActivity extends Activity {
         return ownTrip && leftAt >= 0 && SystemClock.elapsedRealtime() - leftAt < AppLock.OWN_TRIP_MS;
     }
 
+    /**
+     * Back after Hide after's minutes: the page makes the balances dots, covered until it has drawn them, as Android
+     * first shows what the page last drew. The cover goes after a second at the latest.
+     */
+    private void hideDue() {
+        if (hideAt == 0 || SystemClock.elapsedRealtime() < hideAt) return;
+        hideAt = 0;
+        if (web == null) return; // its next page starts with them hidden
+        final View cover = new View(this);
+        cover.setClickable(true); // no tap on what can't be seen
+        cover.setBackgroundColor(pageColor != null ? pageColor : getColor(R.color.surface));
+        if (!locked) root.addView(cover, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        web.evaluateJavascript("window.tallyHide&&window.tallyHide()", v -> {
+            if (web == null) return;
+            web.postVisualStateCallback(0, new WebView.VisualStateCallback() {
+                @Override
+                public void onComplete(long id) { root.removeView(cover); }
+            });
+        });
+        handler.postDelayed(() -> root.removeView(cover), 1000);
+    }
+
     /** Locks if the lock is on and Tally was away long enough (AppLock.due). */
     private void checkLock() {
         if (authing || locked || !AppLock.on(this)) return;
@@ -1049,7 +1082,7 @@ public class MainActivity extends Activity {
     private class Bridge {
         /**
          * Haptic feedback on the vibrator directly (performHapticFeedback follows the phone's touch-feedback switch,
-         * often off, so it was never felt). {@code level} is Settings → Feel → Strength, 1 (the phone's lightest tick)
+         * often off, so it was never felt). {@code level} is Settings → Vibration, 1 (the phone's lightest tick)
          * … 5 (strong); "long" (a long-press) plays one level up. See {@link #effect} and {@link #play}.
          * The Vibrator is thread-safe: no UI thread needed. The page skips the call when vibration is switched off.
          */
@@ -1130,6 +1163,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void setLockAfter(int sec) {
             AppLock.setAfter(MainActivity.this, sec);
+        }
+
+        /** Tally is being left with balances showing: they hide after so many seconds away (hideDue), 0 when none wait. */
+        @JavascriptInterface
+        public void hideIn(final int sec) {
+            runOnUiThread(() -> {
+                hideAt = sec > 0 ? pausedAt + sec * 1000L : 0;
+                if (paused) return;
+                hideDue(); // heard only once Tally was back: as onResume does
+                hideAt = 0;
+            });
         }
 
         /** {"ui": the language of Tally's words, "fmt": the locale for numbers and dates}; see {@link Lang}. */

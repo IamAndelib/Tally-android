@@ -190,7 +190,7 @@ an open question: the entry form says Spending · Received, which reads oddly fo
   - balances stay identical;
   - PR #55's v7/v9 numbering clash is fixed as the roadmap says.
 
-## 5. Spending limits (1.7.0, issues #58, #24) and the payday month (1.6.0, #56)
+## 5. Spending limits (1.7.0, issues #58, #24) and the payday month (1.5.12, #56)
 
 ### 5.1 Limits
 - **A limit on a category or on a whole account.** An account limit counts everything spent from that account, which
@@ -220,17 +220,19 @@ an open question: the entry form says Spending · Received, which reads oddly fo
   never rewrite history (Cashew's top complaint).
 - **Not in 1.7.0:** carrying what's left into next month, and limit alerts. Both wait for people to ask.
 
-### 5.2 A month that starts on payday (moved to 1.6.0, §12)
+### 5.2 A month that starts on payday (1.5.12)
 - Settings → Region: **Month starts on: The 1st · Payday (day 1–31) · The last day**. Days 29–31 fall on a shorter
   month's last day.
-- Home's period label shows the dates ("Jun 15 – Jul 14"). The Month picker names each month after the calendar
-  month holding most of its days ("June: Jun 15 – Jul 14"). History's month headings, the Summary's Months and
-  limits all follow.
-- The rule lives once, in `period.js`, written so that weekly or fortnightly pay periods can come later. A Year stays
+- Home's period label is the month's name with its dates small under it ("June", "Jun 15 – Jul 14"), so ‹ › stay
+  (maintainer, 2026-12-25). Months are named as in §10.7. The Month picker, History's month headings, the Summary's
+  Months and the ring widget (`PayMonth.java`) follow; Free to spend and limits will. The bars of
+  the Summary's Year stay calendar months, as they add up to the calendar year.
+- The setting is one line with its value on the right, as every choice in Settings is from 1.5.12.
+- The rule lives once, in `period.js` (`monthOf()`, `monthSpan()`), written so that weekly or fortnightly pay periods can come later. A Year stays
   a calendar year.
 - It is offered where it matters: in Settings → Region, and a one-line hint the first time someone picks Month (and,
   from 1.7.0, on the first-limit screen).
-- Data: `settings.monthStart` (1–31 or "last") in v9 (1.6.0); `S.limits[] = {id, ts, cat?|account?, cur, unit:
+- Data: `settings.monthStart` (1–31 or "last") (1.5.12, without a new data version: an older Tally ignores it); `S.limits[] = {id, ts, cat?|account?, cur, unit:
   w|m|y, amounts: [{from, amount}]}` in v10 (1.7.0).
 
 ## 6. Your balances, private and right (1.5.3)
@@ -241,6 +243,10 @@ an open question: the entry form says Spending · Received, which reads oddly fo
 - Entry amounts in History stay visible, because #54 asks about balances.
 - An **eye** in the top bar (Home, Assets, Liabilities, Plan; History and its archive from 1.5.11, #92) shows them until Tally leaves the screen. They are hidden
   again every time Tally opens.
+- **Hide after** (#92, from 1.5.12), beside the switch while it is on: Right away (the default) · After 1 min · After 5 min.
+  What shows when Tally is left stays that long, sheets included. The shell counts the time (`hideIn`), as a web view
+  in the background may sleep, and covers the page while it hides, so nothing shows on the way back. Starting
+  Tally anew always hides; widgets and notifications never wait.
 - **Hiding is for a glance** (maintainer, beta feedback 2026-11-30): tapping an account, a loan or an asset opens its
   own sheet with its figures shown; the screen behind stays hidden, and closing the sheet or leaving Tally hides them
   again. A sheet opened any other way (a notification, an entry) keeps hiding.
@@ -634,4 +640,4 @@ on the review page "Tally Plan tab: polish round". Where this section and §4 di
   filled in), then **Plan something else**.
 
 **Also from this round.**
-- **A month that starts on payday** (#56, §5.2) ships with 1.6.0 (maintainer, 2026-12-10).
+- **A month that starts on payday** (#56, §5.2) ships with 1.5.12 (maintainer, 2027-01-02; first planned for 1.6.0).

@@ -11,8 +11,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Looper;
+import android.view.ViewGroup;
 import android.webkit.ValueCallback;
 import android.webkit.WebView;
+import android.widget.FrameLayout;
 
 import org.junit.After;
 import org.junit.Test;
@@ -22,10 +24,12 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowSystemClock;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.time.Duration;
 import java.util.List;
 
 /** One Tally at a time: a second copy over the first would hold a notebook of its own, and the older one would win. */
@@ -131,15 +135,87 @@ public class MainActivityTest {
         left.setLong(null, before);
     }
 
-    /** A page that answers when it is told to, and counts how often its timers were stopped. */
+    /** Hide after: the page hears that its balances hide once Tally comes back after those minutes, covered until then. */
+    @Test
+    public void balancesHideOnceTheMinutesAreOver() throws Exception {
+        Page page = onScreen();
+        ViewGroup root = (ViewGroup) page.getParent();
+
+        away(page, 60, 59);
+        open.start().resume();
+        assertFalse("back in time", page.told("tallyHide"));
+        assertEquals(1, root.getChildCount());
+
+        away(page, 60, 61);
+        open.start().resume();
+        assertTrue("too late", page.told("tallyHide"));
+        assertTrue("before anything else", page.said.indexOf("tallyHide") < page.said.indexOf("tallyResume"));
+        assertEquals("covered", 2, root.getChildCount());
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+        assertEquals("never for long", 1, root.getChildCount());
+
+        away(page, 0, 600);
+        open.start().resume();
+        assertFalse("nothing waited", page.told("tallyHide"));
+    }
+
+    /** An account tapped on a widget shows its own balance: hidden first, opened after. */
+    @Test
+    public void hidingComesBeforeWhatWasTapped() throws Exception {
+        Page page = onScreen();
+        set(open.get(), "pageUp", true);
+        away(page, 60, 61);
+        open.newIntent(new Intent().putExtra("open", "acc:b")).start().resume();
+        assertTrue(page.told("tallyHide"));
+        assertTrue(page.said, page.said.indexOf("tallyHide") < page.said.indexOf("tallyOpen"));
+    }
+
+    /** The page's word comes late, with Tally already back in time: nothing waits into the next time away. */
+    @Test
+    public void aWaitHeardLateIsOver() throws Exception {
+        Page page = onScreen();
+        open.pause().resume();
+        bridge(open.get(), "hideIn", int.class, 60);
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(61));
+        page.said = "";
+        open.pause().resume(); // a permission's question: the page never heard Tally was left
+        assertFalse(page.told("tallyHide"));
+    }
+
+    /** Tally on the screen with a page in its frame (there is no web view here: Tally itself shows a message). */
+    private Page onScreen() throws Exception {
+        open = Robolectric.buildActivity(MainActivity.class).create().start().resume();
+        Page page = new Page(open.get());
+        FrameLayout root = new FrameLayout(open.get());
+        root.addView(page);
+        set(open.get(), "root", root);
+        page(open.get(), page);
+        return page;
+    }
+
+    /** Tally left with {@code after} seconds to wait, {@code gone} seconds ago. */
+    private void away(Page page, int after, int gone) throws Exception {
+        open.pause().stop();
+        bridge(open.get(), "hideIn", int.class, after);
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(gone));
+        page.said = "";
+    }
+
+    /** A page that answers when it is told to, keeps what it is told, and counts how often its timers were stopped. */
     private static class Page extends WebView {
         int stopped;
+        String said = "";
         ValueCallback<String> answer;
 
         Page(Context ctx) { super(ctx); }
 
         @Override
-        public void evaluateJavascript(String js, ValueCallback<String> done) { answer = done; }
+        public void evaluateJavascript(String js, ValueCallback<String> done) {
+            said += js + "\n";
+            answer = done;
+        }
+
+        boolean told(String what) { return said.contains(what); }
 
         @Override
         public void pauseTimers() { stopped++; }
@@ -263,12 +339,17 @@ public class MainActivityTest {
 
     private int copy(String text) throws Exception {
         open = Robolectric.buildActivity(MainActivity.class).create();
+        return (int) bridge(open.get(), "copyText", String.class, text);
+    }
+
+    /** What the page asks of the shell. */
+    private static Object bridge(MainActivity a, String what, Class<?> type, Object with) throws Exception {
         Class<?> c = Class.forName(MainActivity.class.getName() + "$Bridge");
         Constructor<?> make = c.getDeclaredConstructor(MainActivity.class);
         make.setAccessible(true);
-        Method m = c.getMethod("copyText", String.class);
+        Method m = c.getMethod(what, type);
         m.setAccessible(true);
-        return (int) m.invoke(make.newInstance(open.get()), text);
+        return m.invoke(make.newInstance(a), with);
     }
 
     private String clipped() {

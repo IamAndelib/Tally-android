@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.appwidget.AppWidgetManager;
@@ -70,6 +71,23 @@ public class RingWidgetTest {
         Shown s = shown(5, 176, 188);
         assertEquals(Arrays.asList("$1,609", month), s.texts());
         assertNull(s.at(R.id.w_side_in));
+    }
+
+    /** Months that start on another day: the page's month and its name, not the calendar's (PayMonth). */
+    @Test
+    public void aMonthThatStartsOnPaydayIsThePages() {
+        int day = Integer.parseInt(ReminderReceiver.today().substring(8, 10)), start = day < 15 ? day + 1 : day;
+        assumeTrue(day != 15); // the one day whose month is the calendar's whatever the start
+        String m = PayMonth.of(ReminderReceiver.today(), start), calendar = ReminderReceiver.today().substring(0, 7);
+        assertFalse(m.equals(calendar));
+        keep(m);
+        String saved = Widgets.data(ctx).toString();
+        Widgets.save(ctx, saved.replace("\"m\":", "\"start\":" + start + ",\"m\":"));
+        List<String> t = shown(5, 176, 188).texts();
+        assertEquals("$1,609", t.get(0));
+        assertFalse(t.get(1).equals(month));
+        keep(m); // the same month without its start: the calendar's has begun, with nothing in it yet
+        assertEquals(Arrays.asList("$0.00", month), shown(5, 176, 188).texts());
     }
 
     @Test

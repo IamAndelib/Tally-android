@@ -385,8 +385,8 @@ const ok = (c, m) => {
           /* the layout size: a sheet or dialog still opening is drawn a little smaller (its animation's scale) */
           const b = { width: e.offsetWidth, height: e.offsetHeight };
           /* a compact chip's touch target is its ::after, reaching past the drawn chip (History's Filters sheet, the
-             names offered under a field) */
-          if (["hfc", "nchip-pick", "nchip-x"].some(c => e.classList.contains(c))) {
+             names offered under a field, a value in Settings) */
+          if (["hfc", "nchip-pick", "nchip-x", "tbtn"].some(c => e.classList.contains(c))) {
             const q = getComputedStyle(e, "::after");
             if (q.content !== "none" && q.position === "absolute" && q.display !== "none") {
               b.width = Math.max(b.width, parseFloat(q.width) || 0);
@@ -1619,14 +1619,14 @@ const ok = (c, m) => {
     );
     /* focus() (TalkBack's focus moves the input focus too) to a control of the section above, behind the bar */
     await sp.evaluate(() => {
-      const s = $('#app [data-act="week"]').getBoundingClientRect();
+      const s = $('#app [data-v="week"]').getBoundingClientRect();
       scrollBy(0, s.top - $("#app .appbar").getBoundingClientRect().bottom + 4);
-      $('#app [data-act="week"]').focus();
+      $('#app [data-v="week"]').focus();
     });
     await frame();
     F = await below();
     ok(
-      F.act.startsWith("week") && F.ok && F.under >= 60,
+      F.act === "choices:week" && F.ok && F.under >= 60,
       tag + "focus() on a control under the pinned part brings it out " + JSON.stringify(F)
     );
     /* TalkBack's order: the same tree scrolled as at the top; the bar first, then each heading before its section */
@@ -1647,8 +1647,7 @@ const ok = (c, m) => {
         order.h1 === "Settings" &&
         JSON.stringify(order.heads) ===
           JSON.stringify([
-            "Theme",
-            "Feel",
+            "Look and feel",
             "Region",
             "Privacy",
             "Reminders",

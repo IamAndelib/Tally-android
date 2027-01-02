@@ -108,7 +108,8 @@ function widgetRing(kind, cur) {
           ? T("ring.extras")
           : catName(cat(id));
   return {
-    m: today().slice(0, 7),
+    m: monthOf(today()),
+    start: S.settings.monthStart === "last" ? 31 : S.settings.monthStart, // for the shell (PayMonth.java)
     sum: (kind === "in" && sum > 0 ? "+\u2060" : "") + money(sum, cur, true),
     zero: money(0, cur, true),
     parts: parts.map(([id, v]) => ({

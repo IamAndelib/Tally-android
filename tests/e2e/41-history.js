@@ -3361,7 +3361,7 @@ const ok = (c, m) => {
     let h = await heads();
     const want = await page.evaluate(() => {
       const s = CM + "-01",
-        e = monthEnd(CM),
+        e = monthSpan(CM)[1],
         inM = x => x.date >= s && x.date <= e;
       /* Summary's Charges part, plus the purchases' charges it counts in their categories */
       const part = cur => (catSplit(spendItems(cur).filter(inM)).find(p => p[0] === CHARGES) || [0, 0])[1],

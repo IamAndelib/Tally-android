@@ -121,7 +121,7 @@ const notebook = (settings = {}) => ({
     ["m", "month"],
     ["y", "year"],
   ]) {
-    await open(mode);
+    await open(mode, { monthTip: true });
     await cal();
     const mine = await ev(() => {
       const pd = $("#pd");
@@ -148,6 +148,9 @@ const notebook = (settings = {}) => ({
     );
     await ev(() => closePop());
   }
+  await open("m");
+  await cal();
+  ok(!(await page.$("#pd .mstip")), "the tip about payday, which opens Settings' sheet over Summary, stays on Home");
 
   /* ---- its dots: the days with something Summary shows; on Home every day with an entry to see */
   const dots = () =>

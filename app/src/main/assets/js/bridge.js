@@ -45,6 +45,19 @@ function setLockAfter(sec) {
   } catch (e) {}
   render();
 }
+/* Tally is left with Hide after set and balances showing (the eye's, or those of a sheet opened): they stay until the
+   shell, whose clock can't be changed and runs while the phone sleeps, calls tallyHide (hideAgain) on coming back after
+   those minutes, before Tally is seen. false: nothing waits, they hide at once */
+function hideLater() {
+  const sec = S.settings.hide && (SHOW_HIDDEN || PEEK || BACKTO) ? S.settings.hideAfter : 0;
+  try {
+    if (!(window.Android && Android.hideIn)) return false;
+    Android.hideIn(sec);
+  } catch (e) {
+    return false;
+  }
+  return sec > 0;
+}
 /* History search's recent searches, kept by the shell on this phone only (never in S, save(), localStorage, the shell's
    saved copy, backups or CSV); in memory where the shell lacks the methods (tests in a browser, older shells) */
 let RECENT_MEM = [];
@@ -183,25 +196,15 @@ function syncReminders() {
     );
   } catch (e) {}
 }
-/* Settings switch for haptics on taps, drags and saves; turning it on gives one click to feel */
-function toggleHaptics() {
-  S.settings.haptics = S.settings.haptics === false;
+/* Settings → Look and feel → Vibration: 0 off, else the strength 1 to 5; what is picked plays once, to feel it */
+function setVibration(n) {
+  S.settings.haptics = n > 0;
+  if (n > 0) S.settings.hapticLevel = n;
   save();
   render();
-  if (S.settings.haptics) buzz("tap");
-}
-/* Settings → Feel → Strength: moves the slider, saves the level and plays it — when the stop changes, or always with
-   `force` (the first touch), so the finger feels every level it passes */
-function setHapticLevel(v, force) {
-  const n = Math.min(5, Math.max(1, Math.round(+v) || 3)),
-    el = $("#f-hlevel");
-  if (el) sliderShow(el, n);
-  if (n === S.settings.hapticLevel && !force) return;
-  S.settings.hapticLevel = n;
-  save();
   buzz("tap");
 }
-/* Settings switch for the evening nudge ("daily"), the balance check ("check") or due-day reminders ("dues") */
+/* Settings switch for the evening reminder ("daily"), the balance check ("check") or due-day reminders ("dues") */
 function toggleReminder(k) {
   const r = S.settings.remind;
   r[k] = r[k] === false;

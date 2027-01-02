@@ -142,7 +142,7 @@ const seed = () => ({
           histLines(
             histList().filter(t => t.date.startsWith(m)),
             "",
-            [m + "-01", monthEnd(m)]
+            monthSpan(m)
           )
         )
       );
@@ -1276,7 +1276,7 @@ const seed = () => ({
           on: sw && sw.getAttribute("aria-checked"),
           name: sw && sw.getAttribute("aria-label"),
           title: row && row.querySelector(".mid div").textContent,
-          hint: row && row.querySelector(".mid .s").textContent,
+          hint: !!(row && row.querySelector(".mid .s")),
         };
       });
     await load(green(false));
@@ -1292,8 +1292,8 @@ const seed = () => ({
         s0.on === "false" &&
         s0.name === "Archived entries in search" &&
         s0.title === "Archived entries in search" &&
-        s0.hint === "Search also finds entries you archived",
-      "its switch: “Archived entries in search”, its hint, off " + J(s0)
+        !s0.hint,
+      "its switch: “Archived entries in search”, which says it all, off " + J(s0)
     );
     const off = await find("green");
     ok(

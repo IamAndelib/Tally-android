@@ -254,14 +254,19 @@ document.addEventListener(
       case "restore":
         restoreStart();
         break;
-      case "haptics":
-        toggleHaptics();
+      case "choices":
+        choiceMenu(el, v);
+        break;
+      case "vibe":
+        closePop();
+        setVibration(+v);
         break;
       /* Lock Tally: Android's prompt first, the answer comes back through window.tallyLock (onLockState) */
       case "lock":
         toggleLock();
         break;
       case "lock-after":
+        closePop();
         setLockAfter(+v);
         break;
       /* Settings → Privacy → Hide balances: on or off, the balances start hidden; the widget follows at once */
@@ -269,6 +274,13 @@ document.addEventListener(
         S.settings.hide = S.settings.hide !== true;
         SHOW_HIDDEN = false;
         commit();
+        break;
+      /* … and how long Tally can be away before balances the eye showed hide again (hideLater) */
+      case "hide-after":
+        closePop();
+        S.settings.hideAfter = +v;
+        save();
+        render();
         break;
       /* the eye in the top bar: the balances shown until Tally leaves the screen, or hidden again */
       case "eye":
@@ -314,7 +326,7 @@ document.addEventListener(
         } else applyRange(PD.pick, v);
         break;
       case "pd-month":
-        setPeriod({ period: "month", anchor: v + "-01" });
+        setPeriod({ period: "month", anchor: monthSpan(v)[0] });
         break;
       case "pd-years":
         PD.yEnd += +v;
@@ -714,14 +726,38 @@ document.addEventListener(
         pickMainCur();
         break;
       case "week":
+        closePop();
         S.settings.week = +v;
         commit();
         break;
+      case "ms-open":
+        monthStartSheet();
+        break;
+      case "ms-pick":
+        F.ms = v;
+        monthStartDraw();
+        break;
+      case "ms-days":
+        monthStartDays();
+        break;
+      case "ms-day":
+        F.day = +v;
+        closePop();
+        monthStartDraw();
+        break;
+      case "ms-done": {
+        const start = monthStartPicked();
+        closeSheet(); // clears F
+        setMonthStart(start);
+        break;
+      }
       case "clock":
+        closePop();
         S.settings.clock = v === "12" ? "12" : "24";
         commit();
         break;
       case "home-opens":
+        closePop();
         S.settings.home = ["month", "year"].includes(v) ? v : "day";
         homePeriod(); // Home shows it as soon as you go back
         commit();
@@ -931,6 +967,7 @@ document.addEventListener(
         break;
       }
       case "theme":
+        closePop();
         S.settings.theme = v;
         save();
         applyTheme();
@@ -1125,10 +1162,6 @@ document.addEventListener(
       e.preventDefault();
       if (e.target.id === "l-person") loanRenameDone(true);
       else e.target.blur();
-    } else if (e.target.id === "f-hlevel" && /^(Arrow(Left|Right|Up|Down)|Home|End)$/.test(e.key)) {
-      e.preventDefault();
-      const n = S.settings.hapticLevel || 3;
-      setHapticLevel(e.key === "Home" ? 1 : e.key === "End" ? 5 : n + (/Right|Up/.test(e.key) ? 1 : -1));
     } else if (e.target.classList && e.target.classList.contains("wcol") && /^Arrow(Up|Down)$/.test(e.key)) {
       e.preventDefault();
       wheelStep(e.target.id.slice(3), e.key === "ArrowUp" ? -1 : 1);
@@ -1271,8 +1304,8 @@ function resized() {
       if (CALC && CALC.inp.isConnected) calcKeepFieldVisible(CALC.inp, $("#calc-" + CALC.id));
     }, 0);
 }
-/* Tally left the screen: balances the eye showed, or a tapped account, loan or asset showed in its own sheet (PEEK), are
-   hidden again: on the screen, in an open account's or loan's sheet (drawn anew, with what was typed in it put back),
+/* Tally left the screen (with Hide after: for so many minutes, hideLater): balances the eye showed, or a tapped account,
+   loan or asset showed in its own sheet (PEEK), are hidden again: on the screen, in an open account's or loan's sheet (drawn anew, with what was typed in it put back),
    in an account's or asset's form (a stored figure not changed yet is emptied: Save keeps it), in the entry and lend
    forms' lines, and in a row opened in a sheet (the entries list: closed); a dialog or the ⋮ menu closes (nothing
    saved is lost: a question is asked again by doing it again). With Hide balances off nothing is hidden: nothing
@@ -1323,6 +1356,6 @@ document.addEventListener("visibilitychange", () => {
       V.ring = "out";
       if (V.screen === "home") render();
     }
-    hideAgain();
+    if (!hideLater()) hideAgain();
   } else catchUpToday();
 });

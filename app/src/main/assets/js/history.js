@@ -704,7 +704,7 @@ let HSHOW = { sig: "", n: HIST_CHUNK, from: 0 },
   HIO = null,
   HARCH = false; // while History's list is drawn, search lists archived entries: their rows are marked (txLine)
 const histSig = () => JSON.stringify([HF, HP.period, range(HP)]); // the dates shown, so midnight keeps the rows drawn
-const histMonth = t => t.date.slice(0, 7);
+const histMonth = t => monthOf(t.date);
 /* the markup for list[i..] up to about `budget` entries: `cont`, the days of a month begun in an earlier chunk, and
    `html`, the months that begin in this one; `next` is where the following chunk starts. While selecting, the month
    headings scroll with the entries (their totals are not about the selection): their sections don't pin. arch: the
@@ -736,12 +736,14 @@ function histMonths(list, i, budget, arch, open) {
       let part = "";
       if (head) {
         const title = capFirst(monthLabel(m, true)),
-          lines = arch ? [] : histLines(list.slice(ms, j), HF.kind, [m + "-01", monthEnd(m)]);
+          lines = arch ? [] : histLines(list.slice(ms, j), HF.kind, monthSpan(m)),
+          dates = monthDates(m);
         part +=
           '<div class="hmon" role="heading" aria-level="2" aria-label="' +
-          esc(histHeadSay(title, lines)) +
+          esc(histHeadSay(dates ? title + " \u00b7 " + dates : title, lines)) +
           '"><span aria-hidden="true">' +
           esc(title) +
+          monthSmall(m) +
           "</span>" +
           histColumn(lines) +
           "</div>";

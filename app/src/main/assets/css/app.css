@@ -290,6 +290,28 @@ body.land .plabel.long {
   font-size: clamp(0.9rem, 4vw, 1.15rem);
   letter-spacing: -0.02em;
 }
+/* a month that starts on payday: its dates beside or under its name (monthSmall) */
+.plabel small,
+.cal-h small,
+.hmon small,
+.sec small {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--on-surface-variant);
+}
+/* under it: clear of the tails of the name (August), and tall enough to keep its own (Aug, Sep), which .plabel > span
+   would cut */
+.plabel small,
+.cal-h small {
+  display: block;
+  margin-top: 0.2em;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+.plabel.two {
+  line-height: 1.15;
+  text-align: start;
+}
 
 /* account balance strip */
 .strip {
@@ -1453,9 +1475,6 @@ html[dir="rtl"] .strip.fade {
   color: var(--on-surface-variant);
   margin: 16px 0 8px;
 }
-.lbl.set {
-  margin: 12px 14px 8px;
-}
 .field {
   display: block;
   margin: 12px 0 0;
@@ -2441,9 +2460,9 @@ mark.hl {
 .txo .lbox .lfoot + .lfoot {
   margin-top: 4px;
 }
-/* its actions: equal tiles in one row, the icon over the word; .two (a word too long for its share: fitFigures): two by
-   two, a last one alone across both */
-.txo .acts {
+/* its actions, and what Settings can do with all the data: equal tiles in one row, the icon over the word; .two (a word
+   too long for its share: fitFigures): two by two, a last one alone across both; .one (too long for that too) */
+.acts {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
@@ -2452,7 +2471,7 @@ mark.hl {
   max-width: 30rem;
   margin-inline: auto;
 }
-.txo .acts .btn {
+.acts .btn {
   flex-direction: column;
   gap: 4px;
   min-height: 60px;
@@ -2464,19 +2483,21 @@ mark.hl {
 .txo .acts .btn.dng {
   background: var(--surface-low);
 }
-.txo .acts .btn .ic {
+.acts .btn .ic {
   width: 22px;
   height: 22px;
 }
-.txo .acts.two {
+.acts.two {
   grid-auto-flow: row;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.txo .acts.two .btn {
-  overflow-wrap: anywhere; /* a word wider than half the row (a phone's own font) wraps, never cut */
+.acts.two .btn {
   text-align: center;
 }
-.txo .acts.two .btn:last-child:nth-child(odd) {
+.acts.one .btn {
+  overflow-wrap: anywhere; /* a word wider than half the row (a phone's own font) wraps, never cut */
+}
+.acts.two .btn:last-child:nth-child(odd) {
   grid-column: 1 / -1;
 }
 /* an account, lending or asset row (.stk) in a tight list: the icon on the left in the middle; its name, balance and
@@ -3414,7 +3435,8 @@ body.selecting .snack {
   flex-wrap: wrap; /* narrow and large text: the time and switch go below the title rather than break its words */
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
+  min-height: 56px;
+  padding: 8px 14px;
 }
 .setrow + .setrow {
   border-top: 1px solid var(--outline-variant);
@@ -3422,6 +3444,22 @@ body.selecting .snack {
 .setrow .mid {
   flex: 1 1 8em;
   min-width: 8em;
+}
+/* a whole row that leads out of Settings (Language): its value and a > */
+.setrow.leads {
+  width: 100%;
+  text-align: start;
+}
+.setrow.leads .val {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--on-surface-variant);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+.setrow.leads .ic {
+  margin-inline-end: -4px;
 }
 .setrow .mid + * {
   margin-left: auto;
@@ -3450,24 +3488,91 @@ body.selecting .snack {
   flex: 1 1 0;
   min-width: 0;
 }
+/* (when Tally locks, or hides its balances: beside the name, never under it while both fit) */
+.setl.val .mid {
+  flex: 1 1 0;
+  min-width: min-content;
+}
+/* below its name, a value starts where the name does */
 .setl .tbtn {
-  margin-left: auto;
+  margin-left: 0;
 }
 /* Auto backup's folder can't be reached: Pick folder, the card's one button */
 .setrow .btn.bk-pick {
   flex: 1 1 auto;
 }
-/* Lock after's choices under its name, in the Privacy card */
-.setrow .mid .seg {
-  margin-top: 8px;
-  overflow-wrap: normal; /* not the name's "anywhere" above: each choice keeps its words whole */
+/* a name with its value beside it: the name keeps only its longest word's width, so the value has the room, and a word is
+   never broken */
+.setrow.pick .mid {
+  flex: 1 1 0;
+  min-width: min-content;
 }
-/* a reminder's time in Settings */
-.fieldbtn.tbtn {
-  width: auto;
-  min-height: 48px;
-  gap: 6px;
+.setrow.pick .mid div,
+.setl.val .mid div {
+  overflow-wrap: break-word;
+}
+/* all the choices beside the name, where they fit (fitChoices): touched at 48px, drawn 36px high inside clear borders, so
+   the row stays as high as the others */
+.setrow > .seg {
+  position: relative;
   flex: none;
+  margin-block: -4px;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.setrow > .seg::before {
+  content: "";
+  position: absolute;
+  inset: 5px 0;
+  border: 1px solid var(--outline);
+  border-radius: 19px;
+  pointer-events: none;
+}
+.setrow > .seg button {
+  flex: none;
+  min-width: 48px; /* a short word is wide enough to tap, too */
+  padding: 0 10px;
+  border: solid transparent;
+  border-width: 6px 0;
+  background-clip: padding-box;
+}
+.setrow > .seg button:first-child {
+  border-radius: 18px 0 0 18px / 24px 0 0 24px; /* the part drawn comes out round */
+}
+.setrow > .seg button:last-child {
+  border-radius: 0 18px 18px 0 / 0 24px 24px 0;
+}
+.setrow > .seg button + button {
+  background: linear-gradient(var(--outline), var(--outline)) 0 0 / 1px 100% no-repeat padding-box;
+}
+.setrow > .seg button[aria-pressed="true"] {
+  background-color: var(--secondary-container);
+}
+/* a setting's value as a button: a time, a choice (choiceMenu) */
+.fieldbtn.tbtn {
+  position: relative;
+  width: auto;
+  min-height: 38px;
+  padding: 4px 8px 4px 12px;
+  gap: 4px;
+  flex: none;
+  overflow: visible;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.fieldbtn.tbtn > span:only-child {
+  padding-right: 4px; /* a word or a time alone: even on both sides */
+}
+.fieldbtn.tbtn .ic {
+  width: 20px;
+  height: 20px;
+}
+/* drawn 38px tall, touched at 48 */
+.fieldbtn.tbtn::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
 }
 /* the balance check's weekdays: a circle each, three or more in a row joined into one bar (.jl, .jr: joined on that
    side); the whole cell is the button */
@@ -3568,73 +3673,6 @@ body.selecting .snack {
 }
 .dlg-act.end {
   justify-content: flex-end;
-}
-/* Settings → Feel: vibration strength, a Material 3 discrete slider; faded and off while vibration is switched off.
-   --f = (level − 1) / 4. The 4px handle's centre is 2px + f·(100% − 4px), so it touches both ends; the tracks keep a
-   6px gap either side of it; the 5 stop dots sit inside the rounded track ends (6px … 100% − 6px). */
-.mslider {
-  position: relative;
-  height: 44px;
-  margin-top: 6px;
-  touch-action: pan-y;
-  cursor: pointer;
-}
-.ms-act,
-.ms-in {
-  position: absolute;
-  top: 14px;
-  height: 16px;
-  transition: width 0.12s cubic-bezier(0.2, 0, 0, 1);
-}
-.ms-act {
-  left: 0;
-  width: max(0px, calc(var(--f) * (100% - 4px) - 6px));
-  background: var(--primary);
-  border-radius: 8px 2px 2px 8px;
-}
-.ms-in {
-  right: 0;
-  width: max(0px, calc(100% - var(--f) * (100% - 4px) - 10px));
-  background: var(--secondary-container);
-  border-radius: 2px 8px 8px 2px;
-}
-.ms-thumb {
-  position: absolute;
-  top: 0;
-  left: calc(var(--f) * (100% - 4px));
-  width: 4px;
-  height: 44px;
-  border-radius: 2px;
-  background: var(--primary);
-  transition: left 0.12s cubic-bezier(0.2, 0, 0, 1);
-}
-.mslider.drag .ms-thumb {
-  transform: scaleX(0.5); /* M3: the handle narrows while held */
-}
-.ms-dot {
-  position: absolute;
-  top: 20px;
-  left: calc(4px + var(--i) * (100% - 12px) / 4);
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--primary);
-}
-.ms-dot.on {
-  background: var(--on-primary);
-}
-.ms-dot.cur {
-  visibility: hidden;
-}
-.mslider.off {
-  pointer-events: none;
-}
-.hlevel .hends {
-  display: flex;
-  justify-content: space-between;
-}
-.hlevel.off {
-  opacity: 0.38;
 }
 /* a 52×32 track in a 48px-tall touch target: clear borders above and below, the outline drawn inside */
 .sw {
@@ -4162,6 +4200,102 @@ html.lock {
   background: var(--primary);
   color: var(--on-primary);
 }
+/* … with a month's dates in figures under its name, where it starts on payday */
+.mgrid.two button {
+  height: auto;
+  min-height: 52px;
+  padding: 4px 2px;
+  line-height: 1.2;
+}
+.mgrid small {
+  display: block;
+  margin-top: 0.2em;
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+.btn.mstip {
+  margin-top: 8px;
+}
+/* the day a month starts on (monthStartSheet): a card with a choice a row, the one picked with its dot filled */
+.radcard {
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--surface-high);
+}
+.rad {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 16px;
+  text-align: start;
+}
+.radcard > * + .rad {
+  border-top: 1px solid var(--outline-variant);
+}
+.rad .mid {
+  flex: 1;
+  min-width: 0;
+}
+.rad .mid span {
+  display: block;
+}
+.rad .s {
+  font-size: 0.85rem;
+  color: var(--on-surface-variant);
+}
+.rdot {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--on-surface-variant);
+  border-radius: 50%;
+}
+.rad[aria-checked="true"] .rdot {
+  border-color: var(--primary);
+  background: radial-gradient(circle, var(--primary) 5px, transparent 5.5px);
+}
+/* payday's day under its row, in line with the words, and the 31 to pick from: round days, seven across */
+.msday {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 0 16px 12px 54px;
+}
+.msdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-top: 8px;
+}
+.msdays button {
+  min-height: 48px;
+  border-radius: 24px;
+}
+.msdays button[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+#ms .hint {
+  margin: 10px 2px 14px;
+}
+/* Settings' data tiles: as wide as the card over them */
+.ssec > .acts {
+  max-width: none;
+}
+.ssec > .list + .acts {
+  margin-top: 8px;
+}
+.ssec > .acts.one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ssec > .acts.one .btn {
+  flex-direction: row;
+  gap: 8px;
+  min-height: 48px;
+}
 /* choiceDialog(): stacked full-width answers, or two side by side (a confirm step); each role has its own look */
 .cd-btns {
   display: flex;
@@ -4617,9 +4751,6 @@ body.land.calcopen #snack .snack {
 }
 .ssec > .sec.held {
   border-bottom-color: var(--outline-variant);
-}
-.ssec > .sec + .lbl.set {
-  margin-top: 4px; /* 12px under the words, as when its margin met the heading's */
 }
 /* (not where the block and a heading would cover over half the window: histPinSet) */
 #app.hfree .hsec.pin > .hmon,

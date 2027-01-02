@@ -253,7 +253,7 @@ const EN = {
       return [!!b, b ? b.textContent : "", window.opened || ""];
     }, on);
     ok(
-      on ? r[0] && r[1] === "Deutsch" && r[2] === "lang" : !r[0],
+      on ? r[0] && r[1] === "SpracheDeutsch" && r[2] === "lang" : !r[0],
       on ? "Android 13+: Settings → Region shows the language and opens Android's setting" : "older: no Language row"
     );
     await ctx.close();

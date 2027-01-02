@@ -11,8 +11,9 @@ shown on 2026-12-05).
   - Turning it on or off asks for the phone's lock first, so someone holding an unlocked phone can't change it.
   - A phone with no screen lock can't turn it on: the line under the switch says "Set a screen lock in your phone's
     settings first", and the switch opens the phone's security settings. Back in Tally, it can be turned on.
-- **Lock after** (maintainer's pick, decision 2): Right away · 1 minute · 5 minutes, counted from leaving Tally.
-  Shown only while Lock Tally is on, as three buttons like Settings' "Week starts on". Default: right away.
+- **Lock after** (maintainer's pick, decision 2): Right away · After 1 min · After 5 min, counted from leaving Tally.
+  Shown only while Lock Tally is on, as a button with its value beside the switch (three buttons until 1.5.12). Default:
+  right away.
 - **Locked:** Tally's icon, "Tally is locked" and **Unlock**; Android's own prompt opens by itself once, and Unlock
   opens it again after a cancel. Nothing of the notebook is drawn behind it.
 - **While Lock Tally is on:**

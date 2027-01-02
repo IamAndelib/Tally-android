@@ -81,10 +81,8 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
       return {
         sw,
         on: lock && lock.getAttribute("aria-checked"),
-        hint: lock && lock.closest(".setrow").querySelector(".s").textContent,
-        after: [...document.querySelectorAll('#app [data-act="lock-after"]')].map(
-          b => b.textContent + (b.getAttribute("aria-pressed") === "true" ? "*" : "")
-        ),
+        hint: lock && (lock.closest(".setrow").querySelector(".s") || {}).textContent,
+        after: (document.querySelector('#app [data-act="choices"][data-v="lock-after"]') || {}).textContent,
       };
     });
 
@@ -104,7 +102,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
       r.sw.indexOf("lock") >= 0 && r.sw.indexOf("lock") + 1 === r.sw.indexOf("hide-bal"),
       "Lock Tally sits right above Hide balances"
     );
-    ok(r.on === "false" && r.after.length === 0, "off by default, without Lock after");
+    ok(r.on === "false" && !r.after, "off by default, without Lock after");
     ok(r.hint === "Fingerprint, face or your screen lock", "its line says how it unlocks: " + r.hint);
     const w0 = await page.evaluate(() => window.__w[window.__w.length - 1]);
     ok(w0.balance !== DOTS, "with both off, the widget shows the balance");
@@ -120,17 +118,19 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     await page.waitForTimeout(250);
     r = await rows(page);
     ok(r.on === "true", "a passed prompt turns it on");
-    ok(
-      J(r.after) === J(["Right away*", "1 minute", "5 minutes"]),
-      "Lock after shows, right away chosen: " + J(r.after)
-    );
+    ok(r.after === "Right away", "Lock after shows beside it, right away: " + r.after);
     const snack = await page.evaluate(() => document.querySelector("#snack").textContent);
     ok(!snack, "no message when it turned on");
 
-    await page.click('#app [data-act="lock-after"][data-v="60"]');
+    await page.click('#app [data-act="choices"][data-v="lock-after"]');
+    const menu = await page.$$eval('#pop [data-act="lock-after"]', b =>
+      b.map(x => x.textContent + (x.getAttribute("aria-pressed") === "true" ? "*" : ""))
+    );
+    ok(J(menu) === J(["Right away*", "After 1 min", "After 5 min"]), "its three choices: " + J(menu));
+    await page.click('#pop [data-act="lock-after"][data-v="60"]');
     await page.waitForTimeout(150);
     r = await rows(page);
-    ok(J(r.after) === J(["Right away", "1 minute*", "5 minutes"]), "1 minute chosen");
+    ok(r.after === "After 1 min" && !(await page.$("#pop .hmenu")), "1 minute chosen, the menu closed");
     ok(
       J(await page.evaluate(() => window.__calls.filter(c => c[0] === "setLockAfter"))) === J([["setLockAfter", 60]]),
       "the shell keeps 60 seconds"
@@ -179,7 +179,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
       w: window.__w[window.__w.length - 1],
       r: window.__r[window.__r.length - 1],
     }));
-    ok(r.on === "false" && r.after.length === 0, "turned off, Lock after goes");
+    ok(r.on === "false" && !r.after, "turned off, Lock after goes");
     ok(
       back.w.balance !== DOTS && back.r.dues.some(d => d.who) && back.r.check.text !== "Tap to check",
       "names and figures leave Tally again"
@@ -213,7 +213,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
       r: window.__r[window.__r.length - 1],
     }));
     ok(
-      r.on === "false" && r.after.length === 0 && r.hint === "Set a screen lock in your phone’s settings first",
+      r.on === "false" && !r.after && r.hint === "Set a screen lock in your phone’s settings first",
       "back without a screen lock: the switch is off, its line says to set one"
     );
     ok(out.w.balance !== DOTS && out.r.dues.some(d => d.who), "and the widget and reminders show their figures again");

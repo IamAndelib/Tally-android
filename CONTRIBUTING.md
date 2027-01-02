@@ -110,7 +110,8 @@ tools/gen_i18n.py         regenerates js/i18n/ from l10n/web/
 | `js/assets.js` | other assets: the form, an asset's sheet (Update price / Update worth), a quantity × price (`qtyFig()`, `priceFig()`, `assetWorth()`), "Paid from" on a new one |
 | `js/trade.js` | buying and selling an asset: the entry it leaves, what it does to the asset (`tradeMove()`, `settle()`, `tradesGone()`), its form and its rows on the asset's sheet |
 | `js/summary.js` | the spending summary |
-| `js/screens.js` | `render()`; the Home, Assets, Liabilities and Settings screens; the rows they share (`txLine`, `txOpenView`, `dayList`, `dayGroups`); the fitting helpers (`fitFigures`, `fitWrapped`) |
+| `js/screens.js` | `render()`; the Home, Assets and Liabilities screens; the rows they share (`txLine`, `txOpenView`, `dayList`, `dayGroups`); the fitting helpers (`fitFigures`, `fitWrapped`) |
+| `js/settings.js` | the Settings screen (`settingsView()`), its choices beside their names (`CHOICES`), category grids, language row, backup rows and "Month starts on" |
 | `js/history.js` | History: its filters and kinds, the screen (period chip, Filters, months in chunks), the Filters sheet, the Archived screen, selection, and the pinned headings (Settings' too) |
 | `js/search.js` | Search, a mode of History: word, payee and amount filters, the field, suggestions, marks, recents |
 | `js/bridge.js` | talking to the Android shell; `goBack()` |
@@ -142,7 +143,11 @@ the Android shell (`SavedCopy.java`); start-up loads whichever copy is newer (se
   `settings.searchArch` (Settings → History → Archived entries in search) lets search list archived entries; it is
   stored only when exactly `true`. See docs/specs/history-archive.md.
   `settings.hide` (Settings → Privacy) hides every balance and total behind "••••"; it is stored only when exactly
-  `true`, and the eye's "show for now" is never saved.
+  `true`, and the eye's "show for now" is never saved. `settings.hideAfter` is how many seconds after leaving Tally that
+  ends: 0 (the default), 60 or 300; anything else in a backup is 0.
+- `settings.monthStart` is the day a month starts on, 1 (the default) to 31 or `"last"` (`period.js`, `monthOf()`); anything
+  else in a backup is 1. `settings.monthTip` (true) marks that a month was picked once, so the period dialog's line about
+  payday is gone.
 - A balance fix that entries were taken out of (`js/fixes.js`; docs/specs/plan-limits-cards.md §6.2) has its `amount`
   lowered towards 0 (never past it) and keeps its first amount in `was`; each such entry links to it with flat fields,
   `fromFix` (the fix's id) and `fixAmt` (what it took), and a transfer's To side with `fromFix2` / `fixAmt2`. So an

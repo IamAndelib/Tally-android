@@ -33,7 +33,7 @@
     <string name="no_webview">Tally needs Android System WebView, which is missing or being updated right now. Please try again in a moment.</string>
 
     <!-- notifications (ReminderReceiver) -->
-    <string name="ch_nudge">Evening nudge</string>
+    <string name="ch_nudge">Evening reminder</string>
     <string name="ch_check">Balance check</string>
     <string name="ch_dues">Due days</string>
     <string name="ch_backup">Backup problems</string>
@@ -66,7 +66,7 @@
     <string name="pub_check">Balance check</string>
     <string name="pub_dues">Due day</string>
     <string name="pub_backup">Backup problem</string>
-    <string name="pub_nudge">Evening nudge</string>
+    <string name="pub_nudge">Evening reminder</string>
 
     <!-- auto backup (BackupReceiver) -->
     <string name="bk_failed">Tally couldn’t back up</string>

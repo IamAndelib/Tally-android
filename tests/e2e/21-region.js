@@ -115,12 +115,23 @@ const ok = (c, m) => {
   ok(S.settings.week === 1 && S.settings.clock === "24", "bad week / clock values are repaired");
 
   // ---- 3. Settings → Region
+  await seed({ cur: "CAD", week: 3 });
+  await act("go", "settings");
+  ok(
+    (await page.textContent('[data-act="choices"][data-v="week"]')) === "Wednesday",
+    "a week that starts on Wednesday shows so"
+  );
   await seed({ cur: "CAD", clock: "24" });
   await act("go", "settings");
   await settle();
   const segOn = act => page.$eval(`.seg [data-act="${act}"][aria-pressed="true"]`, b => b.dataset.v).catch(() => null);
-  ok((await segOn("week")) === "1" && (await segOn("clock")) === "24", "Region shows Monday and 24-hour");
-  const weekLabels = await page.$$eval('[data-act="week"]', b => b.map(x => x.textContent));
+  ok(
+    (await page.textContent('[data-act="choices"][data-v="week"]')) === "Monday" && (await segOn("clock")) === "24",
+    "Region shows Monday and 24-hour"
+  );
+  await act("choices", "week");
+  const weekLabels = await page.$$eval('#pop [data-act="week"]', b => b.map(x => x.textContent));
+  await page.evaluate(() => closePop());
   ok(weekLabels.join() === "Monday,Sunday,Saturday", "week choices " + weekLabels);
   await page.screenshot({ path: OUT + "/settings.png" });
   const nudge = () => page.textContent('[data-act="pick-time"][data-v="nudge"] span');
@@ -171,8 +182,9 @@ const ok = (c, m) => {
 
   // first day of week: calendars and summary weeks follow
   for (const w of [1, 0, 6]) {
-    if (!(await page.$('[data-act="week"]'))) await act("go", "settings");
+    if (!(await page.$('#app [data-v="week"]'))) await act("go", "settings");
     await settle();
+    await act("choices", "week");
     await act("week", w);
     await settle();
     ok((await state()).settings.week === w, "week saved: " + w);

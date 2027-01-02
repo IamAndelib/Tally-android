@@ -16,6 +16,7 @@ import org.json.JSONObject;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.GregorianCalendar;
 import java.util.Locale;
 
 /**
@@ -45,10 +46,11 @@ public class RingWidget extends SizedWidget {
         if (m != null && id != AppWidgetManager.INVALID_APPWIDGET_ID) draw(ctx, m, new int[] { id });
     }
 
-    /** The month it is, as the phone names it. */
-    private static String month(Context ctx) {
+    /** The month's name ("2026-06"), as the phone writes it. */
+    private static String month(Context ctx, String ym) {
         Locale l = Lang.fmt(ctx);
-        String s = new SimpleDateFormat("LLLL", l).format(new Date());
+        Date first = new GregorianCalendar(Integer.parseInt(ym.substring(0, 4)), Integer.parseInt(ym.substring(5, 7)) - 1, 1).getTime();
+        String s = new SimpleDateFormat("LLLL", l).format(first);
         return s.isEmpty() ? s : s.substring(0, 1).toUpperCase(l) + s.substring(1);
     }
 
@@ -65,9 +67,10 @@ public class RingWidget extends SizedWidget {
         JSONObject r = d.optJSONObject(side);
         if (!Widgets.ready(d) || r == null) return openTally(ctx);
         /* the month has passed since Tally was open: nothing yet in this one */
-        boolean now = ReminderReceiver.today().startsWith(r.optString("m", "-"));
+        String is = PayMonth.of(ReminderReceiver.today(), r.optInt("start", 1));
+        boolean now = is.equals(r.optString("m"));
         JSONObject[] parts = now ? Widgets.list(r, "parts", 25) : new JSONObject[0];
-        String sum = r.optString(now ? "sum" : "zero"), month = month(ctx);
+        String sum = r.optString(now ? "sum" : "zero"), month = month(ctx, is);
 
         float part = Widgets.dp(ctx, T_PART);
         WidgetFit.Rings f = WidgetFit.ring(w, h, part, parts.length);

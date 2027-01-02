@@ -78,10 +78,15 @@ people ask for once they use it, and small additions that fit it.
 ## Next, in order
 
 1. **1.5.12 · Widgets** · patch: quick add with your first Home categories, one account or the total (#72's comment), the
-   month's ring, the account list, and a small + button.
-2. **1.6.0 · Plan: what's coming** (#26, #44, #56, #57, #63, #64, #68) · minor: a new tab, data v9, a new habit · spec §4.1–4.7, §5.2, §12
+   month's ring, the account list, and a small + button. With it:
+   - **Hidden balances, easier to live with** (#92): Hide after, right away, 1 or 5 minutes (the eye in History came with
+     1.5.11);
+   - **Month starts on** the 1st, payday (1–31) or the last day (#56), followed by Home, History, the Summary and the
+     month's ring (spec §5.2);
+   - Settings in the new look's layout, in today's colours.
+2. **1.6.0 · Plan: what's coming** (#26, #44, #57, #63, #64, #68) · minor: a new tab, data v9, a new habit · spec §4.1–4.7, §5.2, §12
    - First, under the hood:
-     - the file splits (`rows.js`, `addons.js`, `settings.js`), the near-copies merged, shared test scaffolding in
+     - the file splits (`rows.js`, `addons.js`), the near-copies merged, shared test scaffolding in
        `harness.js`;
      - carry PR #55 in with kur0gir1's name, its format renumbered to v9, with a test restoring a real 1.4.3 backup.
    - **Plan:**
@@ -94,8 +99,6 @@ people ask for once they use it, and small additions that fit it.
      - an empty state with an example.
    - **The entry form:** a future day turns the button into Add to Plan; the "This is the Rent due today" chip.
    - **Home:** the due line, highlighted.
-   - **Month starts on** the 1st, payday (1–31) or the last day (#56, maintainer, 2026-12-10: it ships with Plan),
-     followed by Home, History, the Summary and the Year view (spec §5.2).
    - **Reminders** for planned items (#57, #68):
      - one a day for everything due, private on the lock screen, gone once ticked off;
      - Remind me: on the day, or the day before (maintainer, 2026-12-05, for #68's subscriptions);

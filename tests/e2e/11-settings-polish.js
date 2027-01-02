@@ -313,12 +313,42 @@ const ok = (c, m) => {
       sw.length >= 4 && sw.every(s => s.right <= 16 && s.beside),
       "every switch at the right, beside its name: " + JSON.stringify(sw)
     );
-    const names = await page.$$eval('#app [data-act="rem-dues"], #app [data-act="haptics"]', b =>
+    const names = await page.$$eval('#app [data-act="rem-dues"], #app [data-act="search-arch"]', b =>
       b.map(x => x.getAttribute("aria-label"))
     );
-    ok(JSON.stringify(names) === '["Vibration","Due days"]', "the switches say Vibration and Due days: " + names);
+    ok(
+      JSON.stringify(names) === '["Due days","Archived entries in search"]',
+      "the switches say what they switch: " + names
+    );
     await page.screenshot({ path: OUT + "/switches-360.png", fullPage: true });
     await page.setViewportSize({ width: 393, height: 852 });
+  }
+
+  // ---- what Settings can do with the data: every word whole, in every language, on the smallest phone with large text
+  for (const uiLang of ["en", "de", "el", "es", "fr", "id", "pt-BR", "ru", "tr", "zh-Hans"]) {
+    const c = await browser.newContext({ viewport: { width: 320, height: 640 }, uiLang });
+    const p = await c.newPage();
+    await p.goto(appUrl);
+    const broken = await p.evaluate(() => {
+      document.documentElement.style.fontSize = "20.8px";
+      V.screen = "settings";
+      render();
+      const out = [];
+      document.querySelectorAll("#app .ssec > .acts .btn").forEach(b => {
+        const t = [...b.childNodes].find(n => n.nodeType === 3),
+          r = document.createRange();
+        for (const m of t.textContent.matchAll(/\p{L}+/gu)) {
+          r.setStart(t, m.index);
+          r.setEnd(t, m.index + m[0].length);
+          const lines = new Set([...r.getClientRects()].map(x => Math.round(x.top)));
+          const cut = lines.size > 1 && !/\p{Script=Han}/u.test(m[0]); // Chinese wraps between any two signs
+          if (cut || b.scrollWidth > b.clientWidth + 1) out.push(m[0]);
+        }
+      });
+      return [document.querySelectorAll("#app .ssec > .acts .btn").length, out.join()];
+    });
+    ok(broken[0] === 4 && !broken[1], "the data buttons' words stay whole: " + uiLang + " " + broken);
+    await c.close();
   }
 
   ok(errors.length === 0, "no page errors overall " + JSON.stringify(errors));

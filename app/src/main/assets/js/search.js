@@ -875,16 +875,16 @@ function sugPeriods(toks, dates) {
     if (!ds.length)
       ys.forEach(k => {
         const ym = parts[k].y + "-" + pad(m);
-        if (!dates.some(d => d.slice(0, 7) === ym)) return;
-        add("month", ym + "-01", capFirst(monthLabel(ym, true)), all([i, k]), true);
+        if (!dates.some(d => monthOf(d) === ym)) return;
+        add("month", monthSpan(ym)[0], capFirst(monthLabel(ym, true)), all([i, k]), true);
         usedMon.add(m);
         usedYear.add(k);
       });
   });
-  [...new Set(dates.map(d => d.slice(0, 7)))].forEach(ym => {
+  [...new Set(dates.map(monthOf))].forEach(ym => {
     const m = +ym.slice(5),
       idx = parts.flatMap((x, i) => (x && x.ms.includes(m) && !x.y && !x.d ? [i] : []));
-    if (idx.length && !usedMon.has(m)) add("month", ym + "-01", capFirst(monthLabel(ym, true)), idx);
+    if (idx.length && !usedMon.has(m)) add("month", monthSpan(ym)[0], capFirst(monthLabel(ym, true)), idx);
   });
   parts.forEach((x, i) => {
     if (x && x.y && !x.ms.length && !usedYear.has(i) && dates.some(d => d.slice(0, 4) === x.y))
@@ -1040,7 +1040,7 @@ function sugFind(toks) {
   const days = [...new Set(listed.map(t => t.date))].sort().reverse(),
     periods = sugPeriods(toks, days);
   periods.list.forEach(({ title, idx, p, first }) => {
-    const len = { day: 10, month: 7, year: 4 }[p.period];
+    const of = { day: d => d, month: monthOf, year: d => d.slice(0, 4) }[p.period];
     add(
       "period",
       title,
@@ -1049,7 +1049,7 @@ function sugFind(toks) {
       0,
       f => ({ f, p }),
       () => {
-        return HP.period === p.period && HP.anchor.slice(0, len) === p.anchor.slice(0, len);
+        return HP.period === p.period && of(HP.anchor) === of(p.anchor);
       }
     );
     out[out.length - 1].first = first; // listed before the other groups

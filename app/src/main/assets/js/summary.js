@@ -90,12 +90,14 @@ function smBuckets() {
       });
     }
   } else {
-    const m0 = e.slice(0, 7);
+    const m0 = monthOf(e);
     for (let i = 6; i >= 0; i--) {
-      const m = shiftMonth(m0, -i);
+      const m = shiftMonth(m0, -i),
+        [from, to] = monthSpan(m);
       out.push({
-        s: m + "-01",
-        e: monthEnd(m),
+        m,
+        s: from,
+        e: to,
         x: capFirst(parseISO(m + "-01").toLocaleDateString(DATE_LOC, { month: "short" })),
         full: capFirst(monthLabel(m)),
       });
@@ -182,11 +184,13 @@ function smPartRows(k) {
     .sort((a, b) => cmpDay(b.date, a.date) || (b.t.ts || 0) - (a.t.ts || 0));
 }
 /* the days on screen as a period of Home's and History's: the day, the week (a date range, to today at most), the month
-   or the year, or the month picked in it */
+   or the year; a month picked in Year is a calendar month (drawSmYear), so where months start on another day it is a
+   date range */
 function smPeriod() {
   const [s, e] = SM.span,
     t = today(),
-    period = { d: "day", w: "range", m: "month", y: smOne() ? "month" : "year" }[SM.mode],
+    month = S.settings.monthStart === 1 ? "month" : "range",
+    period = { d: "day", w: "range", m: "month", y: smOne() ? month : "year" }[SM.mode],
     rg = period === "range";
   return { period, anchor: s, rs: rg ? s : null, re: rg ? (e > t ? t : e) : null };
 }
@@ -348,14 +352,15 @@ function smRender() {
   V.open = "";
   keepFocus($("#sm"), drawSm);
 }
-/* ‹ the days on screen ›, a button to the calendar (smDates); later: there are days after them */
-const smHead = (label, later) =>
+/* ‹ the days on screen ›, a button to the calendar (smDates): small, a month's dates (monthSmall); later: there are
+   days after them */
+const smHead = (label, small, later) =>
   '<div class="cal-h"><button class="icon" data-act="sm-nav" data-v="-1" aria-label="' +
   TH("summary.earlier") +
   '">' +
   ic("left") +
   "</button>" +
-  periodBtn("sm-dates", label) +
+  periodBtn("sm-dates", label, small) +
   '<button class="icon" data-act="sm-nav" data-v="1" aria-label="' +
   TH("summary.later") +
   '"' +
@@ -427,7 +432,7 @@ function drawSm() {
     cur = SM.cur;
   SM.span = [b.s, b.e];
   const later = bars[n - 1].e < t;
-  let h = smHead(capFirst(M ? monthLabel(b.s.slice(0, 7), true) : ONE ? b.full : smSpan(bars)), later);
+  let h = smHead(capFirst(M ? monthLabel(b.m, true) : ONE ? b.full : smSpan(bars)), M ? monthSmall(b.m) : "", later);
   const split = catSplit(b.list),
     /* nothing spent in all that the chart shows: no chart (the total, the message and the button say it) */
     none = ONE ? !b.v : !max;
@@ -462,7 +467,7 @@ function drawSm() {
   /* details for the chosen day, week or month */
   const [avg, cmp] = smSays(b, prev, SM.mode);
   h += smFigures(ONE ? "" : b.full, b.v, avg, cmp);
-  el.innerHTML = h + smParts(split, b.v, SM.mode, { month: monthLabel(b.s.slice(0, 7)) });
+  el.innerHTML = h + smParts(split, b.v, SM.mode, { month: M ? monthLabel(b.m) : "" });
   fitSmRows();
   smFitOpen(el);
 }
@@ -506,13 +511,14 @@ function fitSmRows() {
 }
 /* the Year tab: a year's 12 months as bars that swipe sideways (opening on this month), the year's total against the
    year before (this year: against the same days of last year), and its categories. A tap on a bar picks its month
-   (SM.sel): only that bar is bright, and under it is what the Month tab says of it. */
+   (SM.sel): only that bar is bright, and under it is what the Month tab says of it. The bars are calendar months whatever
+   day a month starts on, as they add up to the year: with another first day a picked one says its dates. */
 function drawSmYear(el) {
   const t = today(),
     y = +SM.end.slice(0, 4),
     now = y === +t.slice(0, 4),
     items = smItems(SM.cur),
-    month = m => smFill({ m, s: m + "-01", e: monthEnd(m) }, items),
+    month = m => smFill({ m, s: m + "-01", e: m + "-" + pad(monthDays(m)) }, items),
     months = Array.from({ length: 12 }, (_, i) => month(y + "-" + pad(i + 1))),
     max = Math.max(...months.map(x => x.v), 0),
     was = $("#smy"),
@@ -523,13 +529,13 @@ function drawSmYear(el) {
   SM.span = [b.s, b.e];
   const words = one
     ? [
-        capFirst(monthLabel(one.m, true)),
+        S.settings.monthStart === 1 ? capFirst(monthLabel(one.m, true)) : rangeLabel(one.s, one.e),
         one.v,
         ...smSays(one, SM.sel ? months[SM.sel - 1] : month(y - 1 + "-12"), "m"),
       ]
     : [now ? T("summary.soFar", { year: y }) : String(y), b.v, "", smYearSays(b.v, y, items)];
   el.innerHTML =
-    smHead(String(y), !now) +
+    smHead(String(y), "", !now) +
     (max ? smBars(y, months, max) : "") +
     smFigures(...words) +
     smParts(catSplit(b.list), b.v, one ? "m" : "y", { year: y, month: one ? monthLabel(one.m) : "" });
@@ -614,7 +620,7 @@ function smNav(d) {
   if (SM.mode === "d") e = addDays(e, d);
   else if (SM.mode === "w") e = addDays(e, 56 * d);
   else if (SM.mode === "y") e = +e.slice(0, 4) + d + "-12-31";
-  else e = monthEnd(shiftMonth(e.slice(0, 7), d));
+  else e = monthSpan(shiftMonth(monthOf(e), d))[1];
   SM.end = e > t ? t : e;
   SM.sel = null;
   SM.open = null; // other days: an opened row closes (also on a swipe)
@@ -635,7 +641,7 @@ function smTo(d) {
     back = SM.mode === "w" ? daysBetween(weekStart(d), weekStart(SM.end)) / 7 : -1,
     near = back >= 0 && back < 8;
   if (!near) {
-    const e = { d, w: addDays(weekStart(d), 6), m: monthEnd(d.slice(0, 7)), y: d.slice(0, 4) + "-12-31" }[SM.mode];
+    const e = { d, w: addDays(weekStart(d), 6), m: monthSpan(monthOf(d))[1], y: d.slice(0, 4) + "-12-31" }[SM.mode];
     SM.end = e > t ? t : e;
   }
   SM.sel = near ? 7 - back : null;

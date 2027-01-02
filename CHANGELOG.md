@@ -17,9 +17,16 @@ and versions follow [Semantic Versioning](https://semver.org/).
   stay away and more categories take their place.
 - The balance widget has a taller size, two cells high, with the account's emblem. Made too small
   for both it becomes the small +, and the + made wider becomes the balance.
+- A month can start on payday, or on the last day: Settings → Region → Month starts on. Home, History, Spending and the
+  month's ring follow, with the dates beside the month's name (#56).
+- Hide after, beside Hide balances: what the eye shows stays for 1 or 5 minutes after you leave Tally, instead of hiding
+  right away (#92). Starting Tally again always hides it.
 
 ### Changed
 
+- Settings has a new layout: each choice is one line with its value beside it, Vibration is one choice from off to strong,
+  Region is one card, and the buttons under Your data have an icon each.
+- The evening nudge is called Evening reminder.
 - A widget's + opens Tally's own three buttons: −, transfer and +.
 - Widgets are up to date right after the phone restarts, and begin the new day and month while Tally is closed.
 - Going back leads to where you were: from History and Settings to the tab you came from, where it was scrolled to; from

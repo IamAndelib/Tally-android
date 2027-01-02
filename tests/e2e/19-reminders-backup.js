@@ -470,7 +470,7 @@ const stub = () => {
   });
   const bkText = await page.textContent("#bk");
   ok(
-    bkText.includes("Documents/Tally") && bkText.includes("Last backup: Today") && bkText.includes("Tally backup.json"),
+    bkText.includes("Documents/Tally") && bkText.includes("Last: Today") && bkText.includes("Tally backup.json"),
     "shows the file, its folder and the last backup: " + bkText
   );
   await page.evaluate(() => document.getElementById("bk").scrollIntoView({ block: "center" }));
@@ -532,7 +532,7 @@ const stub = () => {
   ok(
     lostCard.err === "Can’t reach the backup folder" &&
       JSON.stringify(lostCard.btns) === '[["bk-folder","Pick folder"]]' &&
-      !/Last backup|No folder|Change|Back up now|22:15/.test(lostCard.text),
+      !/Last: |No folder|Change|Back up now|22:15/.test(lostCard.text),
     "lost folder: one line and Pick folder, no time, Change or Back up now: " + JSON.stringify(lostCard)
   );
   await page.evaluate(() => document.getElementById("bk").scrollIntoView({ block: "center" }));
@@ -664,12 +664,8 @@ const stub = () => {
   await act("go", "settings");
   await settle();
   ok(
-    !(await page.$('[data-act="backup"]')) && (await page.$('[data-act="bk-now"]')),
-    "auto backup on: Back up now, no separate Save backup"
-  );
-  ok(
-    (await page.textContent("#app")).includes("with a daily copy in your backup folder"),
-    "the intro says there's a daily copy"
+    (await page.$('.acts [data-act="backup"]')) && (await page.$('#bk [data-act="bk-now"]')),
+    "auto backup on: Back up now in its card, and a file of your own among the tiles"
   );
   // Delete all data, then restore from the auto backup file
   await page.evaluate(() => (window.__cfg.status = { folder: "Documents/Tally", usable: true, last: Date.now() }));
@@ -760,13 +756,13 @@ const stub = () => {
     (await calls("pickRestore")).length === 1 && !(await page.evaluate(() => $("#pop").innerHTML)),
     "no auto backup file: the picker opens directly"
   );
-  // auto backup off: Save backup is back, and Restore goes straight to the picker
+  // auto backup off: Restore goes straight to the picker
   await page.evaluate(() => {
     S.settings.backup.on = false;
     window.__calls = [];
     render();
   });
-  ok(await page.$('[data-act="backup"]'), "auto backup off: Save backup shows");
+  ok(await page.$('[data-act="backup"]'), "auto backup off: Back up shows");
   await act("restore");
   ok(
     (await calls("pickRestore")).length === 1 && (await calls("readAuto")).length === 0,

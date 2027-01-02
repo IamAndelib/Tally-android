@@ -365,13 +365,14 @@ function wipeConfirm() {
     { row: true }
   );
 }
-/* the wipe itself; keeps the preferences: main currency, week start, time format, what Home opens on, theme,
+/* the wipe itself; keeps the preferences: main currency, week start, the day a month starts on, time format, what Home opens on, theme,
    reminders, haptics, the donut's middle, archived entries in search, Hide balances and auto backup (which never overwrites its file with an
    empty notebook) */
 function wipeNow() {
   const keep = {
     cur: S.settings.cur,
     week: S.settings.week,
+    monthStart: S.settings.monthStart,
     clock: S.settings.clock,
     home: S.settings.home,
     theme: S.settings.theme,
@@ -380,6 +381,7 @@ function wipeNow() {
     hapticLevel: S.settings.hapticLevel,
     donut: S.settings.donut,
     hide: S.settings.hide,
+    hideAfter: S.settings.hideAfter,
     backup: S.settings.backup,
   };
   if (S.settings.searchArch === true) keep.searchArch = true;

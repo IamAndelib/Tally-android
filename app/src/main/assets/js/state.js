@@ -23,6 +23,7 @@ function blank() {
          times show as 24-hour (ISO 8601) until changed in Settings → Region */
       cur: "",
       week: 1,
+      monthStart: /** @type {number | "last"} */ (1), // the day a month starts on, 1 to 31 or "last" (period.js, monthOf)
       clock: "24",
       home: "day", // what Home opens on: "day" (today), "month" (this month) or "year" (this year)
       theme: "system",
@@ -30,6 +31,7 @@ function blank() {
       hapticLevel: 3,
       donut: "both",
       hide: false, // Settings → Privacy → Hide balances (core.js, hidden())
+      hideAfter: 0, // … and after how many seconds away those the eye showed hide again: 0, 60 or 300 (hideLater)
       remind: {
         daily: true,
         time: "21:00",
@@ -155,7 +157,7 @@ function migrate(o) {
   /* only the settings Tally knows, each checked below */
   Object.keys(s.settings)
     .concat(["backupAsk", "customCols", "dragTip", "hiddenCols", "hiddenTypes", "lastAcc", "lastAccIn"])
-    .concat(["chipOrder", "lastCheck", "savedBackup", "searchArch", "goneCats", "homeAsked", "moreAt"])
+    .concat(["chipOrder", "lastCheck", "savedBackup", "searchArch", "goneCats", "homeAsked", "moreAt", "monthTip"])
     .forEach(k => {
       if (own(os, k)) s.settings[k] = os[k];
     });
@@ -165,6 +167,8 @@ function migrate(o) {
     s.settings.cur = accs.map(a => str(a.currency).trim().toUpperCase()).find(isCur) || (accs.length ? "USD" : "");
   }
   s.settings.week = Number.isInteger(os.week) && os.week >= 0 && os.week <= 6 ? os.week : 1;
+  const ms = s.settings.monthStart;
+  if (ms !== "last" && !(Number.isInteger(ms) && ms >= 1 && ms <= 31)) s.settings.monthStart = 1;
   if (!["day", "month", "year"].includes(s.settings.home)) s.settings.home = "day";
   /* saves from before the Time format setting keep what the phone showed them */
   s.settings.clock = os.clock === "12" || os.clock === "24" ? os.clock : phoneClock();
@@ -188,6 +192,7 @@ function migrate(o) {
   if (!isDay(s.settings.backupAsk)) delete s.settings.backupAsk;
   if (!isDay(s.settings.lastCheck)) delete s.settings.lastCheck;
   if (s.settings.dragTip !== true) delete s.settings.dragTip;
+  if (s.settings.monthTip !== true) delete s.settings.monthTip; // a month was picked once (periodDialog's line)
   /* Settings → History → Archived entries in search (docs/specs/history-archive.md, C): on only when exactly true */
   if (s.settings.searchArch !== true) delete s.settings.searchArch;
   /* the first use's two sheets were shown (firstUse), so they aren't again */
@@ -198,6 +203,7 @@ function migrate(o) {
   if (good.length) s.settings.moreAt = Object.fromEntries(good.map(k => [k, at[k]]));
   else delete s.settings.moreAt;
   s.settings.hide = s.settings.hide === true;
+  if (![60, 300].includes(s.settings.hideAfter)) s.settings.hideAfter = 0;
   s.settings.haptics = s.settings.haptics !== false;
   s.settings.hapticLevel = Math.min(5, Math.max(1, Math.round(num(s.settings.hapticLevel)) || 3));
   if (!DONUT_MODES.includes(s.settings.donut)) s.settings.donut = "both";
