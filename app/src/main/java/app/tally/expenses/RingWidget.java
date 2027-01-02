@@ -29,6 +29,10 @@ public class RingWidget extends SizedWidget {
     private static final int HALF_PAD = 10, SIGN = 12;
     /** Beside a part's name and figure: its edges, its dot, the space between. */
     private static final int PART_PAD = 30;
+    /** What a longer name needs beside its figure, in its text's size: about seven letters and the "…". */
+    private static final float NAME = 4;
+    /** The space between a name and the figure beside it. */
+    private static final int FIG_GAP = 6;
     private static final String OUT = "out", IN = "in";
 
     @Override
@@ -75,6 +79,10 @@ public class RingWidget extends SizedWidget {
             part = Math.max(T_PART, WidgetFit.line(part, need, w - f.ring - WidgetFit.RING_EDGES - PART_PAD));
             f = WidgetFit.ring(w, h, part, parts.length);
         }
+        float room = w - f.ring - WidgetFit.RING_EDGES - PART_PAD;
+        for (int i = 0; i < f.parts && !f.two; i++)
+            if (room - Widgets.width(parts[i].optString("fig"), part, true) < Math.min(Widgets.width(parts[i].optString("name"), part, false), NAME * part))
+                WidgetFit.two(f, h, part, parts.length);
         RemoteViews v = new RemoteViews(ctx.getPackageName(), f.large ? R.layout.widget_ring_wide : R.layout.widget_ring);
 
         double[] shares = new double[parts.length];
@@ -118,12 +126,13 @@ public class RingWidget extends SizedWidget {
 
         v.removeAllViews(R.id.w_parts);
         for (int i = 0; i < f.parts; i++) {
-            RemoteViews row = new RemoteViews(ctx.getPackageName(), R.layout.widget_ring_part);
+            RemoteViews row = new RemoteViews(ctx.getPackageName(), f.two ? R.layout.widget_ring_part_two : R.layout.widget_ring_part);
             row.setInt(R.id.wr_dot, "setColorFilter", colors[i]);
             row.setTextViewText(R.id.wr_name, parts[i].optString("name"));
-            row.setTextViewText(R.id.wr_fig, parts[i].optString("fig"));
+            String fig = parts[i].optString("fig");
+            row.setTextViewText(R.id.wr_fig, fig);
             size(row, R.id.wr_name, part);
-            size(row, R.id.wr_fig, part);
+            size(row, R.id.wr_fig, WidgetFit.line(part, Widgets.width(fig, part, true), f.two ? room + FIG_GAP : room));
             v.addView(R.id.w_parts, row);
         }
         return v;

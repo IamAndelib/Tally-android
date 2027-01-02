@@ -367,6 +367,7 @@ public class WidgetsTest {
     public void aRestoredHomeScreenMovesTheChoices() {
         Widgets.choose(ctx, 1, "b");
         Widgets.choose(ctx, 2, "c");
+        newPhone();
         new TallyWidget().onRestored(ctx, new int[] { 1, 2, 3 }, new int[] { 2, 3, 1 }); // old and new numbers overlap
         assertEquals("b", Widgets.chosen(ctx, 2));
         assertEquals("c", Widgets.chosen(ctx, 3));
@@ -379,6 +380,7 @@ public class WidgetsTest {
             Widgets.forget(ctx, new int[] { 5, 9, 12 });
             Widgets.choose(ctx, 5, "b");
             Widgets.side(ctx, 9, "in");
+            newPhone();
             /* each kind is told on its own: the balance's new number is the ring's old one */
             if (ringFirst) new RingWidget().onRestored(ctx, new int[] { 9 }, new int[] { 12 });
             new TallyWidget().onRestored(ctx, new int[] { 5 }, new int[] { 9 });
@@ -386,6 +388,29 @@ public class WidgetsTest {
             assertEquals("b", Widgets.chosen(ctx, 9));
             assertEquals("in", Widgets.side(ctx, 12));
         }
+    }
+
+    /** A backup brought here from another phone: what was chosen there is stored, under that phone's numbers. */
+    private void newPhone() {
+        assertTrue(new java.io.File(ctx.getNoBackupFilesDir(), "widget_choices").delete());
+    }
+
+    /** The old phone had a balance widget 5 and a ring 6 that its home screen never brought along; here 5 and 6 are new ones. */
+    @Test
+    public void aNewWidgetDoesNotTakeAnOldPhonesChoice() {
+        Widgets.choose(ctx, 5, "b");
+        Widgets.side(ctx, 6, "in");
+        newPhone();
+        assertNull(Widgets.chosen(ctx, 5));
+        assertEquals("out", Widgets.side(ctx, 6));
+        Widgets.choose(ctx, 5, "c"); // picked here, before the home screen is restored
+        new TallyWidget().onRestored(ctx, new int[] { 5 }, new int[] { 8 });
+        assertEquals("b", Widgets.chosen(ctx, 8));
+        assertEquals("c", Widgets.chosen(ctx, 5));
+        newPhone(); // and on to a third phone
+        new TallyWidget().onRestored(ctx, new int[] { 8, 5 }, new int[] { 1, 2 });
+        assertEquals("b", Widgets.chosen(ctx, 1));
+        assertEquals("c", Widgets.chosen(ctx, 2));
     }
 
     // ---- the balance widget and the + are one widget, each starting at its own size
@@ -495,6 +520,7 @@ public class WidgetsTest {
             Widgets.choose(ctx, wide, "c");
             assertEquals("c", Widgets.chosen(ctx, wide));
             Widgets.choose(ctx, 77, "b"); // a balance widget's number on the old phone
+            newPhone();
             int next = placed(PlusWidget.class);
             /* the balance's new number is the +'s old one */
             if (plusFirst) new PlusWidget().onRestored(ctx, new int[] { wide }, new int[] { next });

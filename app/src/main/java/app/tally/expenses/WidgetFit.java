@@ -199,6 +199,8 @@ final class WidgetFit {
         /** With the switch and the biggest parts beside it. */
         boolean large;
         int parts;
+        /** A long figure leaves no room beside a name: each part has its name over its figure. */
+        boolean two;
         /** The ring's room, a square (dp). */
         float ring;
     }
@@ -211,12 +213,24 @@ final class WidgetFit {
         if (w <= 0 || h <= 0) w = h = 110; // not said: the smallest it can be (res/xml)
         f.large = w >= WIDE && h >= 110;
         f.ring = Math.max(40, f.large ? Math.min(h - 2 * RING_PAD, Math.min(w * 0.45f, w - RING_EDGES - 2 * TAP - 2)) : Math.min(w, h) - 2 * RING_PAD);
-        if (f.large) f.parts = Math.max(0, Math.min(Math.min(PARTS, parts), (int) ((h - TAP - RING_PAD) / partRow(partSize))));
+        if (f.large) f.parts = parts(h, partRow(partSize), parts);
         return f;
+    }
+
+    private static int parts(float h, float row, int parts) {
+        return Math.max(0, Math.min(Math.min(PARTS, parts), (int) ((h - TAP - RING_PAD) / row)));
     }
 
     static float partRow(float partSize) {
         return LINE * partSize + 7;
+    }
+
+    /** The parts with their names over their figures, as many as the height holds so; as they were where it holds none. */
+    static void two(Rings f, float h, float partSize, int parts) {
+        int n = parts(h, partRow(partSize) + LINE * partSize, parts);
+        if (n == 0) return;
+        f.two = true;
+        f.parts = n;
     }
 
     // ---- the account list

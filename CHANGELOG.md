@@ -56,6 +56,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Inside More's pencil shows every category there, also the ones offered but not taken yet, so Received has it too.
   Those without a tick stay grey while editing.
 - Deleting a loan with its only entry says how many payments go with it.
+- An entry added to a backup file by hand needs no `id` and no time any more: Restore gives it both (#36).
 
 ## [1.5.11] — 2027-01-01
 

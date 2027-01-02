@@ -39,7 +39,7 @@ import java.util.Set;
  */
 final class Widgets {
     /** The data (as sent), and what was chosen on each widget: its account's id, and "ring:id" → "in" or "out". */
-    private static final String PREFS = "tally_widget", CHOICE = "tally_widget_choice", RING = "ring:", PLUS = "plus:";
+    private static final String PREFS = "tally_widget", CHOICE = "tally_widget_choice", RING = "ring:", PLUS = "plus:", OLD = "old:";
     static final Class<?>[] ALL = { TallyWidget.class, QuickAddWidget.class, RingWidget.class, AccountsWidget.class, PlusWidget.class };
 
     private Widgets() { }
@@ -99,8 +99,24 @@ final class Widgets {
 
     // ---- what was chosen on a widget
 
-    private static SharedPreferences choices(Context ctx) {
-        return ctx.getSharedPreferences(CHOICE, Context.MODE_PRIVATE);
+    /**
+     * The choices, each under its widget's number. The first time on this phone, those already here came with a backup
+     * from another one: they are set aside (OLD) until its home screen says which widget is which (move), or a new
+     * widget that happens to get such a number would start on that choice. The mark that says so is never backed up.
+     */
+    private static synchronized SharedPreferences choices(Context ctx) {
+        SharedPreferences p = ctx.getSharedPreferences(CHOICE, Context.MODE_PRIVATE);
+        File here = new File(ctx.getNoBackupFilesDir(), "widget_choices");
+        try {
+            if (here.exists() || !here.createNewFile()) return p;
+        } catch (IOException e) {
+            return p; // no room: tried again next time
+        }
+        SharedPreferences.Editor e = p.edit().clear();
+        for (Map.Entry<String, ?> c : p.getAll().entrySet())
+            if (!c.getKey().startsWith(OLD)) e.putString(OLD + c.getKey(), String.valueOf(c.getValue()));
+        e.apply();
+        return p;
     }
 
     /** Where a widget's account is kept: a +'s apart from the balance widgets', which a restored home screen moves on their own. */
@@ -154,19 +170,14 @@ final class Widgets {
 
     /**
      * A home screen restored on a new phone gives its widgets new numbers, which can be another's old one. Each kind of
-     * widget is told on its own, so it moves its own choices only.
+     * widget is told on its own, so it takes its own choices only out of those set aside.
      */
     private static void move(Context ctx, String kind, int[] from, int[] to) {
-        int n = Math.min(from.length, to.length);
-        String[] was = new String[n];
         SharedPreferences.Editor e = choices(ctx).edit();
-        for (int i = 0; i < n; i++) {
-            was[i] = choices(ctx).getString(kind + from[i], null);
-            e.remove(kind + from[i]);
+        for (int i = 0; i < Math.min(from.length, to.length); i++) {
+            String was = OLD + kind + from[i];
+            e.putString(kind + to[i], choices(ctx).getString(was, null)).remove(was); // null removes it
         }
-        e.apply();
-        e = choices(ctx).edit();
-        for (int i = 0; i < n; i++) e.putString(kind + to[i], was[i]);
         e.apply();
     }
 

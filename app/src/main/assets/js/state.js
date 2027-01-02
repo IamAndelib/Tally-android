@@ -316,8 +316,10 @@ function migrate(o) {
       .slice(-200); // the newest 200 (hideName adds at the end)
   });
   const okAcc = new Set(s.accounts.map(a => a.id));
+  /* an entry added to a backup by hand may have no id: nothing links to it, so it gets one (its time: below) */
   s.txns = (Array.isArray(o.txns) ? o.txns : [])
-    .filter(t => t && t.id && isDay(t.date) && okNum(t.amount) && okAcc.has(sid(t.account)))
+    .map(t => (t && !t.id ? { ...t, id: newId() } : t))
+    .filter(t => t && isDay(t.date) && okNum(t.amount) && okAcc.has(sid(t.account)))
     .map(t0 => {
       const t = {
         id: sid(t0.id),

@@ -513,6 +513,31 @@ const ok = (c, m) => {
     }),
     "an odd backup loads the same every time: duplicate ids made unique, bad dates and nameless types left out"
   );
+  /* entries added to a backup file by hand (#36): without an id or a time each gets its own, and none is left out */
+  const byHand = await page.evaluate(() => {
+    const t = (id, amount, more) => ({ id, date: "2026-03-02", type: "expense", amount, account: "w", cat: "food", ...more }),
+      raw = {
+        v: 8,
+        settings: { cur: "USD" },
+        accounts: [{ id: "w", name: "Wallet", type: "cash", currency: "USD", opening: 100 }],
+        txns: [t("a", 1, { ts: 5 }), t("", 2, { ts: "" }), t(undefined, 3), t(null, 4), { amount: 5 }],
+      },
+      was = JSON.stringify(raw),
+      n = migrate(raw),
+      again = migrate(JSON.parse(JSON.stringify(n)));
+    return {
+      amounts: n.txns.map(x => x.amount),
+      ids: new Set(n.txns.map(x => x.id)).size,
+      named: n.txns.every(x => typeof x.id === "string" && x.id && x.ts > 0),
+      kept: JSON.stringify(n) === JSON.stringify(again) && JSON.stringify(raw) === was,
+      lost: restorePlan(JSON.stringify(raw)).notes[0],
+    };
+  });
+  ok(
+    byHand.amounts.join() === "1,2,3,4" && byHand.ids === 4 && byHand.named && byHand.kept,
+    "entries added to a backup by hand without an id come in " + JSON.stringify(byHand)
+  );
+  ok(/^1 item /.test(byHand.lost), "only what can't be read is counted as left out: " + byHand.lost);
   await seed({
     txns: [{ id: "e", ts: 1, date: t, type: "expense", amount: 1, account: "a", cat: "food", note: " =1+1" }],
   });

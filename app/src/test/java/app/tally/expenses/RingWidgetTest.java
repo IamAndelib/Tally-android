@@ -171,6 +171,35 @@ public class RingWidgetTest {
         assertTrue("" + seen, seen > 100);
     }
 
+    /** A long figure leaves no room beside a name: then the name stands over it. */
+    private void namesAreReadBesideLongFigures() {
+        for (String fig : new String[] { "$12.50", "Rp\u00a0834.567.890", "\u20b9\u00a012,34,56,789.00" }) {
+            Widgets.save(ctx, "{\"date\":\"2026-06-17\",\"v\":2,\"accs\":[],\"cats\":[],\"out\":{\"m\":\"" + ReminderReceiver.today().substring(0, 7)
+                    + "\",\"sum\":\"" + fig + "\",\"zero\":\"$0\",\"parts\":[" + part("Rent", 0.6, fig) + "," + part("Groceries", 0.4, fig) + "]}}");
+            for (float w = 250; w <= 400; w += 10)
+                for (float h : new float[] { 110, 130, 160, 188, 220, 300 }) {
+                    Shown s = shown(5, w, h);
+                    TextView v = (TextView) s.text("Rent");
+                    if (v == null) continue; // no row fits
+                    float need = v.getPaint().measureText("Rent");
+                    assertTrue(w + "x" + h + " " + fig + ": " + v.getWidth() + " of " + need, WidgetsTest.whole(v) && WidgetsTest.high(s, v));
+                    assertTrue(w + "x" + h + " " + fig, WidgetsTest.whole((TextView) s.text(fig)));
+                }
+        }
+    }
+
+    @Test
+    @Config(sdk = 35)
+    public void aNameBesideALongFigureIsRead() {
+        namesAreReadBesideLongFigures();
+    }
+
+    @Test
+    @Config(sdk = 35, fontScale = 1.3f)
+    public void aNameBesideALongFigureIsReadInLargeText() {
+        namesAreReadBesideLongFigures();
+    }
+
     @Test
     @Config(sdk = 35)
     public void longFiguresBesideItAreWhole() {
