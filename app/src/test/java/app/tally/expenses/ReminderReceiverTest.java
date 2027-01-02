@@ -244,8 +244,10 @@ public class ReminderReceiverTest {
         assertArmed(at(2, 8), ReminderReceiver.A_CHECK, null);
     }
 
-    private void missedAt(long when) {
-        ctx.getSharedPreferences("tally_reminders", Context.MODE_PRIVATE).edit().putLong("due:check", when).commit();
+    private void missedAt(long when) { missedAt("due:check", when); }
+
+    private void missedAt(String mark, long when) {
+        ctx.getSharedPreferences("tally_reminders", Context.MODE_PRIVATE).edit().putLong(mark, when).commit();
         new BootReceiver().onReceive(ctx, new Intent(Intent.ACTION_BOOT_COMPLETED));
     }
 
@@ -299,6 +301,56 @@ public class ReminderReceiverTest {
         assertNotNull(shown(CHECK));
         sync(checkOn(8, day(-2), dow(2)));
         assertNull(shown(CHECK));
+    }
+
+    // ---------- the evening reminder on picked weekdays ----------
+
+    private static String dailyOn(int h, String lastEntry, int... dows) {
+        StringBuilder d = new StringBuilder();
+        for (int x : dows) d.append(d.length() == 0 ? "" : ",").append(x);
+        return daily(h, lastEntry).replace("\"on\":true", "\"on\":true,\"days\":[" + d + "]");
+    }
+
+    @Test
+    public void theNudgeIsArmedForTheNextPickedDay() {
+        sync(dailyOn(21, day(-1), dow(3), dow(5)));
+        assertArmed(at(3, 21), ReminderReceiver.A_DAILY, null);
+        sync(dailyOn(21, day(-1), dow(0), dow(5)));
+        assertArmed(at(0, 21), ReminderReceiver.A_DAILY, null); // today, its time still ahead
+        sync(dailyOn(8, day(-1), dow(0)));
+        assertArmed(at(7, 8), ReminderReceiver.A_DAILY, null); // today, its time gone: in a week
+    }
+
+    @Test
+    public void aNudgeComesOnAPickedDayOnly() {
+        sync(dailyOn(8, day(-1), dow(-1), dow(2)));
+        fire(ReminderReceiver.A_DAILY, null); // held back past midnight
+        assertNull(shown(NUDGE));
+        assertArmed(at(2, 8), ReminderReceiver.A_DAILY, null);
+        sync(dailyOn(8, day(-1), dow(0)));
+        fire(ReminderReceiver.A_DAILY, null);
+        assertNotNull(shown(NUDGE));
+    }
+
+    /** The phone was off at its time: a minute after starting on a picked day, else on the next one. */
+    @Test
+    public void aMissedNudgeComesOnlyOnAPickedDay() {
+        sync(dailyOn(11, day(-1), dow(0), dow(4)));
+        missedAt("due:nudge", at(0, 11));
+        assertArmedInAMinute(ReminderReceiver.A_DAILY, null);
+        sync(dailyOn(11, day(-1), dow(-1)));
+        missedAt("due:nudge", at(-1, 11));
+        assertArmed(at(6, 11), ReminderReceiver.A_DAILY, null);
+    }
+
+    @Test
+    public void aNudgeOnScreenGoesOnceItsDayIsNoLongerPicked() {
+        sync(dailyOn(8, day(-1), dow(0), dow(3)));
+        fire(ReminderReceiver.A_DAILY, null);
+        sync(dailyOn(9, day(-1), dow(0), dow(3))); // another time, the same days
+        assertNotNull(shown(NUDGE));
+        sync(dailyOn(9, day(-1), dow(3)));
+        assertNull(shown(NUDGE));
     }
 
     /** The night the clock goes forward or back lies between: still at the set time of the picked day. */

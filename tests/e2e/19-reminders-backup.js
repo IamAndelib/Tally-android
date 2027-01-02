@@ -263,7 +263,7 @@ const stub = () => {
   );
   ok((await page.textContent('[data-act="check-form"]')).includes("09:45"), "the Settings button shows 09:45");
   // wrapping: from 23 one row further is 00, and the wheel quietly recentres
-  await act("pick-time", "nudge");
+  await act("pick-time", "due");
   await settle(300);
   await setWheel("h", 23);
   await settle(300);
@@ -279,7 +279,7 @@ const stub = () => {
   );
   await act("pd-close");
   S = await state();
-  ok(S.settings.remind.time === "21:00", "Cancel keeps the old time");
+  ok(S.settings.remind.dueTime === "09:00", "Cancel keeps the old time");
   await act("pick-time", "due");
   await settle(300);
   await setWheel("h", 7);
@@ -301,7 +301,7 @@ const stub = () => {
     S.settings.theme = "dark";
     applyTheme();
   });
-  await act("pick-time", "nudge");
+  await act("pick-time", "due");
   await settle(300);
   await page.screenshot({ path: OUT + "/wheel-dark.png" });
   const look = await page.evaluate(() => {

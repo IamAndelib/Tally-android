@@ -96,11 +96,11 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
 
 **Around the phone**
 
-- **Reminders**, each at the time you pick: an evening reminder if nothing was written that day, a balance check on
-  the weekdays you choose, and due-date reminders for loans that open the loan, with *Record payment*, *+1 day* and *+1 week* buttons. A due
-  reminder asks for what is due, with the whole tab beside it; one with no payback day reminds once a month, on the
-  day the money was lent, with *Set a due date*. Reminders still showing update themselves when you
-  write something down, and go away once they no longer apply.
+- **Reminders**, each at the time you pick: an evening reminder if nothing was written that day and a balance check,
+  both on the weekdays you choose, and due-date reminders for loans that open the loan, with *Record payment*, *+1
+  day* and *+1 week* buttons. A due reminder asks for what is due, with the whole tab beside it; one with no payback
+  day reminds once a month, on the day the money was lent, with *Set a due date*. Reminders still showing update
+  themselves when you write something down, and go away once they no longer apply.
   On first open Tally asks for the two things they need (notifications and unrestricted battery), each with its own
   Allow; whatever you leave off stays in Settings with a button.
 - **Home-screen widgets:** the balance of one account or all, with today's spending and a +, and, made

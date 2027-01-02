@@ -1192,10 +1192,11 @@
   "remind": {
     "nudge": "Rappel du soir",
     "nudgeHint": "Si rien n’a été noté",
+    "nudgeOn": "{{days}}, si rien n’a été noté",
+    "nudgeOnDay": "{{days}}, si rien n’a été noté ce jour-là",
     "check": "Point sur les soldes",
     "dues": "Échéances",
     "duesHint": "Le jour de l’échéance, ou chaque mois s’il n’y en a pas",
-    "nudgeAt": "Rappel du soir à",
     "duesAt": "Échéances à",
     "everyDay": "Tous les jours",
     "onDays": "Chaque {{days}}",

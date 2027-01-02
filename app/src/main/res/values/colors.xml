@@ -19,4 +19,8 @@
     <color name="qa_out">#FFDAD6</color>
     <color name="qa_tr">#DBE8FB</color>
     <color name="qa_in">#C9EFD0</color>
+    <!-- the icon's menu (IconMenu): a white sign on each -->
+    <color name="s_out">#C23B3B</color>
+    <color name="s_in">#1F8A4C</color>
+    <color name="s_tr">#2F45C9</color>
 </resources>

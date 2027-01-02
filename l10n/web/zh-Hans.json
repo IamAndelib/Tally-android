@@ -1110,10 +1110,11 @@
   "remind": {
     "nudge": "晚间提醒",
     "nudgeHint": "什么都没记时",
+    "nudgeOn": "{{days}}，什么都没记时",
+    "nudgeOnDay": "{{days}}，当天什么都没记时",
     "check": "余额核对",
     "dues": "到期日",
     "duesHint": "到期当天提醒；没有到期日则每月提醒",
-    "nudgeAt": "晚间提醒时间",
     "duesAt": "到期日提醒时间",
     "everyDay": "每天",
     "onDays": "每{{days}}",

@@ -23,6 +23,7 @@ const canon = v =>
         "}"
       : JSON.stringify(v);
 const same = (a, b) => canon(a) === canon(b);
+const DAYS = [0, 1, 2, 3, 4, 5, 6];
 /* a save as Tally reads it back: exactly as saved, plus the settings added since these saves were written, at their
    defaults (1.5.3: Hide balances, off), and 1.5.6's once-only move of the received Other off its old emblem
    (settings.otherIcon) */
@@ -31,9 +32,11 @@ const asRead = o => ({
   settings: {
     ...o.settings,
     hide: false,
+    hideAfter: 0, // 1.5.12
+    monthStart: 1, // 1.5.12
     otherIcon: 1,
     hiddenUnits: [], // 1.5.8
-    remind: { ...o.settings.remind, checkDays: [0, 1, 2, 3, 4, 5, 6] }, // 1.5.10
+    remind: { ...o.settings.remind, checkDays: DAYS, days: DAYS }, // 1.5.10, 1.5.12
   },
   ...(o.cats
     ? { cats: o.cats.map(c => (c.id === "otherin" && c.i === "add_circle" ? { ...c, i: "category" } : c)) }

@@ -1151,10 +1151,11 @@
   "remind": {
     "nudge": "Akşam hatırlatması",
     "nudgeHint": "Hiçbir şey yazılmadıysa",
+    "nudgeOn": "{{days}}, hiçbir şey yazılmadıysa",
+    "nudgeOnDay": "{{days}}, o gün hiçbir şey yazılmadıysa",
     "check": "Bakiye kontrolü",
     "dues": "Vadeler",
     "duesHint": "Vade gününde, vade yoksa her ay",
-    "nudgeAt": "Akşam hatırlatması saati",
     "duesAt": "Vade hatırlatması saati",
     "everyDay": "Her gün",
     "onDays": "Her {{days}}",

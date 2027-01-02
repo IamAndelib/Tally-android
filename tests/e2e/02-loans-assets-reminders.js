@@ -366,7 +366,8 @@ const ok = (c, m) => {
   ok(rem.daily.on === false, "evening nudge off");
   await act("rem-daily");
   await noNative("settings");
-  await act("pick-time", "nudge");
+  await act("nudge-form");
+  await act("check-time");
   await page.screenshot({ path: OUT + "/time-picker.png" });
   // turn the wheels to 20:30 (8:30 PM where the locale is 12-hour) and press OK
   await page.evaluate(() => {
@@ -379,6 +380,7 @@ const ok = (c, m) => {
     if (!is24h()) set("ap", "PM");
   });
   await act("tp-ok");
+  await act("check-save");
   rem = await page.evaluate(() => window.__rem);
   ok(rem.daily.on && rem.daily.h === 20 && rem.daily.m === 30, "nudge time 20:30");
   await act("rem-dues");

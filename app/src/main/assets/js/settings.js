@@ -265,15 +265,20 @@ function settingsView() {
     swLine("hide-bal", "privacy.hide", hide ? "" : "privacy.hideHint", hide, hide ? choiceBtn("hide-after") : "") +
     "</div>";
   const r = S.settings.remind,
-    remRow = (k, act, title, sub, on, time) =>
+    /* days: the evening reminder's and the balance check's, picked with the time in their sheet */
+    remRow = (k, act, title, sub, on, time, days) =>
       '<div class="setrow"><span class="setl"><span class="mid"><div>' +
       esc(title) +
       '</div><div class="s">' +
       esc(sub) +
       '</div></span><button class="fieldbtn tbtn" ' +
-      (k === "check" ? 'data-act="check-form"' : 'data-act="pick-time" data-v="' + k + '"') +
+      (k === "nudge"
+        ? 'data-act="nudge-form"'
+        : k === "check"
+          ? 'data-act="check-form"'
+          : 'data-act="pick-time" data-v="' + k + '"') +
       (' aria-haspopup="dialog" aria-label="' +
-        esc([title, ...(k === "check" ? [sub] : []), timeLabel(time)].join(", ")) +
+        esc([title, ...(days ? [checkDaysText(days, "short")] : []), timeLabel(time)].join(", ")) +
         '"') +
       (on ? "" : " disabled") +
       "><span>" +
@@ -288,8 +293,16 @@ function settingsView() {
   h +=
     sec(TH("settings.reminders")) +
     '<div class="list">' +
-    remRow("nudge", "rem-daily", T("remind.nudge"), T("remind.nudgeHint"), r.daily, r.time) +
-    remRow("check", "rem-check", T("remind.check"), checkDaysText(r.checkDays, "short"), r.check, r.checkTime) +
+    remRow("nudge", "rem-daily", T("remind.nudge"), nudgeText(r.days), r.daily, r.time, r.days) +
+    remRow(
+      "check",
+      "rem-check",
+      T("remind.check"),
+      checkDaysText(r.checkDays, "short"),
+      r.check,
+      r.checkTime,
+      r.checkDays
+    ) +
     remRow("due", "rem-dues", T("remind.dues"), T("remind.duesHint"), r.dues, r.dueTime) +
     "</div>" +
     healthCard();

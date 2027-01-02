@@ -352,6 +352,10 @@ function sampleState(t) {
     "check-days",
     ev(() => (checkSheet(), [2, 4].forEach(checkDay)))
   );
+  await shot(
+    "nudge-days",
+    ev(() => (checkSheet("nudge"), [2, 4].forEach(checkDay)))
+  );
   await page.evaluate(() => {
     ["education", "family"].forEach(id => delete cat(id).home);
     save();

@@ -1151,10 +1151,11 @@
   "remind": {
     "nudge": "Evening reminder",
     "nudgeHint": "If nothing is written",
+    "nudgeOn": "{{days}}, if nothing is written",
+    "nudgeOnDay": "{{days}}, if nothing is written that day",
     "check": "Balance check",
     "dues": "Due days",
     "duesHint": "On the due day, or monthly when there is none",
-    "nudgeAt": "Evening reminder at",
     "duesAt": "Due days at",
     "everyDay": "Every day",
     "onDays": "Every {{days}}",

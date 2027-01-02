@@ -476,6 +476,7 @@ const ok = (c, m) => {
     ["the time wheel", () => timePicker("Time", "21:00", () => {})],
     ["the balance check's days", () => checkSheet()],
     ["the balance check's days, some off", () => (checkSheet(), [1, 3, 4].forEach(checkDay))],
+    ["the evening reminder's days", () => checkSheet("nudge")],
     ["the categories on Home", () => homeSheet("out")],
     ["the categories inside More", () => moreSheet("out")],
     ["the first use, step 1", () => homeSheet("out", { step: 1 })],
@@ -1781,7 +1782,7 @@ const ok = (c, m) => {
       return {
         allow: say(box.querySelectorAll("button")),
         backup: say(bk.querySelectorAll('[data-act="pick-time"], [data-act="bk-folder"]')),
-        times: say(document.querySelectorAll('#app [data-act="pick-time"]')),
+        times: say(document.querySelectorAll('#app [data-act="nudge-form"], #app [data-act="pick-time"]')),
       };
     });
     ok(

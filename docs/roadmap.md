@@ -83,6 +83,8 @@ people ask for once they use it, and small additions that fit it.
      1.5.11);
    - **Month starts on** the 1st, payday (1–31) or the last day (#56), followed by Home, History, the Summary and the
      month's ring (spec §5.2);
+   - the evening reminder on the weekdays you pick (#57's first part);
+   - Spending, Received and Transfer on holding Tally's icon;
    - Settings in the new look's layout, in today's colours.
 2. **1.6.0 · Plan: what's coming** (#26, #44, #57, #63, #64, #68) · minor: a new tab, data v9, a new habit · spec §4.1–4.7, §5.2, §12
    - First, under the hood:

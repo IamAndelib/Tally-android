@@ -107,6 +107,8 @@ public class MainActivity extends Activity {
     /** Renderer losses (onRenderProcessGone) in the minute since goneSince; static, since each loss recreates this. */
     private static long goneSince;
     private static int goneCount;
+    /** The icon's menu was set since Tally started (IconMenu). */
+    private static boolean menuSet;
     /** Between onStart and onStop; relaunch: the renderer went while out of sight, so the page restarts on return. */
     private boolean started, relaunch;
     /**
@@ -1129,6 +1131,8 @@ public class MainActivity extends Activity {
                 ArrayList<String> q = new ArrayList<>(queued);
                 queued.clear();
                 for (String js : q) callPage(js);
+                if (!menuSet) IconMenu.set(MainActivity.this); // after the page is up: no start waits for it
+                menuSet = true;
             });
         }
 

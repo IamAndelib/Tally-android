@@ -19,6 +19,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
   for both it becomes the small +, and the + made wider becomes the balance.
 - A month can start on payday, or on the last day: Settings → Region → Month starts on. Home, History, Spending and the
   month's ring follow, with the dates beside the month's name (#56).
+- Hold Tally's icon on the home screen for Spending, Received or Transfer: that form opens right away, without a widget.
+- The evening reminder can come on the weekdays you pick, such as only on Sunday: tap its time in Settings (#57).
 - Hide after, beside Hide balances: what the eye shows stays for 1 or 5 minutes after you leave Tally, instead of hiding
   right away (#92). Starting Tally again always hides it.
 

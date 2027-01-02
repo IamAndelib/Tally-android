@@ -2680,6 +2680,10 @@ function inspect() {
       "check-days-some",
       ev(() => (checkSheet(), [2, 6].forEach(checkDay)))
     );
+    await shot(
+      "nudge-days",
+      ev(() => (checkSheet("nudge"), [1, 2, 3].forEach(checkDay)))
+    );
     /* the first use's two steps, and Home's ring on Received: a usual few, with More, and 24 */
     await shot(
       "first-use-1",

@@ -192,7 +192,7 @@ function syncReminders() {
   try {
     Android.setReminders(
       JSON.stringify({
-        daily: Object.assign({ on: r.daily && activeAccounts().length > 0 }, hmObj(r.time)), // nothing to write in yet
+        daily: Object.assign({ on: r.daily && activeAccounts().length > 0 }, hmObj(r.time), { days: r.days }), // nothing to write in yet
         check: Object.assign({ on: r.check && activeAccounts().length > 0 }, hmObj(r.checkTime), {
           days: r.checkDays,
           text: checkText(),
@@ -227,7 +227,6 @@ function pickTime(k) {
   const r = S.settings.remind,
     b = S.settings.backup,
     c = {
-      nudge: [T("remind.nudgeAt"), r.time, v => (r.time = v)],
       due: [T("remind.duesAt"), r.dueTime, v => (r.dueTime = v)],
       backup: [T("backup.at"), b.time, v => (b.time = v)],
     }[k];
@@ -240,7 +239,7 @@ function pickTime(k) {
     render();
   });
 }
-/* The balance check's days in words, in the week's own order: "Every Monday and Friday" (short: "Mon, Fri"). Three or
+/* The days of the balance check or the evening reminder in words, in the week's own order: "Every Monday and Friday" (short: "Mon, Fri"). Three or
    more in a row are a range, "Mon – Fri", which never runs past the week's last day. */
 function checkDaysText(days, style) {
   if (days.length > 6) return T("remind.everyDay");
@@ -268,12 +267,17 @@ function dayRuns(days) {
   });
   return runs;
 }
-/* Settings → Reminders → Balance check: its days and its time, kept with Save */
-function checkSheet() {
-  const r = S.settings.remind;
-  F = { kind: "checkf", days: r.checkDays.slice(), time: r.checkTime };
+/* what the evening reminder's line says: on every day just when it comes */
+const nudgeText = days =>
+  days.length > 6 ? T("remind.nudgeHint") : T("remind.nudgeOn", { days: checkDaysText(days, "short") });
+/* Settings → Reminders → Balance check, or Evening reminder ("nudge"): its days and its time, kept with Save */
+const remName = () => T(F.rem === "nudge" ? "remind.nudge" : "remind.check");
+function checkSheet(rem = "check") {
+  const r = S.settings.remind,
+    own = rem === "nudge";
+  F = { kind: "checkf", rem, days: (own ? r.days : r.checkDays).slice(), time: own ? r.time : r.checkTime };
   openSheet(
-    T("remind.check"),
+    remName(),
     '<div class="lbl" id="check-lbl" style="margin-top:0">' +
       TH("remind.daysLbl") +
       '</div><div class="wdays" role="group" aria-labelledby="check-lbl">' +
@@ -309,7 +313,12 @@ function checkSheetSync() {
     b.classList.toggle("jl", !!run && run[0] !== d);
     b.classList.toggle("jr", !!run && run[run.length - 1] !== d);
   });
-  $("#check-says").textContent = F.days.length ? checkDaysText(F.days, "long") : T("remind.pickDay");
+  const days = F.days.length ? checkDaysText(F.days, "long") : "";
+  $("#check-says").textContent = !days
+    ? T("remind.pickDay")
+    : F.rem === "nudge"
+      ? T("remind.nudgeOnDay", { days })
+      : days;
   $("#check-tval").textContent = timeLabel(F.time);
 }
 function checkDay(d) {
@@ -317,7 +326,7 @@ function checkDay(d) {
   checkSheetSync();
 }
 function checkTime() {
-  timePicker(T("remind.check"), F.time, v => {
+  timePicker(remName(), F.time, v => {
     F.time = v;
     checkSheetSync();
   });
@@ -327,7 +336,8 @@ function checkSave() {
     snack(T("remind.pickDay"));
     return;
   }
-  Object.assign(S.settings.remind, { checkDays: F.days, checkTime: F.time });
+  const { days, time } = F;
+  Object.assign(S.settings.remind, F.rem === "nudge" ? { days, time } : { checkDays: days, checkTime: time });
   closeSheet();
   commit();
   syncReminders();

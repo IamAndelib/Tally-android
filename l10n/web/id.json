@@ -1110,10 +1110,11 @@
   "remind": {
     "nudge": "Pengingat malam",
     "nudgeHint": "Kalau belum ada yang dicatat",
+    "nudgeOn": "{{days}}, kalau belum ada yang dicatat",
+    "nudgeOnDay": "{{days}}, kalau belum ada yang dicatat hari itu",
     "check": "Cek saldo",
     "dues": "Jatuh tempo",
     "duesHint": "Pada hari jatuh tempo, atau tiap bulan jika tidak ada",
-    "nudgeAt": "Pengingat malam pukul",
     "duesAt": "Jatuh tempo pukul",
     "everyDay": "Setiap hari",
     "onDays": "Setiap {{days}}",

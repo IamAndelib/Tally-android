@@ -1151,10 +1151,11 @@
   "remind": {
     "nudge": "Abend-Erinnerung",
     "nudgeHint": "Wenn nichts notiert wurde",
+    "nudgeOn": "{{days}}, wenn nichts notiert wurde",
+    "nudgeOnDay": "{{days}}, wenn an dem Tag nichts notiert wurde",
     "check": "Kontostand-Check",
     "dues": "Fälligkeiten",
     "duesHint": "Am Fälligkeitstag, ohne Fälligkeitstag monatlich",
-    "nudgeAt": "Abend-Erinnerung um",
     "duesAt": "Fälligkeiten um",
     "everyDay": "Jeden Tag",
     "onDays": "Jeden {{days}}",

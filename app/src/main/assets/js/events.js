@@ -696,6 +696,9 @@ document.addEventListener(
       case "check-form":
         checkSheet();
         break;
+      case "nudge-form":
+        checkSheet("nudge");
+        break;
       case "check-day":
         checkDay(+v);
         break;

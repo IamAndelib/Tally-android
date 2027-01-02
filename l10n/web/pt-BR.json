@@ -1192,10 +1192,11 @@
   "remind": {
     "nudge": "Lembrete da noite",
     "nudgeHint": "Se nada foi anotado",
+    "nudgeOn": "{{days}}, se nada foi anotado",
+    "nudgeOnDay": "{{days}}, se nada foi anotado no dia",
     "check": "Conferir saldos",
     "dues": "Vencimentos",
     "duesHint": "No dia do vencimento, ou todo mês se não houver",
-    "nudgeAt": "Lembrete da noite às",
     "duesAt": "Vencimentos às",
     "everyDay": "Todos os dias",
     "onDays": "Dias: {{days}}",

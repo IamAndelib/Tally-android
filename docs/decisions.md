@@ -198,3 +198,5 @@ core, P2 minor, P3 cosmetic).
 - 2027-01-02 · P2 · Settings gets the new look's layout already with 1.5.12, in today's colours: each choice on one line, its value beside it, a menu on tap · maintainer: a foretaste, and people get used to the layout before the look changes
 - 2027-01-02 · P2 · Months that start on payday (#56) ship with 1.5.12, not 1.6.0, without a new data version; the bars of Summary's Year stay calendar months · maintainer: 1.6.0 answers many issues at once
 - 2027-01-02 · P2 · Hide after (#92): right away (as before), 1 or 5 minutes, beside Hide balances as Lock after is beside Lock Tally; the shell counts, and a fresh start always hides · maintainer, from the drawings
+- 2027-01-02 · P2 · The evening reminder on picked weekdays (#57), in the balance check's sheet; every day stays the default, and it still comes only if nothing was written that day · maintainer, from the drawings
+- 2027-01-02 · P2 · Holding Tally's icon offers Spending, Received and Transfer, no more: the widget's three, without a widget. Set by code, so they follow Tally's own language · maintainer, from the drawings

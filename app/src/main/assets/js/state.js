@@ -35,6 +35,7 @@ function blank() {
       remind: {
         daily: true,
         time: "21:00",
+        days: ALL_DAYS.slice(),
         dues: true,
         dueTime: "09:00",
         check: true,
@@ -180,6 +181,7 @@ function migrate(o) {
   s.settings.remind = {
     daily: r.daily !== false,
     time: hm(r.time, "21:00"),
+    days: weekDays(r.days),
     dues: r.dues !== false,
     dueTime: hm(r.dueTime, "09:00"),
     check: r.check !== false,

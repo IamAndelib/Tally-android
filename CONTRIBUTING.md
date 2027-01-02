@@ -46,7 +46,7 @@ app/src/main/
     TallyWidget.java      the balance;               WidgetPickActivity.java the list to pick its account from
     QuickAddWidget.java   the first categories;      RingWidget.java this month;  AccountsWidget.java the account list
     PlusWidget.java       the balance starting as its +; QuickAddActivity.java the dialog every + opens
-    OpenActivity.java     opens the app from a widget tap
+    OpenActivity.java     opens the app from a widget tap; IconMenu.java what holding Tally's icon offers
     SavedCopy.java        a copy of every save, on disk at once (WebView stores its own seconds later)
     Lang.java             the texts' language and the phone's number and date format
   res/values*/            Android texts (notifications, widget) in each language
@@ -207,7 +207,8 @@ the Android shell (`SavedCopy.java`); start-up loads whichever copy is newer (se
   `settings.moreAt` (`{out, in}`) is More's place in each ring, the number of categories before it, stored only once
   it was moved (`ringCats()`); an older Tally ignores it.
 - `settings.remind.checkDays` lists the weekdays the balance check comes on, 0 (Sunday) to 6, sorted, never empty
-  (missing: every day). The shell gets them as `check.days` and picks the next one with `CheckDays.java`.
+  (missing: every day); `settings.remind.days` the evening reminder's. The shell gets them as `check.days` and
+  `daily.days` and picks the next one with `CheckDays.java`.
 - **Changing the shape of the data** means bumping `v` in `blank()` and teaching `migrate()` to upgrade older saves
   *and* older backup files without changing any balance. Add a test that loads the old shape.
 
