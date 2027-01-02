@@ -26,6 +26,7 @@ interface TallyBridge {
   setLock(on: boolean): void;
   setLockAfter(sec: number): void;
   hideIn(sec: number): void;
+  balancesShow(on: boolean): void;
   pickBackupFolder(): void;
   pickRestoreFile(): void;
   readAutoBackup(id: number): void;

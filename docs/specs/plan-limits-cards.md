@@ -247,6 +247,10 @@ an open question: the entry form says Spending · Received, which reads oddly fo
   What shows when Tally is left stays that long, sheets included. The shell counts the time (`hideIn`), as a web view
   in the background may sleep, and covers the page while it hides, so nothing shows on the way back. Starting
   Tally anew always hides; widgets and notifications never wait.
+- **No picture of a balance** (from 1.5.12): Android keeps a picture of each app for the recent apps and shows it first on
+  coming back. From the moment a balance shows while hiding is on, the shell lets it keep none (`balancesShow`;
+  before Android 13 only by the flag that also blocks screenshots, as Lock Tally does), until Tally is back with none
+  showing. Right away is covered on the way back, too.
 - **Hiding is for a glance** (maintainer, beta feedback 2026-11-30): tapping an account, a loan or an asset opens its
   own sheet with its figures shown; the screen behind stays hidden, and closing the sheet or leaving Tally hides them
   again. A sheet opened any other way (a notification, an entry) keeps hiding.

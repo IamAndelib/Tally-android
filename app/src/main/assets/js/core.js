@@ -310,7 +310,13 @@ function money(n, cur, short) {
 const HIDE_DOTS = "••••";
 let SHOW_HIDDEN = false;
 let PEEK = "";
-const hidden = k => !!S.settings.hide && !SHOW_HIDDEN && !(k && k === PEEK);
+let SHOWING = false; // one showed while Hide balances is on, and the shell knows (balancesShow, bridge.js)
+const hidden = k => {
+  if (!S.settings.hide) return false;
+  const h = !SHOW_HIDDEN && !(k && k === PEEK);
+  if (!h && !SHOWING) balancesShow(true);
+  return h;
+};
 const hideFig = (text, k) => (hidden(k) ? HIDE_DOTS : text);
 /* a screen reader's words for a figure (an aria-label's part) */
 const hideLabel = text => (hidden() ? T("privacy.hiddenLabel") : text);

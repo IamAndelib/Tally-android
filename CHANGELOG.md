@@ -50,6 +50,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- While Hide balances is on, balances the eye had shown could still be seen in the recent apps, and for a moment on coming
+  back to Tally. Recent apps now shows an empty card instead. On Android 10 to 12, no screenshot can be taken while they
+  show.
 - Reminders and the auto backup keep coming after "Alarms & reminders" is taken back in Android's settings.
 - Android's Back while a loan's note or name is typed leaves only that field, and the keyboard's Enter in a note is done
   with the note: neither closes the page any more.

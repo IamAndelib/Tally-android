@@ -142,6 +142,8 @@ public class MainActivity extends Activity {
      * 0: nothing waits), from when it was left (pausedAt).
      */
     private long hideAt, pausedAt;
+    /** A balance shows, or did since Tally was last opened, while Hide balances is on (Bridge.balancesShow). */
+    private boolean showing;
 
     /**
      * How the widget, its quick add and reminders open the app: dressed like the launcher's own intent (MAIN +
@@ -752,9 +754,15 @@ public class MainActivity extends Activity {
         super.startActivityForResult(intent, requestCode, options);
     }
 
-    /** Recent apps shows an empty card and screenshots are blocked while the lock is on (one window flag does both). */
+    /**
+     * Recent apps shows an empty card and screenshots are blocked while the lock is on (one window flag does both). While
+     * a balance shows that will hide again (Bridge.balancesShow), only the card is empty; before Android 13 that takes
+     * the same flag.
+     */
     private void secureWindow() {
-        if (AppLock.on(this)) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        final boolean own = Build.VERSION.SDK_INT >= 33;
+        if (own) setRecentsScreenshotEnabled(!showing);
+        if (AppLock.on(this) || showing && !own) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
     }
 
@@ -764,8 +772,8 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Back after Hide after's minutes: the page makes the balances dots, covered until it has drawn them, as Android
-     * first shows what the page last drew. The cover goes after a second at the latest.
+     * Back after Hide after's minutes, or at all with Right away: the page makes the balances dots, covered until it has
+     * drawn them, as Android first shows what the page last drew. The cover goes after a second at the latest.
      */
     private void hideDue() {
         if (hideAt == 0 || SystemClock.elapsedRealtime() < hideAt) return;
@@ -1165,11 +1173,20 @@ public class MainActivity extends Activity {
             AppLock.setAfter(MainActivity.this, sec);
         }
 
-        /** Tally is being left with balances showing: they hide after so many seconds away (hideDue), 0 when none wait. */
+        /** Whether a balance shows while Hide balances is on: no picture of Tally is kept meanwhile (secureWindow). */
+        @JavascriptInterface
+        public void balancesShow(final boolean on) {
+            runOnUiThread(() -> {
+                showing = on;
+                secureWindow();
+            });
+        }
+
+        /** Tally is being left: balances that show hide after so many seconds away (hideDue), 0: at once. */
         @JavascriptInterface
         public void hideIn(final int sec) {
             runOnUiThread(() -> {
-                hideAt = sec > 0 ? pausedAt + sec * 1000L : 0;
+                hideAt = showing ? pausedAt + sec * 1000L : 0;
                 if (paused) return;
                 hideDue(); // heard only once Tally was back: as onResume does
                 hideAt = 0;

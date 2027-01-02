@@ -45,6 +45,15 @@ function setLockAfter(sec) {
   } catch (e) {}
   render();
 }
+/* A balance shows while Hide balances is on (hidden(), core.js): from now on Android keeps no picture of Tally, which
+   the recent apps, and coming back, would show after it is hidden again. Until Tally is back with none showing
+   (events.js), not as they hide: by then that picture is being taken. */
+function balancesShow(on) {
+  SHOWING = on;
+  try {
+    Android.balancesShow(on);
+  } catch (e) {}
+}
 /* Tally is left with Hide after set and balances showing (the eye's, or those of a sheet opened): they stay until the
    shell, whose clock can't be changed and runs while the phone sleeps, calls tallyHide (hideAgain) on coming back after
    those minutes, before Tally is seen. false: nothing waits, they hide at once */

@@ -79,6 +79,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
       document.dispatchEvent(new Event("visibilitychange"));
       delete document.hidden;
     });
+  const back = () => page.evaluate(() => void document.dispatchEvent(new Event("visibilitychange")));
   const lastWidget = () => page.evaluate(() => window.__w[window.__w.length - 1] || null);
   const lastRem = () => page.evaluate(() => window.__r[window.__r.length - 1] || null);
 
@@ -773,6 +774,8 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   await page.evaluate(s => {
     window.__hide = [];
     window.Android.hideIn = n => window.__hide.push(n);
+    window.__show = [];
+    window.Android.balancesShow = on => window.__show.push(on);
     closeSheet();
     S = migrate(JSON.parse(s));
     V.screen = "settings";
@@ -788,8 +791,30 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   );
   const reset = () => page.evaluate(() => (window.__hide = []));
   const asked = () => page.evaluate(() => window.__hide);
-  /* right away: hidden as Tally is left */
+  /* Android keeps a picture of Tally for the recent apps, and shows it for a moment on coming back: the shell hears of a
+     balance as soon as one shows, once, and that none does when Tally is back with them hidden */
+  const told = () => page.evaluate(() => window.__show.splice(0));
+  await back(); // balances showed above
+  await told();
   await go("home");
+  await go("history");
+  await go("home");
+  await leave();
+  ok(J(await told()) === "[]", "dots only: the shell isn't told of a balance");
+  await tap('#app [data-act="eye"]');
+  await go("history");
+  await go("home");
+  ok(J(await told()) === "[true]", "the eye: it is, once");
+  await leave();
+  ok(J(await told()) === "[]", "still so as Tally is left: that picture is taken now");
+  await back();
+  ok(J(await told()) === "[false]", "back with them hidden: no longer");
+  await tap('#app .acc[data-act="acc-open"][data-v="b"]');
+  ok(J(await told()) === "[true]", "an account tapped shows its own");
+  await page.evaluate(() => closeSheet());
+  await back();
+  ok(J(await told()) === "[false]", "its sheet closed: no longer on the next return");
+  /* right away: hidden as Tally is left */
   await tap('#app [data-act="eye"]');
   await reset();
   await leave();
@@ -816,6 +841,9 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   await leave();
   ok(/\d/.test((await figs()).text), "left with balances shown: they stay " + (await figs()).text.slice(0, 40));
   ok(J(await asked()) === "[300]", "the shell counts the 5 minutes " + J(await asked()));
+  await told();
+  await back();
+  ok(J(await told()) === "[]", "back in time, still shown: no picture yet");
   w = await lastWidget();
   ok(w.balance === DOTS, "the widget stays hidden meanwhile");
   await page.evaluate(() => window.tallyHide());

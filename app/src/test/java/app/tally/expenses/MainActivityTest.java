@@ -9,9 +9,11 @@ import android.app.Activity;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Looper;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.webkit.ValueCallback;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
@@ -24,6 +26,10 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
+import org.robolectric.shadow.api.Shadow;
+import org.robolectric.shadows.ShadowActivity;
 import org.robolectric.shadows.ShadowSystemClock;
 
 import java.lang.reflect.Constructor;
@@ -154,9 +160,57 @@ public class MainActivityTest {
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
         assertEquals("never for long", 1, root.getChildCount());
 
+        bridge(open.get(), "balancesShow", boolean.class, false);
         away(page, 0, 600);
         open.start().resume();
-        assertFalse("nothing waited", page.told("tallyHide"));
+        assertFalse("nothing showed", page.told("tallyHide"));
+    }
+
+    /** Right away: the page hides them as it is left, but Android first shows what it last drew. */
+    @Test
+    public void rightAwayIsCoveredToo() throws Exception {
+        Page page = onScreen();
+        bridge(open.get(), "balancesShow", boolean.class, true);
+        away(page, 0, 1);
+        open.start().resume();
+        assertTrue(page.told("tallyHide"));
+        assertEquals("covered", 2, ((ViewGroup) page.getParent()).getChildCount());
+    }
+
+    /**
+     * While a balance shows, Android keeps no picture of Tally: recent apps would show it long after it is hidden, and
+     * so would coming back, before Tally itself draws. From Android 13 on, screenshots stay possible.
+     */
+    @Test
+    @Config(shadows = Pictured.class)
+    public void noPictureOfABalance() throws Exception {
+        onScreen();
+        assertTrue(pictured());
+        bridge(open.get(), "balancesShow", boolean.class, true);
+        assertFalse(pictured());
+        assertEquals(Build.VERSION.SDK_INT < 33, secure());
+        open.pause().stop().start().resume();
+        assertFalse("as long as it shows", pictured());
+        bridge(open.get(), "balancesShow", boolean.class, false);
+        assertTrue(pictured());
+        assertFalse(secure());
+    }
+
+    private boolean secure() {
+        return (open.get().getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) != 0;
+    }
+
+    private boolean pictured() {
+        return !secure() && ((Pictured) Shadow.extract(open.get())).allowed;
+    }
+
+    /** Keeps what Android was told about the recent apps' picture (Android 13 on). */
+    @Implements(Activity.class)
+    public static class Pictured extends ShadowActivity {
+        boolean allowed = true;
+
+        @Implementation(minSdk = 33)
+        protected void setRecentsScreenshotEnabled(boolean enabled) { allowed = enabled; }
     }
 
     /** An account tapped on a widget shows its own balance: hidden first, opened after. */
@@ -174,6 +228,7 @@ public class MainActivityTest {
     @Test
     public void aWaitHeardLateIsOver() throws Exception {
         Page page = onScreen();
+        bridge(open.get(), "balancesShow", boolean.class, true);
         open.pause().resume();
         bridge(open.get(), "hideIn", int.class, 60);
         ShadowSystemClock.advanceBy(Duration.ofSeconds(61));
@@ -195,6 +250,7 @@ public class MainActivityTest {
 
     /** Tally left with {@code after} seconds to wait, {@code gone} seconds ago. */
     private void away(Page page, int after, int gone) throws Exception {
+        if (after > 0) bridge(open.get(), "balancesShow", boolean.class, true);
         open.pause().stop();
         bridge(open.get(), "hideIn", int.class, after);
         ShadowSystemClock.advanceBy(Duration.ofSeconds(gone));

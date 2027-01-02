@@ -1357,5 +1357,8 @@ document.addEventListener("visibilitychange", () => {
       if (V.screen === "home") render();
     }
     if (!hideLater()) hideAgain();
-  } else catchUpToday();
+  } else {
+    if (SHOWING && !(S.settings.hide && (SHOW_HIDDEN || PEEK))) balancesShow(false);
+    catchUpToday();
+  }
 });
