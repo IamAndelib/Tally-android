@@ -1,3 +1,5 @@
 - Novos widgets: adição rápida com suas primeiras categorias, este mês em um anel, suas contas e um pequeno +.
 - O widget de saldo pode mostrar uma só conta: toque no nome para escolher.
 - O + de um widget abre −, transferência e +.
+- Mantenha o ícone do Tally pressionado para anotar na hora.
+- Novo nas Configurações: começar o mês no dia do pagamento, Ocultar após e os dias do lembrete da noite.

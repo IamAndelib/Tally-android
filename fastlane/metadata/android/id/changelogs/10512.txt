@@ -1,3 +1,5 @@
 - Widget baru: tambah cepat dengan kategori pertamamu, bulan ini dalam cincin, akunmu, dan tombol + kecil.
 - Widget saldo bisa menampilkan satu akun: ketuk namanya untuk memilih.
 - Tombol + di widget membuka −, transfer, dan +.
+- Tekan lama ikon Tally untuk langsung mencatat.
+- Baru di Pengaturan: mulai bulan pada hari gajian, Sembunyikan setelah, dan hari untuk pengingat malam.
