@@ -515,7 +515,15 @@ const ok = (c, m) => {
   );
   /* entries added to a backup file by hand (#36): without an id or a time each gets its own, and none is left out */
   const byHand = await page.evaluate(() => {
-    const t = (id, amount, more) => ({ id, date: "2026-03-02", type: "expense", amount, account: "w", cat: "food", ...more }),
+    const t = (id, amount, more) => ({
+        id,
+        date: "2026-03-02",
+        type: "expense",
+        amount,
+        account: "w",
+        cat: "food",
+        ...more,
+      }),
       raw = {
         v: 8,
         settings: { cur: "USD" },
